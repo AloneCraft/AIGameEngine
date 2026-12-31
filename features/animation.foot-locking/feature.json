@@ -1,0 +1,66 @@
+{
+  "feature": "animation.foot-locking",
+  "purpose": "接地中の足を Logical 論理座標（動く床では床ローカル座標）に固定して足滑りを防ぎ、坂道での地面法線への足首追従・歩幅伸縮（ストライドワーピング）・手動接地上書き・つま先ロールを実現する",
+  "outOfScope": [
+    "Studio XAML ビューポートのギズモ描画（別機能票）",
+    "カメラ映像からの姿勢推定モデル実行"
+  ],
+  "invariants": [
+    "ロック中の足座標は Logical 固定小数点で保持し、100 km 先の遠方座標でも震えや滑りが起きない",
+    "従来の FootIk.Update(float, bool, float?, float?) 呼び出しと既存テストの挙動を壊さない",
+    "見た目の IK 仕上げは Presentation フェーズで行い、ゲーム物理の座標を書き換えない"
+  ],
+  "oracle": [
+    "接地ロック中の足首ワールド水平変位が 2 mm 未満であること",
+    "動く床の移動後の床ローカル基準ワールド座標との差が 2 mm 未満であること",
+    "坂道法線と足首上方向の内積から求めた角度誤差が 0.02 rad 未満かつ急斜面で MaxAnkleSlopeRadians 以下であること",
+    "速度比に応じた歩幅伸縮と、手動上書きおよび動的設定変更の即時反映"
+  ],
+  "needsAuthor": [],
+  "documents": [
+    "Document/アニメーション/握りと足接地/lv2.md",
+    "Document/アニメーション/lv1.md"
+  ],
+  "sources": [
+    "src/Runtime.Core/Animation/FootIk.cs",
+    "src/Runtime.Core/Character/FootIkSystems.cs"
+  ],
+  "frozen": [
+    "tests/ECSのテスト/FootLockingSpec.cs"
+  ],
+  "checks": [
+    {
+      "id": "build-tests",
+      "stage": 1,
+      "purpose": "ECS の試験のビルドが通る",
+      "run": [
+        "dotnet",
+        "build",
+        "tests/ECSのテスト/ECSのテスト.csproj",
+        "--nologo"
+      ],
+      "timeoutSeconds": 600
+    },
+    {
+      "id": "foot-locking",
+      "needs": [
+        "build-tests"
+      ],
+      "stage": 2,
+      "purpose": "フットロッキング・動く床・地面法線・遠方座標・歩幅伸縮・手動上書き・つま先ロールの検査",
+      "run": [
+        "dotnet",
+        "test",
+        "tests/ECSのテスト/ECSのテスト.csproj",
+        "--no-build",
+        "--nologo",
+        "--filter",
+        "FullyQualifiedName~FootLockingSpec",
+        "--logger",
+        "trx;LogFileName={trx}"
+      ],
+      "minTests": 7,
+      "startsFailing": true
+    }
+  ]
+}

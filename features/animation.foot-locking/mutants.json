@@ -1,0 +1,52 @@
+[
+  {
+    "id": "no-foot-lock",
+    "breaks": "ロック座標への固定を飛ばして足が滑る",
+    "file": "src/Runtime.Core/Animation/FootIk.cs",
+    "find": "this.TargetFootModel[Side]=Vector3.Lerp(BaseTarget,LockedInModel,this.LockAlpha[Side]);",
+    "replace": "this.TargetFootModel[Side]=BaseTarget;",
+    "caughtBy": [
+      "foot-locking"
+    ]
+  },
+  {
+    "id": "no-moving-platform-local",
+    "breaks": "動く床のローカル座標追従を飛ばす",
+    "file": "src/Runtime.Core/Animation/FootIk.cs",
+    "find": "this.LockedWorld[Side]=SupportLocalToWorld(SupportSample.SupportPosition,SupportSample.SupportRotation,this.LockedSupportLocal[Side]);",
+    "replace": "",
+    "caughtBy": [
+      "foot-locking"
+    ]
+  },
+  {
+    "id": "no-slope-normal-align",
+    "breaks": "坂道での地面法線への足首回転を飛ばす",
+    "file": "src/Runtime.Core/Animation/FootIk.cs",
+    "find": "Local[FootJoint].Rotation=Quaternion.Normalize(Quaternion.Concatenate(DesiredFootModel,Quaternion.Inverse(CalfRot)));",
+    "replace": "",
+    "caughtBy": [
+      "foot-locking"
+    ]
+  },
+  {
+    "id": "no-stride-warp",
+    "breaks": "移動速度に応じた歩幅伸縮を飛ばす",
+    "file": "src/Runtime.Core/Animation/FootIk.cs",
+    "find": "this.StrideWarpFactor=1f+(ClampedRatio-1f)*this.StrideWarpStrength;",
+    "replace": "this.StrideWarpFactor=1f;",
+    "caughtBy": [
+      "foot-locking"
+    ]
+  },
+  {
+    "id": "no-toe-roll",
+    "breaks": "ロック解除時のつま先ロールを飛ばす",
+    "file": "src/Runtime.Core/Animation/FootIk.cs",
+    "find": "Local[BallJoint].Rotation=Quaternion.Normalize(Quaternion.Concatenate(Local[BallJoint].Rotation,Quaternion.CreateFromAxisAngle(Vector3.UnitX,-RollAngle)));",
+    "replace": "",
+    "caughtBy": [
+      "foot-locking"
+    ]
+  }
+]

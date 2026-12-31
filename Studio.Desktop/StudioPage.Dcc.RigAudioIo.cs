@@ -13,24 +13,42 @@ namespace AIGameEngine.Studio;
 /// </summary>
 internal sealed class DccRigPane:UserControl {
     private readonly Action<string> Notify;
-    private readonly ToggleButton RigTab,PhysicsTab;
+    private readonly Func<DccLocomotionGraph,DccSavedAssetResult>? SaveLocomotion;
+    private readonly Func<DccCharacterLookRecipe,DccSavedAssetResult>? SaveCharacterLook;
+    private readonly ToggleButton RigTab,PhysicsTab,LocomotionTab,LookTab;
     private readonly Image Preview=new(){Stretch=Stretch.Uniform};
     private readonly TextBlock SummaryText=new(){Foreground=Ui.Brush("UiSub"),TextWrapping=TextWrapping.Wrap};
+    private readonly StackPanel LocomotionControls=new(){Spacing=6,Visibility=Visibility.Collapsed};
+    private readonly StackPanel LookControls=new(){Spacing=6,Visibility=Visibility.Collapsed};
+    private readonly DccLocomotionGraph LocomotionGraph=DccLocomotionGraph.CreateDefault();
+    private readonly DccCharacterLookRecipe CharacterLook=DccCharacterLookRecipe.CreateDefault();
+    private readonly DccLocomotionPreviewSession LocomotionSession;
+    private DccLocomotionStepResult? LastMotionStep;
     private float CharHeight=1.75f;
     private float CharWidth=0.68f;
     private float TorsoPitch;
     private float HipOffset;
     private bool GroundFeet=true;
-    private bool PhysicsMode;
+    private int ActiveTabIndex;
 
-    internal DccRigPane(Action<string> Notify){
+    internal DccRigPane(
+        Action<string> Notify,
+        Func<DccLocomotionGraph,DccSavedAssetResult>? SaveLocomotion=null,
+        Func<DccCharacterLookRecipe,DccSavedAssetResult>? SaveCharacterLook=null){
         this.Notify=Notify;
-        this.RigTab=MakeToggle("rig","自動リグ",()=>this.SetMode(false));
-        this.PhysicsTab=MakeToggle("motion","物理プレビュー",()=>this.SetMode(true));
+        this.SaveLocomotion=SaveLocomotion;
+        this.SaveCharacterLook=SaveCharacterLook;
+        this.LocomotionSession=new DccLocomotionPreviewSession(this.LocomotionGraph);
+        this.RigTab=MakeToggle("rig","自動リグ",()=>this.SetTabIndex(0));
+        this.PhysicsTab=MakeToggle("motion","物理プレビュー",()=>this.SetTabIndex(1));
+        this.LocomotionTab=MakeToggle("run","モーション遷移・試遊",()=>this.SetTabIndex(2));
+        this.LookTab=MakeToggle("palette","表情・着せ替え・揺れ物",()=>this.SetTabIndex(3));
 
         var TopBar=new StackPanel{Orientation=Orientation.Horizontal,Spacing=UiScale.Gap};
         TopBar.Children.Add(this.RigTab);
         TopBar.Children.Add(this.PhysicsTab);
+        TopBar.Children.Add(this.LocomotionTab);
+        TopBar.Children.Add(this.LookTab);
         TopBar.Children.Add(Ui.PrimaryButton("check","ウェイト計算を確認",this.VerifyWeights));
 
         var Controls=new StackPanel{Spacing=2};
@@ -42,9 +60,82 @@ internal sealed class DccRigPane:UserControl {
         var GroundCheck=new CheckBox{IsChecked=true};
         Ui.SetIcon(GroundCheck,"floor");
         Ui.SetLabel(GroundCheck,"足の接地ロック（IK）");
-        GroundCheck.Checked+=(_,_)=>{this.GroundFeet=true;this.RenderRig();};
-        GroundCheck.Unchecked+=(_,_)=>{this.GroundFeet=false;this.RenderRig();};
+        GroundCheck.Checked+=(_,_)=>{this.GroundFeet=true;this.LocomotionGraph.FootGroundingEnabled=true;this.RenderRig();};
+        GroundCheck.Unchecked+=(_,_)=>{this.GroundFeet=false;this.LocomotionGraph.FootGroundingEnabled=false;this.RenderRig();};
         Controls.Children.Add(GroundCheck);
+
+        // #4 モーション遷移＆試遊コントロール
+        this.LocomotionControls.Children.Add(Ui.Line("run","試遊アクション＆足音材質"));
+        var ActionGrid=new Grid{ColumnSpacing=4,RowSpacing=4};
+        ActionGrid.ColumnDefinitions.Add(new(){Width=new GridLength(1,GridUnitType.Star)});
+        ActionGrid.ColumnDefinitions.Add(new(){Width=new GridLength(1,GridUnitType.Star)});
+        ActionGrid.RowDefinitions.Add(new(){Height=GridLength.Auto});
+        ActionGrid.RowDefinitions.Add(new(){Height=GridLength.Auto});
+        var IdleBtn=Ui.Button("motion","待機",()=>this.TriggerMotionState(DccMotionStateKind.Idle));
+        var WalkBtn=Ui.Button("motion","歩き",()=>this.TriggerMotionState(DccMotionStateKind.Walk));
+        var RunBtn=Ui.Button("run","走り",()=>this.TriggerMotionState(DccMotionStateKind.Run));
+        var AtkBtn=Ui.Button("target","攻撃",()=>this.TriggerMotionState(DccMotionStateKind.Attack));
+        IdleBtn.HorizontalAlignment=HorizontalAlignment.Stretch;
+        WalkBtn.HorizontalAlignment=HorizontalAlignment.Stretch;
+        RunBtn.HorizontalAlignment=HorizontalAlignment.Stretch;
+        AtkBtn.HorizontalAlignment=HorizontalAlignment.Stretch;
+        Grid.SetColumn(WalkBtn,1);
+        Grid.SetRow(RunBtn,1);
+        Grid.SetRow(AtkBtn,1);Grid.SetColumn(AtkBtn,1);
+        ActionGrid.Children.Add(IdleBtn);
+        ActionGrid.Children.Add(WalkBtn);
+        ActionGrid.Children.Add(RunBtn);
+        ActionGrid.Children.Add(AtkBtn);
+        this.LocomotionControls.Children.Add(ActionGrid);
+        var GroundBox=new ComboBox{MinWidth=160};
+        AutomationProperties.SetName(GroundBox,"足音の地面材質");
+        GroundBox.Items.Add("石 (Stone)");
+        GroundBox.Items.Add("金属 (Metal)");
+        GroundBox.Items.Add("草 (Grass)");
+        GroundBox.SelectedIndex=0;
+        GroundBox.SelectionChanged+=(_,_)=>{
+            this.LocomotionGraph.GroundMaterialTag=GroundBox.SelectedIndex switch{1=>"Metal",2=>"Grass",_=>"Stone"};
+            this.StepMotionPreview(6);
+        };
+        this.LocomotionControls.Children.Add(GroundBox);
+        this.LocomotionControls.Children.Add(MakeSlider("ブレンド時間 (秒)",0.05,0.5,this.LocomotionGraph.DefaultBlendSeconds,V=>this.LocomotionGraph.DefaultBlendSeconds=(float)V));
+        this.LocomotionControls.Children.Add(Ui.PrimaryButton("save","遷移グラフをAssets保存",()=>{
+            if(this.SaveLocomotion!=null){
+                var Saved=this.SaveLocomotion(this.LocomotionGraph);
+                this.SummaryText.Text=$"モーション遷移保存完了 · {Saved.RelativePath}";
+                this.Notify($"モーション遷移グラフを保存しました · {Saved.RelativePath}");
+            }
+        }));
+        Controls.Children.Add(this.LocomotionControls);
+
+        // #2 表情モーフ・着せ替え・揺れ物コントロール
+        this.LookControls.Children.Add(Ui.Line("palette","表情・衣装・揺れ物物理"));
+        var OutfitBox=new ComboBox{MinWidth=160};
+        AutomationProperties.SetName(OutfitBox,"着せ替えプリセット");
+        OutfitBox.Items.Add("騎士 (Knight)");
+        OutfitBox.Items.Add("魔法使い (Mage)");
+        OutfitBox.Items.Add("レンジャー (Ranger)");
+        OutfitBox.SelectedIndex=0;
+        OutfitBox.SelectionChanged+=(_,_)=>{
+            this.CharacterLook.ActiveOutfit=OutfitBox.SelectedIndex switch{1=>"Mage",2=>"Ranger",_=>"Knight"};
+            this.RenderLookSummary();
+        };
+        this.LookControls.Children.Add(OutfitBox);
+        this.LookControls.Children.Add(MakeSlider("笑顔 (Joy)",0,1,this.CharacterLook.Expression.Joy,V=>{this.CharacterLook.Expression.Joy=(float)V;this.RenderLookSummary();}));
+        this.LookControls.Children.Add(MakeSlider("口開き (Mouth)",0,1,this.CharacterLook.Expression.MouthOpen,V=>{this.CharacterLook.Expression.MouthOpen=(float)V;this.RenderLookSummary();}));
+        this.LookControls.Children.Add(MakeSlider("マント剛性",4,36,12,V=>{
+            var Cape=this.CharacterLook.SpringChains.FirstOrDefault(static C=>C.ChainName=="Cape");
+            if(Cape!=null){Cape.Stiffness=(float)V;}
+            this.RenderLookSummary();
+        }));
+        this.LookControls.Children.Add(Ui.PrimaryButton("save","見た目・揺れ物をAssets保存",()=>{
+            if(this.SaveCharacterLook!=null){
+                var Saved=this.SaveCharacterLook(this.CharacterLook);
+                this.SummaryText.Text=$"キャラ見た目・揺れ物保存完了 · {Saved.RelativePath}";
+                this.Notify($"キャラ見た目設定を保存しました · {Saved.RelativePath}");
+            }
+        }));
+        Controls.Children.Add(this.LookControls);
 
         var Body=new Grid{ColumnSpacing=UiScale.Gap};
         Body.ColumnDefinitions.Add(new(){Width=new GridLength(1,GridUnitType.Star)});
@@ -69,20 +160,62 @@ internal sealed class DccRigPane:UserControl {
         Layout.Children.Add(Footer);
 
         this.Content=Layout;
-        this.SetMode(false);
+        this.SetTabIndex(0);
     }
 
-    internal void SetMode(bool Physics){
-        this.PhysicsMode=Physics;
-        this.RigTab.IsChecked=!Physics;
-        this.PhysicsTab.IsChecked=Physics;
+    internal void SetMode(bool Physics)=>this.SetTabIndex(Physics?1:0);
+
+    internal void SetTabIndex(int Index){
+        this.ActiveTabIndex=Index;
+        this.RigTab.IsChecked=Index==0;
+        this.PhysicsTab.IsChecked=Index==1;
+        this.LocomotionTab.IsChecked=Index==2;
+        this.LookTab.IsChecked=Index==3;
+        this.LocomotionControls.Visibility=Index==2?Visibility.Visible:Visibility.Collapsed;
+        this.LookControls.Visibility=Index==3?Visibility.Visible:Visibility.Collapsed;
+        if(Index==2){
+            this.StepMotionPreview(8);
+        }else if(Index==3){
+            this.RenderLookSummary();
+        }else{
+            this.RenderRig();
+        }
+    }
+
+    private void RenderLookSummary(){
+        var SpringFrames=DccCharacterLookSimulator.SimulateSpringChains(this.CharacterLook,new Vector3(0,0,2.5f),FrameCount:24);
         this.RenderRig();
+        this.SummaryText.Text=$"表情・着せ替え・揺れ物 ({this.CharacterLook.ActiveOutfit}) · 笑顔 {this.CharacterLook.Expression.Joy:0.00} / 口開き {this.CharacterLook.Expression.MouthOpen:0.00} / 揺れ物チェーン {this.CharacterLook.SpringChains.Count} 本 ({SpringFrames.Count} フレーム計算済)";
+    }
+
+    private void TriggerMotionState(DccMotionStateKind State){
+        this.LocomotionSession.RequestState(State);
+        this.StepMotionPreview(12);
+    }
+
+    private void StepMotionPreview(int Ticks){
+        DccLocomotionStepResult? Last=null;
+        var Fired=new List<string>();
+        var AudioPassed=true;
+        for(var I=0;I<Ticks;I++){
+            Last=this.LocomotionSession.StepTick(SynthesizeAudio:true);
+            Fired.AddRange(Last.TriggeredEvents);
+            if(Last.AudioReport is {Passed:false}){AudioPassed=false;}
+        }
+        this.LastMotionStep=Last;
+        if(Last!=null){
+            this.TorsoPitch=Last.Pose.TorsoPitchDegrees;
+            this.RenderRig();
+            var EventNote=Fired.Count==0?"なし":string.Join(", ",Fired.Distinct());
+            this.SummaryText.Text=$"試遊状態: {Last.CurrentState} (ブレンド {Last.BlendAlpha:0.00}) · 地面材質 {this.LocomotionGraph.GroundMaterialTag} · 発火イベント: {EventNote} · AI耳足音:{(AudioPassed?"合格":"注意")}";
+        }
     }
 
     private static ToggleButton MakeToggle(string Icon,string Label,Action OnClick){
         var Btn=new ToggleButton();
         Ui.SetIcon(Btn,Icon);
         Ui.SetLabel(Btn,Label);
+        AutomationProperties.SetName(Btn,Label);
         Btn.Click+=(_,_)=>OnClick();
         return Btn;
     }
@@ -114,8 +247,10 @@ internal sealed class DccRigPane:UserControl {
     private void RenderRig(){
         const int Size=320;
         var Bones=this.CurrentBones();
-        var BaseFrame=new DccPoseFrame(0,new Vector3(0,this.CharHeight*0.5f,0),new Vector3(-this.CharWidth*0.22f,-0.04f,0),new Vector3(this.CharWidth*0.22f,-0.04f,0),true,true,0f);
-        var Overridden=DccMotionEngine.ApplyOverride(BaseFrame,new DccPoseOverrideLayer(this.TorsoPitch,this.HipOffset));
+        var BaseFrame=this.ActiveTabIndex==2&&this.LastMotionStep!=null
+            ?this.LastMotionStep.Pose
+            :new DccPoseFrame(0,new Vector3(0,this.CharHeight*0.5f,0),new Vector3(-this.CharWidth*0.22f,-0.04f,0),new Vector3(this.CharWidth*0.22f,-0.04f,0),true,true,0f);
+        var Overridden=this.ActiveTabIndex==2?BaseFrame:DccMotionEngine.ApplyOverride(BaseFrame,new DccPoseOverrideLayer(this.TorsoPitch,this.HipOffset));
         var FinalFrame=this.GroundFeet?DccMotionEngine.ApplyFootGrounding([Overridden],0f)[0]:Overridden;
 
         using var Bitmap=new SKBitmap(new SKImageInfo(Size,Size,SKColorType.Bgra8888,SKAlphaType.Premul));
@@ -134,7 +269,8 @@ internal sealed class DccRigPane:UserControl {
             return new SKPoint(Size*0.5f+(P.X+PitchShift)*Scale,GroundY-Y*Scale);
         }
 
-        using var BonePaint=new SKPaint{Color=this.PhysicsMode?new SKColor(112,214,162):new SKColor(168,136,255),StrokeWidth=3.5f,StrokeCap=SKStrokeCap.Round,IsAntialias=true};
+        var BoneColor=this.ActiveTabIndex==2?new SKColor(255,168,96):this.ActiveTabIndex==1?new SKColor(112,214,162):new SKColor(168,136,255);
+        using var BonePaint=new SKPaint{Color=BoneColor,StrokeWidth=3.5f,StrokeCap=SKStrokeCap.Round,IsAntialias=true};
         using var JointPaint=new SKPaint{Color=new SKColor(246,214,104),Style=SKPaintStyle.Fill,IsAntialias=true};
         foreach(var Bone in Bones){
             var A=Project(Bone.Head);
@@ -144,7 +280,8 @@ internal sealed class DccRigPane:UserControl {
             Canvas.DrawCircle(B,3.5f,JointPaint);
         }
         this.Preview.Source=StudioPage.ToBitmap(Bitmap);
-        this.SummaryText.Text=$"{(this.PhysicsMode?"物理プレビュー":"自動リグ")} · {Bones.Count} ボーン / 身長 {this.CharHeight:0.00}m / 足接地 {(this.GroundFeet?"ON":"OFF")} / 前傾 {FinalFrame.TorsoPitchDegrees:0.#}°";
+        var ModeLabel=this.ActiveTabIndex==2?"モーション遷移・試遊":this.ActiveTabIndex==1?"物理プレビュー":"自動リグ";
+        this.SummaryText.Text=$"{ModeLabel} · {Bones.Count} ボーン / 身長 {this.CharHeight:0.00}m / 足接地 {(this.GroundFeet?"ON":"OFF")} / 前傾 {FinalFrame.TorsoPitchDegrees:0.#}°";
     }
 }
 
@@ -173,23 +310,52 @@ internal sealed class DccAudioPane:UserControl {
     private readonly TextBlock SummaryText=new(){Foreground=Ui.Brush("UiSub"),TextWrapping=TextWrapping.Wrap};
 
     private readonly Func<DccMusicMap,float[],int,string>? SaveToAssets;
+    private readonly Func<DccAdaptiveAudioRecipe,float[],int,DccSavedAssetResult>? SaveAdaptiveAudio;
+    private readonly ToggleButton AdaptiveTab=new();
+    private readonly StackPanel AdaptivePanel=new(){Spacing=UiScale.Gap,Padding=new Thickness(10),Background=Ui.Brush("UiPanel"),Visibility=Visibility.Collapsed};
+    private readonly DccAdaptiveAudioRecipe AdaptiveRecipe=DccAdaptiveAudioRecipe.CreateDefault();
 
-    internal DccAudioPane(Func<string> ExportRoot,Action<string> Notify,Func<DccMusicMap,float[],int,string>? SaveToAssets=null){
+    internal DccAudioPane(
+        Func<string> ExportRoot,
+        Action<string> Notify,
+        Func<DccMusicMap,float[],int,string>? SaveToAssets=null,
+        Func<DccAdaptiveAudioRecipe,float[],int,DccSavedAssetResult>? SaveAdaptiveAudio=null){
         this.ExportRoot=ExportRoot;
         this.Notify=Notify;
         this.SaveToAssets=SaveToAssets;
+        this.SaveAdaptiveAudio=SaveAdaptiveAudio;
         AutomationProperties.SetName(this.BpmBox,"BPM");
         this.BpmBox.ValueChanged+=(_,Args)=>{
-            if(!double.IsNaN(Args.NewValue)){this.Map.Bpm=(int)Math.Clamp(Args.NewValue,40,220);this.RenderRoll();}
+            if(!double.IsNaN(Args.NewValue)){this.Map.Bpm=(int)Math.Clamp(Args.NewValue,40,220);this.AdaptiveRecipe.Bpm=this.Map.Bpm;this.RenderRoll();}
+        };
+
+        Ui.SetIcon(this.AdaptiveTab,"layers");
+        Ui.SetLabel(this.AdaptiveTab,"動的BGM・空間音響");
+        AutomationProperties.SetName(this.AdaptiveTab,"動的BGM・空間音響");
+        this.AdaptiveTab.Click+=(_,_)=>{
+            var On=this.AdaptiveTab.IsChecked==true;
+            if(this.RollHost!=null){this.RollHost.Visibility=On?Visibility.Collapsed:Visibility.Visible;}
+            this.AdaptivePanel.Visibility=On?Visibility.Visible:Visibility.Collapsed;
+            if(On){this.InspectAdaptiveAudio();}
         };
 
         var TopBar=new StackPanel{Orientation=Orientation.Horizontal,Spacing=UiScale.Gap};
         TopBar.Children.Add(Ui.Line("sound","BPM"));
         TopBar.Children.Add(this.BpmBox);
+        TopBar.Children.Add(this.AdaptiveTab);
         TopBar.Children.Add(Ui.Button("mic","鼻歌サンプルから作曲",this.ComposeFromSampleHumming));
-        TopBar.Children.Add(Ui.Button("ok","AI 耳品質検査",this.RunAiEarInspection));
+        TopBar.Children.Add(Ui.Button("ok","AI 耳品質検査",()=>{
+            if(this.AdaptiveTab.IsChecked==true){this.InspectAdaptiveAudio();}else{this.RunAiEarInspection();}
+        }));
         TopBar.Children.Add(Ui.Button("export","WAV 出力",this.ExportWav));
         TopBar.Children.Add(Ui.PrimaryButton("save","Assets保存",()=>{
+            if(this.AdaptiveTab.IsChecked==true&&this.SaveAdaptiveAudio!=null){
+                var Mixed=DccAdaptiveAudioEngine.RenderAdaptiveMix(this.AdaptiveRecipe,Seconds:1.8f);
+                var SavedA=this.SaveAdaptiveAudio(this.AdaptiveRecipe,Mixed.MonoPcm,Mixed.SampleRate);
+                this.SummaryText.Text=$"動的音響保存完了 · {SavedA.RelativePath} + {string.Join(" + ",SavedA.SidecarRelativePaths)}";
+                this.Notify($"動的 BGM・空間音響を保存しました · {SavedA.RelativePath}");
+                return;
+            }
             if(this.SaveToAssets is { } Save){
                 var Pcm=this.RenderCurrentAudio();
                 var SavedPath=Save(this.Map,Pcm,DccAudioSynthEngine.DefaultSampleRate);
@@ -206,6 +372,36 @@ internal sealed class DccAudioPane:UserControl {
         this.RollHost.PointerPressed+=this.OnRollClicked;
         this.RollHost.SizeChanged+=(_,_)=>this.RenderRoll();
 
+        // #5 動的 BGM＆空間リバーブ設定パネル
+        this.AdaptivePanel.Children.Add(Ui.Line("sound","動的 BGM 遷移＆立体空間リバーブ"));
+        var StateRow=new StackPanel{Orientation=Orientation.Horizontal,Spacing=UiScale.Gap};
+        StateRow.Children.Add(Ui.Button("sound","探索 (Explore)",()=>{this.AdaptiveRecipe.State=DccMusicCombatState.Explore;this.InspectAdaptiveAudio();}));
+        StateRow.Children.Add(Ui.Button("target","戦闘 (Combat)",()=>{this.AdaptiveRecipe.State=DccMusicCombatState.Combat;this.InspectAdaptiveAudio();}));
+        StateRow.Children.Add(Ui.Button("flag","ピンチ (BossPinch)",()=>{this.AdaptiveRecipe.State=DccMusicCombatState.BossPinch;this.InspectAdaptiveAudio();}));
+        this.AdaptivePanel.Children.Add(StateRow);
+        var SpaceBox=new ComboBox{MinWidth=200};
+        AutomationProperties.SetName(SpaceBox,"空間リバーブ種別");
+        SpaceBox.Items.Add("屋外 (OpenField)");
+        SpaceBox.Items.Add("森 (Forest)");
+        SpaceBox.Items.Add("洞窟 (Cave)");
+        SpaceBox.Items.Add("大聖堂 (Cathedral)");
+        SpaceBox.SelectedIndex=2;
+        SpaceBox.SelectionChanged+=(_,_)=>{
+            this.AdaptiveRecipe.ReverbSpace=SpaceBox.SelectedIndex switch{
+                0=>DccReverbSpaceKind.OpenField,
+                1=>DccReverbSpaceKind.Forest,
+                3=>DccReverbSpaceKind.Cathedral,
+                _=>DccReverbSpaceKind.Cave
+            };
+            this.InspectAdaptiveAudio();
+        };
+        this.AdaptivePanel.Children.Add(SpaceBox);
+        var WetSlider=new Slider{Minimum=0.0,Maximum=0.65,StepFrequency=0.05,Value=this.AdaptiveRecipe.ReverbWet};
+        AutomationProperties.SetName(WetSlider,"リバーブ深さ");
+        WetSlider.ValueChanged+=(_,A)=>{this.AdaptiveRecipe.ReverbWet=(float)A.NewValue;this.InspectAdaptiveAudio();};
+        this.AdaptivePanel.Children.Add(new TextBlock{Text="空間リバーブ深さ (Wet)",Foreground=Ui.Brush("UiSub"),FontSize=UiScale.Small});
+        this.AdaptivePanel.Children.Add(WetSlider);
+
         var Layout=new Grid{RowSpacing=UiScale.Gap,Background=Ui.Brush("UiVoid")};
         Layout.RowDefinitions.Add(new(){Height=GridLength.Auto});
         Layout.RowDefinitions.Add(new(){Height=new GridLength(1,GridUnitType.Star)});
@@ -216,12 +412,26 @@ internal sealed class DccAudioPane:UserControl {
         });
         Grid.SetRow(this.RollHost,1);
         Layout.Children.Add(this.RollHost);
+        Grid.SetRow(this.AdaptivePanel,1);
+        Layout.Children.Add(this.AdaptivePanel);
         var Footer=new Border{Background=Ui.Brush("UiPanel"),Padding=new Thickness(1),Child=this.SummaryText};
         Grid.SetRow(Footer,2);
         Layout.Children.Add(Footer);
 
         this.Content=Layout;
         this.RenderRoll();
+    }
+
+    private void InspectAdaptiveAudio(){
+        var Mixed=DccAdaptiveAudioEngine.RenderAdaptiveMix(this.AdaptiveRecipe,Seconds:1.2f);
+        this.SummaryText.Text=Mixed.Summary;
+    }
+
+    internal void SetAdaptiveMode(bool Enabled){
+        this.AdaptiveTab.IsChecked=Enabled;
+        if(this.RollHost!=null){this.RollHost.Visibility=Enabled?Visibility.Collapsed:Visibility.Visible;}
+        this.AdaptivePanel.Visibility=Enabled?Visibility.Visible:Visibility.Collapsed;
+        if(Enabled){this.InspectAdaptiveAudio();}
     }
 
     internal void SetMode(bool Humming){
@@ -318,21 +528,63 @@ internal sealed class DccAudioPane:UserControl {
 }
 
 /// <summary>
-/// 実写演技・音声演出取り込みワークスペース（<see cref="DccPerformanceCapture"/> / <see cref="DccPerformanceFileLoader"/>）。
-/// 実写ポーズ JSON / 音声 WAV の読み込み、またはサンプル生成の結果を視覚確認し、タイムラインへ直接反映する。
+/// 実写演技・音声演出取り込みワークスペース（<see cref="DccPerformanceCapture"/> / <see cref="DccPerformanceFileLoader"/> / <see cref="DccVideoFrameExtractor"/>）。
+/// 実写動画（.mp4 等）・カメラ／マイク実デバイス・ポーズ JSON / 音声 WAV の読み込みと姿勢推定推論を実行し、タイムラインへ直接反映する。
 /// </summary>
 internal sealed class DccCapturePane:UserControl {
     private readonly Action<DccCapturedPerformance> ApplyToTimeline;
+    private readonly Action<DccDialogueScript,DccDialogueCutsceneResult>? ApplyDialogueToTimeline;
     private readonly Action<string> Notify;
-    private readonly TextBox FilePathBox=new(){PlaceholderText="実写ポーズ JSON または音声 WAV のフルパス（空ならサンプルを使用）"};
+    private readonly ToggleButton PerfModeTab=new();
+    private readonly ToggleButton DialogueModeTab=new();
+    private readonly StackPanel PerfTopPanel=new(){Spacing=4};
+    private readonly Grid DialoguePanel=new(){RowSpacing=UiScale.Gap,Visibility=Visibility.Collapsed};
+    private readonly TextBox DialogueScriptBox=new(){AcceptsReturn=true,TextWrapping=TextWrapping.Wrap,MinHeight=120};
+    private readonly TextBlock DialoguePreviewText=new(){Foreground=Ui.Brush("UiSub"),TextWrapping=TextWrapping.Wrap};
+    private readonly TextBox FilePathBox=new(){PlaceholderText="動画 (.mp4/.mov) / ポーズ JSON / 音声 WAV のフルパス（空ならテストフレーム推論）"};
+    private readonly ComboBox InferenceBox=new(){MinWidth=240};
+    private readonly TextBox PoseEndpointBox=new(){Text="http://127.0.0.1:8765/v1/pose/estimate",PlaceholderText="MediaPipe / ONNX 姿勢推定 API URL"};
+    private readonly TextBlock DeviceStatusText=new(){Foreground=Ui.Brush("UiSub"),FontSize=UiScale.Small,TextWrapping=TextWrapping.Wrap};
     private readonly Image GraphImage=new(){Stretch=Stretch.Fill};
     private readonly TextBlock SummaryText=new(){Foreground=Ui.Brush("UiSub"),TextWrapping=TextWrapping.Wrap};
     private DccCapturedPerformance? LastCaptured;
+    private DccMediaEnvironmentReport? LastDeviceReport;
+    private Border? GraphHost;
 
-    internal DccCapturePane(Action<DccCapturedPerformance> ApplyToTimeline,Action<string> Notify){
+    internal DccCapturePane(
+        Action<DccCapturedPerformance> ApplyToTimeline,
+        Action<string> Notify,
+        Action<DccDialogueScript,DccDialogueCutsceneResult>? ApplyDialogueToTimeline=null){
         this.ApplyToTimeline=ApplyToTimeline;
+        this.ApplyDialogueToTimeline=ApplyDialogueToTimeline;
         this.Notify=Notify;
         AutomationProperties.SetName(this.FilePathBox,"実写または音声ファイルのパス");
+        AutomationProperties.SetName(this.InferenceBox,"姿勢推定プロバイダー");
+        AutomationProperties.SetName(this.PoseEndpointBox,"姿勢推定 API URL");
+        AutomationProperties.SetName(this.DialogueScriptBox,"会話カットシーン台本");
+
+        Ui.SetIcon(this.PerfModeTab,"video");
+        Ui.SetLabel(this.PerfModeTab,"実写演技・音声");
+        AutomationProperties.SetName(this.PerfModeTab,"実写演技・音声");
+        this.PerfModeTab.IsChecked=true;
+        this.PerfModeTab.Click+=(_,_)=>this.SetCaptureTab(false);
+
+        Ui.SetIcon(this.DialogueModeTab,"chat");
+        Ui.SetLabel(this.DialogueModeTab,"会話・カットシーン");
+        AutomationProperties.SetName(this.DialogueModeTab,"会話・カットシーン");
+        this.DialogueModeTab.Click+=(_,_)=>this.SetCaptureTab(true);
+
+        var ModeBar=new StackPanel{Orientation=Orientation.Horizontal,Spacing=UiScale.Gap};
+        ModeBar.Children.Add(this.PerfModeTab);
+        ModeBar.Children.Add(this.DialogueModeTab);
+
+        this.InferenceBox.Items.Add("内蔵モーション推定（オフライン）");
+        this.InferenceBox.Items.Add("HTTP 姿勢推定 API（MediaPipe/ONNX 互換）");
+        this.InferenceBox.SelectedIndex=0;
+        this.PoseEndpointBox.Visibility=Visibility.Collapsed;
+        this.InferenceBox.SelectionChanged+=(_,_)=>{
+            this.PoseEndpointBox.Visibility=this.InferenceBox.SelectedIndex==1?Visibility.Visible:Visibility.Collapsed;
+        };
 
         var TopGrid=new Grid{ColumnSpacing=UiScale.Gap};
         TopGrid.ColumnDefinitions.Add(new(){Width=new GridLength(1,GridUnitType.Star)});
@@ -342,48 +594,134 @@ internal sealed class DccCapturePane:UserControl {
         TopGrid.Children.Add(this.FilePathBox);
         var LoadBtn=Ui.Button("folder","ファイル読込",this.LoadFromPath);
         Grid.SetColumn(LoadBtn,1);
-        var SampleBtn=Ui.Button("video","サンプル演技を生成",this.GenerateSamplePerformance);
-        Grid.SetColumn(SampleBtn,2);
+        var InferBtn=Ui.Button("video","フレーム推論",this.RunInferenceCapture);
+        Grid.SetColumn(InferBtn,2);
         var ApplyBtn=Ui.PrimaryButton("timeline","タイムラインへ反映",()=>{
             if(this.LastCaptured==null){this.GenerateSamplePerformance();}
             if(this.LastCaptured!=null){this.ApplyToTimeline(this.LastCaptured);}
         });
         Grid.SetColumn(ApplyBtn,3);
         TopGrid.Children.Add(LoadBtn);
-        TopGrid.Children.Add(SampleBtn);
+        TopGrid.Children.Add(InferBtn);
         TopGrid.Children.Add(ApplyBtn);
+
+        var DeviceRow=new StackPanel{Orientation=Orientation.Horizontal,Spacing=UiScale.Gap};
+        DeviceRow.Children.Add(this.InferenceBox);
+        DeviceRow.Children.Add(Ui.Button("mic","デバイス検出",this.ProbeMediaDevices));
+        DeviceRow.Children.Add(Ui.Button("run","カメラ／マイク取込",this.CaptureFromRealDevice));
+
+        this.PerfTopPanel.Children.Add(TopGrid);
+        this.PerfTopPanel.Children.Add(new ScrollViewer{Content=DeviceRow,HorizontalScrollBarVisibility=ScrollBarVisibility.Hidden,VerticalScrollBarVisibility=ScrollBarVisibility.Disabled});
+        this.PerfTopPanel.Children.Add(this.PoseEndpointBox);
+        this.PerfTopPanel.Children.Add(this.DeviceStatusText);
+
+        // #3 会話・カットシーン自動演出パネル
+        this.DialogueScriptBox.Text="賢者: 古代の門が開く刻が近づいている。 | The ancient gate draws near.\n勇者: 大丈夫、必ず守り抜くよ！ | Don't worry, I will protect everyone! [喜]\n魔王: ならばその覚悟、試してくれよう。 | Then let me test your resolve. [怒]";
+        var DialogueBar=new StackPanel{Orientation=Orientation.Horizontal,Spacing=UiScale.Gap};
+        DialogueBar.Children.Add(Ui.Button("chat","対話サンプル",()=>{
+            this.DialogueScriptBox.Text="賢者: 古代の門が開く刻が近づいている。 | The ancient gate draws near.\n勇者: 大丈夫、必ず守り抜くよ！ | Don't worry, I will protect everyone! [喜]\n賢者: 頼もしいな。では旅立とう。 | Reassuring. Let us depart. [喜]";
+            this.PreviewDialogueCutscene();
+        }));
+        DialogueBar.Children.Add(Ui.Button("flag","ボス前サンプル",()=>{
+            this.DialogueScriptBox.Text="魔王: ここまで辿り着くとは見事だ。 | Impressive you made it this far. [怒]\n勇者: ここで終わらせる！ | It ends here! [驚]\n魔王: ならばその覚悟、試してくれよう。 | Let me test your resolve.";
+            this.PreviewDialogueCutscene();
+        }));
+        DialogueBar.Children.Add(Ui.Button("eye","演出プレビュー",this.PreviewDialogueCutscene));
+        DialogueBar.Children.Add(Ui.PrimaryButton("timeline","会話カットシーンをタイムラインへ自動生成",this.ApplyDialogueCutscene));
+
+        this.DialoguePanel.RowDefinitions.Add(new(){Height=GridLength.Auto});
+        this.DialoguePanel.RowDefinitions.Add(new(){Height=new GridLength(1,GridUnitType.Star)});
+        this.DialoguePanel.RowDefinitions.Add(new(){Height=GridLength.Auto});
+        this.DialoguePanel.Children.Add(new ScrollViewer{Content=DialogueBar,HorizontalScrollBarVisibility=ScrollBarVisibility.Hidden,VerticalScrollBarVisibility=ScrollBarVisibility.Disabled});
+        Grid.SetRow(this.DialogueScriptBox,1);
+        this.DialoguePanel.Children.Add(this.DialogueScriptBox);
+        var DialoguePreviewBox=new Border{Background=Ui.Brush("UiCell"),Padding=new Thickness(8,6),Child=this.DialoguePreviewText};
+        Grid.SetRow(DialoguePreviewBox,2);
+        this.DialoguePanel.Children.Add(DialoguePreviewBox);
+
+        var TopContainer=new StackPanel{Spacing=4};
+        TopContainer.Children.Add(ModeBar);
+        TopContainer.Children.Add(this.PerfTopPanel);
 
         var Layout=new Grid{RowSpacing=UiScale.Gap,Background=Ui.Brush("UiVoid")};
         Layout.RowDefinitions.Add(new(){Height=GridLength.Auto});
         Layout.RowDefinitions.Add(new(){Height=new GridLength(1,GridUnitType.Star)});
         Layout.RowDefinitions.Add(new(){Height=GridLength.Auto});
-        Layout.Children.Add(new Border{Background=Ui.Brush("UiPanel"),Padding=new Thickness(1),Child=TopGrid});
+        Layout.Children.Add(new Border{Background=Ui.Brush("UiPanel"),Padding=new Thickness(1),Child=TopContainer});
         var GraphBorder=new Border{Background=Ui.Brush("UiVoid"),BorderBrush=Ui.Brush("UiHover"),BorderThickness=new Thickness(1),Child=this.GraphImage};
         GraphBorder.SizeChanged+=(_,_)=>this.RenderGraph();
         this.GraphHost=GraphBorder;
         Grid.SetRow(GraphBorder,1);
         Layout.Children.Add(GraphBorder);
+        Grid.SetRow(this.DialoguePanel,1);
+        Layout.Children.Add(this.DialoguePanel);
         var Footer=new Border{Background=Ui.Brush("UiPanel"),Padding=new Thickness(1),Child=this.SummaryText};
         Grid.SetRow(Footer,2);
         Layout.Children.Add(Footer);
 
         this.Content=Layout;
+        this.ProbeMediaDevices();
         this.GenerateSamplePerformance();
     }
 
-    private Border? GraphHost;
+    internal void SetCaptureTab(bool DialogueMode){
+        this.PerfModeTab.IsChecked=!DialogueMode;
+        this.DialogueModeTab.IsChecked=DialogueMode;
+        this.PerfTopPanel.Visibility=DialogueMode?Visibility.Collapsed:Visibility.Visible;
+        if(this.GraphHost!=null){this.GraphHost.Visibility=DialogueMode?Visibility.Collapsed:Visibility.Visible;}
+        this.DialoguePanel.Visibility=DialogueMode?Visibility.Visible:Visibility.Collapsed;
+        if(DialogueMode){this.PreviewDialogueCutscene();}
+    }
+
+    private void PreviewDialogueCutscene(){
+        var Script=DccDialogueCutsceneBuilder.ParseSimpleScript("StudioDialogue",this.DialogueScriptBox.Text);
+        var Cutscene=DccDialogueCutsceneBuilder.Build(Script);
+        var CutsSummary=string.Join(" → ",Cutscene.CameraCuts.Select(static C=>$"{C.CameraName}({C.FovDegrees:0}°)"));
+        var SubSummary=string.Join(" / ",Cutscene.Subtitles.Select(static S=>$"{S.Speaker}:「{S.TextJa}」"));
+        this.DialoguePreviewText.Text=$"カメラ切り返し: {CutsSummary}\n字幕: {SubSummary}";
+        this.SummaryText.Text=Cutscene.Summary;
+    }
+
+    private void ApplyDialogueCutscene(){
+        var Script=DccDialogueCutsceneBuilder.ParseSimpleScript("StudioDialogue",this.DialogueScriptBox.Text);
+        var Cutscene=DccDialogueCutsceneBuilder.Build(Script);
+        this.PreviewDialogueCutscene();
+        if(this.ApplyDialogueToTimeline!=null){
+            this.ApplyDialogueToTimeline(Script,Cutscene);
+        }else{
+            this.Notify(Cutscene.Summary);
+        }
+    }
+
+    private IDccPoseInferenceProvider CreateSelectedProvider()=>this.InferenceBox.SelectedIndex==1
+        ?new DccHttpPoseInferenceProvider(new DccHttpPoseInferenceConfig(this.PoseEndpointBox.Text.Trim()))
+        :new DccBuiltinMotionPoseEstimator();
+
+    private void ProbeMediaDevices(){
+        this.LastDeviceReport=DccMediaDeviceDiscovery.Probe();
+        var DeviceList=this.LastDeviceReport.Devices.Count==0
+            ?"検出デバイスなし（テストフレーム／ファイル入力で動作）"
+            :string.Join(" / ",this.LastDeviceReport.Devices.Take(3).Select(static D=>$"{D.Kind}:{D.DisplayName}"));
+        this.DeviceStatusText.Text=$"環境検出 · {this.LastDeviceReport.Summary} · {DeviceList}";
+    }
 
     private void LoadFromPath(){
         var PathText=this.FilePathBox.Text.Trim();
         if(string.IsNullOrEmpty(PathText)||!File.Exists(PathText)){
-            this.SummaryText.Text="ファイルが見つからないため、サンプル演技を生成しました。";
-            this.GenerateSamplePerformance();
+            this.SummaryText.Text="ファイルが見つからないため、フレーム推論サンプルを生成しました。";
+            this.RunInferenceCapture();
             return;
         }
         try{
-            this.LastCaptured=PathText.EndsWith(".wav",StringComparison.OrdinalIgnoreCase)
-                ?DccPerformanceFileLoader.LoadVoiceWav(PathText)
-                :DccPerformanceFileLoader.LoadPoseJson(PathText);
+            var Ext=Path.GetExtension(PathText).ToLowerInvariant();
+            if(Ext==".wav"){
+                this.LastCaptured=DccPerformanceFileLoader.LoadVoiceWav(PathText);
+            }else if(Ext is ".mp4" or ".mov" or ".webm" or ".mkv" or ".avi"){
+                var Provider=this.CreateSelectedProvider();
+                this.LastCaptured=DccVideoFrameExtractor.RunVideoPosePipeline(PathText,Provider);
+            }else{
+                this.LastCaptured=DccPerformanceFileLoader.LoadPoseJson(PathText);
+            }
             this.RenderGraph();
             this.Notify("ファイルから演技データを取り込みました");
         }catch(Exception Error){
@@ -391,21 +729,49 @@ internal sealed class DccCapturePane:UserControl {
         }
     }
 
-    private void GenerateSamplePerformance(){
-        var Samples=new List<DccVideoPoseSample>();
-        for(var F=0;F<30;F++){
-            var T=F/29f;
-            Samples.Add(new DccVideoPoseSample(
-                F,
-                new Vector3(0f,0.92f+MathF.Sin(T*MathF.PI*2f)*0.05f,T*0.4f),
-                new Vector3(-0.14f,F<15?0f:0.08f,T*0.3f),
-                new Vector3(0.14f,F>=15?0f:0.08f,T*0.3f),
-                LeftPlanted:F<15,RightPlanted:F>=15,
-                MouthOpen:MathF.Abs(MathF.Sin(T*MathF.PI*3f))*0.8f,
-                Smile:0.35f+0.3f*MathF.Sin(T*MathF.PI),
-                BrowRaise:0.25f));
+    private void RunInferenceCapture(){
+        try{
+            var Provider=this.CreateSelectedProvider();
+            var Frames=DccVideoFrameExtractor.CreateSyntheticTestFrames(FrameCount:24,Width:48,Height:48);
+            this.LastCaptured=DccVideoFrameExtractor.RunFramesPosePipeline(Frames,Provider,GroundHeight:0f,Fps:24);
+            this.RenderGraph();
+            this.SummaryText.Text=$"姿勢推定完了 ({Provider.ProviderName}) · {this.LastCaptured.PoseFrames.Count} ポーズ / 足接地補正済（元フレーム非保存）";
+            this.Notify($"姿勢推定を完了しました ({Provider.ProviderName})");
+        }catch(Exception Error){
+            this.SummaryText.Text="推論エラー: "+Error.Message;
         }
-        this.LastCaptured=DccPerformanceCapture.ExtractFromVideo("sample_acting.mp4",Samples,GroundHeight:0f,Fps:30);
+    }
+
+    private void CaptureFromRealDevice(){
+        this.LastDeviceReport??=DccMediaDeviceDiscovery.Probe();
+        try{
+            var Camera=this.LastDeviceReport.Devices.FirstOrDefault(static D=>D.Kind=="Camera");
+            var Mic=this.LastDeviceReport.Devices.FirstOrDefault(static D=>D.Kind=="Microphone");
+            if(this.LastDeviceReport.HasFfmpeg&&Camera!=null){
+                var Provider=this.CreateSelectedProvider();
+                var Frames=DccVideoFrameExtractor.CaptureFromCameraDevice(Camera,DurationSeconds:1.5,Fps:15);
+                this.LastCaptured=DccVideoFrameExtractor.RunFramesPosePipeline(Frames,Provider,GroundHeight:0f,Fps:15);
+                this.RenderGraph();
+                this.Notify($"カメラ ({Camera.DisplayName}) から姿勢を取り込みました");
+                return;
+            }
+            if(this.LastDeviceReport.HasFfmpeg&&Mic!=null){
+                var (Pcm,Rate)=DccVideoFrameExtractor.CaptureFromMicrophoneDevice(Mic,DurationSeconds:1.5);
+                this.LastCaptured=DccPerformanceCapture.DirectFromVoice(Pcm,Rate);
+                this.RenderGraph();
+                this.Notify($"マイク ({Mic.DisplayName}) から音声演出を取り込みました");
+                return;
+            }
+            this.RunInferenceCapture();
+            this.SummaryText.Text=$"実カメラ／マイクまたは ffmpeg が未検出のため、合成テストフレームで姿勢推定を実行しました（{this.LastDeviceReport.Summary}）";
+        }catch(Exception Error){
+            this.SummaryText.Text="デバイス取込エラー: "+Error.Message;
+        }
+    }
+
+    private void GenerateSamplePerformance(){
+        var Frames=DccVideoFrameExtractor.CreateSyntheticTestFrames(FrameCount:24,Width:48,Height:48);
+        this.LastCaptured=DccVideoFrameExtractor.RunFramesPosePipeline(Frames,new DccBuiltinMotionPoseEstimator(),GroundHeight:0f,Fps:24);
         this.RenderGraph();
     }
 

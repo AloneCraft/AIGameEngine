@@ -59,6 +59,7 @@ public sealed partial class StudioPage{
 
     private void DrawGizmo(){
         this.DrawPhysicsOverlay();
+        this.DrawViewportDirectEditOverlay();
         this.LabelGizmo();
         this.NavigationPreview.Invalidate();
     }
@@ -84,6 +85,7 @@ public sealed partial class StudioPage{
     /// <summary>ドラッグ中は結果をその場で見せる。それ以外は、つかめる軸を黄色にする。</summary>
     private void MoveGizmo(object Sender,PointerRoutedEventArgs Args){
         var Place=Args.GetCurrentPoint(this.NavigationPreview).Position;
+        if(this.TryMoveViewportDirectEdit(Args,Place)){return;}
         if(this.MoveSun(Place)){return;}
         var At=GizmoPoint(Place);
         if(this.DragGizmo is not {} Gizmo){
@@ -165,6 +167,7 @@ public sealed partial class StudioPage{
     }
 
     private void EndGizmoDrag(object Sender,PointerRoutedEventArgs Args){
+        if(this.TryEndViewportDirectEdit(Args)){return;}
         if(this.EndSunDrag(Args)||this.DragGizmo is not {} Gizmo){return;}
         var (LockDx,LockDy,UsedLock)=this.NavigationPreview.ConsumeCursorLockDelta(this);
         if(UsedLock){

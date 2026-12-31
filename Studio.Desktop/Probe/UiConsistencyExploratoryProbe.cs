@@ -383,9 +383,13 @@ internal sealed class UiConsistencyExploratoryProbe(WorkspaceOptions Options,str
         await this.Click(ApplyPerfBtn);
         await this.Settle(160);
         Require(this.Find<Grid>("TimelineDock").Visibility==Visibility.Visible,"実写演技反映後にタイムラインへ遷移しません。");
+        var QualityToggle=this.Find<ToggleButton>("TimelineQualityToggle");
+        QualityToggle.IsChecked=true;
+        await this.Settle(60);
         await this.Click(this.Find<Button>("TimelineWriteFilesButton"));
-        await this.Settle(120);
-        Require(this.Find<TextBlock>("TimelineSummary").Text.Contains("書き出し完了",StringComparison.Ordinal),"タイムラインのファイル出力結果が表示されません。");
+        await this.Settle(160);
+        var ExportText=this.Find<TextBlock>("TimelineSummary").Text;
+        Require(ExportText.Contains("書き出し完了",StringComparison.Ordinal)&&ExportText.Contains("PathTracingHighQuality",StringComparison.Ordinal)&&ExportText.Contains("ステレオ audio.wav",StringComparison.Ordinal),"タイムラインの高品質PT・ステレオ出力結果が表示されません: "+ExportText);
         await this.Picture(this.Page,"22-timeline-exported");
 
         // 5c. タイムラインの Assets 保存 & 3D 同期トグル & 3D 造形「Assets保存＋配置」→ シーン階層反映を確認
@@ -398,6 +402,272 @@ internal sealed class UiConsistencyExploratoryProbe(WorkspaceOptions Options,str
         await this.Click(SaveMeshBtn);
         await this.Settle(160);
         Require(this.Find<ListView>("Nodes").Items.Cast<Grid>().Any(R=>((SceneEntry)R.Tag).Name=="DccSculpt"),"GLB 保存＋配置後にシーン階層へ DccSculpt が追加されません。");
+
+        // 5d. 3D ビューポート直接編集（粘土・3Dカーブ・ボーン）の表示・オーバーレイ・終了を確認
+        await this.Click(this.Find<Button>("ViewportDirectEditMenuButton"));
+        await this.Settle(120);
+        var DirectBar=this.Find<Border>("DccViewportEditBar");
+        var DirectOverlay=this.Find<Canvas>("DccViewportOverlay");
+        Require(DirectBar.Visibility==Visibility.Visible,"3D ビューポート直接編集バーが表示されません。");
+        Require(DirectOverlay.Visibility==Visibility.Visible&&DirectOverlay.Children.Count>0,"3D 直接編集オーバーレイが描画されません。");
+        await this.Click(this.Find<ToggleButton>("ViewportEditBoneTab"));
+        await this.Settle(120);
+        Require(DirectOverlay.Children.Count>=17,"3D ボーン直接編集オーバーレイの骨格が不足しています。");
+        this.AuditErgonomics(this.Page,"viewport-direct-edit");
+        await this.Picture(this.Page,"27-viewport-direct-edit");
+        await this.Click(this.Find<Button>("ViewportEditExitButton"));
+        await this.Settle(80);
+        Require(DirectBar.Visibility==Visibility.Collapsed,"3D 直接編集を終了してもバーが閉じません。");
+
+        // 5e. 右パネル AI チャットからの DCC 自然言語操作（複数アセット一括生成＋Undo/Redo＋履歴永続化）を確認
+        await this.Click(this.Find<ToggleButton>("ChatTab"));
+        await this.Settle(100);
+        var PromptBox=this.Find<TextBox>("Prompt");
+        PromptBox.Text="「ai_stone_pillar」の石柱と材質とBGMをセットで作って";
+        await this.Click(this.Find<Button>("SendPromptButton"));
+        await this.Settle(260);
+        var ChatLog=this.Find<TextBox>("History").Text;
+        Require(ChatLog.Contains("一括実行完了（3 件",StringComparison.Ordinal),"AI チャットで複数アセット一括生成が実行されません。");
+        Require(this.Find<ListView>("Nodes").Items.Cast<Grid>().Any(R=>((SceneEntry)R.Tag).Name=="ai_stone_pillar"),"AI チャット生成モデルがシーン階層へ追加されません。");
+        PromptBox.Text="元に戻して";
+        await this.Click(this.Find<Button>("SendPromptButton"));
+        await this.Settle(120);
+        Require(this.Find<TextBox>("History").Text.Contains("履歴を 1 つ元に戻しました",StringComparison.Ordinal),"AI チャットから Undo が実行されません。");
+        PromptBox.Text="やり直して";
+        await this.Click(this.Find<Button>("SendPromptButton"));
+        await this.Settle(120);
+        Require(this.Find<TextBox>("History").Text.Contains("履歴を 1 つやり直しました",StringComparison.Ordinal),"AI チャットから Redo が実行されません。");
+        await this.Picture(this.Page,"28-ai-dcc-chat");
+
+        // 5f. マルチバース分岐履歴に実際の編集（タイムライン・GLB 保存・AI 生成）が連動記録＆ディスク保存され、AI 案を一括取消できることを確認
+        var HistoryPath=Path.Combine(Options.Games,GameName,".cge","dcc-history.json");
+        Require(File.Exists(HistoryPath),"マルチバース分岐履歴がディスク（.cge/dcc-history.json）へ自動保存されていません。");
+        OpenDcc.Invoke(this.Page,["history.multiverse"]);
+        await this.Settle(150);
+        var HistoryTexts=Descendants(DccSheet).OfType<TextBlock>().Select(static T=>T.Text).ToArray();
+        Require(HistoryTexts.Any(static T=>T.Contains("ai_stone_pillar",StringComparison.Ordinal))
+            &&HistoryTexts.Any(static T=>T.Contains("DccSculpt",StringComparison.Ordinal)),
+            "実操作（AI 石柱 / DccSculpt）がマルチバース分岐履歴へ連動記録されていません。");
+        await this.Picture(this.Page,"23-dcc-history");
+        var UndoAiBtn=Descendants(DccSheet).OfType<Button>().Single(static B=>AutomationProperties.GetName(B)=="AI 案を取消");
+        await this.Click(UndoAiBtn);
+        await this.Settle(100);
+        Require(this.Find<TextBlock>("Status").Text.Contains("復元",StringComparison.Ordinal),"AI 案を取消で状態復元が呼ばれません。");
+
+        // 5g. VFX・破壊・流体（見た目＋物理＋音）一体ワークスペースの切替・AI耳検査・Assets保存・タイムライン合図連動を確認
+        OpenDcc.Invoke(this.Page,["vfx.particles"]);
+        await this.Settle(150);
+        Require(DccSheet.Visibility==Visibility.Visible,"VFX・破壊・流体ワークスペースが開きません。");
+        this.AuditErgonomics(this.Page,"dcc-vfx");
+        var DestructionTab=Descendants(DccSheet).OfType<ToggleButton>().Single(static B=>AutomationProperties.GetName(B)=="破壊物理");
+        await this.Click(DestructionTab);
+        await this.Settle(100);
+        var FluidTab=Descendants(DccSheet).OfType<ToggleButton>().Single(static B=>AutomationProperties.GetName(B)=="流体・水");
+        await this.Click(FluidTab);
+        await this.Settle(100);
+        var AudioCheckBtn=Descendants(DccSheet).OfType<Button>().Single(static B=>AutomationProperties.GetName(B)=="AI耳SE検査");
+        await this.Click(AudioCheckBtn);
+        await this.Settle(100);
+        var SaveVfxBtn=Descendants(DccSheet).OfType<Button>().Single(static B=>AutomationProperties.GetName(B)=="Assets保存");
+        await this.Click(SaveVfxBtn);
+        await this.Settle(140);
+        Require(this.Find<TextBlock>("Status").Text.Contains("Assets/Effects/",StringComparison.Ordinal),"VFX の Assets 保存結果がステータスに反映されません: "+this.Find<TextBlock>("Status").Text);
+        await this.Picture(this.Page,"29-dcc-vfx");
+        var CueTimelineBtn=Descendants(DccSheet).OfType<Button>().Single(static B=>AutomationProperties.GetName(B)=="タイムラインへ合図");
+        await this.Click(CueTimelineBtn);
+        await this.Settle(140);
+        Require(this.Find<Grid>("TimelineDock").Visibility==Visibility.Visible,"VFX 合図追加後にタイムラインへ遷移しません。");
+        Require(this.Find<TextBlock>("TimelineSummary").Text.Contains("VFX:",StringComparison.Ordinal),"タイムラインへ VFX 合図が反映されません。");
+
+        // 5h. 拡張機能 #2〜#6（ワールド・スカルプト／会話カットシーン／モーション試遊／ルックデブ／インスピレーション抽出）
+        OpenDcc.Invoke(this.Page,["world.sculpt"]);
+        await this.Settle(150);
+        this.AuditErgonomics(this.Page,"dcc-world-sculpt");
+        await this.Click(Descendants(DccSheet).OfType<Button>().Single(static B=>AutomationProperties.GetName(B)=="GLB保存＋シーン配置"));
+        await this.Settle(150);
+        Require(this.Find<TextBlock>("Status").Text.Contains("Assets/Worlds/",StringComparison.Ordinal),"ワールド・スカルプトの保存がステータスに反映されません。");
+        await this.Picture(this.Page,"30-dcc-world-sculpt");
+
+        OpenDcc.Invoke(this.Page,["capture.dialogue"]);
+        await this.Settle(150);
+        this.AuditErgonomics(this.Page,"dcc-dialogue");
+        await this.Click(Descendants(DccSheet).OfType<Button>().Single(static B=>AutomationProperties.GetName(B)=="会話カットシーンをタイムラインへ自動生成"));
+        await this.Settle(150);
+        Require(this.Find<Grid>("TimelineDock").Visibility==Visibility.Visible,"会話カットシーン生成後にタイムラインへ遷移しません。");
+        Require(this.Find<TextBlock>("TimelineSummary").Text.Contains("カメラ切り返し",StringComparison.Ordinal),"会話カットシーンの生成要約が表示されません。");
+
+        OpenDcc.Invoke(this.Page,["rig.autorig"]);
+        await this.Settle(140);
+        await this.Click(Descendants(DccSheet).OfType<ToggleButton>().Single(static B=>AutomationProperties.GetName(B)=="モーション遷移・試遊"));
+        await this.Settle(120);
+        await this.Click(Descendants(DccSheet).OfType<Button>().Single(static B=>AutomationProperties.GetName(B)=="走り"));
+        await this.Settle(100);
+        await this.Click(Descendants(DccSheet).OfType<Button>().Single(static B=>AutomationProperties.GetName(B)=="遷移グラフをAssets保存"));
+        await this.Settle(120);
+        Require(this.Find<TextBlock>("Status").Text.Contains("Assets/Motions/",StringComparison.Ordinal),"モーション遷移グラフの保存がステータスに反映されません。");
+        await this.Picture(this.Page,"31-dcc-locomotion");
+
+        OpenDcc.Invoke(this.Page,["lookdev.director"]);
+        await this.Settle(150);
+        this.AuditErgonomics(this.Page,"dcc-lookdev");
+        await this.Click(Descendants(DccSheet).OfType<Button>().Single(static B=>AutomationProperties.GetName(B)=="3案をマルチバース比較"));
+        await this.Settle(120);
+        await this.Click(Descendants(DccSheet).OfType<Button>().Single(static B=>AutomationProperties.GetName(B)=="Assets保存"));
+        await this.Settle(120);
+        Require(this.Find<TextBlock>("Status").Text.Contains("Assets/Lookdev/",StringComparison.Ordinal),"ルックデブ設定の保存がステータスに反映されません。");
+        await this.Picture(this.Page,"32-dcc-lookdev");
+
+        OpenDcc.Invoke(this.Page,["style.director"]);
+        await this.Settle(140);
+        await this.Click(Descendants(DccSheet).OfType<Button>().Single(static B=>AutomationProperties.GetName(B)=="画像から世界観抽出"));
+        await this.Settle(120);
+        await this.Click(Descendants(DccSheet).OfType<Button>().Single(static B=>AutomationProperties.GetName(B)=="抽出セット保存"));
+        await this.Settle(140);
+        Require(this.Find<TextBlock>("Status").Text.Contains("Assets/Styles/",StringComparison.Ordinal),"インスピレーション抽出セットの保存がステータスに反映されません。");
+        await this.Picture(this.Page,"33-dcc-inspiration");
+
+        // 5i. 次世代 6 機能（UI/HUD・表情揺れ物・ゲームフィール・建築ダンジョン・動的BGM・広報リリース監査）
+        OpenDcc.Invoke(this.Page,["ui.hud"]);
+        await this.Settle(150);
+        this.AuditErgonomics(this.Page,"dcc-ui-hud");
+        await this.Click(Descendants(DccSheet).OfType<Button>().Single(static B=>AutomationProperties.GetName(B)==".cgeui＋SEをAssets保存"));
+        await this.Settle(130);
+        Require(this.Find<TextBlock>("Status").Text.Contains("Assets/Ui/",StringComparison.Ordinal),"UI/HUD の保存がステータスに反映されません。");
+        await this.Picture(this.Page,"34-dcc-ui-hud");
+
+        OpenDcc.Invoke(this.Page,["feel.director"]);
+        await this.Settle(150);
+        this.AuditErgonomics(this.Page,"dcc-game-feel");
+        await this.Click(Descendants(DccSheet).OfType<Button>().Single(static B=>AutomationProperties.GetName(B)=="Assets保存"));
+        await this.Settle(130);
+        Require(this.Find<TextBlock>("Status").Text.Contains("Assets/Feel/",StringComparison.Ordinal),"ゲームフィールの保存がステータスに反映されません。");
+        await this.Picture(this.Page,"35-dcc-game-feel");
+
+        OpenDcc.Invoke(this.Page,["world.sculpt"]);
+        await this.Settle(130);
+        await this.Click(Descendants(DccSheet).OfType<ToggleButton>().Single(static B=>AutomationProperties.GetName(B)=="建築・ダンジョン"));
+        await this.Settle(130);
+        await this.Click(Descendants(DccSheet).OfType<Button>().Single(static B=>AutomationProperties.GetName(B)=="GLB保存＋シーン配置"));
+        await this.Settle(140);
+        Require(this.Find<TextBlock>("Status").Text.Contains("Assets/Worlds/",StringComparison.Ordinal),"建築・ダンジョンの保存がステータスに反映されません。");
+        await this.Picture(this.Page,"36-dcc-dungeon");
+
+        OpenDcc.Invoke(this.Page,["rig.autorig"]);
+        await this.Settle(120);
+        await this.Click(Descendants(DccSheet).OfType<ToggleButton>().Single(static B=>AutomationProperties.GetName(B)=="表情・着せ替え・揺れ物"));
+        await this.Settle(110);
+        await this.Click(Descendants(DccSheet).OfType<Button>().Single(static B=>AutomationProperties.GetName(B)=="見た目・揺れ物をAssets保存"));
+        await this.Settle(120);
+        Require(this.Find<TextBlock>("Status").Text.Contains("Assets/Characters/",StringComparison.Ordinal),"キャラ見た目・揺れ物の保存がステータスに反映されません。");
+
+        OpenDcc.Invoke(this.Page,["audio.piano-roll"]);
+        await this.Settle(120);
+        await this.Click(Descendants(DccSheet).OfType<ToggleButton>().Single(static B=>AutomationProperties.GetName(B)=="動的BGM・空間音響"));
+        await this.Settle(110);
+        await this.Click(Descendants(DccSheet).OfType<Button>().Single(static B=>AutomationProperties.GetName(B)=="Assets保存"));
+        await this.Settle(120);
+        Require(this.Find<TextBlock>("Status").Text.Contains("Assets/Audio/",StringComparison.Ordinal),"動的音響の保存がステータスに反映されません。");
+
+        OpenDcc.Invoke(this.Page,["release.package"]);
+        await this.Settle(150);
+        this.AuditErgonomics(this.Page,"dcc-release");
+        await this.Click(Descendants(DccSheet).OfType<Button>().Single(static B=>AutomationProperties.GetName(B)=="広報パッケージ＆監査を一括生成"));
+        await this.Settle(220);
+        Require(this.Find<TextBlock>("Status").Text.Contains("広報＆リリース監査完了",StringComparison.Ordinal),"広報・リリース監査の生成結果がステータスに反映されません。");
+        await this.Picture(this.Page,"37-dcc-release");
+
+        // 5j. 2 列整理された ToolMenu の表示監査＋F1 コマンドパレットから英語キーワード検索で DCC ダイレクト起動を確認
+        typeof(StudioPage).GetMethod("CloseSheets",System.Reflection.BindingFlags.Instance|System.Reflection.BindingFlags.NonPublic,Type.EmptyTypes)!.Invoke(this.Page,null);
+        await this.Settle(80);
+        await this.Click(this.Find<Button>("ToolMenuButton"));
+        await this.Settle(100);
+        this.AuditErgonomics(this.Page,"tool-menu-2col");
+        await this.Picture(this.Page,"38-tool-menu-2col");
+        await this.Click(this.Find<Button>("ToolFindAllButton"));
+        await this.Settle(100);
+        var FindBox=this.Find<TextBox>("FindBox");
+        FindBox.Text="dungeon";
+        await this.Settle(100);
+        var FindResults=this.Find<ListView>("FindResults");
+        Require(FindResults.Items.Count>=1,"F1 検索で英語キーワード 'dungeon' がヒットしません。");
+        typeof(StudioPage).GetMethod("RunFound",System.Reflection.BindingFlags.Instance|System.Reflection.BindingFlags.NonPublic)!.Invoke(this.Page,[FindResults.Items[0]]);
+        await this.Settle(120);
+        Require(DccSheet.Visibility==Visibility.Visible&&this.Find<TextBlock>("DccSheetTitle").Text.Contains("建築ダンジョン",StringComparison.Ordinal),"F1 コマンドパレットから建築ダンジョンを起動できません。");
+
+        // 5k. ビジュアル・シェーダーノードエディタ＆ポストプロセス視覚エディタの操作・保存・エルゴノミクス監査
+        OpenDcc.Invoke(this.Page,["mat.shadergraph"]);
+        await this.Settle(150);
+        this.AuditErgonomics(this.Page,"dcc-shader-graph");
+        await this.Click(Descendants(DccSheet).OfType<Button>().Single(static B=>AutomationProperties.GetName(B)=="溶岩マグマ"));
+        await this.Settle(100);
+        await this.Click(Descendants(DccSheet).OfType<Button>().Single(static B=>AutomationProperties.GetName(B)=="Assets保存"));
+        await this.Settle(120);
+        Require(this.Find<TextBlock>("Status").Text.Contains(".shadergraph.json",StringComparison.Ordinal),"シェーダーノードの保存がステータスに反映されません。");
+        await this.Picture(this.Page,"39-dcc-shader-graph");
+
+        OpenDcc.Invoke(this.Page,["mat.postprocess"]);
+        await this.Settle(150);
+        this.AuditErgonomics(this.Page,"dcc-post-process");
+        await this.Click(Descendants(DccSheet).OfType<Button>().Single(static B=>AutomationProperties.GetName(B)=="サイバー"));
+        await this.Settle(100);
+        await this.Click(Descendants(DccSheet).OfType<Button>().Single(static B=>AutomationProperties.GetName(B)=="Assets保存"));
+        await this.Settle(120);
+        Require(this.Find<TextBlock>("Status").Text.Contains(".postprocess.json",StringComparison.Ordinal),"ポストプロセスの保存がステータスに反映されません。");
+        await this.Picture(this.Page,"40-dcc-post-process");
+
+        // 5l. #3 多言語ローカライズ、#5 シームレス＆9-Slice、#6 依存グラフ、#4 バランス＆模擬バトルの操作・保存・監査
+        OpenDcc.Invoke(this.Page,["ui.localization"]);
+        await this.Settle(140);
+        this.AuditErgonomics(this.Page,"dcc-localization");
+        await this.Click(Descendants(DccSheet).OfType<Button>().Single(static B=>AutomationProperties.GetName(B)=="文字あふれを自動短縮"));
+        await this.Settle(90);
+        await this.Click(Descendants(DccSheet).OfType<Button>().Single(static B=>AutomationProperties.GetName(B)=="辞書JSON＋CSVをAssets保存"));
+        await this.Settle(120);
+        Require(this.Find<TextBlock>("Status").Text.Contains(".locale.json",StringComparison.Ordinal),"ローカライズ辞書の保存がステータスに反映されません。");
+        await this.Picture(this.Page,"41-dcc-localization");
+
+        OpenDcc.Invoke(this.Page,["pixel.textures"]);
+        await this.Settle(140);
+        this.AuditErgonomics(this.Page,"dcc-texture-studio");
+        await this.Click(Descendants(DccSheet).OfType<Button>().Single(static B=>AutomationProperties.GetName(B)=="9-Slice UI枠"));
+        await this.Settle(90);
+        await this.Click(Descendants(DccSheet).OfType<Button>().Single(static B=>AutomationProperties.GetName(B)=="Assets保存"));
+        await this.Settle(120);
+        Require(this.Find<TextBlock>("Status").Text.Contains(".texstudio.json",StringComparison.Ordinal),"シームレス/9-Sliceテクスチャの保存がステータスに反映されません。");
+        await this.Picture(this.Page,"42-dcc-texture-studio");
+
+        OpenDcc.Invoke(this.Page,["optimize.dependencies"]);
+        await this.Settle(140);
+        this.AuditErgonomics(this.Page,"dcc-dependencies");
+        await this.Picture(this.Page,"43-dcc-dependencies");
+
+        OpenDcc.Invoke(this.Page,["release.balance"]);
+        await this.Settle(140);
+        this.AuditErgonomics(this.Page,"dcc-balance");
+        await this.Click(Descendants(DccSheet).OfType<Button>().Single(static B=>AutomationProperties.GetName(B)=="適正帯へ自動バランス調整"));
+        await this.Settle(100);
+        await this.Click(Descendants(DccSheet).OfType<Button>().Single(static B=>AutomationProperties.GetName(B)=="バランスDataAsset保存"));
+        await this.Settle(120);
+        Require(this.Find<TextBlock>("Status").Text.Contains(".balance.json",StringComparison.Ordinal),"ゲームバランスの保存がステータスに反映されません。");
+        await this.Picture(this.Page,"44-dcc-balance");
+
+        // 5m. 次世代 6 大 DCC（1:クエスト分岐 / 2:ボスAI弾幕 / 3:動線NavMesh / 4:シネマカメラ / 5:植生＆風揺れ / 6:アクセシビリティ）
+        foreach(var (ToolId,SnapName,ExpectedExt) in new (string,string,string)[]{
+            ("nextgen.quest","45-dcc-quest-graph",".quest.json"),
+            ("nextgen.boss","46-dcc-boss-pattern",".boss.json"),
+            ("nextgen.flow","47-dcc-level-flow",".navflow.json"),
+            ("nextgen.camera","48-dcc-cinematic-cam",".camrail.json"),
+            ("nextgen.foliage","49-dcc-foliage",".foliage.json"),
+            ("nextgen.a11y","50-dcc-accessibility",".a11y.json"),
+        }){
+            OpenDcc.Invoke(this.Page,[ToolId]);
+            await this.Settle(130);
+            this.AuditErgonomics(this.Page,SnapName);
+            await this.Click(Descendants(DccSheet).OfType<Button>().Single(static B=>AutomationProperties.GetName(B)=="Assets保存"));
+            await this.Settle(110);
+            Require(this.Find<TextBlock>("Status").Text.Contains(ExpectedExt,StringComparison.Ordinal),$"{ToolId} の保存がステータスに反映されません。");
+            await this.Picture(this.Page,SnapName);
+        }
 
         // 6. ブラウザー版シェル（ViewportCheckPage）の実描画＆タイムライン・材質 WGSL 監査
         var BrowserPage=new ViewportCheckPage();

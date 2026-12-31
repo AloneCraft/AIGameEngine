@@ -17,7 +17,10 @@ internal static class MaterialPreviewImage{
 
     internal static float Radius(int Width,int Height)=>Math.Min(Width,Height)*0.41f;
 
-    internal static void Render(DccMaterialRecipe Recipe,MaterialBackdrop Backdrop,int Width,int Height,byte[] Bgra){
+    /// <param name="Surface">材質レシピの代わりに表面を決める（ノード図）。第 2 引数は球の上の UV。指定すると、トゥーンの段は使わない。</param>
+    /// <param name="Post">線形の色を画面に出す色にする後処理。引数は色、画面の中の位置（0～1）、行の番号。</param>
+    internal static void Render(DccMaterialRecipe Recipe,MaterialBackdrop Backdrop,int Width,int Height,byte[] Bgra,
+        Func<DccSurfaceSample,Vector2,DccEvaluatedSurface>? Surface=null,Func<Vector3,Vector2,int,Vector3>? Post=null){
         var Radius=MaterialPreviewImage.Radius(Width,Height);
         var CenterX=Width*0.5f;
         var CenterY=Height*0.5f;
@@ -29,7 +32,14 @@ internal static class MaterialPreviewImage{
                 var Dx=(Px-CenterX)/Radius;
                 var Dy=(CenterY-Py)/Radius;
                 var Cover=Math.Clamp(0.5f-(MathF.Sqrt(Dx*Dx+Dy*Dy)-1f)*Radius,0f,1f);
-                if(Cover>0f){Color=Vector3.Lerp(Color,Shade(Recipe,Dx,Dy,1f/Radius),Cover);}
+                if(Post is null){
+                    if(Cover>0f){Color=Vector3.Lerp(Color,Display(Shade(Recipe,Surface,Dx,Dy,1f/Radius)),Cover);}
+                }else{
+                    // 後処理は線形の色にかける。背景も線形に戻してから混ぜる。
+                    Color=Linear(Color);
+                    if(Cover>0f){Color=Vector3.Lerp(Color,Shade(Recipe,Surface,Dx,Dy,1f/Radius),Cover);}
+                    Color=Post(Color,new Vector2(Px/Width,Py/Height),Y);
+                }
                 var At=(Y*Width+X)*4;
                 Bgra[At]=Byte(Color.Z);
                 Bgra[At+1]=Byte(Color.Y);
@@ -40,6 +50,13 @@ internal static class MaterialPreviewImage{
     }
 
     private static byte Byte(float Value)=>(byte)Math.Clamp(Value*255f+0.5f,0f,255f);
+
+    private static Vector3 Display(Vector3 Linear){
+        var Shown=Vector3.Clamp(Linear,Vector3.Zero,Vector3.One);
+        return new(MathF.Pow(Shown.X,1f/2.2f),MathF.Pow(Shown.Y,1f/2.2f),MathF.Pow(Shown.Z,1f/2.2f));
+    }
+
+    private static Vector3 Linear(Vector3 Shown)=>new(MathF.Pow(Shown.X,2.2f),MathF.Pow(Shown.Y,2.2f),MathF.Pow(Shown.Z,2.2f));
 
     private static Vector3 Normal(float X,float Y){
         var Length=MathF.Sqrt(X*X+Y*Y);
@@ -52,14 +69,15 @@ internal static class MaterialPreviewImage{
 
     private static float Lit(Vector3 Normal)=>Math.Clamp(Vector3.Dot(Normal,Light),0f,1f);
 
-    /// <summary>球の上の 1 点の色。戻り値は画面に出す色（0～1）。</summary>
-    private static Vector3 Shade(DccMaterialRecipe Recipe,float Dx,float Dy,float Pixel){
+    /// <summary>球の上の 1 点の色。戻り値は線形の色。</summary>
+    private static Vector3 Shade(DccMaterialRecipe Recipe,Func<DccSurfaceSample,Vector2,DccEvaluatedSurface>? Graph,float Dx,float Dy,float Pixel){
         var Surface=Normal(Dx,Dy);
         var R2=Math.Min(1f,Dx*Dx+Dy*Dy);
         var Ao=Math.Clamp(0.4f+Surface.Y*0.35f+Surface.Z*0.25f,0f,1f);
-        var Eval=DccMaterialCompiler.EvaluateCpu(Recipe,new DccSurfaceSample(Math.Clamp(R2*0.943f,0f,1f),Ao,Surface));
+        var Sample=new DccSurfaceSample(Math.Clamp(R2*0.943f,0f,1f),Ao,Surface);
+        var Eval=Graph is null?DccMaterialCompiler.EvaluateCpu(Recipe,Sample):Graph(Sample,new Vector2(0.5f+Dx*0.453f,0.5f-Dy*0.453f));
         var NdL=Lit(Surface);
-        if(Recipe.ToonSteps>0){
+        if(Graph is null&&Recipe.ToonSteps>0){
             // 隣のドットまでの明るさの差を幅にして、段の境目だけを 2 つの段の間の色にする。
             var Across=MathF.Abs(Lit(Normal(Dx+Pixel,Dy))-NdL)+MathF.Abs(Lit(Normal(Dx,Dy-Pixel))-NdL);
             var Wide=Math.Clamp(Across*Recipe.ToonSteps,0.0001f,1f);
@@ -69,8 +87,7 @@ internal static class MaterialPreviewImage{
         }
         var Power=8f+(96f-8f)*(1f-Eval.Roughness);
         var Spec=MathF.Pow(Math.Clamp(Vector3.Dot(Surface,Half),0f,1f),Power)*(0.25f+Eval.Metallic*0.75f);
-        var Linear=Vector3.Clamp(Eval.LinearColor*(0.22f+NdL*0.78f)+new Vector3(Spec)+Eval.EmissiveLinear,Vector3.Zero,Vector3.One);
-        return new(MathF.Pow(Linear.X,1f/2.2f),MathF.Pow(Linear.Y,1f/2.2f),MathF.Pow(Linear.Z,1f/2.2f));
+        return Eval.LinearColor*(0.22f+NdL*0.78f)+new Vector3(Spec)+Eval.EmissiveLinear;
     }
 
     private static Vector3 Rgb(int R,int G,int B)=>new Vector3(R,G,B)/255f;
