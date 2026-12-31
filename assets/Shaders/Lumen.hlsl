@@ -1807,8 +1807,10 @@ float3 GatheredSpecular(uint2 pixel, uint2 ray, float3 p, float3 n, float distan
     float weightSum = 0.0;
     [loop] for (uint index = 0u; index < 4u; index++)
     {
-        uint turn = Pass.z * 5u + index;   // 4 倍だと、値の進みがほぼ整数になり、次の frame も同じ値になる
-        float3 h = SampleGgxVisibleNormal(localView, alpha, SpreadRandom2(ray, turn));
+        uint turn = Pass.z * 5u + index;   // 続く frame と同じ値を使わないよう、読む数より大きく進める
+        // 規則正しく散る SpreadRandom2 は使いません。続く frame を重ねるとき、動いている間は同じ場所を違う pixel で読むので、規則どうしが
+        // 干渉し、動き出してから数 frame でうろこ状の波が出ます。
+        float3 h = SampleGgxVisibleNormal(localView, alpha, Random2(ray, turn));
         float3 direction = reflect(-v, normalize(t * h.x + b * h.y + n * h.z));
         int2 probe = clamp(int2(floor(grid + Random2(pixel, turn + 101u) * 2.0 - 0.5)), int2(0, 0), int2(ProbeGrid.xy) - 1);
         uint probeIndex = (uint)probe.y * ProbeGrid.x + (uint)probe.x;
@@ -1891,7 +1893,8 @@ void ReflectionTraceMain(uint2 tracePixel)
     TangentFrame(n, t, b);
     float alpha = roughness * roughness;
     float3 localView = float3(dot(v, t), dot(v, b), max(dot(v, n), 1e-4));
-    float3 h = SampleGgxVisibleNormal(localView, alpha, SpreadRandom2(tracePixel, Pass.z) * float2(1.0 - ReflectionLobeTrim, 1.0));
+    // 白い乱数を使う理由は、GatheredSpecular と同じです。
+    float3 h = SampleGgxVisibleNormal(localView, alpha, Random2(tracePixel, Pass.z) * float2(1.0 - ReflectionLobeTrim, 1.0));
     float3 halfVector = normalize(t * h.x + b * h.y + n * h.z);
     float3 direction = reflect(-v, halfVector);
     if (dot(direction, n) <= 0.0)
@@ -2030,6 +2033,13 @@ void ReflectionResolve(uint2 pixel)
         float3 outside = abs(clamped - kept) / max(slack, 1e-4);
         float trust = saturate(1.0 - max(outside.x, max(outside.y, outside.z)));
         float longest = lerp(MirrorReflectionFrames, MaximumReflectionFrames, saturate(roughness / 0.05));
+        // 見る角度が変わると、同じ点にも別の物が映ります。角度の変化が、粗さで決まる映り込みの広がりに比べて大きいほど、ためる数を減らします。
+        // 減らさないと、近くの面へ歩くとき、古い映り込みを残した pixel と捨てた pixel が隣り合い、まだらになります。
+        if (!ParallelView())
+        {
+            float turned = length(normalize(p - Camera.xyz) - normalize(p - PreviousCamera.xyz));
+            longest = min(longest, lerp(MirrorReflectionFrames, 1.0, saturate(roughness / 0.05)) + 0.5 * roughness * roughness / max(turned, 1e-5));
+        }
         frames = min(ReflectionHistory.SampleLevel(PointClamp, previousUv, 0).a * trust + 1.0, longest);
         radiance = Expand(lerp(clamped, mean, 1.0 / frames), scale);
     }
@@ -2219,8 +2229,10 @@ void ReflectionFilter(uint2 pixel)
     // 光線を飛ばした反射は、近くの物にも当たるので、probe から集めた分だけを暗くする。
     float shade = lerp(1.0, SpecularOcclusion(pixel, n, TowardView(p), roughness), GatheredShare(roughness));
     // ためた数が少ない間（視点移動直後）は間引き trace のギザギザが出るため、鏡面に近い床でも軽くエッジ保持スムージングをかける。
-    float fresh = 1.0 - saturate((here.a - 1.0) / 2.5);
-    float reach = max(ReflectionRadius(roughness), (float)ProbeGrid.w * 1.5 * fresh);
+    // 粗い面では、probe や光線の粒が 20 画素ほどの大きさで残るので、それより広い範囲とならします。鏡に近い面は 2 frame しかためないので、
+    // 同じ数え方をすると、止まっていてもぼけます。
+    float fresh = 1.0 - saturate((here.a - 1.0) / lerp(2.5, 5.0, saturate(roughness / 0.05)));
+    float reach = max(ReflectionRadius(roughness) * lerp(1.0, 3.0, fresh), (float)ProbeGrid.w * 1.5 * fresh);
     if (reach <= 1.0)
     {
         ReflectionOut[pixel] = float4(here.rgb * shade, under);
@@ -2242,7 +2254,8 @@ void ReflectionFilter(uint2 pixel)
     float turn = Random2(pixel, Pass.z + 29u).x * 2.0 * PI;
     float3 total = centre;
     float weightSum = 1.0;
-    static const uint count = 12u;
+    // 離れた点を読むほど GPU は遅くなります。広くならす間は数を減らし、足りない分は続く frame の重ね合わせに任せます。
+    uint count = roughness > 0.05 && fresh > 0.0 ? 8u : 12u;
     [loop] for (uint index = 0u; index < count; index++)
     {
         float angle = turn + 2.399963 * (float)index;
