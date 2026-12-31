@@ -35,7 +35,7 @@ internal static class EffectSystemEmitter{
     /// <summary>この翻訳で使う言語。</summary>
     internal static KernelLanguage LanguageOf(Compilation Compilation){
         if(Compilation.GetTypeByMetadataName(GenerationGate.AndroidHostMetadataName) is not null){return KernelLanguage.Glsl;}
-        if(Compilation.GetTypeByMetadataName(GenerationGate.BrowserHostMetadataName) is not null){return KernelLanguage.Wgsl;}
+        if(GenerationGate.TargetsBrowser(Compilation)){return KernelLanguage.Wgsl;}
         return KernelLanguage.Hlsl;
     }
 
