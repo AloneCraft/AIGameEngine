@@ -10,8 +10,8 @@
   "oracle": ["同じ中身を入れ子なしで手書きした場面から作った世界"],
   "needsAuthor": [],
   "documents": ["Document/ゲームプロジェクト/lv1.md"],
-  "sources": ["src/SceneModel.Json", "src/CodeAnalysis"],
-  "frozen": ["tests/生成器のテスト/SceneJsonComposerSpec.cs"],
+  "sources": ["src/CodeAnalysis/Contracts/SceneModel", "src/CodeAnalysis"],
+  "frozen": ["tests/Engine.Tests/CodeAnalysis/SceneJsonComposerSpec.cs"],
   "checks": [
     {
       "id": "build-tests",

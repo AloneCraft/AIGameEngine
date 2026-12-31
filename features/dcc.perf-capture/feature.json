@@ -20,10 +20,10 @@
     "Document/DCC統合/2Dと動きの統合/lv2.md"
   ],
   "sources": [
-    "Authoring/Dcc/DccPerfCapture.cs"
+    "src/Engine/Authoring/Dcc/DccPerfCapture.cs"
   ],
   "frozen": [
-    "tests/AuthoringTests/DccPerfCaptureSpec.cs"
+    "tests/Engine.Tests/Authoring/DccPerfCaptureSpec.cs"
   ],
   "checks": [
     {

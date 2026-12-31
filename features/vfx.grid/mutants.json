@@ -2,7 +2,7 @@
   {
     "id": "few-rounds",
     "breaks": "圧力を解く回数を減らす",
-    "file": "plugins/Smoke/Runtime/Smoke.cs",
+    "file": "src/Engine/Plugins/Smoke.Runtime/Smoke.cs",
     "find": "private const int Rounds=40;",
     "replace": "private const int Rounds=4;",
     "caughtBy": [
@@ -12,7 +12,7 @@
   {
     "id": "wrong-push",
     "breaks": "圧力を引く向きを逆にする",
-    "file": "plugins/Smoke/Runtime/Smoke.cs",
+    "file": "src/Engine/Plugins/Smoke.Runtime/Smoke.cs",
     "find": "Vector3.Clamp(Cell.Flow-Push,",
     "replace": "Vector3.Clamp(Cell.Flow+Push,",
     "caughtBy": [
@@ -33,7 +33,7 @@
   {
     "id": "read-after-move",
     "breaks": "箱が動く前に書いた値を、動いた後の場所で読む",
-    "file": "src/Kernels/KernelProgram.cs",
+    "file": "src/CodeAnalysis/Kernels/KernelProgram.cs",
     "find": "Use.IsBeforeMove=!HasMoved&&",
     "replace": "Use.IsBeforeMove=false&&",
     "caughtBy": [
@@ -43,7 +43,7 @@
   {
     "id": "smoke-follows",
     "breaks": "煙が、動いた箱に付いて行く",
-    "file": "src/Effects/EffectGroup.cs",
+    "file": "src/Engine/Effects/EffectGroup.cs",
     "find": "this.WriteBox(this.Rows,Placed,Moved);",
     "replace": "this.WriteBox(this.Rows,Placed,Vector3.Zero);",
     "caughtBy": [
@@ -54,7 +54,7 @@
   {
     "id": "own-side",
     "breaks": "隣が読む値を、入れ替えずに上書きする",
-    "file": "src/Kernels/KernelProgram.cs",
+    "file": "src/CodeAnalysis/Kernels/KernelProgram.cs",
     "find": "Use.Swapped.IntersectWith(VolumeAccess.ReadsOf(Stages[0].Function));",
     "replace": "Use.Swapped.Clear();",
     "caughtBy": [
@@ -64,7 +64,7 @@
   {
     "id": "keep-last-owner",
     "breaks": "消えた物の箱を、消さずに次の物へ渡す",
-    "file": "src/Effects/EffectGroup.cs",
+    "file": "src/Engine/Effects/EffectGroup.cs",
     "find": "Placed.BoxVersion=++this.LastBoxVersion;",
     "replace": "Placed.BoxVersion=1u;",
     "caughtBy": [
@@ -74,7 +74,7 @@
   {
     "id": "web-ignore-wall",
     "breaks": "ブラウザーで、壁の向こうの煙も描く",
-    "file": "src/Runtime.Browser/wwwroot/effects.wgsl",
+    "file": "src/Engine/Runtime.Browser/wwwroot/effects.wgsl",
     "find": "if(encoded<1.){first=max(",
     "replace": "if(encoded<0.){first=max(",
     "caughtBy": [
@@ -84,7 +84,7 @@
   {
     "id": "double-fire",
     "breaks": "炎の明るさの単位を間違える",
-    "file": "src/Windows/Graphics/StageEffects.cs",
+    "file": "src/Engine/Windows/Graphics/StageEffects.cs",
     "find": "Values[17]=Fog.Strength;",
     "replace": "Values[17]=Fog.Strength*2f;",
     "caughtBy": [

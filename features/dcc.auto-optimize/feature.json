@@ -21,10 +21,10 @@
     "Document/DCC統合/3D形状と材質/lv2.md"
   ],
   "sources": [
-    "Authoring/Dcc/DccAutoOptimize.cs"
+    "src/Engine/Authoring/Dcc/DccAutoOptimize.cs"
   ],
   "frozen": [
-    "tests/AuthoringTests/DccAutoOptimizeSpec.cs"
+    "tests/Engine.Tests/Authoring/DccAutoOptimizeSpec.cs"
   ],
   "checks": [
     {

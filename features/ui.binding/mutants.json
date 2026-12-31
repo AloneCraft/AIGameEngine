@@ -55,7 +55,7 @@
   {
     "id": "signal-twice",
     "breaks": "1 回押すと、知らせが 2 回届く",
-    "file": "src/Runtime.Ui/UiScreen.cs",
+    "file": "src/Engine/Runtime.Ui/UiScreen.cs",
     "find": "this.SignalList.Add((Entity,Signal));",
     "replace": "this.SignalList.AddRange([(Entity,Signal),(Entity,Signal)]);",
     "caughtBy": [
@@ -65,7 +65,7 @@
   {
     "id": "many-reads-first",
     "breaks": "同じ部品を持つ物が 2 つあっても、黙って最初の物を読む",
-    "file": "src/Runtime.Ui/UiScreenValues.cs",
+    "file": "src/Engine/Runtime.Ui/UiScreenValues.cs",
     "find": "_=>UiValue.Many,",
     "replace": "_=>this.ReadAt(0,Member),",
     "caughtBy": [
@@ -75,7 +75,7 @@
   {
     "id": "position-not-saved",
     "breaks": "選んでいる位置を UiScreen に書かず、保存すると失われる",
-    "file": "src/Runtime.Ui/UiScreen.cs",
+    "file": "src/Engine/Runtime.Ui/UiScreen.cs",
     "find": "Screen.SelectedIndex=Result.Position;",
     "replace": "",
     "caughtBy": [
@@ -86,7 +86,7 @@
   {
     "id": "reveal-not-saved",
     "breaks": "どの文を出していたかを UiScreen に書かず、毎回最初から出し直す",
-    "file": "src/Runtime.Ui/UiScreen.cs",
+    "file": "src/Engine/Runtime.Ui/UiScreen.cs",
     "find": "Screen.RevealText=At.RevealText;",
     "replace": "",
     "caughtBy": [
@@ -96,7 +96,7 @@
   {
     "id": "only-one-row",
     "breaks": "繰り返しの行の元を、1 つしか控えない",
-    "file": "src/Runtime.Ui/UiScreenValues.cs",
+    "file": "src/Engine/Runtime.Ui/UiScreenValues.cs",
     "find": "if(!this.IsRepeated&&!IsScreen",
     "replace": "if(!IsScreen",
     "caughtBy": [
@@ -107,7 +107,7 @@
   {
     "id": "mistake-without-place",
     "breaks": "画面ファイルの間違いを、行の番号の無い形で出す",
-    "file": "tools/Cge/Ui/UiBuildCheck.cs",
+    "file": "src/Engine/Tools/Cge/Ui/UiBuildCheck.cs",
     "find": "({Problem.Location.Line},{Problem.Location.Column}): {Level}",
     "replace": ": {Level}",
     "caughtBy": [
@@ -119,7 +119,7 @@
     "id": "hidden-menu-shown",
     "breaks": "visible が false の一番外側のメニューが、出たままになり、押せる",
     "file": "src/Engine/Core/UiMenu/UiMenu.cs",
-    "find": "new(this,this.Outermost){ IsGone=true }",
+    "find": "new(this,this.Outermost){IsGone=true}",
     "replace": "new(this,this.Outermost)",
     "caughtBy": [
       "values"
@@ -128,7 +128,7 @@
   {
     "id": "same-screen-shares-values",
     "breaks": "同じ画面を 2 枚開くと、値が混ざる",
-    "file": "src/Runtime.Ui/UiScreen.cs",
+    "file": "src/Engine/Runtime.Ui/UiScreen.cs",
     "find": "this.Own=this.Shared?.Fork();",
     "replace": "this.Own=this.Shared;",
     "caughtBy": [

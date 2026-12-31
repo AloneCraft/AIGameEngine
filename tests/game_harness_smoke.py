@@ -7,8 +7,8 @@ import subprocess
 import tempfile
 
 ROOT = Path(__file__).resolve().parents[1]
-DLL = ROOT / "tools/GameHarness/bin/Debug/net10.0/GameHarness.dll"
-SCENARIO = ROOT / "tools/GameHarness/examples/topdown.json"
+DLL = ROOT / "Studio.Desktop/bin/Debug/Studio.Desktop.dll"
+SCENARIO = ROOT / "src/Engine/Tools/GameHarness/examples/topdown.json"
 
 
 def write(path, content):
@@ -17,7 +17,7 @@ def write(path, content):
 
 
 def run(games, *args, code=0):
-    result = subprocess.run(["dotnet", DLL, *args, "--games", games], cwd=ROOT,
+    result = subprocess.run(["dotnet", DLL, "--game-harness", *args, "--games", games], cwd=ROOT,
                             capture_output=True, encoding="utf-8", timeout=600)
     assert result.returncode == code, (args, result.returncode, result.stdout, result.stderr)
     data = json.loads(result.stdout)

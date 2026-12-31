@@ -26,12 +26,12 @@
     "Document/ゲーム画面のUI/実装と段階/lv2.md"
   ],
   "sources": [
-    "src/Entities",
+    "src/Engine/Entities",
     "src/CodeAnalysis"
   ],
   "frozen": [
-    "tests/ECSのテスト/SceneSnapshotSpec.cs",
-    "tests/生成器のテスト/GameSystemSnapshotEmitterSpec.cs"
+    "tests/Engine.Tests/Ecs/SceneSnapshotSpec.cs",
+    "tests/Engine.Tests/CodeAnalysis/GameSystemSnapshotEmitterSpec.cs"
   ],
   "checks": [
     {

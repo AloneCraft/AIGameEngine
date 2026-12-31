@@ -20,12 +20,12 @@ CLI と MCP は [Authoring の共通処理](../../../Authoring/GameHarness/GameD
 
 ```powershell
 dotnet pack packaging/Sdk/Sdk.csproj -c Release
-dotnet build tools/GameHarness/GameHarness.csproj
-$h = 'tools/GameHarness/bin/Debug/net10.0/GameHarness.dll'
-dotnet $h list
-dotnet $h new Walk TopDown
-dotnet $h context Walk
-dotnet $h play Walk tools/GameHarness/examples/topdown.json
+dotnet build Studio.Desktop/Studio.Desktop.csproj
+$h = 'Studio.Desktop/bin/Debug/Studio.Desktop.dll'
+dotnet $h --game-harness list
+dotnet $h --game-harness new Walk TopDown
+dotnet $h --game-harness context Walk
+dotnet $h --game-harness play Walk src/Engine/Tools/GameHarness/examples/topdown.json
 ```
 
 既存のゲームには `new` を実行せずに `context` から始める。既定の保存先は `Games`。各コマンドの末尾に `--games PATH`、`--engine PATH`、`--assets PATH` を指定できる。`--assets` はテンプレート名のフォルダーを含む親を指し、新規作成時にゲームのローカル設定へ記録する。既存ゲームの素材登録を変更する場合は Studio または MCP の `bind_assets` を使う。
@@ -35,10 +35,10 @@ dotnet $h play Walk tools/GameHarness/examples/topdown.json
 素材の `.glb.meta` または `.gltf.meta` が `aige.gltf` を指定し、ビルドで `IMP002` が出る場合は、次の手順で互換用のコピーを作れる。
 
 ```powershell
-$copy = dotnet $h stage-assets TopDown | ConvertFrom-Json
+$copy = dotnet $h --game-harness stage-assets TopDown | ConvertFrom-Json
 if (!$copy.ok) { throw $copy.message }
-dotnet $h new WalkCopy TopDown --assets $copy.result.assets
-dotnet $h play WalkCopy tools/GameHarness/examples/topdown.json
+dotnet $h --game-harness new WalkCopy TopDown --assets $copy.result.assets
+dotnet $h --game-harness play WalkCopy src/Engine/Tools/GameHarness/examples/topdown.json
 ```
 
 `stage-assets` は対象テンプレートの `Assets` をゲーム保存先の新しい `.assets-…` フォルダーに複製し、上記に該当するコピーの `importer` だけを `cge.gltf` に合わせる。`updated` で対象を確認できる。元のライブラリ、アセット ID、利用条件、他の設定は保持する。コピーはゲームが参照するため、使用中は保存しておく。
@@ -52,7 +52,7 @@ dotnet $h play WalkCopy tools/GameHarness/examples/topdown.json
 ```powershell
 $scene = 'Scenes/TopDownCharacter.json'
 $id = '79f4cf3b-c080-4c9e-97e7-48e462655d08'
-$node = dotnet $h node Walk $scene $id | ConvertFrom-Json
+$node = dotnet $h --game-harness node Walk $scene $id | ConvertFrom-Json
 if (!$node.ok) { throw $node.message }
 $plan = @{
     game = 'Walk'
@@ -69,13 +69,13 @@ $plan = @{
     })
 }
 $plan | ConvertTo-Json -Depth 8 | Set-Content -Encoding utf8 -Path .artifacts/walk-plan.json
-dotnet $h review Walk .artifacts/walk-plan.json
+dotnet $h --game-harness review Walk .artifacts/walk-plan.json
 ```
 
 ```powershell
-dotnet $h apply Walk .artifacts/walk-plan.json
-dotnet $h check Walk
-dotnet $h play Walk tools/GameHarness/examples/topdown.json
+dotnet $h --game-harness apply Walk .artifacts/walk-plan.json
+dotnet $h --game-harness check Walk
+dotnet $h --game-harness play Walk src/Engine/Tools/GameHarness/examples/topdown.json
 ```
 
 - 1 ファイルの変更は 1 件にまとめる。`members` は既存シーンの複数ノードを扱える。複合値を変えるときは残す成分も含めて値を渡す。
@@ -89,7 +89,7 @@ dotnet $h play Walk tools/GameHarness/examples/topdown.json
 `trace` は、企画書の上位や実装が変わったあと、まだ合わせていない関係を、上の文書から順に返す。ファイルは変えない。書き方は[仕様の階層](../仕様の階層/lv2.md#依存の書き方)を参照。
 
 ```powershell
-dotnet $h trace Walk
+dotnet $h --game-harness trace Walk
 ```
 
 | 結果 | 意味と次の作業 |
@@ -111,9 +111,9 @@ dotnet $h trace Walk
 `lint` は、ゲームの C# が[標準ルール](../リファクタリング/lv2.md#標準ルール)に合わない場所を返す。ファイルは変えない。直すときは、変更案を書き出すファイルを付け、ほかの変更と同じように確認して反映する。
 
 ```powershell
-dotnet $h lint Walk .artifacts/walk-lint.json
-dotnet $h review Walk .artifacts/walk-lint.json
-dotnet $h apply Walk .artifacts/walk-lint.json
+dotnet $h --game-harness lint Walk .artifacts/walk-lint.json
+dotnet $h --game-harness review Walk .artifacts/walk-lint.json
+dotnet $h --game-harness apply Walk .artifacts/walk-lint.json
 ```
 
 | `rule` | 見つけるもの | 直し方 |
@@ -138,11 +138,11 @@ dotnet $h apply Walk .artifacts/walk-lint.json
 動きを変えない整理（リファクタリング）では、コードを変える前に `refactor-start` で今の結果を記録し、変えた後に `refactor-check` で比べる。
 
 ```powershell
-dotnet $h refactor-start Walk .artifacts/walk-refactor.json
+dotnet $h --game-harness refactor-start Walk .artifacts/walk-refactor.json
 ```
 
 ```powershell
-dotnet $h refactor-check Walk
+dotnet $h --game-harness refactor-check Walk
 ```
 
 条件のファイルの例は次のとおり。省くと、試験と、Windows ではビルドだけを比べる。
@@ -204,7 +204,7 @@ CLI は成功時に `ok: true` と終了コード 0 を返す。ビルドコマ�
 `profile` は、最適化した版を組み立て、同じ入力を 1 本と複数本で動かして比べる。どこに時間がかかり、なぜ 1 本でしか動かず、直すと全体が何倍になるかを、長い順に返す。条件のファイルは省ける。
 
 ```powershell
-dotnet $h profile Walk
+dotnet $h --game-harness profile Walk
 ```
 
 条件の例は `{"frames":240,"input":"W@1-60","repeats":2}`。`workers` で本数を、`ticksPerFrame` で 1 フレームに進める固定ティックの数（1～8、既定は 1）を、`compare` を `false` にすると複数本だけを測る（並列化率は推定になる）。記録と全部の数値は `.cge/profiles` に残る。値の読み方は[測定の使い方](../../スケーラビリティ/測定と段階/lv2.md#プロファイラ)を参照。最適化は、この結果で長い処理から選ぶ。

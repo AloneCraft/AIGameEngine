@@ -10,8 +10,8 @@ namespace AIGameEngine.Effects.Tests;
 
 /// <summary>製品の <see cref="BrowserEffects"/> が書いた列を、製品の <c>effects.js</c> と <c>effects.wgsl</c> で、画面を出さないブラウザーに流す。</summary>
 internal static class BrowserScreen{
-    /// <summary>ブラウザーを同時にいくつも動かさない。</summary>
-    private static readonly SemaphoreSlim Gate=new(2);
+    /// <summary>同時に動かすブラウザーの数。1 つがおよそ 1 コアと数百 MB を使い、起動だけで数秒かかる。</summary>
+    private static readonly SemaphoreSlim Gate=new(Math.Clamp(Environment.ProcessorCount/4,2,6));
 
     internal static PortableAnswer Run(PortableScene Scene,(EffectBatch?Batch,EffectView View)[]Frames){
         var Effects=new BrowserEffects();

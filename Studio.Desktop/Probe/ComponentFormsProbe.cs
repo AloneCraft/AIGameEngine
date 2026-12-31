@@ -58,7 +58,7 @@ internal sealed class ComponentFormsProbe(WorkspaceOptions Options,string Output
                 T Find<T>(string Name) where T:FrameworkElement=>(T)Page.FindName(Name);
                 Find<CheckBox>("Audio").IsChecked=false;
                 var Workspace=Options.Open();
-                Find<ListView>("Files").SelectedItem=ScenePath;
+                ProbeFiles.Select(Find<ListView>("Files"),ScenePath);
                 await Task.Delay(200);
                 var Nodes=Find<ListView>("Nodes");
                 var Cards=Find<StackPanel>("ComponentCards");

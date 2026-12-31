@@ -190,7 +190,7 @@ internal sealed class CodeViewProbe(WorkspaceOptions Options,string Output,strin
         this.Find<CheckBox>("Audio").IsChecked=false;
         this.Find<ListView>("GamesBox").SelectedItem=Game;
         await Task.Delay(500);
-        this.Find<ListView>("Files").SelectedItem=File_;
+        ProbeFiles.Select(this.Find<ListView>("Files"),File_);
         await Task.Delay(1000);
         if(this.Find<TextBox>("Code").Text.Length==0){throw new InvalidDataException("コードを開けません。 "+File_);}
     }

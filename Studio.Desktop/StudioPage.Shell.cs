@@ -362,8 +362,11 @@ public sealed partial class StudioPage{
     [DllImport("user32.dll")]
     private static extern short GetAsyncKeyState(int VirtualKey);
 
+    /// <summary>試験用の入力で動かしているとき。実キーには表れないので、画面の部品が持つ状態を読む。</summary>
+    private static readonly bool InjectedKeys=AppContext.TryGetSwitch("AIGameEngine.Studio.InjectedKeys",out var On)&&On;
+
     private static bool KeyHeld(VirtualKey Key){
-        if(OperatingSystem.IsWindows()){
+        if(OperatingSystem.IsWindows()&&!InjectedKeys){
             var Code=Key switch{
                 VirtualKey.Shift or VirtualKey.LeftShift or VirtualKey.RightShift=>VkShift,
                 VirtualKey.Control or VirtualKey.LeftControl or VirtualKey.RightControl=>VkControl,

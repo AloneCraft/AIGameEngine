@@ -33,7 +33,7 @@
   {
     "id": "tenth-rounds-up",
     "breaks": "0.1 秒が 7 ティックになる",
-    "file": "src/Runtime.Core/Behaviour/BehaviorGraph.cs",
+    "file": "src/Engine/Runtime.Core/Behaviour/BehaviorGraph.cs",
     "find": "-(1<<Bits-10)",
     "replace": "",
     "caughtBy": [
@@ -84,7 +84,7 @@
     "id": "values-not-passed",
     "breaks": "始める時に、行動へ値を渡さない",
     "file": "src/CodeAnalysis/Behaviour/BehaviorNodeFragments.cs",
-    "find": "if(Value is not null){ yield return",
+    "find": "if(Value is not null){yield return",
     "replace": "if(Value is \"never\"){ yield return",
     "caughtBy": [
       "values",
@@ -94,7 +94,7 @@
   {
     "id": "old-result-kept",
     "breaks": "前に行った時の結果で、すぐ終わる",
-    "file": "src/Runtime.Core/Behaviour/BehaviorGraph.cs",
+    "file": "src/Engine/Runtime.Core/Behaviour/BehaviorGraph.cs",
     "find": "        Action.Result=BehaviorResult.Running;\n",
     "replace": "",
     "caughtBy": [
@@ -115,7 +115,7 @@
     "id": "shared-data-read",
     "breaks": "書き換わる共有の値を、式で読める",
     "file": "src/CodeAnalysis/Behaviour/BehaviorExpressionWriter.cs",
-    "find": "if(!Fixed){ throw",
+    "find": "if(!Fixed){throw",
     "replace": "if(!Fixed&&Symbol is not IFieldSymbol){ throw",
     "caughtBy": [
       "refuse"
@@ -145,7 +145,7 @@
     "id": "new-actions-run",
     "breaks": "グラフを付けた物の行動が、始める前から動く",
     "file": "src/CodeAnalysis/Behaviour/BehaviorGraphWiring.cs",
-    "find": "if(Registry.BehaviorActions.Count==0){ return []; }",
+    "find": "if(Registry.BehaviorActions.Count==0){return [];}",
     "replace": "if(Registry.BehaviorActions.Count>=0){ return []; }",
     "caughtBy": [
       "game"
@@ -154,7 +154,7 @@
   {
     "id": "memory-every-tick",
     "breaks": "毎ティック、進み具合の入れ物を作り直す",
-    "file": "src/Runtime.Core/Behaviour/BehaviorGraph.cs",
+    "file": "src/Engine/Runtime.Core/Behaviour/BehaviorGraph.cs",
     "find": "}else if(this.Owner!=Entity){",
     "replace": "}else{",
     "caughtBy": [

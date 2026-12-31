@@ -7,7 +7,7 @@ namespace AIGameEngine.EngineProbe;
 
 /// <summary>
 /// 地図に保存していない変更があるままゲームを切り替えるときに、変更が黙って消えないかを測る。閉じるときは <see cref="StudioCliProbe"/> が測る。
-/// 操作は <c>tools/StudioCli</c> で行い、結果は地図ファイルを読み直して比べる。リポジトリの直下で実行する。
+/// 操作は <c>Studio.Desktop --studio-cli</c> で行い、結果は地図ファイルを読み直して比べる。リポジトリの直下で実行する。
 /// </summary>
 internal static class StudioUnsavedMapProbe{
     private const string Png="iVBORw0KGgoAAAANSUhEUgAAACAAAAAQCAIAAAD4YuoOAAAAI0lEQVR4nGPQ6LEhCa1qCiAJMYxaMGrBqAWjFoxaYDMELAAA+WZsH+N+4WgAAAAASUVORK5CYII=";
@@ -78,7 +78,7 @@ internal static class StudioUnsavedMapProbe{
         private readonly int Pid;
 
         internal Session(string Root,string Games){
-            this.Cli=Path.Combine(Root,"tools","StudioCli","bin","Debug","net10.0","StudioCli.dll");
+            this.Cli=Path.Combine(Root,"Studio.Desktop","bin","Debug","Studio.Desktop.dll");
             var (Code,Text)=this.Call("start","--games",Games);
             var Line=Text.Split('\n').FirstOrDefault(Item=>Item.StartsWith("pid=",StringComparison.Ordinal));
             if(Code!=0||Line is null){throw new InvalidOperationException("Studio を起動できません。"+Text.Trim());}
@@ -135,6 +135,7 @@ internal static class StudioUnsavedMapProbe{
             if(this.Pid!=0&&this.Gone(0)){return (1,"Studio は閉じています。");}
             var Start=new ProcessStartInfo("dotnet"){RedirectStandardOutput=true,RedirectStandardError=true,UseShellExecute=false,StandardOutputEncoding=Encoding.UTF8,StandardErrorEncoding=Encoding.UTF8};
             Start.ArgumentList.Add(this.Cli);
+            Start.ArgumentList.Add("--studio-cli");
             foreach(var Arg in Args){Start.ArgumentList.Add(Arg);}
             if(this.Pid!=0){
                 Start.ArgumentList.Add("--pid");

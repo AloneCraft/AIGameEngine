@@ -13,7 +13,7 @@
     "id": "ambient-wrong-band",
     "breaks": "面の向きで受ける光の割合を間違える",
     "file": "src/Engine/Rendering/AmbientImage.cs",
-    "find": "if(Index>0){ Band=2f*MathF.PI/3f; }",
+    "find": "if(Index>0){Band=2f*MathF.PI/3f;}",
     "replace": "if(Index>0){ Band=MathF.PI; }",
     "caughtBy": [
       "ambient"
@@ -22,8 +22,8 @@
   {
     "id": "grading-not-sent",
     "breaks": "色の補正を描画へ渡さない",
-    "file": "src/Windows/Graphics/StageScreenEffects.cs",
-    "find": "if(Settings.Grading is{ }Grading){ Grading.Write(Values.Grade); }",
+    "file": "src/Engine/Windows/Graphics/StageScreenEffects.cs",
+    "find": "if(Settings.Grading is{}Grading){Grading.Write(Values.Grade);}",
     "replace": "if(Settings.Grading is{ }Grading){ _=Grading; }",
     "caughtBy": [
       "picture"

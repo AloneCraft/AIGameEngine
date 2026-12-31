@@ -22,10 +22,10 @@
     "Document/DCC統合/音とライブ映像/lv2.md"
   ],
   "sources": [
-    "Authoring/Dcc/DccVideoLive.cs"
+    "src/Engine/Authoring/Dcc/DccVideoLive.cs"
   ],
   "frozen": [
-    "tests/AuthoringTests/DccVideoLiveSpec.cs"
+    "tests/Engine.Tests/Authoring/DccVideoLiveSpec.cs"
   ],
   "checks": [
     {

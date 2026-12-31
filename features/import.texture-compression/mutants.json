@@ -2,7 +2,7 @@
   {
     "id": "bc7-anchor",
     "breaks": "1 点目の番号が大きいときの両端の入れ替えを忘れる",
-    "file": "src/Import/Images/TextureBlockEncoder.cs",
+    "file": "src/Engine/Import/Images/TextureBlockEncoder.cs",
     "find": "if(BestIndices[0]>=8){",
     "replace": "if(BestIndices[0]>=16){",
     "caughtBy": [
@@ -12,7 +12,7 @@
   {
     "id": "astc-weight-order",
     "breaks": "ASTC の重みのビットの順を逆にする",
-    "file": "src/Import/Images/TextureBlockEncoder.cs",
+    "file": "src/Engine/Import/Images/TextureBlockEncoder.cs",
     "find": "var At=127-(Index*Bits+Bit);",
     "replace": "var At=127-(Index*Bits+(Bits-1-Bit));",
     "caughtBy": [
@@ -22,7 +22,7 @@
   {
     "id": "astc-endpoint-order",
     "breaks": "ASTC の両端の順をそろえない",
-    "file": "src/Import/Images/TextureBlockEncoder.cs",
+    "file": "src/Engine/Import/Images/TextureBlockEncoder.cs",
     "find": "if(BestEnds[4]+BestEnds[5]+BestEnds[6]<BestEnds[0]+BestEnds[1]+BestEnds[2]){",
     "replace": "if(BestEnds[4]<0){",
     "caughtBy": [
@@ -32,7 +32,7 @@
   {
     "id": "compression-ignored",
     "breaks": "詰め方の指定を無視する",
-    "file": "src/Import/Images/ImageOutputCompiler.cs",
+    "file": "src/Engine/Import/Images/ImageOutputCompiler.cs",
     "find": "if(Settings.Compression==TextureCompression.None)",
     "replace": "if(Settings.Compression>=TextureCompression.None)",
     "caughtBy": [
@@ -42,7 +42,7 @@
   {
     "id": "option-lost",
     "breaks": "詰め方の指定を保存しない",
-    "file": "src/Contracts.Shared/ImageImportSettings.cs",
+    "file": "src/CodeAnalysis/Contracts/Shared/ImageImportSettings.cs",
     "find": "Values.Add(Prefix+\"compression\",ImageOutputSettings.Token(Output.Compression));",
     "replace": "",
     "caughtBy": [
@@ -52,7 +52,7 @@
   {
     "id": "gltf-events",
     "breaks": "ほかの取り込みを壊す",
-    "file": "src/Import/Gltf/BuiltInGltfImporter.Animation.cs",
+    "file": "src/Engine/Import/Gltf/BuiltInGltfImporter.Animation.cs",
     "find": "Result.Add(new(Seconds,Name.ToString(),Entry[\"payload\"]?.ToString()??string.Empty));",
     "replace": "",
     "caughtBy": [

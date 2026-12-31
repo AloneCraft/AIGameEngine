@@ -121,7 +121,7 @@ internal sealed class PhysicsDiagnosticsProbe(WorkspaceOptions Options,string Ou
         Click(await WaitFor(()=>Popups(Page).OfType<Button>().FirstOrDefault(B=>Equals(B.Content,"閉じる")),Deadline.Token));
         if(NativeGpu){await this.CheckGpuOverlay(Page,Overlay,Toggle,Deadline.Token);}
         var Files=(ListView)Page.FindName("Files");
-        Files.SelectedItem="Scenes/OrdinaryMover.json";
+        ProbeFiles.Select(Files,"Scenes/OrdinaryMover.json");
         await Task.Yield();
         if(Toggle.Visibility!=Visibility.Collapsed||Overlay.Children.Count!=0){
             throw new InvalidDataException("シーン変更後も以前の接触が残っています。");

@@ -20,12 +20,12 @@
   ],
   "sources": [
     "src/Engine/Core/RumbleMixer.cs",
-    "src/Runtime.Core/Windows/Rumble.cs",
-    "src/Runtime.Core/Windows/EngineHost.Rumble.cs",
-    "src/Windows/Platform/XInputGamepad.cs"
+    "src/Engine/Runtime.Core/Windows/Rumble.cs",
+    "src/Engine/Runtime.Core/Windows/EngineHost.Rumble.cs",
+    "src/Engine/Windows/Platform/XInputGamepad.cs"
   ],
   "frozen": [
-    "tests/ECSのテスト/RumbleMixerSpec.cs",
+    "tests/Engine.Tests/Ecs/RumbleMixerSpec.cs",
     "tests/AudioTextProbe/Probe.cs"
   ],
   "checks": [

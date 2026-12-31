@@ -31,14 +31,14 @@
     "Document/照明/比べ方と段階/基準の絵/lv3.md"
   ],
   "sources": [
-    "tests/GiReference",
-    "tests/EngineProbe/PngImage.cs"
+    "tests/Engine.Tests/GiReferenceRunner",
+    "tests/Engine.Tests/ProbeShared/PngImage.cs"
   ],
   "frozen": [
-    "tests/GiReference/Analytic.cs",
-    "tests/GiReference/Probes.cs",
-    "tests/GiReference/Scenes",
-    "tests/GiReferenceTests",
+    "tests/Engine.Tests/GiReferenceRunner/Analytic.cs",
+    "tests/Engine.Tests/GiReferenceRunner/Probes.cs",
+    "tests/Engine.Tests/GiReferenceRunner/Scenes",
+    "tests/Engine.Tests/GiReference",
     "tests/LightingProbe/Scenes/Lvl_LightingProbe.json",
     "tests/LightingProbe/Assets/Person.glb"
   ],
@@ -53,7 +53,7 @@
       "id": "analytic",
       "stage": 2,
       "purpose": "式で答えが分かる 17 場面の 47 個の値が、すべて 1 % 以下の差に入る",
-      "run": ["dotnet", "tests/GiReference/bin/Debug/net10.0/GiReference.dll", "measure", "analytic", "{measure}"],
+      "run": ["dotnet", "tests/Engine.Tests/bin/Debug/net10.0-windows10.0.19041.0/Engine.Tests.dll", "--gi-reference", "measure", "analytic", "{measure}"],
       "timeoutSeconds": 300,
       "expect": [
         { "measure": "cases", "value": 17 },
@@ -76,7 +76,7 @@
       "id": "scenes",
       "stage": 3,
       "purpose": "比べる 18 場面が読め、閉じた扉からは漏れず、骨つきの人物は箱と同じ絵になり、原点から 1 兆 km 離れても絵が変わらない",
-      "run": ["dotnet", "tests/GiReference/bin/Debug/net10.0/GiReference.dll", "measure", "scenes", "{measure}"],
+      "run": ["dotnet", "tests/Engine.Tests/bin/Debug/net10.0-windows10.0.19041.0/Engine.Tests.dll", "--gi-reference", "measure", "scenes", "{measure}"],
       "timeoutSeconds": 300,
       "expect": [
         { "measure": "scenes", "value": 18 },
@@ -94,7 +94,7 @@
       "id": "repeat",
       "stage": 5,
       "purpose": "同じ種なら、スレッドの数や機材が違っても 1 ビットも違わない絵になり、種を変えると雑音だけが変わる",
-      "run": ["dotnet", "tests/GiReference/bin/Debug/net10.0/GiReference.dll", "measure", "repeat", "{measure}"],
+      "run": ["dotnet", "tests/Engine.Tests/bin/Debug/net10.0-windows10.0.19041.0/Engine.Tests.dll", "--gi-reference", "measure", "repeat", "{measure}"],
       "timeoutSeconds": 300,
       "expect": [
         { "measure": "sameWithThreads", "value": true },
@@ -108,7 +108,7 @@
       "id": "scorecard",
       "stage": 7,
       "purpose": "今の 2 方式の絵を 5 場面と 3 つの品質で撮り、基準の絵と比べた成績表を作る。Windows と GPU が要る",
-      "run": ["dotnet", "tests/GiReference/bin/Debug/net10.0/GiReference.dll", "measure", "scorecard", "{measure}"],
+      "run": ["dotnet", "tests/Engine.Tests/bin/Debug/net10.0-windows10.0.19041.0/Engine.Tests.dll", "--gi-reference", "measure", "scorecard", "{measure}"],
       "timeoutSeconds": 5400,
       "requires": ["powershell"],
       "expect": [

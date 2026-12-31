@@ -23,29 +23,29 @@
     "Document/AIによるゲーム開発/目標のゲーム/lv2.md"
   ],
   "sources": [
-    "src/Runtime.Core/Windows/Camera.cs",
-    "src/Runtime.Core/Windows/RuntimeSystems.cs",
-    "src/Runtime.Core/Windows/EngineHost.cs",
-    "src/Runtime.Core/Windows/Picking.cs",
+    "src/Engine/Runtime.Core/Windows/Camera.cs",
+    "src/Engine/Runtime.Core/Windows/RuntimeSystems.cs",
+    "src/Engine/Runtime.Core/Windows/EngineHost.cs",
+    "src/Engine/Runtime.Core/Windows/Picking.cs",
     "src/Engine/Rendering/View",
     "src/Engine/Rendering/RenderViewSource.cs",
     "src/Engine/Rendering/Pipeline/DirectionalShadowCascades.cs",
     "src/Engine/Rendering/VirtualShadowReceiverPixels.cs",
-    "src/Runtime.Core/Windows/Terrain.cs",
-    "src/Runtime.Core/Windows/VirtualObject.cs",
+    "src/Engine/Runtime.Core/Windows/Terrain.cs",
+    "src/Engine/Runtime.Core/Windows/VirtualObject.cs",
     "assets/Shaders/AmbientOcclusion.hlsl",
     "assets/Shaders/VirtualShadowRequest.hlsl",
     "assets/Shaders/Lumen.hlsl",
     "assets/Shaders/Stage.cgeshadergraph",
-    "src/Runtime.Core/Portable",
-    "src/Runtime.Browser",
+    "src/Engine/Runtime.Core/Portable",
+    "src/Engine/Runtime.Browser",
     "src/Runtime.Android"
   ],
   "frozen": [
-    "tests/ECSのテスト/OrthographicCameraSpec.cs",
-    "tests/EngineProbe/CameraProbe.cs",
-    "tests/EngineProbe/BrowserCapture.cs",
-    "tests/EngineProbe/PngImage.cs",
+    "tests/Engine.Tests/Ecs/OrthographicCameraSpec.cs",
+    "tests/Engine.Tests/EngineProbe/CameraProbe.cs",
+    "tests/Engine.Tests/EngineProbe/BrowserCapture.cs",
+    "tests/Engine.Tests/ProbeShared/PngImage.cs",
     "tests/CameraProbe/Probe.cs",
     "tests/CameraProbe/Scenes/Lvl_CameraProbe.json",
     "tests/CameraProbe/Scenes/ProbeGameMode.json",
@@ -59,7 +59,7 @@
       "run": [
         "dotnet",
         "build",
-        "tests/EngineProbe/EngineProbe.csproj",
+        "tests/Engine.Tests/Engine.Tests.csproj",
         "--nologo",
         "-m:8"
       ]
@@ -136,7 +136,8 @@
       ],
       "run": [
         "dotnet",
-        "tests/EngineProbe/bin/Debug/net10.0/EngineProbe.dll",
+        "tests/Engine.Tests/bin/Debug/net10.0-windows10.0.19041.0/Engine.Tests.dll",
+        "--engine-probe",
         "camera.orthographic",
         "{measure}"
       ],
@@ -235,7 +236,8 @@
       ],
       "run": [
         "dotnet",
-        "tests/EngineProbe/bin/Debug/net10.0/EngineProbe.dll",
+        "tests/Engine.Tests/bin/Debug/net10.0-windows10.0.19041.0/Engine.Tests.dll",
+        "--engine-probe",
         "camera.orthographic-web",
         "{measure}"
       ],

@@ -20,11 +20,12 @@
     "Document/エディタ/画面設計/lv2.md"
   ],
   "sources": [
+    "src/Engine/Authoring/Studio/ScenePreviewGeometryReader.cs",
     "Studio.Core/ScenePreviewGeometry.cs",
     "Studio.Core/ScenePreviewGeometryReader.cs"
   ],
   "frozen": [
-    "tests/AuthoringTests/ScenePreviewGeometry.cs"
+    "tests/Engine.Tests/Authoring/ScenePreviewGeometry.cs"
   ],
   "checks": [
     {

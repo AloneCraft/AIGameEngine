@@ -35,15 +35,15 @@
     "src/Engine/Core/UiMenu",
     "src/Engine/Core/Ui/UiLook.cs",
     "src/Engine/Core/Ui/UiLookSheet.cs",
-    "src/Runtime.Ui",
-    "src/Runtime.Core/Windows/UiScreenView.cs"
+    "src/Engine/Runtime.Ui",
+    "src/Engine/Runtime.Core/Windows/UiScreenView.cs"
   ],
   "frozen": [
-    "tests/画面UIのテスト/UiMotionRig.cs",
-    "tests/画面UIのテスト/UiMotionSpec.cs",
-    "tests/画面UIのテスト/UiFlicker.cs",
-    "tests/ECSのテスト/UiScreenMotionSpec.cs",
-    "tests/EngineProbe/UiMotionProbe.cs",
+    "tests/Engine.Tests/Ui/UiMotionRig.cs",
+    "tests/Engine.Tests/Ui/UiMotionSpec.cs",
+    "tests/Engine.Tests/Ui/UiFlicker.cs",
+    "tests/Engine.Tests/Ecs/UiScreenMotionSpec.cs",
+    "tests/Engine.Tests/EngineProbe/UiMotionProbe.cs",
     "tests/UiMenuProbe/Motions.cs",
     "tests/UiMenuProbe/Assets/動き"
   ],
@@ -79,7 +79,7 @@
       "run": [
         "dotnet",
         "build",
-        "tests/EngineProbe/EngineProbe.csproj",
+        "tests/Engine.Tests/Engine.Tests.csproj",
         "--nologo",
         "-m:1"
       ]
@@ -191,7 +191,8 @@
       ],
       "run": [
         "dotnet",
-        "tests/EngineProbe/bin/Debug/net10.0/EngineProbe.dll",
+        "tests/Engine.Tests/bin/Debug/net10.0-windows10.0.19041.0/Engine.Tests.dll",
+        "--engine-probe",
         "ui.motion",
         "{measure}"
       ],
@@ -246,7 +247,8 @@
       ],
       "run": [
         "dotnet",
-        "tests/EngineProbe/bin/Debug/net10.0/EngineProbe.dll",
+        "tests/Engine.Tests/bin/Debug/net10.0-windows10.0.19041.0/Engine.Tests.dll",
+        "--engine-probe",
         "ui.motion-cost",
         "{measure}"
       ],

@@ -2,7 +2,7 @@
   {
     "id": "plug-arch-opening",
     "breaks": "アーチの穴を塞いで1つの大きな箱コライダーにしてしまう",
-    "file": "Authoring/Dcc/DccAutoOptimize.cs",
+    "file": "src/Engine/Authoring/Dcc/DccAutoOptimize.cs",
     "find": "if(Sdf.Sample(Center)<0f){",
     "replace": "if(Sdf.Sample(Center)<10f){",
     "caughtBy": [
@@ -12,7 +12,7 @@
   {
     "id": "exceed-cluster-limit",
     "breaks": "仮想ジオメトリのクラスター上限を128三角形から256へ緩める",
-    "file": "Authoring/Dcc/DccAutoOptimize.cs",
+    "file": "src/Engine/Authoring/Dcc/DccAutoOptimize.cs",
     "find": "private const int MaxTrianglesPerCluster=128;",
     "replace": "private const int MaxTrianglesPerCluster=256;",
     "caughtBy": [

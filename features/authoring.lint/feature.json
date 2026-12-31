@@ -31,10 +31,10 @@
     "AI_SYNTAX_RULES.md"
   ],
   "sources": [
-    "Authoring/GameHarness/Lint.cs"
+    "src/Engine/Authoring/GameHarness/Lint.cs"
   ],
   "frozen": [
-    "tests/AuthoringTests/標準ルール.cs"
+    "tests/Engine.Tests/Authoring/標準ルール.cs"
   ],
   "checks": [
     {

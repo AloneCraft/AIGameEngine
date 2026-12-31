@@ -18,8 +18,13 @@ internal sealed class HlslWriter:KernelWriter{
     protected override string Member(KernelMember Member)=>$"{this.NameOf(Member.Type)} {Member.Name};";
     protected override string Zero(KernelType Type)=>$"(({this.NameOf(Type)})0)";
     protected override string Number(KernelType Type,string Digits)=>Type.Kind switch{KernelKind.UInt=>Digits+"u",KernelKind.Float=>Digits+"f",_=>Digits};
+    /// <summary>HLSL の <c>%</c> は、符号の違う整数の答えが決まっていない。</summary>
     protected override string Remainder(BinaryExpression Value,string Left,string Right){
         if(Value.Type.Kind==KernelKind.Float){return $"fmod({Left},{Right})";}
+        if(Value.Type.Kind==KernelKind.Int){
+            this.Require("int IntRemainder(int Left,int Right){\n    return Left-Right*(Left/Right);\n}\n");
+            return $"IntRemainder({Left},{Right})";
+        }
         return base.Remainder(Value,Left,Right);
     }
     /// <summary>型の決まっていない定数をずらすと、DXC は幅をあいまいとみなす。</summary>

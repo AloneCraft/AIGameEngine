@@ -345,16 +345,7 @@ public sealed class UiBindingSpec{
         List<SyntaxTree>Trees=[CSharpSyntaxTree.ParseText(Usings,Options),CSharpSyntaxTree.ParseText(Game,Options),CSharpSyntaxTree.ParseText(Code,Options)];
         List<MetadataReference>References=[
             ..GameSystemParallelAnalyzerSpec.References.Value,
-            MetadataReference.CreateFromFile(System.IO.Path.Combine(AppContext.BaseDirectory,"Engine.dll")),
-            MetadataReference.CreateFromFile(System.IO.Path.Combine(AppContext.BaseDirectory,"World.dll")),
-            MetadataReference.CreateFromFile(System.IO.Path.Combine(AppContext.BaseDirectory,"Physics.dll")),
-            MetadataReference.CreateFromFile(System.IO.Path.Combine(AppContext.BaseDirectory,"Effects.dll")),
-            MetadataReference.CreateFromFile(System.IO.Path.Combine(AppContext.BaseDirectory,"Runtime.Ui.dll")),
-            MetadataReference.CreateFromFile(System.IO.Path.Combine(AppContext.BaseDirectory,"Runtime.Core.dll")),
         ];
-        if(Platform=="Browser"){
-            References.Add(MetadataReference.CreateFromFile(System.IO.Path.Combine(AppContext.BaseDirectory,"Runtime.Browser.dll")));
-        }
         var Compilation=CSharpCompilation.Create("Sample",Trees,References,
             new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary,nullableContextOptions:NullableContextOptions.Enable,allowUnsafe:true));
         ImmutableArray<AdditionalText>Files=[];

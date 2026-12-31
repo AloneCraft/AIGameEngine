@@ -2,7 +2,7 @@
   {
     "id": "duplicate-kernel-accepted",
     "breaks": "同じ名前の入口を受け付ける",
-    "file": "src/Contracts/ShaderArtifacts/ComputeProgramDocument.cs",
+    "file": "src/CodeAnalysis/Contracts/ShaderArtifacts/ComputeProgramDocument.cs",
     "find": "if(Names.Distinct(StringComparer.Ordinal).Count()!=Names.Length){",
     "replace": "if(Names.Length<0){",
     "caughtBy": [
@@ -12,7 +12,7 @@
   {
     "id": "compute-never-runs",
     "breaks": "頼まれた計算を動かさない",
-    "file": "src/Windows/Graphics/StageRenderer.Compute.cs",
+    "file": "src/Engine/Windows/Graphics/StageRenderer.Compute.cs",
     "find": "internal void RunCompute(ReadOnlySpan<GpuTask>Tasks){",
     "replace": "internal void RunCompute(ReadOnlySpan<GpuTask>Tasks){ if(Tasks.Length>=0){ return; }",
     "caughtBy": [

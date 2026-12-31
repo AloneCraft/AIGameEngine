@@ -25,7 +25,7 @@ public sealed class LiveCompiler:IDisposable{
     }
     public void Dispose()=>Directory.Delete(this.Root,true);
     private static string Source(int Value)=>$"public static class Holder{{public static int Value=>{Value};}}";
-    private static Target Create(AIGameEngine.Authoring.GameWorkspace Workspace)=>new(typeof(global::AIGameEngine.Compiler.KitWriter).Assembly.Location,Workspace,Game);
+    private static Target Create(AIGameEngine.Authoring.GameWorkspace Workspace)=>new(typeof(LiveCompiler).Assembly.Location,Workspace,Game);
     private static int Value(LiveCompilation Result){
         Assert.True(Result.Built!=null,Result.Output);
         var Context=new AssemblyLoadContext(null,isCollectible:true);

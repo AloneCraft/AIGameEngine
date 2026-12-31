@@ -20,10 +20,10 @@
     "Document/エディタ/画面設計/lv2.md"
   ],
   "sources": [
-    "Authoring/Dcc/DccUiShell.cs"
+    "src/Engine/Authoring/Dcc/DccUiShell.cs"
   ],
   "frozen": [
-    "tests/AuthoringTests/DccUiShellSpec.cs"
+    "tests/Engine.Tests/Authoring/DccUiShellSpec.cs"
   ],
   "checks": [
     {

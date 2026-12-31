@@ -21,10 +21,10 @@
     "Document/DCC統合/3D形状と材質/lv2.md"
   ],
   "sources": [
-    "Authoring/Dcc/DccGeoCore.cs"
+    "src/Engine/Authoring/Dcc/DccGeoCore.cs"
   ],
   "frozen": [
-    "tests/AuthoringTests/DccGeoCoreSpec.cs"
+    "tests/Engine.Tests/Authoring/DccGeoCoreSpec.cs"
   ],
   "checks": [
     {

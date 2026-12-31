@@ -32,7 +32,7 @@ internal sealed class TopDownSceneProbe(WorkspaceOptions Options):Application{
         var Workspace=Options.Open();
         var Before=Workspace.Read(Game,Scene);
         var Existing=SceneEditing.Outline(Before).Select(Node=>Node.Id).ToHashSet();
-        if(Find<ListView>("Files").SelectedItem as string!=Scene){throw new InvalidDataException("TopDown のレベルを開けませんでした。");}
+        if(ProbeFiles.Selected(Find<ListView>("Files"))!=Scene){throw new InvalidDataException("TopDown のレベルを開けませんでした。");}
         Click("AddFloorButton");
         await Task.Yield();
         var Collider=Find<Button>("AddBoxColliderButton");

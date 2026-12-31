@@ -52,9 +52,9 @@
   {
     "id": "save-choice-skips-save",
     "breaks": "「保存して閉じる」を選んでも、地図を保存しない",
-    "file": "Studio.Desktop/StudioPage.MapPane.cs",
-    "find": "if(!Map.Save()){",
-    "replace": "if(Map.OpenPath is null){",
+    "file": "Studio.Desktop/StudioPage.UiLook.cs",
+    "find": "if(Map.Save()){return null;}",
+    "replace": "if(Map.OpenPath is not null){return null;}",
     "caughtBy": [
       "behavior"
     ]
@@ -63,8 +63,8 @@
     "id": "discard-choice-saves",
     "breaks": "「破棄して閉じる」を選んでも、地図を保存してしまう",
     "file": "Studio.Desktop/StudioPage.MapPane.cs",
-    "find": "if(Ask.Go()){this.MapEditor?.Close();}",
-    "replace": "this.MapEditor?.Save();\n        if(Ask.Go()){this.MapEditor?.Close();}",
+    "find": "this.Dropped.Add(Work);",
+    "replace": "Work.Save();\n        this.Dropped.Add(Work);",
     "caughtBy": [
       "behavior"
     ]
@@ -92,9 +92,9 @@
   {
     "id": "save-failure-ignored",
     "breaks": "地図を保存できなくても、そのまま切り替える",
-    "file": "Studio.Desktop/StudioPage.MapPane.cs",
-    "find": "if(!Map.Save()){",
-    "replace": "if(!Map.Save()&&Map.Report.Length==0){",
+    "file": "Studio.Desktop/StudioPage.UiLook.cs",
+    "find": "if(Map.Save()){return null;}",
+    "replace": "if(Map.Save()||Map.Report.Length>0){return null;}",
     "caughtBy": [
       "unsaved-map"
     ]
@@ -103,8 +103,8 @@
     "id": "discard-keeps-map",
     "breaks": "破棄して切り替えても、捨てた変更が残る",
     "file": "Studio.Desktop/StudioPage.MapPane.cs",
-    "find": "if(Ask.Go()){this.MapEditor?.Close();}",
-    "replace": "Ask.Go();",
+    "find": "foreach(var Work in this.Dropped){Work.Discard();}",
+    "replace": "",
     "caughtBy": [
       "unsaved-map"
     ]
@@ -112,9 +112,9 @@
   {
     "id": "asks-without-changes",
     "breaks": "地図に変更が無くても尋ねる",
-    "file": "Studio.Desktop/StudioPage.MapPane.cs",
-    "find": "if(this.MapEditor is not {HasUnsaved:true} Map){return false;}",
-    "replace": "if(this.MapEditor is not {OpenPath:not null} Map){return false;}",
+    "file": "Studio.Desktop/StudioPage.UiLook.cs",
+    "find": "if(this.MapEditor is {HasUnsaved:true} Map&&",
+    "replace": "if(this.MapEditor is {OpenPath:not null} Map&&",
     "caughtBy": [
       "unsaved-map"
     ]

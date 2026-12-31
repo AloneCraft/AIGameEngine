@@ -21,14 +21,15 @@
     "Document/ゲーム中の機能/lv1.md"
   ],
   "sources": [
+    "assets/Shaders/Stage/MaterialProgramEntries.hlsl",
     "src/Engine/Rendering/RenderCanvasDraw.cs",
-    "src/Windows/Graphics/StageRenderer.Canvases.cs",
-    "src/Runtime.Core/Windows/SurfaceCanvases.cs",
-    "src/Contracts/ShaderArtifacts/MaterialProgramDocument.cs",
-    "src/Contracts/ShaderArtifacts/MaterialProgramShaderSource.cs"
+    "src/Engine/Windows/Graphics/StageRenderer.Canvases.cs",
+    "src/Engine/Runtime.Core/Windows/SurfaceCanvases.cs",
+    "src/CodeAnalysis/Contracts/ShaderArtifacts/MaterialProgramDocument.cs",
+    "src/CodeAnalysis/Contracts/ShaderArtifacts/MaterialProgramShaderSource.cs"
   ],
   "frozen": [
-    "tests/EngineProbe/MaterialProgramProbe.cs",
+    "tests/Engine.Tests/EngineProbe/MaterialProgramProbe.cs",
     "tests/MaterialProgramProbe/Probe.cs",
     "tests/MaterialProgramProbe/Scenes/Lvl_MaterialProgramProbe.json",
     "tests/MaterialProgramProbe/Assets/CanvasStep.cgesurface",
@@ -45,7 +46,7 @@
       "run": [
         "dotnet",
         "build",
-        "tests/EngineProbe/EngineProbe.csproj",
+        "tests/Engine.Tests/Engine.Tests.csproj",
         "--nologo",
         "-m:4",
         "-nodeReuse:false"
@@ -76,7 +77,8 @@
       "purpose": "画像へ描く入口は、//@canvas を書いた材質の成果物にだけ入る",
       "run": [
         "dotnet",
-        "tests/EngineProbe/bin/Debug/net10.0/EngineProbe.dll",
+        "tests/Engine.Tests/bin/Debug/net10.0-windows10.0.19041.0/Engine.Tests.dll",
+        "--engine-probe",
         "rendering.canvas-entries",
         "{measure}"
       ],
@@ -106,7 +108,8 @@
       "purpose": "30 回より多く描いた画像の値が、手で計算した値と合う。塗らずに足し続けた画像も合う。自分が描く画像を読む材質は、断ったことを知らせて絵を変えない",
       "run": [
         "dotnet",
-        "tests/EngineProbe/bin/Debug/net10.0/EngineProbe.dll",
+        "tests/Engine.Tests/bin/Debug/net10.0-windows10.0.19041.0/Engine.Tests.dll",
+        "--engine-probe",
         "rendering.canvas",
         "{measure}"
       ],
@@ -150,7 +153,8 @@
       "purpose": "画像へ描かない材質が、これまでどおりに写る",
       "run": [
         "dotnet",
-        "tests/EngineProbe/bin/Debug/net10.0/EngineProbe.dll",
+        "tests/Engine.Tests/bin/Debug/net10.0-windows10.0.19041.0/Engine.Tests.dll",
+        "--engine-probe",
         "rendering.canvas-programs",
         "{measure}"
       ],

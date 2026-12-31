@@ -62,7 +62,7 @@ UE5 の絵は「正しい答え」ではなく、画質と速さの目標とし�
 | 物 | 使い方 |
 | --- | --- |
 | [段ごとの時間](../../../src/Windows/Graphics/StagePassTimings.cs) | 環境変数 `CGE_PASS_TIMINGS` に書き出すファイルを指定する。60 フレームごとに、GPU と CPU の平均と、GPU メモリの量を足していく。`CGE_PASS_TIMINGS_FRAMES` を `1` にすると、1 フレームごとの値になる。測る間は画面更新を待たない |
-| 今の動きの検査 | [`lighting.baseline`](../../../features/lighting.baseline/feature.json)。検査用のゲームは [`tests/LightingProbe`](../../../tests/LightingProbe/Probe.cs)、測定は [`LightingProbe.cs`](../../../tests/EngineProbe/LightingProbe.cs) |
+| 今の動きの検査 | [`lighting.baseline`](../../../features/lighting.baseline/feature.json)。検査用のゲームは [`tests/LightingProbe`](../../../tests/LightingProbe/Probe.cs)、測定は [`LightingProbe.cs`](../../../tests/Engine.Tests/EngineProbe/LightingProbe.cs) |
 | 基準の絵と、差の測定 | [`gi.reference`](../../../features/gi.reference/feature.json)。道具は [`tests/GiReference`](../../../tests/GiReference/Program.cs)。使い方は[基準の絵](基準の絵/lv3.md) |
 | 品質の固定 | `CGE_SCALABILITY_GI` と `CGE_SCALABILITY_REFLECTIONS` に `low`、`medium`、`high`、`epic` を入れる |
 | 途中の結果の表示 | `CGE_LUMEN_VISUALIZE` に `diffuse`、`reflections`、`surfacecache` を入れる。今はカード式だけ |

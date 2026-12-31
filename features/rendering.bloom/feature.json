@@ -24,8 +24,8 @@
     "src/Engine/Rendering/BloomKernel.cs"
   ],
   "frozen": [
-    "tests/ECSのテスト/BloomGlowSpec.cs",
-    "tests/ECSのテスト/BloomKernelSpec.cs"
+    "tests/Engine.Tests/Ecs/BloomGlowSpec.cs",
+    "tests/Engine.Tests/Ecs/BloomKernelSpec.cs"
   ],
   "checks": [
     {
@@ -35,7 +35,7 @@
       "run": [
         "dotnet",
         "build",
-        "tests/ECSのテスト",
+        "tests/Engine.Tests/Engine.Tests.csproj",
         "--nologo",
         "-m:4",
         "-nodeReuse:false"
@@ -52,7 +52,7 @@
       "run": [
         "dotnet",
         "test",
-        "tests/ECSのテスト",
+        "tests/Engine.Tests/Engine.Tests.csproj",
         "--no-build",
         "--nologo",
         "--filter",
@@ -73,7 +73,7 @@
       "run": [
         "dotnet",
         "test",
-        "tests/ECSのテスト",
+        "tests/Engine.Tests/Engine.Tests.csproj",
         "--no-build",
         "--nologo",
         "--filter",

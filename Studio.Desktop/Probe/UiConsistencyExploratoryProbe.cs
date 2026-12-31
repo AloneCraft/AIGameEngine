@@ -173,7 +173,7 @@ internal sealed class UiConsistencyExploratoryProbe(WorkspaceOptions Options,str
         this.Find<CheckBox>("Audio").IsChecked=false;
         await this.Settle(200);
         var Files=this.Find<ListView>("Files");
-        Files.SelectedItem=ScenePath;
+        ProbeFiles.Select(Files,ScenePath);
         await this.Settle(200);
 
         // 上段 2 段目の主要操作が 960px 内に収まることを確認
@@ -201,7 +201,7 @@ internal sealed class UiConsistencyExploratoryProbe(WorkspaceOptions Options,str
         this.AuditErgonomics(this.Page,"narrow-timeline");
         await this.Picture(this.Page,"narrow-03-timeline");
 
-        Files.SelectedItem=GraphFile;
+        ProbeFiles.Select(Files,GraphFile);
         await this.Settle(200);
         var SourceDock=this.Find<Grid>("SourceDock");
         var DepToggle=this.Find<ToggleButton>("DependencyToggle");
@@ -227,7 +227,7 @@ internal sealed class UiConsistencyExploratoryProbe(WorkspaceOptions Options,str
 
         // 1. シーン初期状態（ルート未選択→ルート選択→通常ノード選択での選択連動検証）
         var Files=this.Find<ListView>("Files");
-        Files.SelectedItem=ScenePath;
+        ProbeFiles.Select(Files,ScenePath);
         await this.Settle(200);
         this.AuditErgonomics(this.Page,"scene-default");
         await this.Picture(this.Page,"01-scene-default");
@@ -292,7 +292,7 @@ internal sealed class UiConsistencyExploratoryProbe(WorkspaceOptions Options,str
         await this.Picture(this.Page,"06-timeline");
 
         // 3. コード・グラフ画面（C# ファイル＋操作メニュー＋行動グラフ＋ノード追加メニュー）
-        Files.SelectedItem=GraphFile;
+        ProbeFiles.Select(Files,GraphFile);
         await this.Settle(200);
         Require(this.Find<StackPanel>("CodeTools").Visibility==Visibility.Visible,"C# ファイルで CodeTools が出ません。");
         Require(this.Find<Button>("CodeMenuButton").Visibility==Visibility.Visible,"C# ファイルで操作メニューボタンが出ません。");
@@ -317,7 +317,7 @@ internal sealed class UiConsistencyExploratoryProbe(WorkspaceOptions Options,str
         await this.Settle();
 
         // JSON ファイルでは C# 専用バーと操作ボタンが隠れる
-        Files.SelectedItem=ScenePath;
+        ProbeFiles.Select(Files,ScenePath);
         await this.Settle();
         await this.Click(this.Find<ToggleButton>("SourceTab"));
         Require(this.Find<StackPanel>("CodeTools").Visibility==Visibility.Collapsed,"JSON ファイルで C# 専用 CodeTools が出ています。");

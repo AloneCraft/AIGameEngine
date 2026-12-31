@@ -98,10 +98,10 @@ internal sealed class EffectBlocksProbe(WorkspaceOptions Options,string Output,s
                     return [..Enumerable.Range(0,A.Length).Where(Index=>A[Index]!=B[Index])];
                 }
 
-                Find<ListView>("Files").SelectedItem="Program.cs";
+                ProbeFiles.Select(Find<ListView>("Files"),"Program.cs");
                 await Task.Delay(200);
                 Check(Toggle.Visibility==Visibility.Collapsed,"効果のないファイルでは、ブロックのボタンを出さない");
-                Find<ListView>("Files").SelectedItem=EffectPath;
+                ProbeFiles.Select(Find<ListView>("Files"),EffectPath);
                 await Task.Delay(300);
                 Check(Toggle.Visibility==Visibility.Visible,"効果のあるファイルで、ブロックのボタンを出す");
                 Toggle.IsChecked=true;
@@ -133,9 +133,9 @@ internal sealed class EffectBlocksProbe(WorkspaceOptions Options,string Output,s
                 Check(Changed(Step,Next) is [var Fall]&&Next.Split('\n').ElementAtOrDefault(Fall)=="        /* 下へ引く */ Motion.Fall(ref Dot.Velocity,9.8f*Glow.Rate,Frame.Step);\r","図で直した式だけが、C# の行に入る");
 
                 // ファイルを離れて開き直す。
-                Find<ListView>("Files").SelectedItem="Program.cs";
+                ProbeFiles.Select(Find<ListView>("Files"),"Program.cs");
                 await Task.Delay(200);
-                Find<ListView>("Files").SelectedItem=EffectPath;
+                ProbeFiles.Select(Find<ListView>("Files"),EffectPath);
                 await Task.Delay(300);
                 Press(Named<Button>("ノード · Move/0:0"));
                 await Task.Delay(200);

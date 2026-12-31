@@ -187,4 +187,4 @@ Studio の「実行」でゲームを動かすと、動いているノードの�
 [機能票 `behaviour.graph`](../../../features/behaviour.graph/feature.json) が、[検査用のゲーム](../../../tests/BehaviorGraphProbe/Probe.cs)と[生成器の試験](../../../tests/生成器のテスト/BehaviorGraphAnalyzerSpec.cs)で確かめます。
 [見張りの見本](../../../tests/BehaviorGraphProbe/Graphs.cs)は、見回り、見つけたら追い、見失ったら戻ります。
 保存は[機能票 `behaviour.graph-snapshot`](../../../features/behaviour.graph-snapshot/feature.json) が、[別の検査用のゲーム](../../../tests/BehaviorGraphSnapshotProbe/Probe.cs)で確かめます。
-編集画面は[機能票 `studio.behaviour-graph`](../../../features/studio.behaviour-graph/feature.json) が、[編集の処理の試験](../../../tests/AuthoringTests/BehaviorGraphEditing.cs)と、[画面をマウスとキーで操作する検査](../../../tests/StudioDesktopProbe/BehaviorGraphPaneProbe.cs)で確かめます。
+編集画面は[機能票 `studio.behaviour-graph`](../../../features/studio.behaviour-graph/feature.json) が、[編集の処理の試験](../../../tests/AuthoringTests/BehaviorGraphEditing.cs)と、[画面をマウスとキーで操作する検査](../../../Studio.Desktop/Probe/BehaviorGraphPaneProbe.cs)で確かめます。

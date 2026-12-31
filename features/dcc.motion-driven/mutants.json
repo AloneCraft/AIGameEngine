@@ -2,7 +2,7 @@
   {
     "id": "allow-planted-foot-slide",
     "breaks": "接地中の足位置ロックを外して足を滑らせる",
-    "file": "Authoring/Dcc/DccMotionDriven.cs",
+    "file": "src/Engine/Authoring/Dcc/DccMotionDriven.cs",
     "find": "if(!LockedLeft.HasValue){",
     "replace": "if(!LockedLeft.HasValue||LockedLeft.HasValue){",
     "caughtBy": [
@@ -12,7 +12,7 @@
   {
     "id": "miss-boundary-notify",
     "breaks": "終了ティックちょうどの動きの合図を取りこぼす",
-    "file": "Authoring/Dcc/DccMotionDriven.cs",
+    "file": "src/Engine/Authoring/Dcc/DccMotionDriven.cs",
     "find": "if(Notify.Tick>FromTickExclusive&&Notify.Tick<=ToTickInclusive){",
     "replace": "if(Notify.Tick>FromTickExclusive&&Notify.Tick<ToTickInclusive){",
     "caughtBy": [

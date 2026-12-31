@@ -28,9 +28,9 @@ description: AIGameEngine で個別のゲームを企画・制作・検証する
 CLI を使う場合はエンジンのルートで次を実行する。
 
 ```powershell
-dotnet build tools/GameHarness/GameHarness.csproj
-$h = 'tools/GameHarness/bin/Debug/net10.0/GameHarness.dll'
-dotnet $h list
+dotnet build Studio.Desktop/Studio.Desktop.csproj
+$h = 'Studio.Desktop/bin/Debug/Studio.Desktop.dll'
+dotnet $h --game-harness list
 ```
 
 1. 以後、同じ保存先を使う。必要なら毎回末尾に `--games <ゲームの親フォルダー>` を付ける。素材の `aige.gltf` と SDK の `cge.gltf` が一致しない場合、`stage-assets TEMPLATE` でコピーを作り、その場所を素材ライブラリに指定する。共有素材を直接書き換えない。

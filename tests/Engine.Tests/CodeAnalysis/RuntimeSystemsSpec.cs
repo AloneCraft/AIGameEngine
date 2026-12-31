@@ -58,16 +58,7 @@ public sealed class RuntimeSystemsSpec{
         var Options=GameSystemParallelAnalyzerSpec.Options.WithPreprocessorSymbols("CGE_PLATFORM_"+Name.ToUpperInvariant());
         List<MetadataReference>References=[
             ..GameSystemParallelAnalyzerSpec.References.Value,
-            MetadataReference.CreateFromFile(Path.Combine(AppContext.BaseDirectory,"Engine.dll")),
-            MetadataReference.CreateFromFile(Path.Combine(AppContext.BaseDirectory,"World.dll")),
-            MetadataReference.CreateFromFile(Path.Combine(AppContext.BaseDirectory,"Physics.dll")),
-            MetadataReference.CreateFromFile(Path.Combine(AppContext.BaseDirectory,"Effects.dll")),
-            MetadataReference.CreateFromFile(Path.Combine(AppContext.BaseDirectory,"Runtime.Ui.dll")),
-            MetadataReference.CreateFromFile(Path.Combine(AppContext.BaseDirectory,"Runtime.Core.dll")),
         ];
-        if(Name=="Browser"){
-            References.Add(MetadataReference.CreateFromFile(Path.Combine(AppContext.BaseDirectory,"Runtime.Browser.dll")));
-        }
         List<SyntaxTree>Trees=[CSharpSyntaxTree.ParseText(Usings,Options)];
         if(Game is not null){Trees.Add(CSharpSyntaxTree.ParseText(Game,Options,"Game.cs"));}
         var Compilation=CSharpCompilation.Create("Sample",Trees,References,

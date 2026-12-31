@@ -23,10 +23,10 @@
     "Document/変更履歴と復元/lv1.md"
   ],
   "sources": [
-    "Authoring/Dcc/DccHistoryMultiverse.cs"
+    "src/Engine/Authoring/Dcc/DccHistoryMultiverse.cs"
   ],
   "frozen": [
-    "tests/AuthoringTests/DccHistoryMultiverseSpec.cs"
+    "tests/Engine.Tests/Authoring/DccHistoryMultiverseSpec.cs"
   ],
   "checks": [
     {

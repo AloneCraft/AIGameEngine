@@ -19,8 +19,8 @@
     "Document/ゲーム中の機能/lv1.md"
   ],
   "sources": [
-    "src/Runtime.Core/Animation/Ragdoll.cs",
-    "src/Physics"
+    "src/Engine/Runtime.Core/Animation/Ragdoll.cs",
+    "src/Engine/Physics"
   ],
   "frozen": [
     "tests/RagdollProbe/Probe.cs"

@@ -38,15 +38,15 @@
     "Document/物理演算/流体/lv2.md"
   ],
   "sources": [
-    "src/Physics/WaterFlowSolver.cs",
-    "src/Runtime.Core/Windows/WaterFlow.cs",
-    "src/Entities",
+    "src/Engine/Physics/WaterFlowSolver.cs",
+    "src/Engine/Runtime.Core/Windows/WaterFlow.cs",
+    "src/Engine/Entities",
     "src/CodeAnalysis"
   ],
   "frozen": [
-    "tests/EngineProbe/WaterProbe.cs",
+    "tests/Engine.Tests/EngineProbe/WaterProbe.cs",
     "tests/WaterFlowProbe/Probe.cs",
-    "tests/ECSのテスト/SavedRuntimeStateSpec.cs"
+    "tests/Engine.Tests/Ecs/SavedRuntimeStateSpec.cs"
   ],
   "checks": [
     {
@@ -56,7 +56,7 @@
       "run": [
         "dotnet",
         "build",
-        "tests/EngineProbe/EngineProbe.csproj",
+        "tests/Engine.Tests/Engine.Tests.csproj",
         "-c",
         "Release",
         "--nologo",
@@ -117,7 +117,8 @@
       "purpose": "板を外した後の深さと波の先端が理論と合い、向きによらない",
       "run": [
         "dotnet",
-        "tests/EngineProbe/bin/Release/net10.0/EngineProbe.dll",
+        "tests/Engine.Tests/bin/Release/net10.0-windows10.0.19041.0/Engine.Tests.dll",
+        "--engine-probe",
         "fluid.dam",
         "{measure}"
       ],
@@ -149,7 +150,8 @@
       "purpose": "でこぼこの底の静かな水が、600 ティック後も 1 ビットも変わらない",
       "run": [
         "dotnet",
-        "tests/EngineProbe/bin/Release/net10.0/EngineProbe.dll",
+        "tests/Engine.Tests/bin/Release/net10.0-windows10.0.19041.0/Engine.Tests.dll",
+        "--engine-probe",
         "fluid.still",
         "{measure}"
       ],
@@ -181,7 +183,8 @@
       "purpose": "器の中の揺れの周期が式と合う",
       "run": [
         "dotnet",
-        "tests/EngineProbe/bin/Release/net10.0/EngineProbe.dll",
+        "tests/Engine.Tests/bin/Release/net10.0-windows10.0.19041.0/Engine.Tests.dll",
+        "--engine-probe",
         "fluid.seiche",
         "{measure}"
       ],
@@ -203,7 +206,8 @@
       "purpose": "坂を流れる水の深さが、重さとざらつきの釣り合いの式と合う",
       "run": [
         "dotnet",
-        "tests/EngineProbe/bin/Release/net10.0/EngineProbe.dll",
+        "tests/Engine.Tests/bin/Release/net10.0-windows10.0.19041.0/Engine.Tests.dll",
+        "--engine-probe",
         "fluid.slope",
         "{measure}"
       ],
@@ -225,7 +229,8 @@
       "purpose": "縁から流れ出る量が、マスを細かくするほど理論へ近づく",
       "run": [
         "dotnet",
-        "tests/EngineProbe/bin/Release/net10.0/EngineProbe.dll",
+        "tests/Engine.Tests/bin/Release/net10.0-windows10.0.19041.0/Engine.Tests.dll",
+        "--engine-probe",
         "fluid.edge",
         "{measure}"
       ],
@@ -273,7 +278,8 @@
       "purpose": "乱数で作った底、水、水源、出口で、総量がずれず、深さが負にならず、速さが上限を超えない",
       "run": [
         "dotnet",
-        "tests/EngineProbe/bin/Release/net10.0/EngineProbe.dll",
+        "tests/Engine.Tests/bin/Release/net10.0-windows10.0.19041.0/Engine.Tests.dll",
+        "--engine-probe",
         "fluid.conservation",
         "{measure}"
       ],
@@ -315,7 +321,8 @@
       "purpose": "休んでいる組を飛ばしても毎ティック同じになり、揺れは最後に止まり、水を足すとまた動く",
       "run": [
         "dotnet",
-        "tests/EngineProbe/bin/Release/net10.0/EngineProbe.dll",
+        "tests/Engine.Tests/bin/Release/net10.0-windows10.0.19041.0/Engine.Tests.dll",
+        "--engine-probe",
         "fluid.resting",
         "{measure}"
       ],
@@ -352,7 +359,8 @@
       "purpose": "4 マスずつの計算が、1 マスずつの計算と毎ティック最後の 1 ビットまで一致する",
       "run": [
         "dotnet",
-        "tests/EngineProbe/bin/Release/net10.0/EngineProbe.dll",
+        "tests/Engine.Tests/bin/Release/net10.0-windows10.0.19041.0/Engine.Tests.dll",
+        "--engine-probe",
         "fluid.lanes",
         "{measure}"
       ],
@@ -385,7 +393,8 @@
       "purpose": "部品を置いたゲームで、地形の底、水源、辺、保存と再開、遠い場所、誤りの知らせ、読み取り、水面の形が決めたとおりになる",
       "run": [
         "dotnet",
-        "tests/EngineProbe/bin/Release/net10.0/EngineProbe.dll",
+        "tests/Engine.Tests/bin/Release/net10.0-windows10.0.19041.0/Engine.Tests.dll",
+        "--engine-probe",
         "fluid.game",
         "{measure}"
       ],
@@ -524,7 +533,8 @@
       "purpose": "論理座標が 192 ビットの構成でも、水が毎ティック最後の 1 ビットまで同じになる",
       "run": [
         "dotnet",
-        "tests/EngineProbe/bin/Release/net10.0/EngineProbe.dll",
+        "tests/Engine.Tests/bin/Release/net10.0-windows10.0.19041.0/Engine.Tests.dll",
+        "--engine-probe",
         "fluid.precision",
         "{measure}"
       ],
@@ -546,7 +556,8 @@
       "purpose": "128×128 マス全部が動いていても、1 スレッドで 1 ティック 2 ms 以下",
       "run": [
         "dotnet",
-        "tests/EngineProbe/bin/Release/net10.0/EngineProbe.dll",
+        "tests/Engine.Tests/bin/Release/net10.0-windows10.0.19041.0/Engine.Tests.dll",
+        "--engine-probe",
         "fluid.speed",
         "{measure}"
       ],

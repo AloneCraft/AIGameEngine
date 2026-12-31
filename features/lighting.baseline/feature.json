@@ -29,14 +29,14 @@
   ],
   "sources": [
     "src/Engine/Rendering",
-    "src/Windows/Graphics",
-    "src/Runtime.Core/Lighting",
-    "src/Runtime.Core/Windows",
-    "src/Contracts/ShaderArtifacts",
+    "src/Engine/Windows/Graphics",
+    "src/Engine/Runtime.Core/Lighting",
+    "src/Engine/Runtime.Core/Windows",
+    "src/CodeAnalysis/Contracts/ShaderArtifacts",
     "assets/Shaders"
   ],
   "frozen": [
-    "tests/EngineProbe/LightingProbe.cs",
+    "tests/Engine.Tests/EngineProbe/LightingProbe.cs",
     "tests/LightingProbe/Probe.cs",
     "tests/LightingProbe/Scenes/Lvl_LightingProbe.json",
     "tests/LightingProbe/Scenes/ProbeGameMode.json",
@@ -56,7 +56,7 @@
       "run": [
         "dotnet",
         "build",
-        "tests/EngineProbe/EngineProbe.csproj",
+        "tests/Engine.Tests/Engine.Tests.csproj",
         "--nologo",
         "-m:8"
       ]
@@ -83,7 +83,8 @@
       ],
       "run": [
         "dotnet",
-        "tests/EngineProbe/bin/Debug/net10.0/EngineProbe.dll",
+        "tests/Engine.Tests/bin/Debug/net10.0-windows10.0.19041.0/Engine.Tests.dll",
+        "--engine-probe",
         "lighting.phenomena",
         "{measure}"
       ],
@@ -145,7 +146,8 @@
       ],
       "run": [
         "dotnet",
-        "tests/EngineProbe/bin/Debug/net10.0/EngineProbe.dll",
+        "tests/Engine.Tests/bin/Debug/net10.0-windows10.0.19041.0/Engine.Tests.dll",
+        "--engine-probe",
         "lighting.jump",
         "{measure}"
       ],
@@ -203,7 +205,8 @@
       ],
       "run": [
         "dotnet",
-        "tests/EngineProbe/bin/Debug/net10.0/EngineProbe.dll",
+        "tests/Engine.Tests/bin/Debug/net10.0-windows10.0.19041.0/Engine.Tests.dll",
+        "--engine-probe",
         "lighting.pictures",
         "{measure}"
       ],
@@ -240,7 +243,8 @@
       ],
       "run": [
         "dotnet",
-        "tests/EngineProbe/bin/Debug/net10.0/EngineProbe.dll",
+        "tests/Engine.Tests/bin/Debug/net10.0-windows10.0.19041.0/Engine.Tests.dll",
+        "--engine-probe",
         "lighting.cost-point",
         "{measure}"
       ],
@@ -277,7 +281,8 @@
       ],
       "run": [
         "dotnet",
-        "tests/EngineProbe/bin/Debug/net10.0/EngineProbe.dll",
+        "tests/Engine.Tests/bin/Debug/net10.0-windows10.0.19041.0/Engine.Tests.dll",
+        "--engine-probe",
         "lighting.cost-sun",
         "{measure}"
       ],

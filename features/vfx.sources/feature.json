@@ -26,33 +26,34 @@
     "Document/視覚効果/計算の作り方/lv2.md"
   ],
   "sources": [
-    "src/Kernels",
+    "assets/Shaders/Stage/StageSurface.hlsl",
+    "src/CodeAnalysis/Kernels",
     "src/Engine/Core/Effects",
     "src/Engine/Rendering/Effects",
-    "src/Effects",
-    "src/Runtime.Core/Portable",
-    "src/Runtime.Browser",
-    "src/Runtime.Android/Effects/AndroidEffects.cs",
-    "src/Runtime.Core/Windows/EffectSurroundings.cs",
-    "src/Physics",
-    "src/Windows/Graphics/StageEffects.cs",
-    "src/Windows/Graphics/StageRenderer.GpuEffects.cs",
-    "src/Windows/Graphics/StageRenderer.Surfaces.cs",
-    "src/Contracts/ShaderArtifacts/StageSurfaceShaderSource.cs",
+    "src/Engine/Effects",
+    "src/Engine/Runtime.Core/Portable",
+    "src/Engine/Runtime.Browser",
+    "tests/Engine.Tests/AndroidEffectsProbe/AndroidEffects.cs",
+    "src/Engine/Runtime.Core/Windows/EffectSurroundings.cs",
+    "src/Engine/Physics",
+    "src/Engine/Windows/Graphics/StageEffects.cs",
+    "src/Engine/Windows/Graphics/StageRenderer.GpuEffects.cs",
+    "src/Engine/Windows/Graphics/StageRenderer.Surfaces.cs",
+    "src/CodeAnalysis/Contracts/ShaderArtifacts/StageSurfaceShaderSource.cs",
     "src/CodeAnalysis/EffectSystemEmitter.cs"
   ],
   "frozen": [
-    "tests/粒のテスト/SceneSurfaceSpec.cs",
-    "tests/粒のテスト/WindSpec.cs",
-    "tests/粒のテスト/MeshSurfaceSpec.cs",
-    "tests/粒のテスト/WaterFieldSpec.cs",
-    "tests/粒のテスト/EffectShapesSpec.cs",
-    "tests/粒のテスト/見本/Scenery.cs",
-    "tests/粒のテスト/道具/Around.cs",
+    "tests/Engine.Tests/Effects/SceneSurfaceSpec.cs",
+    "tests/Engine.Tests/Effects/WindSpec.cs",
+    "tests/Engine.Tests/Effects/MeshSurfaceSpec.cs",
+    "tests/Engine.Tests/Effects/WaterFieldSpec.cs",
+    "tests/Engine.Tests/Effects/EffectShapesSpec.cs",
+    "tests/Engine.Tests/Effects/見本/Scenery.cs",
+    "tests/Engine.Tests/Effects/道具/Around.cs",
     "tests/EffectSourcesProbe/Effects.cs",
     "tests/EffectSourcesProbe/Probe.cs",
     "tests/EffectSourcesProbe/Scenes",
-    "tests/EngineProbe/EffectSourcesProbe.cs"
+    "tests/Engine.Tests/EngineProbe/EffectSourcesProbe.cs"
   ],
   "checks": [
     {
@@ -76,7 +77,7 @@
       "run": [
         "dotnet",
         "build",
-        "tests/EngineProbe/EngineProbe.csproj",
+        "tests/Engine.Tests/Engine.Tests.csproj",
         "--nologo",
         "-m:4",
         "-nodeReuse:false"
@@ -199,7 +200,8 @@
       ],
       "run": [
         "dotnet",
-        "tests/EngineProbe/bin/Debug/net10.0/EngineProbe.dll",
+        "tests/Engine.Tests/bin/Debug/net10.0-windows10.0.19041.0/Engine.Tests.dll",
+        "--engine-probe",
         "effects.sources",
         "{measure}"
       ],

@@ -22,10 +22,10 @@
   ],
   "sources": [
     "src/Engine/Rendering/Cloth",
-    "src/Runtime.Core/Windows/SkinnedCloth.cs"
+    "src/Engine/Runtime.Core/Windows/SkinnedCloth.cs"
   ],
   "frozen": [
-    "tests/ECSのテスト/ClothGarmentSpec.cs"
+    "tests/Engine.Tests/Ecs/ClothGarmentSpec.cs"
   ],
   "checks": [
     {
@@ -35,7 +35,7 @@
       "run": [
         "dotnet",
         "build",
-        "tests/ECSのテスト",
+        "tests/Engine.Tests/Engine.Tests.csproj",
         "--nologo",
         "-m:4",
         "-nodeReuse:false"
@@ -52,7 +52,7 @@
       "run": [
         "dotnet",
         "test",
-        "tests/ECSのテスト",
+        "tests/Engine.Tests/Engine.Tests.csproj",
         "--no-build",
         "--nologo",
         "--filter",

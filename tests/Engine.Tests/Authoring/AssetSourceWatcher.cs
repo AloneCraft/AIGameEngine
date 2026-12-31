@@ -3,6 +3,7 @@ using Target=AIGameEngine.Authoring.AssetSourceWatcher;
 
 namespace AIGameEngine.Authoring.Tests;
 
+[Collection(AIGameEngine.Tests.RealTimeCollection.Name)]
 public sealed class AssetSourceWatcher{
     private static readonly TimeSpan Quiet=TimeSpan.FromMilliseconds(150);
     private static readonly TimeSpan Settle=TimeSpan.FromMilliseconds(900);

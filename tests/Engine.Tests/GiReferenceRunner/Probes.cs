@@ -56,7 +56,7 @@ internal static class Probes{
 
     /// <summary>場面の全体を原点から 1 兆 km 離しても、1 ビットも変わらないか。</summary>
     private static bool SameFarAway(){
-        var Source=Path.Combine(Repository.Root,"tests","GiReference","Scenes","ColorRoom.json");
+        var Source=Path.Combine(Repository.Root,"tests","Engine.Tests","GiReferenceRunner","Scenes","ColorRoom.json");
         var Root=JsonNode.Parse(File.ReadAllText(Source))!;
         foreach(var Item in Root["root"]!["children"]!.AsArray()){
             var Position=Item!["components"]!.AsArray().Select(static Part=>Part!["members"]!["Position"]).First(static Part=>Part is not null)!.AsObject();

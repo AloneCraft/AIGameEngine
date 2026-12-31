@@ -113,7 +113,7 @@ Blender の「頂点グループ」「UV マップ」「頂点カラー」「シ
 
 ### AI が自分で品質を確かめる自動検査（「目」と「耳」）
 
-AI の「できたと思います」という感想だけで合格にしない。全分野に数値・画像・波形で測れる自動検査を用意する（`tests/EngineProbe` と `tools/EngineHarness` に統合）。
+AI の「できたと思います」という感想だけで合格にしない。全分野に数値・画像・波形で測れる自動検査を用意する（`tests/Engine.Tests/EngineProbe` と `src/Engine/Tools/EngineHarness` に統合）。
 
 | 分野 | 自動で測る検査（「AI の目と耳」） |
 | --- | --- |

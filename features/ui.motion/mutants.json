@@ -23,7 +23,7 @@
     "id": "submenu-stays-behind",
     "breaks": "画面を閉じても、下位の時間を閉じ始めない",
     "file": "src/Engine/Core/UiMenu/UiMotion.cs",
-    "find": "foreach(var Stage in this.Stages){ Stage.Own?.Turn(true); }",
+    "find": "foreach(var Stage in this.Stages){Stage.Own?.Turn(true);}",
     "replace": "foreach(var Stage in this.Stages){ Stage.Own?.Turn(false); }",
     "caughtBy": [
       "motion"
@@ -32,8 +32,8 @@
   {
     "id": "loss-after-gain",
     "breaks": "値が増えた後に、減った分の帯が残る",
-    "file": "src/Engine/Core/UiMenu/UiMenuPainter.cs",
-    "find": "if(Late.Shown.X<=Now){ Late.Set(Slide.Shown); }",
+    "file": "src/Engine/Core/UiMenu/UiMenuPainter.Widgets.cs",
+    "find": "if(Late.Shown.X<=Now){Late.Set(Slide.Shown);}",
     "replace": "",
     "caughtBy": [
       "motion"
@@ -52,8 +52,8 @@
   {
     "id": "closing-has-no-picture",
     "breaks": "閉じると、閉じる動きをせずに残る",
-    "file": "src/Runtime.Ui/UiScreen.cs",
-    "find": "if(!this.Open.Exists(Item=>Item.Entity==Entity)){ View.Motion.Close(); }",
+    "file": "src/Engine/Runtime.Ui/UiScreen.cs",
+    "find": "if(!this.Open.Exists(Item=>Item.Entity==Entity)){View.Motion.Close();}",
     "replace": "",
     "caughtBy": [
       "game-state"
@@ -63,7 +63,7 @@
     "id": "states-are-halved",
     "breaks": "入り切った状態が、半分しか効かない",
     "file": "src/Engine/Core/UiMenu/UiLayer.cs",
-    "find": "if((Active&this.States[Index])!=0){ Result[Index]=1f; }",
+    "find": "if((Active&this.States[Index])!=0){Result[Index]=1f;}",
     "replace": "if((Active&this.States[Index])!=0){ Result[Index]=0.5f; }",
     "caughtBy": [
       "existing-ui"
@@ -72,7 +72,7 @@
   {
     "id": "back-screen-takes-input",
     "breaks": "奥の画面が操作を受ける",
-    "file": "src/Runtime.Ui/UiScreen.cs",
+    "file": "src/Engine/Runtime.Ui/UiScreen.cs",
     "find": "this.Open.OrderBy(static Item=>Item.Screen.Layer)",
     "replace": "this.Open.OrderByDescending(static Item=>Item.Screen.Layer)",
     "caughtBy": [
@@ -82,8 +82,8 @@
   {
     "id": "sound-is-not-played",
     "breaks": "動きに付けた音を鳴らさない",
-    "file": "src/Runtime.Core/Windows/UiScreenView.cs",
-    "find": "foreach(var Sound in View.Motion.Sounds){ Audio.PlayLocal(new(Sound)); }",
+    "file": "src/Engine/Runtime.Core/Windows/UiScreenView.cs",
+    "find": "foreach(var Sound in View.Motion.Sounds){Audio.PlayLocal(new(Sound));}",
     "replace": "",
     "caughtBy": [
       "image"

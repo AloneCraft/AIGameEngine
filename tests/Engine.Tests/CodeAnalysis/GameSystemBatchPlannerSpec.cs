@@ -1,4 +1,3 @@
-using System.Text.RegularExpressions;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 
@@ -27,7 +26,7 @@ public sealed class GameSystemBatchPlannerSpec{
     [InlineData("イベントは追い越さない","P,Q+R","P|ref A A|A.Value++","Q|ref A A,in EventWriter<Hit> H|H.Send(new Hit(A.Value))","R|ref B B,in EventWriter<Hit> H|H.Send(new Hit(B.Value))")]
     public void Plan(string Name,string Expected,params string[]Systems){
         var (Loop,_)=GameSystemParallelAnalyzerSpec.GenerateSystems(Declare(Systems)+"public struct Zero:ISystem { public void Update(in Hit Hit,ref State State){} }");
-        var Actual=string.Join(",",Regex.Matches(Loop,"Measurement\\?\\.Begin\\(Phase, \"([^\"]*)\"\\)").Select(static Match=>Match.Groups[1].Value.Replace("Sample.",string.Empty).Replace(" ",string.Empty)).Where(static Entry=>Entry!="Zero"));
+        var Actual=string.Join(",",GameSystemParallelAnalyzerSpec.OwnEntries(Loop).Select(static Names=>string.Join("+",Names).Replace("Sample.",string.Empty)).Where(static Entry=>Entry!="Zero"));
         Assert.True(Expected==Actual,Name+": "+Actual);
     }
 
@@ -65,14 +64,16 @@ public sealed class GameSystemBatchPlannerSpec{
             var Compilation=CSharpCompilation.Create("Sample",[CSharpSyntaxTree.ParseText(Source,GameSystemParallelAnalyzerSpec.Options),..GameSystemParallelAnalyzerSpec.Engine.Value],GameSystemParallelAnalyzerSpec.References.Value,
                 new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary,nullableContextOptions:NullableContextOptions.Enable));
             var Driver=CSharpGeneratorDriver.Create([new GameSystemGenerator().AsSourceGenerator()],parseOptions:GameSystemParallelAnalyzerSpec.Options).RunGenerators(Compilation);
-            var Notice=Assert.Single(Driver.GetRunResult().Diagnostics,static Diagnostic=>Diagnostic.Id=="SYSGEN047");
+            var Notice=Assert.Single(Driver.GetRunResult().Diagnostics,static Diagnostic=>IsOwn(Diagnostic));
             Assert.StartsWith("'Sample.P' ",Notice.GetMessage());
             Assert.Contains("RunsBefore(typeof(AIGameEngine.Runtime.Windows.UiScreenGather))",Notice.GetMessage());
         }
     }
 
     private static Diagnostic[]Notices(params string[]Systems)=>
-        [..GameSystemParallelAnalyzerSpec.GenerateSystems(Declare(Systems)).Diagnostics.Where(static Diagnostic=>Diagnostic.Id=="SYSGEN047")];
+        [..GameSystemParallelAnalyzerSpec.GenerateSystems(Declare(Systems)).Diagnostics.Where(static Diagnostic=>IsOwn(Diagnostic))];
+    /// <summary>試験のシステムについての知らせか。標準のシステムどうしの知らせは、ここでは見ない。</summary>
+    private static bool IsOwn(Diagnostic Diagnostic)=>Diagnostic.Id=="SYSGEN047"&&Diagnostic.GetMessage().StartsWith("'Sample.",StringComparison.Ordinal);
 
     /// <summary>「名前|引数|中身|属性」からシステムを作る。属性がなければ名前順に動く。</summary>
     private static string Declare(string[]Systems)=>Shapes+"\n"+string.Concat(Systems.Select(static System=>{

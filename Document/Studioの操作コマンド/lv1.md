@@ -11,21 +11,21 @@ dotnet build Studio.Desktop/Studio.Desktop.csproj
 ```
 
 ```powershell
-dotnet build tools/StudioCli/StudioCli.csproj
+dotnet build Studio.Desktop/Studio.Desktop.csproj
 ```
 
 起動中の MCP が DLL をつかんでいて Studio のビルドが失敗するときは、`-p:StudioSkipMcp=true` を足します。MCP は作り直されません。
 
 ```powershell
-$s = 'tools/StudioCli/bin/Debug/net10.0/StudioCli.dll'
-dotnet $s start
-dotnet $s run 地図を編集
-dotnet $s click 塗りつぶす
-dotnet $s click 'タイル 道'
-dotnet $s click 塗りつぶす
-dotnet $s cell 1 1
-dotnet $s shot shot.png
-dotnet $s stop --discard
+$s = 'Studio.Desktop/bin/Debug/Studio.Desktop.dll'
+dotnet $s --studio-cli start
+dotnet $s --studio-cli run 地図を編集
+dotnet $s --studio-cli click 塗りつぶす
+dotnet $s --studio-cli click 'タイル 道'
+dotnet $s --studio-cli click 塗りつぶす
+dotnet $s --studio-cli cell 1 1
+dotnet $s --studio-cli shot shot.png
+dotnet $s --studio-cli stop --discard
 ```
 
 | 命令 | 動作 |
@@ -84,27 +84,27 @@ dotnet build Studio.Desktop/Studio.Desktop.csproj
 ```
 
 ```bash
-dotnet build tools/StudioCli/StudioCli.csproj
+dotnet build Studio.Desktop/Studio.Desktop.csproj
 ```
 
 ```bash
-s=tools/StudioCli/bin/Debug/net10.0/StudioCli.dll
+s=Studio.Desktop/bin/Debug/Studio.Desktop.dll
 ```
 
 ```bash
-dotnet $s start
+dotnet $s --studio-cli start
 ```
 
 ```bash
-dotnet $s size 1600 960
+dotnet $s --studio-cli size 1600 960
 ```
 
 ```bash
-dotnet $s shot shot.png
+dotnet $s --studio-cli shot shot.png
 ```
 
 ```bash
-dotnet $s stop
+dotnet $s --studio-cli stop
 ```
 
 - `DISPLAY` が無いときは、`start` が仮の画面を開きます。Studio を閉じると、約 10 秒後に仮の画面も終わります。`DISPLAY` があるときは、その画面に出します。
@@ -134,24 +134,24 @@ Linux の Studio でできないことは次のとおりです。
 
 ## 検査
 
-`features/studio.cli`。測定は `tests/EngineProbe` の `studio.cli` で、小さなゲームを作り、CLI だけで地図を編集してファイルを読み直します。保存していない地図があるときに × と「終了」で尋ねることと、`stop --discard` で尋ねずに閉じることも測ります。`studio.cli-unsaved` は、地図に保存していない変更があるままゲームを切り替えるときに、変更が黙って消えないかを測ります。`studio.cli-busy` は、AI の作業中に「終了」で閉じられること、AI のプロセスと作業コピーが残らないこと、使えない操作を断ることを測ります。本物の `codex` は起動せず、終わらない代わりのプロセスを使います。どれもリポジトリの直下で実行します。Linux では、検査が `start` を使わずに Studio を起動する場面もあるので、全体を仮の画面の中で動かします。同じ理由で、.NET を導入スクリプトで入れたときは `DOTNET_ROOT` も要ります。
+`features/studio.cli`。測定は `tests/Engine.Tests/EngineProbe` の `studio.cli` で、小さなゲームを作り、CLI だけで地図を編集してファイルを読み直します。保存していない地図があるときに × と「終了」で尋ねることと、`stop --discard` で尋ねずに閉じることも測ります。`studio.cli-unsaved` は、地図に保存していない変更があるままゲームを切り替えるときに、変更が黙って消えないかを測ります。`studio.cli-busy` は、AI の作業中に「終了」で閉じられること、AI のプロセスと作業コピーが残らないこと、使えない操作を断ることを測ります。本物の `codex` は起動せず、終わらない代わりのプロセスを使います。どれもリポジトリの直下で実行します。Linux では、検査が `start` を使わずに Studio を起動する場面もあるので、全体を仮の画面の中で動かします。同じ理由で、.NET を導入スクリプトで入れたときは `DOTNET_ROOT` も要ります。
 
 ```bash
 export DOTNET_ROOT="$HOME/.dotnet"
 ```
 
 ```bash
-dotnet build tests/EngineProbe/EngineProbe.csproj
+dotnet build tests/Engine.Tests/Engine.Tests.csproj
 ```
 
 ```bash
-xvfb-run -a dotnet tests/EngineProbe/bin/Debug/net10.0/EngineProbe.dll studio.cli studio-cli.json
+xvfb-run -a dotnet tests/Engine.Tests/bin/Debug/net10.0-windows10.0.19041.0/Engine.Tests.dll --engine-probe studio.cli studio-cli.json
 ```
 
 ```bash
-xvfb-run -a dotnet tests/EngineProbe/bin/Debug/net10.0/EngineProbe.dll studio.cli-unsaved studio-unsaved.json
+xvfb-run -a dotnet tests/Engine.Tests/bin/Debug/net10.0-windows10.0.19041.0/Engine.Tests.dll --engine-probe studio.cli-unsaved studio-unsaved.json
 ```
 
 ```bash
-xvfb-run -a dotnet tests/EngineProbe/bin/Debug/net10.0/EngineProbe.dll studio.cli-busy studio-busy.json
+xvfb-run -a dotnet tests/Engine.Tests/bin/Debug/net10.0-windows10.0.19041.0/Engine.Tests.dll --engine-probe studio.cli-busy studio-busy.json
 ```

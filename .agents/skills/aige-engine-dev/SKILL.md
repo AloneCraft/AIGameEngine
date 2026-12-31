@@ -8,9 +8,9 @@ description: AIGameEngine 本体の機能（物理、アニメーション、描
 [機能開発ハーネス](../../../Document/機能開発ハーネス/lv1.md) の考え方に従い、[機能票と検査](../../../Document/機能開発ハーネス/機能票と検査/lv2.md) のコマンドを使う。
 
 ```powershell
-dotnet build tools/EngineHarness/EngineHarness.csproj
-$e = 'tools/EngineHarness/bin/Debug/net10.0/EngineHarness.dll'
-dotnet $e list
+dotnet build Studio.Desktop/Studio.Desktop.csproj
+$e = 'Studio.Desktop/bin/Debug/Studio.Desktop.dll'
+dotnet $e --engine-harness list
 ```
 
 ## 進め方
@@ -28,4 +28,4 @@ dotnet $e list
 - `Blocked` と `NotRun` を合格と報告しない。必要なものと、確かめていない範囲を伝える。
 - 作業ツリーにある他の変更を保護する。壊した実装は、ハーネスが作る複製だけで試す。
 - 同じ検査が 3 回続けて不合格なら、原因の候補を区別する実験に切り替える。
-- 測る処理は C# で `tests/EngineProbe` に加える。Python は、Blender のように相手のツールが求める場合だけに使う。
+- 測る処理は C# で `tests/Engine.Tests/EngineProbe` に加える。Python は、Blender のように相手のツールが求める場合だけに使う。

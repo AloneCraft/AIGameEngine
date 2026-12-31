@@ -138,8 +138,8 @@ internal sealed class StudioUiProbe(WorkspaceOptions Options,string Output,bool 
         var Problems=new List<string>();
         var Slowest=(Time:TimeSpan.Zero,Name:"");
         int Objects=0,Parts=0,Cells=0;
-        foreach(var Scene in Files.Items.Cast<string>().Where(Name=>Name.StartsWith("Scenes/",StringComparison.Ordinal)).ToArray()){
-            Files.SelectedItem=Scene;
+        foreach(var Scene in ProbeFiles.Paths(Files).Where(Name=>Name.StartsWith("Scenes/",StringComparison.Ordinal)).ToArray()){
+            ProbeFiles.Select(Files,Scene);
             await Task.Delay(300);
             var FileName=Path.Combine(Workspace.GameDirectory(Game),Scene);
             var Original=File.ReadAllText(FileName);
@@ -324,7 +324,7 @@ internal sealed class StudioUiProbe(WorkspaceOptions Options,string Output,bool 
         var Files=this.Find<ListView>("Files");
         var Nodes=this.Find<ListView>("Nodes");
         var Status=this.Find<TextBlock>("Status");
-        Files.SelectedItem=ScenePath;
+        ProbeFiles.Select(Files,ScenePath);
         await Task.Delay(200);
         var Original=File.ReadAllText(FileName);
 
