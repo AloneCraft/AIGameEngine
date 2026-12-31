@@ -360,6 +360,7 @@ public static class RenderScalabilityResolver{
 /// <param name="Grading">場所の明るさごとの色の補正。<paramref name="Saturation"/>・<paramref name="Contrast"/> の後に掛かる。</param>
 /// <param name="MotionBlurTargetFrameRate">ぶれの長さの元にするコマ数（1 秒あたり）。描く速さが変わっても、ぶれの長さが変わらない。0 なら、実際の 1 コマを元にする。</param>
 /// <param name="Kernel">画像の形で広げるにじみ。あれば、<paramref name="BloomGlow"/> と <paramref name="BloomSpread"/> の代わりに使う。</param>
+/// <param name="TemporalAntialias">描く場所を毎コマ 1 画素の中でずらし、続くコマを重ねて輪郭をならす。</param>
 /// <param name="FogDistanceMeters">光の筋をたどる距離。0 なら体積の霧は無し。</param>
 /// <param name="FogAnisotropy">光が前へ散る度合い（-0.9～0.9）。</param>
 /// <param name="FogExtinctionScale">高さの霧の濃さに対する倍率。</param>
@@ -369,7 +370,7 @@ public readonly record struct ScreenEffectSettings(
     float Vignette,float ChromaticAberration,float Grain,float Saturation,float Contrast,Vector3 Tint,
     float FogDistanceMeters,float FogAnisotropy,float FogExtinctionScale,Vector3 OriginMovedMeters,BloomGlow?BloomGlow=null,
     LensFlares?Flares=null,LensDirt?Dirt=null,ColorTables?Tables=null,ColorGrading?Grading=null,
-    float MotionBlurTargetFrameRate=30f,BloomKernel?Kernel=null){
+    float MotionBlurTargetFrameRate=30f,BloomKernel?Kernel=null,bool TemporalAntialias=false){
     /// <summary>1 コマで動いた量に掛ける、ぶれの長さの割合。<paramref name="FrameSeconds"/> は実際の 1 コマの時間（止まっていれば 0）。</summary>
     public float MotionBlurScale(float FrameSeconds){
         if(this.MotionBlurTargetFrameRate<=0f||!(FrameSeconds>0f)){return this.MotionBlurAmount;}
@@ -384,11 +385,13 @@ public readonly record struct ScreenEffectSettings(
     public ScreenEffectSettings Late=>this with{FogDistanceMeters=0f,FocusDistanceMeters=0f};
     private ScreenEffectSettings WithoutLate=>this with{MotionBlurAmount=0f,BloomSpread=0f,BloomGlow=null,Kernel=null,Flares=null,Dirt=null,Vignette=0f,ChromaticAberration=0f,Grain=0f,Saturation=1f,Contrast=1f,Tint=Vector3.One,Grading=null};
     public bool HasMotionBlur=>this.MotionBlurAmount>0f;
+    /// <summary>前のコマからの、画面の上の動きが要るか。</summary>
+    public bool NeedsMotion=>this.HasMotionBlur||this.TemporalAntialias;
     public bool HasWideBloom=>this.BloomSpread>0f||this.BloomGlow is not null||this.Kernel is not null||this.Flares is not null||this.Dirt is not null;
     public bool HasVolumetricFog=>this.FogDistanceMeters>0f&&this.FogExtinctionScale>0f;
     /// <summary>最後の仕上げ（にじみを足す、色を直す）が要るか。</summary>
     public bool HasFinish=>this.HasWideBloom||this.Vignette>0f||this.ChromaticAberration>0f||this.Grain>0f||this.Saturation!=1f||this.Contrast!=1f||this.Tint!=Vector3.One||this.Grading is not null;
-    public bool IsActive=>this.HasDepthOfField||this.HasMotionBlur||this.HasVolumetricFog||this.HasFinish||this.Tables is not null;
+    public bool IsActive=>this.HasDepthOfField||this.NeedsMotion||this.HasVolumetricFog||this.HasFinish||this.Tables is not null;
     public bool IsValid=>Within(this.FocusDistanceMeters,0f,1e6f)&&Within(this.ApertureFStop,0.5f,64f)&&Within(this.SensorWidthMeters,1e-3f,1f)
         &&Within(this.MotionBlurAmount,0f,1f)&&Within(this.MotionBlurMaximumPercent,0f,20f)&&Within(this.MotionBlurTargetFrameRate,0f,1000f)&&Within(this.BloomSpread,0f,1f)
         &&Within(this.Vignette,0f,4f)&&Within(this.ChromaticAberration,0f,10f)&&Within(this.Grain,0f,4f)&&Within(this.Saturation,0f,4f)&&Within(this.Contrast,0.1f,4f)

@@ -365,7 +365,8 @@ internal static partial class LightingProbe{
                 var Found=EngineName().Match(Line);
                 if(!Found.Success){return;}
                 var Key=(int.Parse(Found.Groups[1].Value,CultureInfo.InvariantCulture),Found.Groups[2].Value);
-                this.Current[Key]=this.Current.GetValueOrDefault(Key)+long.Parse(Found.Groups[3].Value,CultureInfo.InvariantCulture);
+                // Windows は負の使用時間を、符号なしの大きな数で返すことがある。使うのは前後の差だけなので、符号つきに読み替える。
+                this.Current[Key]=this.Current.GetValueOrDefault(Key)+unchecked((long)ulong.Parse(Found.Groups[3].Value,CultureInfo.InvariantCulture));
             }
         }
 

@@ -13,32 +13,38 @@ internal static class AntiAliasingProbe{
     internal static JsonObject Pictures(){
         var Folder=Directory.CreateTempSubdirectory("aa-probe-").FullName;
         try{
-            var None=Take(Folder,false,Width,Height,out _);
-            var Smoothed=Take(Folder,true,Width,Height,out _);
-            var Reference=Shrink(Take(Folder,false,Width*Scale,Height*Scale,out _));
+            var None=Take(Folder,"none",Width,Height,out _);
+            var Smoothed=Take(Folder,"fxaa",Width,Height,out _);
+            var Blended=Take(Folder,"temporal",Width,Height,out _);
+            var Reference=Shrink(Take(Folder,"none",Width*Scale,Height*Scale,out _));
             var Result=new JsonObject{
                 ["edgePsnrNone"]=Math.Round(Psnr(Reference,Grey(None),true),2),
                 ["edgePsnrFxaa"]=Math.Round(Psnr(Reference,Grey(Smoothed),true),2),
+                ["edgePsnrTemporal"]=Math.Round(Psnr(Reference,Grey(Blended),true),2),
                 ["psnrNone"]=Math.Round(Psnr(Reference,Grey(None),false),2),
                 ["psnrFxaa"]=Math.Round(Psnr(Reference,Grey(Smoothed),false),2),
+                ["psnrTemporal"]=Math.Round(Psnr(Reference,Grey(Blended),false),2),
                 ["edgePixels"]=Edges(Reference).Count(static Edge=>Edge)
             };
-            // 軽い描画では GPU の動く速さが揺れるので、切と入を交互に 3 回ずつ測り、各回の中央の値を残す。
+            // 軽い描画では GPU の動く速さが揺れるので、方式を交互に 3 回ずつ測り、各回の中央の値を残す。
             foreach(var (Label,Wide,High) in new[]{("720p",1280,720),("1080p",1920,1080)}){
-                var (Off,On)=(new JsonArray(),new JsonArray());
+                var (Off,On,Many)=(new JsonArray(),new JsonArray(),new JsonArray());
                 for(var Turn=0;Turn<3;Turn++){
-                    _=Take(Folder,false,Wide,High,out var Without);
-                    _=Take(Folder,true,Wide,High,out var With);
+                    _=Take(Folder,"none",Wide,High,out var Without);
+                    _=Take(Folder,"fxaa",Wide,High,out var With);
+                    _=Take(Folder,"temporal",Wide,High,out var Over);
                     Off.Add(Math.Round(Without,4));
                     On.Add(Math.Round(With,4));
+                    Many.Add(Math.Round(Over,4));
                 }
                 Result[$"postProcessMsNone{Label}"]=Off;
                 Result[$"postProcessMsFxaa{Label}"]=On;
+                Result[$"postProcessMsTemporal{Label}"]=Many;
             }
             var Keep=Environment.GetEnvironmentVariable("AA_PROBE_PICTURES");
             if(!string.IsNullOrEmpty(Keep)){
                 Directory.CreateDirectory(Keep);
-                foreach(var (Name,Path_) in new[]{("none",Picture(Folder,false)),("fxaa",Picture(Folder,true))}){File.Copy(Path_,Path.Combine(Keep,Name+".png"),true);}
+                foreach(var Name in new[]{"none","fxaa","temporal"}){File.Copy(Start(Folder,Name,Width,Height).PicturePath,Path.Combine(Keep,Name+".png"),true);}
             }
             return Result;
         }finally{
@@ -46,14 +52,7 @@ internal static class AntiAliasingProbe{
         }
     }
 
-    private static string Picture(string Folder,bool Fxaa){
-        var Run=Start(Folder,Fxaa,Width,Height);
-        return Run.PicturePath;
-    }
-
-    private static GameRun Start(string Folder,bool Fxaa,int Wide,int High){
-        var Method="none";
-        if(Fxaa){Method="fxaa";}
+    private static GameRun Start(string Folder,string Method,int Wide,int High){
         var Run=GameRun.Start(Folder,"AntiAliasingProbe",Frames,1,("AA_PROBE",Method),("AA_PROBE_SIZE",$"{Wide}x{High}"));
         if((int)Run.Report["surfaceWidth"]!!=Wide||(int)Run.Report["surfaceHeight"]!!=High){
             throw new InvalidOperationException($"窓の大きさが違います。{Run.Report["surfaceWidth"]}x{Run.Report["surfaceHeight"]}（頼んだのは {Wide}x{High}）");
@@ -61,15 +60,18 @@ internal static class AntiAliasingProbe{
         return Run;
     }
 
-    /// <summary>1 回動かして絵を読む。<paramref name="PostProcess"/> は、後ろのコマの後処理の段の GPU の時間（ms）の中央の値。</summary>
-    private static PngImage Take(string Folder,bool Fxaa,int Wide,int High,out double PostProcess){
-        var Run=Start(Folder,Fxaa,Wide,High);
-        var Times=File.ReadLines(Path.ChangeExtension(Run.PicturePath,".txt")).Where(static Line=>Line.StartsWith("PostProcess\t",StringComparison.Ordinal))
-            .Select(static Line=>double.Parse(Line.Split('\t')[1],CultureInfo.InvariantCulture)).TakeLast(TimedFrames).Order().ToArray();
+    /// <summary>1 回動かして絵を読む。<paramref name="PostProcess"/> は、後ろのコマの、画面の効果（TAA を含む）と後処理の段を足した GPU の時間（ms）の中央の値。</summary>
+    private static PngImage Take(string Folder,string Method,int Wide,int High,out double PostProcess){
+        var Run=Start(Folder,Method,Wide,High);
+        var Lines=File.ReadAllLines(Path.ChangeExtension(Run.PicturePath,".txt"));
+        var Times=Stage(Lines,"PostProcess").Zip(Stage(Lines,"ScreenEffects"),static (Last,Effects)=>Last+Effects).TakeLast(TimedFrames).Order().ToArray();
         if(Times.Length<TimedFrames){throw new InvalidDataException($"後処理の段の時間が {Times.Length} コマ分しかありません。");}
         PostProcess=Times[Times.Length/2];
         return Run.Picture();
     }
+
+    private static IEnumerable<double>Stage(string[]Lines,string Name)=>Lines.Where(Line=>Line.StartsWith(Name+"\t",StringComparison.Ordinal))
+        .Select(static Line=>double.Parse(Line.Split('\t')[1],CultureInfo.InvariantCulture));
 
     private static double[,]Grey(PngImage Image){
         var Result=new double[Width,Height];

@@ -31,6 +31,7 @@
     "Studio.Desktop/StudioPage.MapPane.cs",
     "Studio.Desktop/StudioPage.TitleBar.cs",
     "Studio.Desktop/StudioPage.xaml.cs",
+    "Studio.Desktop/StudioPage.Home.cs",
     "Studio.Desktop/App.xaml.cs",
     "Studio.Desktop/Platforms/Desktop/Program.cs",
     "Studio.Core/CodexChat.cs",

@@ -248,7 +248,8 @@ public sealed unsafe partial class StageRenderer{
         this.CommandList->SetGraphicsRootSignature(this.RootSignature);
         this.CommandList->SetGraphicsRootConstantBufferView(
             0,this.GetFrameConstantsAddress(this.FrameIndex));
-        this.SetOutputViewport();
+        // 線や印は 1 コマの絵なので、重ねるためにずらした分を戻して描く。
+        this.SetOutputViewport(this.ViewShift);
         if(this.OverlayTriangleVertexCount>0){
             D3D12_VERTEX_BUFFER_VIEW View=new(){
                 BufferLocation=BaseAddress,

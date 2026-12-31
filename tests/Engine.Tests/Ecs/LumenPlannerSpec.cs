@@ -31,6 +31,34 @@ public sealed class LumenPlannerSpec{
     }
 
     [Fact]
+    public void BoxReach(){
+        static float Largest(Vector3 Value)=>MathF.Max(MathF.Abs(Value.X),MathF.Max(MathF.Abs(Value.Y),MathF.Abs(Value.Z)));
+        {
+            //軸がそろった物は、縮尺や 90 度の向きが違っても 1
+            var Matrix=Matrix4x4.CreateScale(0.1f,3f,20f)*Matrix4x4.CreateRotationY(MathF.PI/2f)*Matrix4x4.CreateTranslation(5f,-2f,9f);
+            Assert.True(Matrix4x4.Invert(Matrix,out var Inverse));
+            Assert.Equal(1f,LumenObjectGrid.BoxReach(Matrix,Inverse),4);
+        }
+        {
+            //斜めの物は、世界の軸で測った距離が、物の軸で測った距離のこの比を超えない（超えると、光線の近くの物を見落とす）
+            var Random=new Random(7);
+            float Next(float Low,float High)=>Low+(High-Low)*Random.NextSingle();
+            for(var Index=0;Index<2000;Index++){
+                var Matrix=Matrix4x4.CreateScale(Next(0.05f,20f),Next(0.05f,20f),Next(0.05f,20f))
+                    *Matrix4x4.CreateFromYawPitchRoll(Next(-3f,3f),Next(-3f,3f),Next(-3f,3f));
+                Assert.True(Matrix4x4.Invert(Matrix,out var Inverse));
+                var Reach=LumenObjectGrid.BoxReach(Matrix,Inverse);
+                var World=new Vector3(Next(-1f,1f),Next(-1f,1f),Next(-1f,1f));
+                var Local=Vector3.TransformNormal(World,Inverse);
+                // Lumen.hlsl の BoxDistance と同じ、軸ごとの世界の長さ。
+                var Along=new Vector3(Local.X/new Vector3(Inverse.M11,Inverse.M21,Inverse.M31).Length(),Local.Y/new Vector3(Inverse.M12,Inverse.M22,Inverse.M32).Length(),Local.Z/new Vector3(Inverse.M13,Inverse.M23,Inverse.M33).Length());
+                Assert.True(Largest(World)<=Largest(Along)*Reach*1.001f,$"{Index}: {Largest(World)} > {Largest(Along)} * {Reach}");
+                Assert.InRange(Reach,0.999f,1.7331f);
+            }
+        }
+    }
+
+    [Fact]
     public void CardsCaptureProjectionMapsBoxCenterToOriginAndDepthHalf(){
         var (Min,Max)=LumenCards.CardBox(new Vector3(-1f,-2f,-3f),new Vector3(1f,2f,3f));
         var Center=(Min+Max)*0.5f;

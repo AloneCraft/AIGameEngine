@@ -407,7 +407,7 @@ public struct TransformSync:ISystem{
         if(Host.Renderer is{}Renderer){
             Entity SourceEntity=Renderable.HasSourceEntity?Renderable.SourceEntity:Entity;
             FixedTransformStatus Status=RuntimeWorldTransform.TryGetCameraRelativeMatrix(
-                SourceEntity,State.World,Host,out Matrix4x4 CameraRelativeWorld,
+                SourceEntity,State.World,Host,Host.RenderTransforms,out Matrix4x4 CameraRelativeWorld,
                 out FixedTransformResolveStatus ResolveStatus);
             Renderable.LastTransformStatus=Status;
             Renderable.LastWorldResolveStatus=ResolveStatus;

@@ -97,6 +97,14 @@ internal sealed unsafe class StageGlobalDistanceField:IDisposable{
         Record=Entry.Record;
         return true;
     }
+    /// <summary>
+    /// 記録 <paramref name="Record"/> の、形そのものの箱（メッシュ空間）。距離場のまわりの余白 2 ボクセルは含まない。Lumen.hlsl の BoxDistance と同じ箱。
+    /// </summary>
+    internal (Vector3 Minimum,Vector3 Maximum)MeshBox(int Record){
+        var Field=this.MeshFields[Record];
+        return (Field.BoundsMin+new Vector3(2f*Field.VoxelSize),
+            Field.BoundsMin+(new Vector3(Field.ResolutionX,Field.ResolutionY,Field.ResolutionZ)-new Vector3(2f))*Field.VoxelSize);
+    }
     /// <summary><see cref="Update"/> 後のメッシュ記録（各32バイト。GlobalDistanceField.hlsl の MeshRecord を参照）。更新前は0。</summary>
     internal ulong MeshRecordAddress=>this.MeshRecordBuffer!=null?this.MeshRecordBuffer->GetGPUVirtualAddress():0;
     /// <summary><see cref="Update"/> 後のメッシュ距離（半精度浮動小数点数。ワード単位で読み取る）。更新前は0。</summary>

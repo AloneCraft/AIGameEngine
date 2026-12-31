@@ -62,7 +62,7 @@ public sealed unsafe partial class StageRenderer{
         // 記録中のコマンドはまだこの見え方を読まないので、前のフレームが読み終わるのだけを待つ。
         if(Lumen.NeedsDescribing(AmbientPicture)){this.WaitForGpuIdle();}
         Lumen.Prepare(this.FrameIndex,Input,this.ObjectInScene,this.ObjectMeshIndices,this.ObjectMaterialIndices,this.MaterialVersions,this.ObjectTransforms,this.ObjectEmissiveScales,this.Lights.DirectEmission,this.ObjectCount,
-            Mesh=>Field.TryGetMeshRecord(Mesh,out var Record)?Record:-1,Mesh=>(this.MeshBoundsMinimums[Mesh],this.MeshBoundsMaximums[Mesh]),this.WaitForGpuIdle);
+            Mesh=>Field.TryGetMeshRecord(Mesh,out var Record)?Record:-1,Field.MeshBox,Mesh=>(this.MeshBoundsMinimums[Mesh],this.MeshBoundsMaximums[Mesh]),this.WaitForGpuIdle);
         if(this.LumenDescriptorGeneration!=Lumen.Generation){
             this.WriteEnvironmentDescriptors();
         }

@@ -46,5 +46,26 @@ public sealed class ShaderGraphCliSpec:IDisposable{
             //ファイルがなければ作る
             Assert.False(ShaderGraphCli.CanReuseArtifact(Path+".none",Target,"A","B","1-Release"));
         }
+        {
+            //入口の名前が違えば作り直す
+            Assert.False(ShaderGraphCli.CanReuseArtifact(this.Write(ShaderGraphCli.Provenance("1-Release")),Target,"A","B","1-Release",ShaderArtifactAbi.GetComputeEntries("//@kernel Ray\n")));
+        }
+    }
+
+    [Fact]public void GetComputeEntries(){
+        {
+            //入口の行がなければ CSMain の 1 つ
+            Assert.Equal(["CSMain"],ShaderArtifactAbi.GetComputeEntries("void CSMain(){}").Select(static Entry=>Entry.LogicalName));
+        }
+        {
+            //入口の行があれば、書いた順にその全部
+            var Entries=ShaderArtifactAbi.GetComputeEntries("//@kernel Trace\r\nvoid Trace(){}\r\n//@kernel Filter\r\nvoid Filter(){}\r\n");
+            Assert.Equal(["Trace","Filter"],Entries.Select(static Entry=>Entry.LogicalName));
+            Assert.All(Entries,static Entry=>Assert.Equal(ShaderArtifactEntryStage.Compute,Entry.Stage));
+        }
+        {
+            //同じ名前を 2 度書いたら止める
+            Assert.Throws<InvalidDataException>(()=>ShaderArtifactAbi.GetComputeEntries("//@kernel Trace\n//@kernel Trace\n"));
+        }
     }
 }

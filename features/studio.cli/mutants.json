@@ -82,9 +82,9 @@
   {
     "id": "switch-not-asked",
     "breaks": "ゲームの切り替えで尋ねず、保存していない地図が消える",
-    "file": "Studio.Desktop/StudioPage.xaml.cs",
-    "find": "if(this.AskBeforeSwitch(Name)){",
-    "replace": "if(Name.Length==0&&this.AskBeforeSwitch(Name)){",
+    "file": "Studio.Desktop/StudioPage.Home.cs",
+    "find": "else if(this.AskBeforeSwitch(Name)||",
+    "replace": "else if((Name.Length==0&&this.AskBeforeSwitch(Name))||",
     "caughtBy": [
       "unsaved-map"
     ]

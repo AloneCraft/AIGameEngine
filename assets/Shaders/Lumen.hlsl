@@ -1,5 +1,5 @@
 // Lumen 風の動的 global illumination と反射（ADR-0078/M0111）。すべての値を現在のシーンから毎 frame 再計算し、何も
-// ベイクしません。host（StageLumen）は LumenCB.Pass.x で pass を選びます。
+// ベイクしません。host（StageLumen）は、pass ごとの入口（ファイルの最後）を選びます。
 //   0 card lighting       surface cache：各 card texel（mesh から取得した albedo、normal、emission）に太陽光（shadow map、または cascade 外では global distance field）、
 //                         local light、pass 8 が集めた照り返しを当て、bounce を積み重ねます。
 //   1 radiance cache      camera 周囲の clipmap にある world probe が global distance field を trace します。hit 時は surface cache、miss 時は空を読み取ります。
@@ -74,7 +74,7 @@ cbuffer LumenCB : register(b0)
     uint4 Pass;                          // x = pass、y = work item 数、z = frame number、w = flag（Flag*）
     uint4 Screen;                        // xy = screen size、zw = reflection trace size
     uint4 ProbeGrid;                     // xy = screen probe 数、z = probe あたりの pixel 数、w = reflection downsample（1または2）
-    float4 Jitter;                       // xy = tile 内における今 frame の probe pixel、zw = octahedral texel 内の ray jitter
+    float4 Jitter;                       // xy = tile 内における今 frame の probe pixel、zw = 未使用
     row_major float4x4 CameraViewProjection;   // render space から clip へ（x、y、w はカメラの値）
     row_major float4x4 InverseViewProjection;  // clip から render space へ（pixel ray 用の有限 plane）
     row_major float4x4 PreviousViewProjection; // 今 frame の render space に、前 frame の view-projection を適用
@@ -92,7 +92,7 @@ cbuffer LumenCB : register(b0)
     float4 ClipmapOrigin[4];
     float4 ClipmapTexel[4];
     uint4 Clipmap;                       // x levels
-    float4 Temporal;                     // x = diffuse の新規 sample weight、y = 使わない、z = radiance cache の新規 sample weight、w = 今 frame の露出
+    float4 Temporal;                     // x = diffuse と近くの遮りの、新規 sample weight の下限、y = 使わない、z = radiance cache の新規 sample weight、w = 今 frame の露出
     float4 AmbientLight;                 // rgb = 周りの景色に掛ける色、w = 景色の画像の段の数（0 = 無し）
     float4 AmbientSh[9];                 // 周りの景色が作る irradiance の SH 係数
 };
@@ -115,10 +115,18 @@ struct MeshRecord
     uint3 Resolution;
     uint DataOffset;
 };
+// cell に入った物。遠い物は、大きい LumenObject を読まずに、この box だけで除きます。
+struct CellObject
+{
+    float3 Low;                          // 距離場の box（BoxDistance と同じ箱）を、render-space の軸で囲んだもの
+    uint Object;
+    float3 High;
+    float Reach;                         // LumenObjectGrid.BoxReach
+};
 StructuredBuffer<LumenObject> Objects : register(t0);
 StructuredBuffer<uint4> Cards : register(t1);              // x、y = card tile の atlas texel、z = 幅、w = 高さ
 StructuredBuffer<uint2> GridCells : register(t2);          // x = GridObjects の先頭 entry、y = 個数
-StructuredBuffer<uint> GridObjects : register(t3);
+StructuredBuffer<CellObject> GridObjects : register(t3);
 StructuredBuffer<MeshRecord> Meshes : register(t4);
 ByteAddressBuffer MeshDistances : register(t5);
 StructuredBuffer<LocalLightData> LocalLights : register(t6);
@@ -152,6 +160,7 @@ Texture2D<float4> ReflectionTrace : register(t36);
 Texture2D<float4> AmbientImage : register(t38);            // 周りの景色（横 = 経度、縦 = 緯度）
 Texture2D<float4> OcclusionTrace : register(t39);          // x = 開いている割合、yzw = 開いている向き
 Texture2D<float4> OcclusionHistory : register(t40);
+Texture2D<float> DiffuseFramesHistory : register(t41);     // 間接光を重ねたコマの数 / 255
 StructuredBuffer<float4> HistoryExposureState : register(t37);  // シーン色の履歴を描画したときの auto exposure state
 RWTexture2D<float4> CardRadianceOut : register(u0);
 RWTexture2D<float4> CacheRadianceOut : register(u1);
@@ -166,24 +175,13 @@ RWTexture2D<float4> VisualizeOut : register(u9);
 RWTexture2D<float4> CardIndirectOut : register(u10);      // card texel ごと：まわりから受ける irradiance、w = 重ねた回数
 RWTexture2D<float4> OcclusionTraceOut : register(u11);
 RWTexture2D<float4> OcclusionOut : register(u12);
+RWTexture2D<float> DiffuseFramesOut : register(u13);
 SamplerState LinearClamp : register(s0);
 SamplerState LinearWrap : register(s1);
 SamplerComparisonState ShadowSampler : register(s2);
 SamplerState PointClamp : register(s3);
 
 static const float PI = 3.14159265359;
-static const uint PassCardLighting = 0;
-static const uint PassRadianceCache = 1;
-static const uint PassScreenProbeTrace = 2;
-static const uint PassScreenProbeFilter = 3;
-static const uint PassIntegrate = 4;
-static const uint PassReflectionTrace = 5;
-static const uint PassReflectionResolve = 6;
-static const uint PassVisualize = 7;
-static const uint PassCardGather = 8;
-static const uint PassReflectionFilter = 9;
-static const uint PassOcclusionTrace = 10;
-static const uint PassOcclusionResolve = 11;
 static const uint FreshCard = 0x100u;          // WorkItems の面の番号に付く印：場所を取ってから初めて照らす card
 static const float MaximumCardFrames = 8.0;    // card の照り返しを重ねる回数の上限
 static const uint FlagHistory = 1u;
@@ -280,6 +278,12 @@ float2 SpreadRandom2(uint2 ray, uint frame)
     uint order = ((x & 1u) << 5) | ((y & 1u) << 4) | ((x & 2u) << 2) | ((y & 2u) << 1) | ((x & 4u) >> 1) | ((y & 4u) >> 2);
     float2 place = (float2((float)order, (float)(reversebits(order) >> 26)) + 0.5) / 64.0;
     return frac(place + Random2(ray >> 3, 0u) + (float)(frame & 1023u) * float2(0.7548777, 0.5698403));
+}
+// probe の光線が、今 frame に octahedral の texel の中のどこを通るか。probe ごとに変える。全部の probe が同じ向きだと、外れ方が画面全体で
+// そろい、隣の probe とならしても消えない。光線を飛ばす側と、その結果を向きごとに読む側（反射）が、同じ値を使う。
+float2 ProbeRayPlace(uint2 probe)
+{
+    return SpreadRandom2(probe, Pass.z);
 }
 
 // ---- Spherical harmonics（sky light の規約：irradiance 係数を radiance basis で評価） --------------------------
@@ -576,7 +580,14 @@ bool FindObject(float3 p, float accept, out uint found, out float3 foundLocal)
     bool hasFound = false;
     [loop] for (uint i = 0; i < min(range.y, MaximumCellObjects); i++)
     {
-        uint index = GridObjects[range.x + i];
+        CellObject entry = GridObjects[range.x + i];
+        float3 away = max(entry.Low - p, p - entry.High);
+        // 下の BoxDistance が best 以上になると分かる物だけを除くので、選ばれる物は変わりません。
+        if (max(away.x, max(away.y, away.z)) >= best * entry.Reach)
+        {
+            continue;
+        }
+        uint index = entry.Object;
         LumenObject item = Objects[index];
         float3 q = ToLocal(item, p);
         float scale = item.BoundsMax.w;
@@ -586,7 +597,13 @@ bool FindObject(float3 p, float accept, out uint found, out float3 foundLocal)
             continue;
         }
         MeshRecord mesh = Meshes[asuint(item.BoundsMin.w)];
-        float d = max(abs(MeshDistance(mesh, q)) * scale, BoxDistance(mesh, item.WorldToLocal0.xyz, item.WorldToLocal1.xyz, item.WorldToLocal2.xyz, q));
+        // どちらも本当の距離の下限なので、軽い box の方で今の候補より遠いと分かれば、距離場は読みません。
+        float box = BoxDistance(mesh, item.WorldToLocal0.xyz, item.WorldToLocal1.xyz, item.WorldToLocal2.xyz, q);
+        if (box >= best)
+        {
+            continue;
+        }
+        float d = max(abs(MeshDistance(mesh, q)) * scale, box);
         if (d < best)
         {
             best = d;
@@ -1485,7 +1502,7 @@ void ScreenProbeTrace(uint3 groupId, uint3 groupThread, uint groupIndex)
         ProbeInfoOut[probeIndex * 2u] = float4(p, valid ? 1.0 : 0.0);
         ProbeInfoOut[probeIndex * 2u + 1u] = float4(n, distance);
     }
-    float3 direction = TexelDirection(groupThread.xy, Jitter.zw, (float)OctahedronTexels);
+    float3 direction = TexelDirection(groupThread.xy, ProbeRayPlace(probe), (float)OctahedronTexels);
     float3 radiance = 0.0;
     if (valid)
     {
@@ -1542,11 +1559,9 @@ void ScreenProbeFilter(uint3 groupId, uint3 groupThread, uint groupIndex)
     if (centre.w > 0.0)
     {
         float3 centreValue = ProbeRadiance.Load(int3(probe * OctahedronTexels + groupThread.xy, 0)).rgb;
-        float centreLuma = dot(centreValue, float3(0.2126, 0.7152, 0.0722));
-        float3 minV = centreValue;
-        float3 maxV = centreValue;
-        float maxNeighborLuma = centreLuma * 2.5 + 0.25;
         // 5x5 のバイラテラル空間フィルターで、角や段差への光漏れを抑えつつ低周波の斑点を均します。
+        // 隣の明るい光線を、中心の明るさに合わせて抑えてはいけません。probe ごとに向きが違うので、明るいのは本物の光で、抑えた分だけ暗くなります。
+        // 1 本ごとの上限は、光線を飛ばすときに LimitRay で掛けてあります。
         [unroll] for (int dy = -2; dy <= 2; dy++)
         {
             [unroll] for (int dx = -2; dx <= 2; dx++)
@@ -1572,26 +1587,12 @@ void ScreenProbeFilter(uint3 groupId, uint3 groupThread, uint groupIndex)
                     float normalWeight = pow(saturate(dot(normal.xyz, centreNormal.xyz)), 12.0);
                     float spatialWeight = exp(-(float)(dx * dx + dy * dy) * 0.35);
                     weight = 0.7 * spatialWeight * planeWeight * normalWeight;
-                    // 突出した 1 本の明るいヒット（firefly）が周囲へ滲むのを抑えます。
-                    float sampleLuma = dot(sampleValue, float3(0.2126, 0.7152, 0.0722));
-                    if (sampleLuma > maxNeighborLuma)
-                    {
-                        sampleValue *= maxNeighborLuma / max(sampleLuma, 1e-4);
-                    }
-                    if (weight > 0.05)
-                    {
-                        minV = min(minV, sampleValue);
-                        maxV = max(maxV, sampleValue);
-                    }
                 }
                 total += sampleValue * weight;
                 weightSum += weight;
             }
         }
-        // 中心プローブ自身が周囲の有効範囲から極端に外れた外れ値なら軽く丸めます。
-        float3 filtered = weightSum > 0.0 ? total / weightSum : centreValue;
-        float3 clamped = clamp(filtered, minV * 0.85, maxV * 1.15 + 0.02);
-        SharedRadiance[groupIndex] = clamped;
+        SharedRadiance[groupIndex] = weightSum > 0.0 ? total / weightSum : centreValue;
     }
     else
     {
@@ -1606,9 +1607,9 @@ void ScreenProbeFilter(uint3 groupId, uint3 groupThread, uint groupIndex)
 }
 
 // pixel における screen probe の n 方向 irradiance。周囲の4 probe を、それぞれの plane と normal の適合度で重み付けします。w = weight。
-float4 ProbeIrradiance(uint2 pixel, float3 p, float3 n, float distance, float3 direction)
+float4 ProbeIrradiance(float2 pixel, float3 p, float3 n, float distance, float3 direction)
 {
-    float2 f = ((float2)pixel - Jitter.xy) / (float)ProbeGrid.z;
+    float2 f = (pixel - Jitter.xy) / (float)ProbeGrid.z;
     int2 base = int2(floor(f));
     float2 alpha = saturate(f - (float2)base);
     float3 total = 0.0;
@@ -1663,17 +1664,28 @@ bool PreviousPlace(float3 p, float3 n, out float2 uv)
     float3 previousNormal = PreviousSurfaceNormal.SampleLevel(PointClamp, uv, 0).xyz;
     return abs(previous - expected) <= 0.02 * expected + 0.03 && dot(previousNormal, n) >= 0.9;
 }
-// 前 frame の、この pixel の surface の履歴。無ければ w = 0。
-float4 Reproject(Texture2D<float4> history, float3 p, float3 n)
-{
-    float2 uv;
-    if (!PreviousPlace(p, n, uv))
-    {
-        return float4(0.0, 0.0, 0.0, 0.0);
-    }
-    return float4(history.SampleLevel(LinearClamp, uv, 0).rgb, 1.0);
-}
 
+// pixel の周り、probe 4 つ分までの 8 か所でも調べた平均。別の面の probe は、ProbeIrradiance が重みで除く。
+float3 WideIrradiance(uint2 pixel, float3 p, float3 n, float distance, float4 centre)
+{
+    float3 total = centre.rgb * centre.w;
+    float weightSum = centre.w;
+    [loop] for (uint index = 0u; index < 8u; index++)
+    {
+        float angle = 2.0 * PI * ((float)index + 0.5) / 8.0;
+        float radius = (index & 1u) != 0u ? 4.0 : 2.0;
+        float2 place = (float2)pixel + float2(cos(angle), sin(angle)) * (radius * (float)ProbeGrid.z);
+        if (any(place < 0.0) || any(place >= (float2)Screen.xy))
+        {
+            continue;
+        }
+        float4 value = ProbeIrradiance(place, p, n, distance, n);
+        float weight = value.w * ((index & 1u) != 0u ? 0.5 : 0.8);
+        total += value.rgb * weight;
+        weightSum += weight;
+    }
+    return total / max(weightSum, 1e-6);
+}
 void Integrate(uint2 pixel)
 {
     if (any(pixel >= Screen.xy))
@@ -1684,6 +1696,7 @@ void Integrate(uint2 pixel)
     if (distance <= 0.0)
     {
         DiffuseOut[pixel] = float4(0.0, 0.0, 0.0, 0.0);
+        DiffuseFramesOut[pixel] = 0.0;
         return;
     }
     float3 n = normalize(SurfaceNormal.Load(int3(pixel, 0)).xyz);
@@ -1700,11 +1713,20 @@ void Integrate(uint2 pixel)
         irradiance = cached.w > 0.0 ? cached.rgb : OpenSkyIrradiance(p, n);
     }
     irradiance += AmbientImageIrradiance(n);
-    float4 history = Reproject(DiffuseHistory, p, n);
-    if (history.w > 0.0)
+    // 新しく見えた画素は、重ねた数で平均する。初めから小さい割合で混ぜると、最初の 1 コマの粗い値が長く残り、カメラを動かした縁に筋が出る。
+    float frames = 1.0;
+    float2 previousUv;
+    if (!PreviousPlace(p, n, previousUv))
     {
-        irradiance = lerp(history.rgb, irradiance, Temporal.x);
+        // ならす相手の履歴が無いので、代わりに広い範囲の probe とならす。1 コマの光線だけでは、大きなまだらになる。
+        irradiance = probes.w > 0.0 ? WideIrradiance(pixel, p, n, distance, probes) + AmbientImageIrradiance(n) : irradiance;
     }
+    else
+    {
+        frames = min(DiffuseFramesHistory.SampleLevel(PointClamp, previousUv, 0) * 255.0 + 1.0, 255.0);
+        irradiance = lerp(DiffuseHistory.SampleLevel(LinearClamp, previousUv, 0).rgb, irradiance, max(1.0 / frames, Temporal.x));
+    }
+    DiffuseFramesOut[pixel] = frames / 255.0;
     // Unreal の Skylight Leaking：開けた空の irradiance のうち、少なくともこの割合を残します。
     irradiance = max(irradiance, Surface.w * EvaluateSkyIrradiance(n));
     DiffuseOut[pixel] = float4(Sanitize(irradiance, 1e9), distance);
@@ -1791,7 +1813,7 @@ float3 GatheredSpecular(uint2 pixel, uint2 ray, float3 p, float3 n, float distan
         float4 position = ProbeInfo[probeIndex * 2u];
         float3 normal = ProbeInfo[probeIndex * 2u + 1u].xyz;
         int2 texel = WrapOctahedral(int2(floor((OctahedralEncode(direction) * 0.5 + 0.5) * (float)OctahedronTexels + Random2(pixel, turn + 211u) - 0.5)));
-        float3 traced = TexelDirection(uint2(texel), Jitter.zw, (float)OctahedronTexels);
+        float3 traced = TexelDirection(uint2(texel), ProbeRayPlace(uint2(probe)), (float)OctahedronTexels);
         // 面の下の向きには、その面自身の明るさが入っている（ScreenProbeTrace）。
         if (position.w <= 0.0 || dot(traced, n) <= 0.0 || dot(traced, normal) <= 0.0)
         {
@@ -1935,8 +1957,9 @@ void ReflectionResolve(uint2 pixel)
     float pixelAngle = length(SurfacePosition(pixel + uint2(1, 0), distance) - p) / distance;
     float seen = 2.0 * roughness * roughness * reached / (distance + reached) / max(pixelAngle, 1e-6);
     float reach = min(ReflectionRadius(roughness), max(seen, 1.0)) / (float)downsample;
-    int radius = roughness > 0.05 ? 3 : (downsample > 1u ? 1 : 0);
-    float spacing = max(reach / 3.0, 1.0);
+    // 同じ広さを 25 か所で読みます。残る粒は、履歴と ReflectionFilter がならします。
+    int radius = roughness > 0.05 ? 2 : (downsample > 1u ? 1 : 0);
+    float spacing = max(reach / 2.0, 1.0);
     // 集める場所を画素ごとにずらします。同じ形で集めると、明るい光線 1 本が四角い模様になります。
     float2 shift = spacing > 1.0 ? (Random2(pixel, Pass.z + 13u) - 0.5) * spacing : 0.0;
     // trace が実際に標本を取ったサブピクセル位置（phase）を基準に距離を計算する。
@@ -2146,7 +2169,8 @@ void OcclusionResolve(uint2 pixel)
         // 遮る物が動いたら、今 frame の周りの値から外れるので、履歴をその範囲へ寄せる。
         float4 before = OcclusionHistory.SampleLevel(LinearClamp, previousUv, 0);
         before.x = clamp(before.x, mean.x - spread - 0.02, mean.x + spread + 0.02);
-        mean = lerp(before, mean, Temporal.x);
+        // この時点の DiffuseFramesHistory は、今 frame までの数。
+        mean = lerp(before, mean, max(1.0 / max(DiffuseFramesHistory.Load(int3(pixel, 0)) * 255.0, 1.0), Temporal.x));
     }
     float size = length(mean.yzw);
     OcclusionOut[pixel] = float4(clamp(mean.x, OcclusionFloor, 1.0), size > 1e-4 ? mean.yzw / size : n);
@@ -2280,56 +2304,77 @@ void Visualize(uint2 pixel)
     VisualizeOut[pixel] = float4(EncodeSceneColor3(value * CurrentExposure()), 1.0);
 }
 
+// pass ごとの入口。1 つの入口の中で pass を選ぶと、軽い pass も、一番重い pass と同じ数の register を取り、同時に動ける数が減ります。
+// 名前は StageLumen.PassEntries と同じです。
+//@kernel PassCardLightingCS
 [numthreads(8, 8, 1)]
-void CSMain(uint3 groupId : SV_GroupID, uint3 groupThread : SV_GroupThreadID, uint3 dispatchThreadId : SV_DispatchThreadID, uint groupIndex : SV_GroupIndex)
+void PassCardLightingCS(uint3 groupId : SV_GroupID, uint3 groupThread : SV_GroupThreadID)
 {
-    uint pass = Pass.x;
-    if (pass == PassCardLighting)
-    {
-        CardLighting(groupId, groupThread);
-    }
-    else if (pass == PassRadianceCache)
-    {
-        RadianceCacheTrace(groupId, groupThread, groupIndex);
-    }
-    else if (pass == PassScreenProbeTrace)
-    {
-        ScreenProbeTrace(groupId, groupThread, groupIndex);
-    }
-    else if (pass == PassScreenProbeFilter)
-    {
-        ScreenProbeFilter(groupId, groupThread, groupIndex);
-    }
-    else if (pass == PassIntegrate)
-    {
-        Integrate(dispatchThreadId.xy);
-    }
-    else if (pass == PassReflectionTrace)
-    {
-        ReflectionTraceMain(dispatchThreadId.xy);
-    }
-    else if (pass == PassReflectionResolve)
-    {
-        ReflectionResolve(dispatchThreadId.xy);
-    }
-    else if (pass == PassReflectionFilter)
-    {
-        ReflectionFilter(dispatchThreadId.xy);
-    }
-    else if (pass == PassOcclusionTrace)
-    {
-        OcclusionTraceMain(dispatchThreadId.xy);
-    }
-    else if (pass == PassOcclusionResolve)
-    {
-        OcclusionResolve(dispatchThreadId.xy);
-    }
-    else if (pass == PassVisualize)
-    {
-        Visualize(dispatchThreadId.xy);
-    }
-    else if (pass == PassCardGather)
-    {
-        CardGather(groupId, groupThread, groupIndex);
-    }
+    CardLighting(groupId, groupThread);
+}
+//@kernel PassRadianceCacheCS
+[numthreads(8, 8, 1)]
+void PassRadianceCacheCS(uint3 groupId : SV_GroupID, uint3 groupThread : SV_GroupThreadID, uint groupIndex : SV_GroupIndex)
+{
+    RadianceCacheTrace(groupId, groupThread, groupIndex);
+}
+//@kernel PassScreenProbeTraceCS
+[numthreads(8, 8, 1)]
+void PassScreenProbeTraceCS(uint3 groupId : SV_GroupID, uint3 groupThread : SV_GroupThreadID, uint groupIndex : SV_GroupIndex)
+{
+    ScreenProbeTrace(groupId, groupThread, groupIndex);
+}
+//@kernel PassScreenProbeFilterCS
+[numthreads(8, 8, 1)]
+void PassScreenProbeFilterCS(uint3 groupId : SV_GroupID, uint3 groupThread : SV_GroupThreadID, uint groupIndex : SV_GroupIndex)
+{
+    ScreenProbeFilter(groupId, groupThread, groupIndex);
+}
+//@kernel PassIntegrateCS
+[numthreads(8, 8, 1)]
+void PassIntegrateCS(uint3 dispatchThreadId : SV_DispatchThreadID)
+{
+    Integrate(dispatchThreadId.xy);
+}
+//@kernel PassReflectionTraceCS
+[numthreads(8, 8, 1)]
+void PassReflectionTraceCS(uint3 dispatchThreadId : SV_DispatchThreadID)
+{
+    ReflectionTraceMain(dispatchThreadId.xy);
+}
+//@kernel PassReflectionResolveCS
+[numthreads(8, 8, 1)]
+void PassReflectionResolveCS(uint3 dispatchThreadId : SV_DispatchThreadID)
+{
+    ReflectionResolve(dispatchThreadId.xy);
+}
+//@kernel PassReflectionFilterCS
+[numthreads(8, 8, 1)]
+void PassReflectionFilterCS(uint3 dispatchThreadId : SV_DispatchThreadID)
+{
+    ReflectionFilter(dispatchThreadId.xy);
+}
+//@kernel PassOcclusionTraceCS
+[numthreads(8, 8, 1)]
+void PassOcclusionTraceCS(uint3 dispatchThreadId : SV_DispatchThreadID)
+{
+    OcclusionTraceMain(dispatchThreadId.xy);
+}
+//@kernel PassOcclusionResolveCS
+[numthreads(8, 8, 1)]
+void PassOcclusionResolveCS(uint3 dispatchThreadId : SV_DispatchThreadID)
+{
+    OcclusionResolve(dispatchThreadId.xy);
+}
+//@kernel PassVisualizeCS
+[numthreads(8, 8, 1)]
+void PassVisualizeCS(uint3 dispatchThreadId : SV_DispatchThreadID)
+{
+    Visualize(dispatchThreadId.xy);
+}
+//@kernel PassCardGatherCS
+[numthreads(8, 8, 1)]
+void PassCardGatherCS(uint3 groupId : SV_GroupID, uint3 groupThread : SV_GroupThreadID, uint groupIndex : SV_GroupIndex)
+{
+    CardGather(groupId, groupThread, groupIndex);
 }

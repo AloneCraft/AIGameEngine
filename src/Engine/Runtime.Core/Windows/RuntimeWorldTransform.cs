@@ -35,6 +35,13 @@ public static class RuntimeWorldTransform{
     public static FixedTransformStatus TryGetCameraRelativeMatrix(
         Entity Entity,EcsWorld EcsWorld,EngineHost Host,
         out Matrix4x4 Matrix,
+        out FixedTransformResolveStatus ResolveStatus)=>
+        TryGetCameraRelativeMatrix(Entity,EcsWorld,Host,null,out Matrix,out ResolveStatus);
+
+    /// <summary><paramref name="Cache"/> を渡すと、前のフレームから変わっていないワールド変換を使い回す。答えは同じ。</summary>
+    internal static FixedTransformStatus TryGetCameraRelativeMatrix(
+        Entity Entity,EcsWorld EcsWorld,EngineHost Host,WorldTransformCache?Cache,
+        out Matrix4x4 Matrix,
         out FixedTransformResolveStatus ResolveStatus){
         ArgumentNullException.ThrowIfNull(Host);
         if(!Host.TryGetCameraPose(out FixedAffineTransform CameraWorld,out ReferenceFrameId CameraFrame)){
@@ -43,7 +50,13 @@ public static class RuntimeWorldTransform{
             return FixedTransformStatus.FloatConversionOverflow;
         }
 
-        ResolveStatus=TryResolveWorld(Entity,EcsWorld,out FixedAffineTransform World,out ReferenceFrameId ObjectFrame);
+        FixedAffineTransform World;
+        ReferenceFrameId ObjectFrame;
+        if(Cache is null){
+            ResolveStatus=TryResolveWorld(Entity,EcsWorld,out World,out ObjectFrame);
+        }else{
+            ResolveStatus=Cache.TryResolveWorld(Entity,EcsWorld,out World,out ObjectFrame);
+        }
         if(ResolveStatus!=FixedTransformResolveStatus.Success){
             Matrix=default;
             return ToTransformStatus(ResolveStatus);
