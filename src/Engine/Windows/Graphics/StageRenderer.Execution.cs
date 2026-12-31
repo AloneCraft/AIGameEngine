@@ -194,6 +194,7 @@ public sealed unsafe partial class StageRenderer{
             this.PassTimings?.Mark(this.CommandList,Pass.ToString());
             Execution.FrameRecorder.Leave(MeasuredPass);
         }
+        this.RestoreView();
         this.SceneHoldRule.Settle(Plan.Key.Inputs.Hold);
         this.PassTimings?.End(this.CommandList);
         D3D12Diagnostics.EnsureSuccess(this.CommandList->Close(),"ID3D12GraphicsCommandList::Close","closing the frame command list");
@@ -254,7 +255,7 @@ public sealed unsafe partial class StageRenderer{
     private void RecordSkinning(ref FrameRecording Recording){
         this.DynamicMeshes!.Record(this.FrameIndex,this.UseDynamicVertices);
         if(this.Skinning is{HasMeshes:true}){
-            this.Skinning.Record(this.CommandList,this.FrameIndex,this.EnvironmentSettings.Effects is{HasMotionBlur:true},this.UseSkinnedVertices);
+            this.Skinning.Record(this.CommandList,this.FrameIndex,this.EnvironmentSettings.Effects is{NeedsMotion:true},this.UseSkinnedVertices);
             this.CommandList->SetPipelineState(Recording.MainPipeline);
         }
         if(this.Instancing!.Record(this.CommandList,this.FrameIndex)){
@@ -285,6 +286,7 @@ public sealed unsafe partial class StageRenderer{
         this.ShadowTimestampReadback.MarkWritten(this.FrameIndex);
     }
     private void RecordFrameConstants(ref FrameRecording Recording){
+        this.ShiftView();
         // A presentation-only frame can reuse the current view without submitting a new camera.
         this.WriteViewProjection(this.FrameIndex,this.CurrentViewProjection);
         this.WriteCameraPosition(this.FrameIndex,this.CurrentCameraPosition);

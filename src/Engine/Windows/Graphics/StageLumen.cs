@@ -63,6 +63,8 @@ internal sealed unsafe partial class StageLumen:IDisposable{
     private const uint PassCount=12;
     /// <summary>段の番号の順の名前。数が <see cref="PassCount"/> と違えば、ビルドが止まる。</summary>
     private static readonly string[]PassNames=new string[(int)PassCount]{"Lumen カードの照明","Lumen 放射輝度キャッシュ","Lumen プローブの追跡","Lumen プローブのならし","Lumen まとめ","Lumen 反射の追跡","Lumen 反射のならし","Lumen 可視化","Lumen カードの照り返し","Lumen 反射の仕上げ","Lumen 近くの遮り","Lumen 近くの遮りのならし"};
+    /// <summary>段の番号の順の、Lumen.hlsl の入口の名前。</summary>
+    private static readonly string[]PassEntries=new string[(int)PassCount]{"PassCardLightingCS","PassRadianceCacheCS","PassScreenProbeTraceCS","PassScreenProbeFilterCS","PassIntegrateCS","PassReflectionTraceCS","PassReflectionResolveCS","PassVisualizeCS","PassCardGatherCS","PassReflectionFilterCS","PassOcclusionTraceCS","PassOcclusionResolveCS"};
     private const uint ConstantsStride=1024;
     /// <summary>作業項目の面の番号に足す印。Lumen.hlsl の FreshCard と同じ値。</summary>
     private const uint FreshCard=0x100;
@@ -77,8 +79,10 @@ internal sealed unsafe partial class StageLumen:IDisposable{
     private const uint FlagSceneColorHistory=32;
     private const uint FlagOcclusion=256;
     private const int ObjectRecordSize=144;
-    private const int GridSide=128;
-    private const float GridCellMeters=4f;
+    /// <summary>マスの一覧の 1 件（物の距離場の箱と、物の番号）。Lumen.hlsl の CellObject と同じ並び。</summary>
+    private const int CellObjectSize=32;
+    private const int GridSide=256;
+    private const float GridCellMeters=2f;
     private const int SrvClipmap=0;
     private const int SrvCardAlbedo=4;
     private const int SrvCardNormal=5;
@@ -104,21 +108,23 @@ internal sealed unsafe partial class StageLumen:IDisposable{
     private const int SrvAmbientImage=25;
     private const int SrvOcclusionTrace=26;
     private const int SrvOcclusionHistory=27;
-    private const int SrvCount=28;
-    private const int UavCardRadiance=28;
-    private const int UavCacheRadiance=29;
-    private const int UavCacheIrradiance=30;
-    private const int UavProbeRadiance=31;
-    private const int UavProbeInfo=32;
-    private const int UavProbeSh=33;
-    private const int UavDiffuse=34;
-    private const int UavReflectionTrace=35;
-    private const int UavReflection=36;
-    private const int UavVisualize=37;
-    private const int UavCardIndirect=38;
-    private const int UavOcclusionTrace=39;
-    private const int UavOcclusion=40;
-    private const int DescriptorCount=41;
+    private const int SrvDiffuseFramesHistory=28;
+    private const int SrvCount=29;
+    private const int UavCardRadiance=29;
+    private const int UavCacheRadiance=30;
+    private const int UavCacheIrradiance=31;
+    private const int UavProbeRadiance=32;
+    private const int UavProbeInfo=33;
+    private const int UavProbeSh=34;
+    private const int UavDiffuse=35;
+    private const int UavReflectionTrace=36;
+    private const int UavReflection=37;
+    private const int UavVisualize=38;
+    private const int UavCardIndirect=39;
+    private const int UavOcclusionTrace=40;
+    private const int UavOcclusion=41;
+    private const int UavDiffuseFrames=42;
+    private const int DescriptorCount=43;
     private const int RtvCardAlbedo=0;
     private const int RtvSurfaceNormal=3;
     private const int DsvCard=0;
@@ -128,7 +134,8 @@ internal sealed unsafe partial class StageLumen:IDisposable{
     private readonly uint FrameCount;
     private readonly uint FrameConstantsStride;
     private ID3D12RootSignature*RootSignature;
-    private ID3D12PipelineState*PipelineState;
+    /// <summary>段ごとのパイプライン（段の番号の順）。空なら、まだ作っていない。</summary>
+    private ID3D12PipelineState*[]Pipelines=[];
     private ID3D12DescriptorHeap*DescriptorHeap;
     private ID3D12DescriptorHeap*RtvHeap;
     private ID3D12DescriptorHeap*DsvHeap;
@@ -187,6 +194,9 @@ internal sealed unsafe partial class StageLumen:IDisposable{
     private ID3D12Resource*ProbeSh;
     private ID3D12Resource*Diffuse;
     private ID3D12Resource*DiffuseHistory;
+    /// <summary>画素ごとの、間接光を重ねたコマの数。新しく見えた画素は 1 から数え直す。</summary>
+    private ID3D12Resource*DiffuseFrames;
+    private ID3D12Resource*DiffuseFramesHistory;
     private ID3D12Resource*ReflectionTrace;
     private ID3D12Resource*Reflection;
     private ID3D12Resource*ReflectionHistory;
@@ -216,11 +226,12 @@ internal sealed unsafe partial class StageLumen:IDisposable{
     private int LightCursor;
     private int[]CellCounts=new int[GridSide*GridSide];
     private int[]CellStarts=new int[GridSide*GridSide];
+    /// <summary>物ごとの <see cref="LumenObjectGrid.BoxReach"/>（Records の順）。</summary>
+    private float[]BoxReaches=[];
     private readonly List<int>CellEntries=[];
     private FramePlan Plan;
     private bool HistoryValid;
     /// <summary>最後にリセットされてから履歴を蓄積したフレーム数。履歴が新しい間は新規サンプルの重みを1 / (frames + 1)とする。</summary>
-    private int HistoryFrames;
     private bool SceneColorValid;
     private bool SurfaceValid;
     private Matrix4x4 PreviousViewProjection;
@@ -254,7 +265,7 @@ internal sealed unsafe partial class StageLumen:IDisposable{
     ///（なければ-1）、<paramref name="MeshBounds"/>はその頂点境界を表す。距離場がまだなくLumenを実行できない場合はfalse。
     /// </summary>
     internal bool Prepare(uint FrameIndex,in LumenFrameInput Input,ReadOnlySpan<bool>Active,ReadOnlySpan<int>MeshIndices,ReadOnlySpan<int>MaterialIndices,ReadOnlySpan<int>MaterialVersions,
-        ReadOnlySpan<Matrix4x4>Transforms,ReadOnlySpan<float>EmissiveScales,IReadOnlyDictionary<int,StageDirectEmission>DirectEmission,int ObjectCount,Func<int,int>MeshRecord,Func<int,(Vector3 Minimum,Vector3 Maximum)>MeshBounds,
+        ReadOnlySpan<Matrix4x4>Transforms,ReadOnlySpan<float>EmissiveScales,IReadOnlyDictionary<int,StageDirectEmission>DirectEmission,int ObjectCount,Func<int,int>MeshRecord,Func<int,(Vector3 Minimum,Vector3 Maximum)>RecordBox,Func<int,(Vector3 Minimum,Vector3 Maximum)>MeshBounds,
         Action WaitForGpuIdle){
         this.EnsurePipeline();
         var Tier=ResolveTier(Input.Settings,Input.Scalability);
@@ -268,7 +279,6 @@ internal sealed unsafe partial class StageLumen:IDisposable{
         var PreviousViewProjection=Matrix4x4.CreateTranslation(OriginDelta)*this.PreviousViewProjection;
         var PreviousCamera=this.PreviousCameraPosition-OriginDelta;
         var HistoryUsable=this.HistoryValid&&float.IsFinite(OriginDelta.X)&&float.IsFinite(OriginDelta.Y)&&float.IsFinite(OriginDelta.Z);
-        this.HistoryFrames=HistoryUsable?this.HistoryFrames+1:0;
         // オブジェクト。
         if(this.Objects.Length<ObjectCount){
             Array.Resize(ref this.Objects,Math.Max(ObjectCount,this.Objects.Length*2));
@@ -359,6 +369,9 @@ internal sealed unsafe partial class StageLumen:IDisposable{
         this.ObjectRing.Ensure(this,Math.Max(this.Records.Count,1)*ObjectRecordSize,WaitForGpuIdle);
         this.CardRing.Ensure(this,Math.Max(this.Records.Count,1)*LumenCards.FaceCount*16,WaitForGpuIdle);
         var ObjectSlot=this.ObjectRing.Slot(FrameIndex);
+        if(this.BoxReaches.Length<this.Records.Count){
+            this.BoxReaches=new float[(int)BitOperations.RoundUpToPowerOf2((uint)this.Records.Count)];
+        }
         var CardSlot=(uint*)this.CardRing.Slot(FrameIndex);
         for(var RecordIndex=0;RecordIndex<this.Records.Count;RecordIndex++){
             var ObjectIndex=this.Records[RecordIndex];
@@ -368,6 +381,7 @@ internal sealed unsafe partial class StageLumen:IDisposable{
             var Target=(float*)(ObjectSlot+RecordIndex*ObjectRecordSize);
             WriteRows(Target,Inverse);
             WriteRows(Target+12,Matrix);
+            this.BoxReaches[RecordIndex]=LumenObjectGrid.BoxReach(Matrix,Inverse);
             Target[24]=State.BoxMinimum.X;
             Target[25]=State.BoxMinimum.Y;
             Target[26]=State.BoxMinimum.Z;
@@ -407,7 +421,7 @@ internal sealed unsafe partial class StageLumen:IDisposable{
         var GridOrigin=new Vector2(MathF.Floor(Input.CameraPosition.X/GridCellMeters)*GridCellMeters-GridSide*GridCellMeters*0.5f,
             MathF.Floor(Input.CameraPosition.Z/GridCellMeters)*GridCellMeters-GridSide*GridCellMeters*0.5f);
         Array.Clear(this.CellCounts);
-        Span<(int X0,int Z0,int X1,int Z1)>Ranges=this.Records.Count<=1024?stackalloc (int,int,int,int)[this.Records.Count]:new(int,int,int,int)[this.Records.Count];
+        Span<(int X0,int Z0,int X1,int Z1,Vector3 Low,Vector3 High)>Ranges=this.Records.Count<=1024?stackalloc (int,int,int,int,Vector3,Vector3)[this.Records.Count]:new(int,int,int,int,Vector3,Vector3)[this.Records.Count];
         for(var RecordIndex=0;RecordIndex<this.Records.Count;RecordIndex++){
             var ObjectIndex=this.Records[RecordIndex];
             ref var State=ref this.Objects[ObjectIndex];
@@ -417,7 +431,9 @@ internal sealed unsafe partial class StageLumen:IDisposable{
             var Z0=Math.Clamp((int)MathF.Floor((Low.Z-Margin-GridOrigin.Y)/GridCellMeters),0,GridSide);
             var X1=Math.Clamp((int)MathF.Floor((High.X+Margin-GridOrigin.X)/GridCellMeters),-1,GridSide-1);
             var Z1=Math.Clamp((int)MathF.Floor((High.Z+Margin-GridOrigin.Y)/GridCellMeters),-1,GridSide-1);
-            Ranges[RecordIndex]=(X0,Z0,X1,Z1);
+            var (FieldMinimum,FieldMaximum)=RecordBox(State.MeshRecord);
+            (Low,High)=TransformBounds(FieldMinimum,FieldMaximum,Transforms[ObjectIndex]);
+            Ranges[RecordIndex]=(X0,Z0,X1,Z1,Low,High);
             for(var Z=Z0;Z<=Z1;Z++){
                 for(var X=X0;X<=X1;X++){
                     this.CellCounts[Z*GridSide+X]++;
@@ -431,19 +447,27 @@ internal sealed unsafe partial class StageLumen:IDisposable{
             Statistics.MaximumCellObjects=Math.Max(Statistics.MaximumCellObjects,this.CellCounts[Cell]);
         }
         this.CellRing.Ensure(this,GridSide*GridSide*8,WaitForGpuIdle);
-        this.CellObjectRing.Ensure(this,Math.Max(Running,1)*4,WaitForGpuIdle);
+        this.CellObjectRing.Ensure(this,Math.Max(Running,1)*CellObjectSize,WaitForGpuIdle);
         var CellSlot=(uint*)this.CellRing.Slot(FrameIndex);
-        var CellObjectSlot=(uint*)this.CellObjectRing.Slot(FrameIndex);
+        var CellObjectSlot=this.CellObjectRing.Slot(FrameIndex);
         // 送り先は CPU から読むととても遅いメモリなので、書くだけにする。次に書く場所は CellStarts を進めて数える。
         for(var Cell=0;Cell<GridSide*GridSide;Cell++){
             CellSlot[Cell*2]=(uint)this.CellStarts[Cell];
             CellSlot[Cell*2+1]=(uint)this.CellCounts[Cell];
         }
         for(var RecordIndex=0;RecordIndex<this.Records.Count;RecordIndex++){
-            var (X0,Z0,X1,Z1)=Ranges[RecordIndex];
+            var (X0,Z0,X1,Z1,Low,High)=Ranges[RecordIndex];
             for(var Z=Z0;Z<=Z1;Z++){
                 for(var X=X0;X<=X1;X++){
-                    CellObjectSlot[this.CellStarts[Z*GridSide+X]++]=(uint)RecordIndex;
+                    var Entry=(float*)(CellObjectSlot+(long)this.CellStarts[Z*GridSide+X]++*CellObjectSize);
+                    Entry[0]=Low.X;
+                    Entry[1]=Low.Y;
+                    Entry[2]=Low.Z;
+                    ((uint*)Entry)[3]=(uint)RecordIndex;
+                    Entry[4]=High.X;
+                    Entry[5]=High.Y;
+                    Entry[6]=High.Z;
+                    Entry[7]=this.BoxReaches[RecordIndex];
                 }
             }
         }
@@ -722,7 +746,6 @@ internal sealed unsafe partial class StageLumen:IDisposable{
         var Plan=this.Plan;
         var Input=Plan.Input;
         CommandList->SetComputeRootSignature(this.RootSignature);
-        CommandList->SetPipelineState(this.PipelineState);
         ID3D12DescriptorHeap*Heap=this.DescriptorHeap;
         CommandList->SetDescriptorHeaps(1,&Heap);
         var Start=this.DescriptorHeap->GetGPUDescriptorHandleForHeapStart();
@@ -797,9 +820,10 @@ internal sealed unsafe partial class StageLumen:IDisposable{
         this.Dispatch(CommandList,FrameIndex,PassScreenProbeFilter,Flags,(uint)this.ProbeCountX,(uint)this.ProbeCountY,1);
         this.Transition(CommandList,D3D12_RESOURCE_STATE_UNORDERED_ACCESS,ShaderResourceState,this.ProbeSh,null);
         // 4：統合し、結果を次のフレームの履歴として保持する。
-        this.Transition(CommandList,ShaderResourceState,D3D12_RESOURCE_STATE_UNORDERED_ACCESS,this.Diffuse,null);
+        this.Transition(CommandList,ShaderResourceState,D3D12_RESOURCE_STATE_UNORDERED_ACCESS,this.Diffuse,this.DiffuseFrames);
         this.Dispatch(CommandList,FrameIndex,PassIntegrate,Flags,((uint)Input.Width+7u)/8u,((uint)Input.Height+7u)/8u,1);
         this.CopyToHistory(CommandList,this.Diffuse,this.DiffuseHistory,D3D12_RESOURCE_STATE_UNORDERED_ACCESS);
+        this.CopyToHistory(CommandList,this.DiffuseFrames,this.DiffuseFramesHistory,D3D12_RESOURCE_STATE_UNORDERED_ACCESS);
         // 10-11：近くの遮り。粗い反射が読むので、反射より先に行う。
         if((Flags&FlagOcclusion)!=0){
             this.Transition(CommandList,ShaderResourceState,D3D12_RESOURCE_STATE_UNORDERED_ACCESS,this.OcclusionTrace,null);
@@ -878,6 +902,7 @@ internal sealed unsafe partial class StageLumen:IDisposable{
         var Slot=FrameIndex*PassCount+Pass;
         this.WriteConstants((float*)(this.ConstantsMapped+Slot*ConstantsStride),Pass,Flags);
         CommandList->SetComputeRootConstantBufferView(0,this.ConstantsBuffer->GetGPUVirtualAddress()+Slot*ConstantsStride);
+        CommandList->SetPipelineState(this.Pipelines[Pass]);
         CommandList->Dispatch(GroupsX,GroupsY,GroupsZ);
         this.Timings?.Mark(CommandList,PassNames[Pass]);
     }
@@ -951,8 +976,8 @@ internal sealed unsafe partial class StageLumen:IDisposable{
         Integers[190]=0;
         Integers[191]=0;
         // UE5 のスクリーンプローブ時間フィルターに近い滑らかさ（約 16 フレーム蓄積）で、斑点のちらつきを抑える。
-        // 履歴がそれより短ければ、現在までのサンプルを平均する。
-        Target[192]=MathF.Min(1f,MathF.Max(1f/(this.HistoryFrames+1),0.06f*Input.Settings.FinalGatherLightingUpdateSpeed));
+        // 履歴がそれより短い画素は、シェーダーが、その画素に重ねた数で平均する。
+        Target[192]=MathF.Min(1f,0.06f*Input.Settings.FinalGatherLightingUpdateSpeed);
         Target[193]=0f;
         Target[194]=0.75f;
         Target[195]=Input.ManualExposure;

@@ -99,6 +99,10 @@ public enum AntiAliasingMethod{
     None,
     /// <summary>完成した絵の輪郭を探して、画素の間をならす（FXAA）。画面 UI の前に掛ける。Windows だけで動く。</summary>
     Fxaa,
+    /// <summary>
+    /// 描く場所を 1 画素の中で毎コマずらし、続くコマを重ねる（TAA）。1 画素より細い線の途切れと、ちらつきも減らす。Windows だけで動く。
+    /// </summary>
+    Temporal,
 }
 /// <summary>光のにじみの作り方。</summary>
 public enum BloomMethod{
@@ -142,7 +146,7 @@ public struct PostProcessVolume(){
     public float ExposureCompensation=1f;
     public ToneMapperKind ToneMapper=ToneMapperKind.UnrealFilmic;
     /// <summary>輪郭のぎざぎざを減らす方法。</summary>
-    public AntiAliasingMethod AntiAliasing=AntiAliasingMethod.None;
+    public AntiAliasingMethod AntiAliasing=AntiAliasingMethod.Temporal;
     public float BloomIntensity=0.675f;
     /// <summary>にじみの作り方。</summary>
     public BloomMethod BloomMethod=BloomMethod.Spread;

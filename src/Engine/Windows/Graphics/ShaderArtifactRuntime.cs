@@ -40,6 +40,15 @@ internal static class ShaderArtifactRuntime{
             if(!ShaderArtifactSerializer.TryRead(Memory,ExpectedTarget,ShaderArtifactAbi.GetHash(ExpectedTarget),out var Document,out Error)||Document is null){
                 return false;
             }
+            // 計算シェーダーは、入口の数と名前をファイルごとに決められる。使う側が GetBytecode で名前を確かめる。
+            if(ExpectedTarget==ShaderArtifactTargetKind.Compute){
+                if(Document.Entries.Count==0||Document.Entries.Any(static Entry=>Entry.Stage!=ShaderArtifactEntryStage.Compute||Entry.Dxil.Length==0||Entry.Reflection.Length==0)){
+                    Error="Compute shader artifact needs one or more complete compute entries.";
+                    return false;
+                }
+                Package=new ShaderArtifactPackage(Document,RawBytes);
+                return true;
+            }
             var Contracts=ShaderArtifactAbi.GetEntries(ExpectedTarget);
             if(Document.Entries.Count!=Contracts.Count){
                 Error=$"Shader artifact has {Document.Entries.Count} entries; ABI requires {Contracts.Count}.";

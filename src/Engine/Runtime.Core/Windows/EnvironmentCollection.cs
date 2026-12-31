@@ -142,7 +142,7 @@ internal sealed class EnvironmentCollection{
         var Fog=this.Fog is{Volumetric:true} Volume?Volume:new ExponentialHeightFog{VolumetricDistanceMeters=0f};
         var Settings=new ScreenEffectSettings(Post.FocusDistanceMeters,Post.ApertureFStop,Post.SensorWidthMillimeters*0.001f,Post.MotionBlurAmount,Post.MotionBlurMaximumPercent,Post.BloomSpread,
             Post.VignetteIntensity,Post.ChromaticAberration,Post.FilmGrain,Post.Saturation,Post.Contrast,new Vector3(Post.TintR,Post.TintG,Post.TintB),
-            Fog.VolumetricDistanceMeters,Fog.VolumetricScatteringDistribution,Fog.VolumetricExtinctionScale,this.OriginMovedMeters,this.Glow(Post),this.Flares(Post),this.Dirt(Post),this.Tables(),this.Grading(),Post.MotionBlurTargetFrameRate,this.Kernel(Post));
+            Fog.VolumetricDistanceMeters,Fog.VolumetricScatteringDistribution,Fog.VolumetricExtinctionScale,this.OriginMovedMeters,this.Glow(Post),this.Flares(Post),this.Dirt(Post),this.Tables(),this.Grading(),Post.MotionBlurTargetFrameRate,this.Kernel(Post),this.PostProcess?.AntiAliasing==AntiAliasingMethod.Temporal);
         if(!Settings.IsValid){
             this.InvalidReason=nameof(ScreenEffectSettings);
             return null;

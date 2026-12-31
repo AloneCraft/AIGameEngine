@@ -36,6 +36,8 @@ internal sealed unsafe partial class StageScreenEffects:IDisposable{
     private const uint GradePass=ScenePasses-1;
     /// <summary>シーンの加工のうち、輪郭をならす加工（<see cref="AntialiasDisplay"/>）のために空けておく番号。</summary>
     private const uint AntialiasPass=ScenePasses-2;
+    /// <summary>シーンの加工のうち、続くコマを重ねる加工（<see cref="BlendTemporal"/>）のために空けておく番号。</summary>
+    private const uint TemporalPass=ScenePasses-3;
     /// <summary>レンズの光の輪を集めるときの、輪の一辺の上限（画素）。大きい輪は、小さく縮めた絵で集める。</summary>
     private const float MaximumFlareSize=24f;
     /// <summary>1 フレームに、画面 UI のために加工できる回数。</summary>
@@ -45,7 +47,7 @@ internal sealed unsafe partial class StageScreenEffects:IDisposable{
     private const uint ConstantsStride=512;
     private const D3D12_RESOURCE_STATES ReadState=D3D12_RESOURCE_STATE_NON_PIXEL_SHADER_RESOURCE|D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE;
     /// <summary>ScreenEffects.hlsl の <c>Pass.x</c>。</summary>
-    private enum Kind:uint{Fog,FocusGather,FocusComposite,Velocity,VelocityTile,MotionBlur,BloomDown,BloomUp,Finish,DisplayBlur,DisplayEncode,GlowDown,GlowBlur,FlareBright,FlareSpread,FlareAdd,DisplayGrade,DisplayAntialias,WaveLoad,WaveKernel,Wave,WaveMultiply,WaveStore}
+    private enum Kind:uint{Fog,FocusGather,FocusComposite,Velocity,VelocityTile,MotionBlur,BloomDown,BloomUp,Finish,DisplayBlur,DisplayEncode,GlowDown,GlowBlur,FlareBright,FlareSpread,FlareAdd,DisplayGrade,DisplayAntialias,WaveLoad,WaveKernel,Wave,WaveMultiply,WaveStore,Temporal}
     [StructLayout(LayoutKind.Sequential)]
     private struct Constants{
         internal Matrix4x4 InverseViewProjection;
@@ -80,6 +82,10 @@ internal sealed unsafe partial class StageScreenEffects:IDisposable{
     private ID3D12Resource*Motion;
     private ID3D12Resource*Velocity;
     private ID3D12Resource*VelocityTiles;
+    /// <summary>重ねた絵（rgb は対数）と、今の絵との明るさのずれの平均（a）。2 枚を交互に、前のコマの絵と書く先に使う。使うときに作る。</summary>
+    private readonly ID3D12Resource*[]Blended=new ID3D12Resource*[2];
+    private int BlendedNow;
+    internal bool HasTemporalHistory{get;private set;}
     private ID3D12Resource*ConstantsBuffer;
     private byte*MappedConstants;
     private ID3D12DescriptorHeap*Heap;
@@ -289,6 +295,36 @@ internal sealed unsafe partial class StageScreenEffects:IDisposable{
             Barrier(List,SceneColor,ReadState,D3D12_RESOURCE_STATE_RENDER_TARGET);
         }
         Barrier(List,SceneDistance,ReadState,D3D12_RESOURCE_STATE_RENDER_TARGET);
+    }
+    /// <summary>
+    /// シーン色を、前のコマまでを重ねた絵と混ぜて置き換える。1 フレームに 1 度だけ呼ぶ。<paramref name="SceneColor"/> と <paramref name="SceneDistance"/> は描画先の状態で受け取り、同じ状態で返す。
+    /// </summary>
+    /// <param name="NewShare">止まっている所で、新しい絵を混ぜる割合。1 なら前の絵を使わない。</param>
+    /// <param name="MovingShare">動いている所で、新しい絵を混ぜる割合の下限。</param>
+    internal void BlendTemporal(ID3D12GraphicsCommandList*List,uint FrameIndex,ID3D12Resource*SceneColor,ID3D12Resource*SceneDistance,in Matrix4x4 ViewProjection,in Matrix4x4 PreviousClip,Vector3 CameraPosition,float NewShare,float MovingShare){
+        for(var Index=0;Index<this.Blended.Length;Index++){
+            if(this.Blended[Index]==null){this.Blended[Index]=this.CreateTexture(this.Width,this.Height,false);}
+        }
+        if(!Matrix4x4.Invert(ViewProjection,out var Inverse)){(Inverse,NewShare)=(Matrix4x4.Identity,1f);}
+        var Before=this.Blended[this.BlendedNow];
+        this.BlendedNow^=1;
+        var After=this.Blended[this.BlendedNow];
+        Barrier(List,SceneColor,D3D12_RESOURCE_STATE_RENDER_TARGET,ReadState);
+        Barrier(List,SceneDistance,D3D12_RESOURCE_STATE_RENDER_TARGET,ReadState);
+        List->SetComputeRootSignature(this.RootSignature);
+        List->SetPipelineState(this.PipelineState);
+        var Heap=this.Heap;
+        List->SetDescriptorHeaps(1,&Heap);
+        this.RunPass(List,FrameIndex*MaximumPasses+TemporalPass,Kind.Temporal,SceneColor,TargetFormat,SceneDistance,this.Motion,Before,After,new Constants{
+            InverseViewProjection=Inverse,PreviousClip=PreviousClip,CameraPosition=new(CameraPosition,0f),A=new(NewShare,Math.Max(NewShare,MovingShare),0f,0f),
+        });
+        Barrier(List,After,ReadState,D3D12_RESOURCE_STATE_COPY_SOURCE);
+        Barrier(List,SceneColor,ReadState,D3D12_RESOURCE_STATE_COPY_DEST);
+        List->CopyResource(SceneColor,After);
+        Barrier(List,After,D3D12_RESOURCE_STATE_COPY_SOURCE,ReadState);
+        Barrier(List,SceneColor,D3D12_RESOURCE_STATE_COPY_DEST,D3D12_RESOURCE_STATE_RENDER_TARGET);
+        Barrier(List,SceneDistance,ReadState,D3D12_RESOURCE_STATE_RENDER_TARGET);
+        this.HasTemporalHistory=true;
     }
     private void RunPass(ID3D12GraphicsCommandList*List,uint Pass,Kind Kind,ID3D12Resource*Source,DXGI_FORMAT SourceFormat,ID3D12Resource*SceneDistance,ID3D12Resource*First,ID3D12Resource*Second,ID3D12Resource*Target,Constants Values,
         DXGI_FORMAT FirstFormat=TargetFormat,DXGI_FORMAT SecondFormat=TargetFormat){
@@ -510,6 +546,8 @@ internal sealed unsafe partial class StageScreenEffects:IDisposable{
         Release(ref this.Motion);
         Release(ref this.Velocity);
         Release(ref this.VelocityTiles);
+        for(var Index=0;Index<this.Blended.Length;Index++){Release(ref this.Blended[Index]);}
+        this.HasTemporalHistory=false;
         this.ReleaseWaves();
         for(var Level=0;Level<BloomLevels;Level++){
             Release(ref this.Down[Level]);

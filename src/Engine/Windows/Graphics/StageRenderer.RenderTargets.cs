@@ -225,9 +225,10 @@ public sealed unsafe partial class StageRenderer{
     private PixelLookLayout OutputLayout=>this.PixelLookSettings.IsEnabled
         ?PixelLook.Layout(this.OutputWidth,this.OutputHeight,this.PixelLookSettings.Width,this.PixelLookSettings.Height)
         :new(1,0,0,this.OutputWidth,this.OutputHeight);
-    private void SetOutputViewport(){
+    /// <param name="ViewShift">打ち消したい、視点のずれ（クリップ空間）。</param>
+    private void SetOutputViewport(Vector2 ViewShift=default){
         var Layout=this.OutputLayout;
-        var Area=new D3D12_VIEWPORT{TopLeftX=Layout.X,TopLeftY=Layout.Y,Width=Layout.Width,Height=Layout.Height,MaxDepth=1f};
+        var Area=new D3D12_VIEWPORT{TopLeftX=Layout.X-ViewShift.X*0.5f*Layout.Width,TopLeftY=Layout.Y+ViewShift.Y*0.5f*Layout.Height,Width=Layout.Width,Height=Layout.Height,MaxDepth=1f};
         var Clip=new RECT{left=Math.Max(0,Layout.X),top=Math.Max(0,Layout.Y),
             right=Math.Min(this.OutputWidth,Layout.X+Layout.Width),bottom=Math.Min(this.OutputHeight,Layout.Y+Layout.Height)};
         this.CommandList->RSSetViewports(1,&Area);

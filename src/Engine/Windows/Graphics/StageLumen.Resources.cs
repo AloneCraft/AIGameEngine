@@ -23,15 +23,17 @@ internal sealed unsafe partial class StageLumen{
     // ---------------------------------------------------------------------------------------------------------------------------------------
     // リソース。
     private void EnsurePipeline(){
-        if(this.PipelineState!=null){
+        if(this.Pipelines.Length!=0){
             return;
         }
         if(!ShaderArtifactRuntime.TryLoad(this.ArtifactPath,ShaderArtifactTargetKind.Compute,out var Package,out var Error)||Package is null){
             throw new InvalidDataException($"The Lumen-like lighting requires '{this.ArtifactPath}': {Error}");
         }
-        var Bytecode=Package.GetBytecode("CSMain");
         this.RootSignature=this.CreateRootSignature();
-        this.PipelineState=D3D12ComputePipelineHelper.Create(this.Device.Device,this.RootSignature,Bytecode,"Lumen pipeline");
+        this.Pipelines=new ID3D12PipelineState*[PassCount];
+        for(var Pass=0;Pass<this.Pipelines.Length;Pass++){
+            this.Pipelines[Pass]=D3D12ComputePipelineHelper.Create(this.Device.Device,this.RootSignature,Package.GetBytecode(PassEntries[Pass]),$"Lumen pipeline '{PassEntries[Pass]}'");
+        }
         this.DescriptorHeap=this.CreateHeap(D3D12_DESCRIPTOR_HEAP_TYPE_CBV_SRV_UAV,DescriptorCount,D3D12_DESCRIPTOR_HEAP_FLAG_SHADER_VISIBLE);
         this.RtvHeap=this.CreateHeap(D3D12_DESCRIPTOR_HEAP_TYPE_RTV,5,D3D12_DESCRIPTOR_HEAP_FLAG_NONE);
         this.DsvHeap=this.CreateHeap(D3D12_DESCRIPTOR_HEAP_TYPE_DSV,2,D3D12_DESCRIPTOR_HEAP_FLAG_NONE);
@@ -142,6 +144,8 @@ internal sealed unsafe partial class StageLumen{
         this.ProbeSh=this.CreateBuffer((ulong)Probes*9*16);
         this.Diffuse=this.CreateTexture(IrradianceFormat,Width,Height,D3D12_RESOURCE_FLAG_ALLOW_UNORDERED_ACCESS,null);
         this.DiffuseHistory=this.CreateTexture(IrradianceFormat,Width,Height,D3D12_RESOURCE_FLAG_NONE,null);
+        this.DiffuseFrames=this.CreateTexture(DXGI_FORMAT_R8_UNORM,Width,Height,D3D12_RESOURCE_FLAG_ALLOW_UNORDERED_ACCESS,null);
+        this.DiffuseFramesHistory=this.CreateTexture(DXGI_FORMAT_R8_UNORM,Width,Height,D3D12_RESOURCE_FLAG_NONE,null);
         this.ReflectionTrace=this.CreateTexture(RadianceFormat,this.TraceWidth,this.TraceHeight,D3D12_RESOURCE_FLAG_ALLOW_UNORDERED_ACCESS,null);
         this.Reflection=this.CreateTexture(RadianceFormat,Width,Height,D3D12_RESOURCE_FLAG_ALLOW_UNORDERED_ACCESS,null);
         this.ReflectionHistory=this.CreateTexture(RadianceFormat,Width,Height,D3D12_RESOURCE_FLAG_NONE,null);
@@ -163,6 +167,8 @@ internal sealed unsafe partial class StageLumen{
         this.WriteBufferViews(this.ProbeSh,Probes*9,SrvProbeSh,UavProbeSh);
         this.WriteTextureSrv(this.DiffuseHistory,IrradianceFormat,SrvDiffuseHistory);
         this.WriteTextureUav(this.Diffuse,IrradianceFormat,UavDiffuse);
+        this.WriteTextureSrv(this.DiffuseFramesHistory,DXGI_FORMAT_R8_UNORM,SrvDiffuseFramesHistory);
+        this.WriteTextureUav(this.DiffuseFrames,DXGI_FORMAT_R8_UNORM,UavDiffuseFrames);
         this.WriteTextureSrv(this.ReflectionHistory,RadianceFormat,SrvReflectionHistory);
         this.WriteTextureSrv(this.ReflectionTrace,RadianceFormat,SrvReflectionTrace);
         this.WriteTextureUav(this.ReflectionTrace,RadianceFormat,UavReflectionTrace);
@@ -187,6 +193,8 @@ internal sealed unsafe partial class StageLumen{
         ReleaseResource(ref this.ProbeSh);
         ReleaseResource(ref this.Diffuse);
         ReleaseResource(ref this.DiffuseHistory);
+        ReleaseResource(ref this.DiffuseFrames);
+        ReleaseResource(ref this.DiffuseFramesHistory);
         ReleaseResource(ref this.ReflectionTrace);
         ReleaseResource(ref this.OcclusionTrace);
         ReleaseResource(ref this.Occlusion);
@@ -418,7 +426,9 @@ internal sealed unsafe partial class StageLumen{
         }
         ReleaseResource(ref this.DummyBuffer);
         ReleaseResource(ref this.HistoryExposure);
-        if(this.PipelineState!=null){_=this.PipelineState->Release();}
+        foreach(var Pipeline in this.Pipelines){
+            if(Pipeline!=null){_=Pipeline->Release();}
+        }
         if(this.RootSignature!=null){_=this.RootSignature->Release();}
         if(this.DescriptorHeap!=null){_=this.DescriptorHeap->Release();}
         if(this.RtvHeap!=null){_=this.RtvHeap->Release();}

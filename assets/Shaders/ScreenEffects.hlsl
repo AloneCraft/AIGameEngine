@@ -50,6 +50,7 @@ static const uint PassWaveKernel = 19u;
 static const uint PassWave = 20u;
 static const uint PassWaveMultiply = 21u;
 static const uint PassWaveStore = 22u;
+static const uint PassTemporal = 23u;
 static const float FarAway = 1e6;
 
 float4 Encode(float3 color)
@@ -180,7 +181,8 @@ float4 FocusComposite(float2 uv, int2 pixel)
 }
 
 // 動き：画面の上で 1 フレームに動いた量（画素）。動いた物は First に入っている（a = 1）。ほかはカメラの動きから求める。
-float2 Velocity(int2 pixel, float2 uv)
+// 前のコマから、画面の上を動いた量（画素）。前のコマの視点の後ろなら、とても大きい値。
+float2 ScreenMotion(int2 pixel, float2 uv)
 {
     float4 drawn = First.Load(int3(pixel, 0));
     float2 moved = drawn.xy;
@@ -191,9 +193,18 @@ float2 Velocity(int2 pixel, float2 uv)
         float4 before = mul(float4(position, 1.0), PreviousClip);
         if (before.w <= 1e-4)
         {
-            return 0.0;
+            return FarAway;
         }
         moved = (uv - (before.xy / before.w * float2(0.5, -0.5) + 0.5)) * SourceSize.xy;
+    }
+    return moved;
+}
+float2 Velocity(int2 pixel, float2 uv)
+{
+    float2 moved = ScreenMotion(pixel, uv);
+    if (moved.x >= FarAway)
+    {
+        return 0.0;
     }
     moved *= A.x;
     float speed = length(moved);
@@ -706,6 +717,119 @@ float4 DisplayEncode(int2 pixel)
     return color;
 }
 
+// 続くコマを重ねて、輪郭をならす。Source = このコマの色、First = 動いた物の画面上の動き、Second = 前のコマまでを重ねた絵（a = 明るさのずれの平均）。
+// A.x = 止まっている所で新しい絵を混ぜる割合（1 なら前の絵を使わない）、A.y = 動いている所の割合。
+// 明るい 1 点が輪郭の平均を独り占めしないよう、線形の色を 0～1 に縮めてから平均し、最後に戻す。
+float3 Compress(float3 color)
+{
+    return color / (1.0 + Luminance(color));
+}
+float3 Expand(float3 color)
+{
+    return color / max(1.0 - Luminance(color), 1e-4);
+}
+float3 ToLumaChroma(float3 c)
+{
+    return float3(dot(c, float3(0.25, 0.5, 0.25)), 0.5 * (c.r - c.b), dot(c, float3(-0.25, 0.5, -0.25)));
+}
+float3 FromLumaChroma(float3 c)
+{
+    return float3(c.x + c.y - c.z, c.x + c.z, c.x - c.y - c.z);
+}
+float4 EarlierAt(int2 pixel)
+{
+    float4 value = Second.Load(int3(clamp(pixel, int2(0, 0), int2(Pass.yz) - 1), 0));
+    return float4(ToLumaChroma(Compress(Decode(value.rgb))), value.a);
+}
+// 画素の間を読むと絵が少しずつぼけるので、なめらかで鈍らない重み（Catmull-Rom）で 16 点から求める。
+float4 EarlierBetween(float2 place)
+{
+    float2 corner = floor(place - 0.5);
+    float2 f = place - 0.5 - corner;
+    float2 weights[4];
+    weights[0] = f * (-0.5 + f * (1.0 - 0.5 * f));
+    weights[1] = 1.0 + f * f * (-2.5 + 1.5 * f);
+    weights[2] = f * (0.5 + f * (2.0 - 1.5 * f));
+    weights[3] = f * f * (-0.5 + 0.5 * f);
+    float4 sum = 0.0;
+    for (int y = 0; y < 4; y++)
+    {
+        for (int x = 0; x < 4; x++)
+        {
+            sum += EarlierAt(int2(corner) + int2(x, y) - 1) * (weights[x].x * weights[y].y);
+        }
+    }
+    return sum;
+}
+float4 Temporal(int2 pixel, float2 uv)
+{
+    float3 here = 0.0;
+    float3 mean = 0.0;
+    float3 squares = 0.0;
+    float3 low = 1e6;
+    float3 high = -1e6;
+    int2 nearest = pixel;
+    float nearestDistance = FarAway;
+    int2 last = int2(Pass.yz) - 1;
+    for (int y = -1; y <= 1; y++)
+    {
+        for (int x = -1; x <= 1; x++)
+        {
+            int2 at = clamp(pixel + int2(x, y), int2(0, 0), last);
+            float3 value = ToLumaChroma(Compress(Decode(Source.Load(int3(at, 0)).rgb)));
+            if (x == 0 && y == 0)
+            {
+                here = value;
+            }
+            mean += value;
+            squares += value * value;
+            low = min(low, value);
+            high = max(high, value);
+            float there = SceneDistance.Load(int3(at, 0));
+            if (there > 0.0 && there < nearestDistance)
+            {
+                nearestDistance = there;
+                nearest = at;
+            }
+        }
+    }
+    if (A.x >= 1.0)
+    {
+        return float4(Source.Load(int3(pixel, 0)).rgb, 0.0);
+    }
+    mean /= 9.0;
+    float3 spread = sqrt(max(squares / 9.0 - mean * mean, 0.0));
+    // 輪郭の画素は、手前の物の動きに合わせる。
+    float2 moved = ScreenMotion(nearest, (float2(nearest) + 0.5) * SourceSize.zw);
+    float2 place = float2(pixel) + 0.5 - moved;
+    if (any(place < 0.0) || any(place >= float2(Pass.yz)))
+    {
+        return float4(Source.Load(int3(pixel, 0)).rgb, 0.0);
+    }
+    bool still = dot(moved, moved) < 0.05 * 0.05;
+    float4 earlier = still ? EarlierAt(pixel) : EarlierBetween(place);
+    // 別の物の色が残らないよう、前の絵を、このコマの周りの色の範囲へ寄せる。
+    low = max(low, mean - 1.25 * spread);
+    high = min(high, mean + 1.25 * spread);
+    float3 centre = 0.5 * (low + high);
+    float3 away = earlier.xyz - centre;
+    float3 ratio = abs(away) / max(0.5 * (high - low), 1e-4);
+    float most = max(max(ratio.x, ratio.y), max(ratio.z, 1.0));
+    float3 kept = centre + away / most;
+    float offset = 0.0;
+    float share = A.y;
+    if (still)
+    {
+        // 1 画素より細い線は、写らないコマがある。範囲へ寄せると線が点滅するので、明るさのずれが続くとき（光や物が変わったとき）だけ寄せる。
+        offset = lerp(earlier.a, here.x - earlier.x, 0.125);
+        float changed = smoothstep(0.2, 0.45, abs(offset) / max(max(earlier.x, here.x), 0.02));
+        kept = lerp(earlier.xyz, kept, changed);
+        share = lerp(A.x, A.y, changed);
+    }
+    float3 blended = lerp(kept, here, share);
+    return float4(Encode(max(Expand(max(FromLumaChroma(blended), 0.0)), 0.0)).rgb, offset);
+}
+
 [numthreads(8, 8, 1)]
 void CSMain(uint3 id : SV_DispatchThreadID)
 {
@@ -736,6 +860,7 @@ void CSMain(uint3 id : SV_DispatchThreadID)
         case PassWave: result = Wave(pixel); break;
         case PassWaveMultiply: result = WaveMultiply(pixel); break;
         case PassWaveStore: result = Encode(Source.Load(int3(pixel, 0)).rgb * B.rgb); break;
+        case PassTemporal: result = Temporal(pixel, uv); break;
         case PassDisplayGrade: result = DisplayGrade(pixel); break;
         case PassDisplayAntialias: result = DisplayAntialias(pixel, uv); break;
         case PassDisplayBlur: result = DisplayBlur(uv); break;

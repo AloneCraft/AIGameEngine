@@ -32,6 +32,44 @@ public sealed unsafe partial class StageRenderer{
     private Matrix4x4 PreviousEffectViewProjection;
     private uint EffectHistoryFrame;
     private bool HasEffectHistory;
+    /// <summary>描く場所をずらす点の数。1 画素の中をむらなく覆う列（Halton）を、この数で繰り返す。</summary>
+    private const uint ViewShiftCount=16;
+    /// <summary>視点が止まっている間と動いている間に、平均するコマの数の上限。</summary>
+    private const int StillFrames=32,MovingFrames=10;
+    /// <summary>このコマの視点のずれ（クリップ空間）。ずらさないコマは 0。</summary>
+    private Vector2 ViewShift;
+    private Matrix4x4 UnshiftedViewProjection,UnshiftedAuxiliaryViewProjection;
+    private int TemporalFrames;
+    private Matrix4x4 ViewShiftMatrix=>Matrix4x4.Identity with{M41=this.ViewShift.X,M42=this.ViewShift.Y};
+    /// <summary>続くコマを重ねるか。画素の角が絵の一部の粗い画面と、2 つの絵を並べる影の比較では重ねない。</summary>
+    private bool TemporalActive=>this.PresentationMode==RenderPresentationMode.Lit&&!this.PixelLookSettings.IsEnabled&&!this.ShadowSettings.Compare
+        &&this.EnvironmentSettings.Effects is{TemporalAntialias:true};
+    /// <summary>重ねるコマのために、描く場所を 1 画素の中でずらす。影と光源の計画は、ずらす前の視点で済んでいる。<see cref="RestoreView"/> で戻す。</summary>
+    private void ShiftView(){
+        this.UnshiftedViewProjection=this.CurrentViewProjection;
+        this.UnshiftedAuxiliaryViewProjection=this.CurrentAuxiliaryViewProjection;
+        this.ViewShift=Vector2.Zero;
+        if(!this.TemporalActive){return;}
+        var Index=(uint)this.FramesRendered%ViewShiftCount+1u;
+        this.ViewShift=new((Halton(Index,2)*2f-1f)/this.Width,(Halton(Index,3)*2f-1f)/this.Height);
+        var Shift=this.ViewShiftMatrix;
+        this.CurrentViewProjection*=Shift;
+        this.CurrentAuxiliaryViewProjection*=Shift;
+    }
+    private void RestoreView(){
+        if(this.ViewShift==Vector2.Zero){return;}
+        this.CurrentViewProjection=this.UnshiftedViewProjection;
+        this.CurrentAuxiliaryViewProjection=this.UnshiftedAuxiliaryViewProjection;
+        this.ViewShift=Vector2.Zero;
+    }
+    internal static float Halton(uint Index,uint Base){
+        var (Result,Share)=(0f,1f);
+        for(;Index>0u;Index/=Base){
+            Share/=Base;
+            Result+=Share*(Index%Base);
+        }
+        return Result;
+    }
     private ulong MotionTableAddress=>this.MotionTableBuffer->GetGPUVirtualAddress()+(ulong)this.FrameIndex*MaximumMovedObjects*(ulong)sizeof(Matrix4x4);
     private void CreateMotionTable()=>
         this.CreateUploadBuffer((uint)(MaximumMovedObjects*sizeof(Matrix4x4)*FrameCount),out this.MotionTableBuffer,out this.MotionTableMapped,"creating the moved-object table");
@@ -64,7 +102,7 @@ public sealed unsafe partial class StageRenderer{
         Effects.EnsureSize(this.Width,this.Height,this.WaitForGpuIdle);
         if(Settings.Kernel is{}Kernel){Effects.EnsureWaves(Kernel,this.WaitForGpuIdle);}
         var ToPrevious=Matrix4x4.CreateTranslation(Settings.OriginMovedMeters);
-        var MotionUsable=Settings.HasMotionBlur&&this.HasEffectHistory&&this.EffectHistoryFrame+1==(uint)this.FramesRendered&&float.IsFinite(Settings.OriginMovedMeters.LengthSquared());
+        var MotionUsable=Settings.NeedsMotion&&this.HasEffectHistory&&this.EffectHistoryFrame+1==(uint)this.FramesRendered&&float.IsFinite(Settings.OriginMovedMeters.LengthSquared());
         var FogUsable=Settings.HasVolumetricFog&&this.EnvironmentSettings.Fog is not null;
         if(FogUsable||MotionUsable){
             var Barrier=D3D12_RESOURCE_BARRIER.InitTransition(this.SceneDistanceBuffer,D3D12_RESOURCE_STATE_RENDER_TARGET,D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE);
@@ -78,8 +116,14 @@ public sealed unsafe partial class StageRenderer{
         // 画面の材質を間に掛けるときだけ、効果を前と後ろに分ける。
         var Rest=Settings;
         var Continues=false;
-        if(Before){
+        if(this.TemporalActive){
+            // 光の筋のざらつきも一緒にならすため、霧を先に掛ける。ぼけやにじみは、ならした絵から作る。
             if(FogUsable){this.ApplyScreenEffects(Effects,Settings.OnlyFog,ToPrevious,true,false,ref Continues);}
+            (Rest,FogUsable)=(Rest with{FogDistanceMeters=0f},false);
+            this.BlendWithEarlier(Effects,ToPrevious,MotionUsable);
+        }
+        if(Before){
+            if(FogUsable){this.ApplyScreenEffects(Effects,Rest.OnlyFog,ToPrevious,true,false,ref Continues);}
             this.DrawScreenMaterials(MaterialProgramScreenPlace.BeforeFocus);
             if(!After){this.MeterExposure(ref Recording);}
             (Rest,FogUsable)=(Rest with{FogDistanceMeters=0f},false);
@@ -93,13 +137,31 @@ public sealed unsafe partial class StageRenderer{
             this.MeterExposure(ref Recording);
             (Rest,FogUsable)=(Rest.Late,false);
         }
-        this.ApplyScreenEffects(Effects,Rest,ToPrevious,FogUsable,MotionUsable,ref Continues);
-        if(Settings.HasMotionBlur){this.RememberMotion();}
+        this.ApplyScreenEffects(Effects,Rest,ToPrevious,FogUsable,MotionUsable&&Settings.HasMotionBlur,ref Continues);
+        if(Settings.NeedsMotion){this.RememberMotion();}
         this.ReturnToMainTargets(ref Recording);
     }
+    /// <summary>
+    /// このコマの絵を、前のコマまでの平均と重ねる。視点が止まっている間は同じ重さで平均し、動いている間は新しい絵を重くする。
+    /// </summary>
+    private void BlendWithEarlier(StageScreenEffects Effects,in Matrix4x4 ToPrevious,bool MotionUsable){
+        if(!MotionUsable||!Effects.HasTemporalHistory){
+            this.TemporalFrames=0;
+        }else if(ToPrevious.Translation==Vector3.Zero&&this.PreviousEffectViewProjection==this.UnshiftedInvertibleViewProjection){
+            this.TemporalFrames=Math.Min(this.TemporalFrames+1,StillFrames-1);
+        }else{
+            this.TemporalFrames=Math.Min(this.TemporalFrames+1,MovingFrames-1);
+        }
+        Effects.BlendTemporal(this.CommandList,this.FrameIndex,this.HdrColorBuffer,this.SceneDistanceBuffer,this.InvertibleViewProjection,
+            ToPrevious*this.PreviousClip,this.CurrentCameraPosition,1f/(this.TemporalFrames+1),1f/MovingFrames);
+    }
+    /// <summary>前のコマの画面へ写す行列。このコマのずれを足してあるので、止まっている物の動きは 0 になる。</summary>
+    private Matrix4x4 PreviousClip=>this.PreviousEffectViewProjection*this.ViewShiftMatrix;
+    private Matrix4x4 UnshiftedInvertibleViewProjection=>
+        this.CurrentViewDepth.Encoding==RenderDepthEncoding.Logarithmic?this.UnshiftedAuxiliaryViewProjection:this.UnshiftedViewProjection;
     private void ApplyScreenEffects(StageScreenEffects Effects,in ScreenEffectSettings Settings,in Matrix4x4 ToPrevious,bool Fog,bool Motion,ref bool Continues){
         Effects.Record(this.CommandList,this.FrameIndex,(uint)this.FramesRendered,this.HdrColorBuffer,this.SceneDistanceBuffer,Settings,Fog,Motion,
-            this.InvertibleViewProjection,ToPrevious*this.PreviousEffectViewProjection,this.CurrentCameraPosition,this.EnvironmentSettings.BloomIntensity,
+            this.InvertibleViewProjection,ToPrevious*this.PreviousClip,this.CurrentCameraPosition,this.EnvironmentSettings.BloomIntensity,
             this.EffectPicture(Settings.Flares?.Shape,RenderTextureColorSpace.Srgb),this.EffectPicture(Settings.Dirt?.Image,RenderTextureColorSpace.Srgb),this.EffectPicture(Settings.Kernel?.Image,RenderTextureColorSpace.Srgb),this.MaterialTime.DeltaSeconds,Continues);
         Continues=true;
     }
@@ -154,7 +216,7 @@ public sealed unsafe partial class StageRenderer{
             this.PreviousObjectTransforms[ObjectIndex]=this.ObjectTransforms[ObjectIndex];
             this.ObjectMotionFrames[ObjectIndex]=Frame;
         }
-        this.PreviousEffectViewProjection=this.InvertibleViewProjection;
+        this.PreviousEffectViewProjection=this.UnshiftedInvertibleViewProjection;
         this.EffectHistoryFrame=Frame;
         this.HasEffectHistory=true;
     }
@@ -179,6 +241,7 @@ public sealed unsafe partial class StageRenderer{
     }
     private void DrawObjectMotion(StageScreenEffects Effects,in Matrix4x4 ToPrevious){
         this.MovedObjects.Clear();
+        var PreviousClip=this.PreviousClip;
         var Table=(Matrix4x4*)(this.MotionTableMapped+(ulong)this.FrameIndex*MaximumMovedObjects*(ulong)sizeof(Matrix4x4));
         for(var ObjectIndex=0;ObjectIndex<this.ObjectCount&&this.MovedObjects.Count<MaximumMovedObjects;ObjectIndex++){
             if(!this.ObjectActive[ObjectIndex]||this.ObjectHiddenFromView[ObjectIndex]||ObjectIndex>=this.ObjectMotionFrames.Length||this.ObjectMotionFrames[ObjectIndex]!=this.EffectHistoryFrame
@@ -186,7 +249,7 @@ public sealed unsafe partial class StageRenderer{
             var World=this.ObjectTransforms[ObjectIndex];
             var Previous=this.PreviousObjectTransforms[ObjectIndex];
             if(!Moved(World*ToPrevious,Previous)&&!this.TryEarlierVertices(ObjectIndex,out _)){continue;}
-            Table[this.MovedObjects.Count]=Previous*this.PreviousEffectViewProjection;
+            Table[this.MovedObjects.Count]=Previous*PreviousClip;
             this.MovedObjects.Add(ObjectIndex);
         }
         Effects.OpenMotion(this.CommandList);

@@ -52,13 +52,14 @@ internal static class ShaderGraphCli{
         byte[]SourceBytes=File.ReadAllBytes(SourcePath);
         string SourceHash=Convert.ToHexString(SHA256.HashData(SourceBytes));
         const ShaderArtifactTargetKind Target=ShaderArtifactTargetKind.Compute;
+        var Contracts=ShaderArtifactAbi.GetComputeEntries(Encoding.UTF8.GetString(SourceBytes));
         string CompilerVersion="1.1.0-"+(string.Equals(Configuration,"Debug",StringComparison.OrdinalIgnoreCase)?"Debug":"Release");
-        if(CanReuseArtifact(ArtifactPath,Target,SourceHash,SourceHash,CompilerVersion)){
+        if(CanReuseArtifact(ArtifactPath,Target,SourceHash,SourceHash,CompilerVersion,Contracts)){
             Console.WriteLine($"up-to-date {ArtifactPath} {SourceHash}");
             return 0;
         }
         List<ShaderArtifactEntry>Entries=[];
-        foreach(var Contract in ShaderArtifactAbi.GetEntries(Target)){
+        foreach(var Contract in Contracts){
             var Compile=HlslCompiler.Compile(new HlslCompileRequest{
                 FilePath=SourcePath,
                 EntryPoint=Contract.LogicalName,
@@ -254,12 +255,12 @@ internal static class ShaderGraphCli{
     }
     /// <summary>成果物に書く、作った道具の印。書く側と <see cref="CanReuseArtifact"/> が同じ値を使うように、ここだけで決める。</summary>
     internal static ShaderCompilerProvenance Provenance(string CompilerVersion)=>new("AIGameEngine.ShaderGraph.Cli",CompilerVersion,"1.9.2607.13");
-    internal static bool CanReuseArtifact(string ArtifactPath,ShaderArtifactTargetKind Target,string SemanticHash,string DependencyHash,string CompilerVersion){
+    internal static bool CanReuseArtifact(string ArtifactPath,ShaderArtifactTargetKind Target,string SemanticHash,string DependencyHash,string CompilerVersion,IReadOnlyList<ShaderArtifactEntryContract>?Entries=null){
         if(!File.Exists(ArtifactPath)){return false;}
         try{
             using var Stream=File.OpenRead(ArtifactPath);
             if(!ShaderArtifactSerializer.TryRead(Stream,Target,ShaderArtifactAbi.GetHash(Target),out var Artifact,out _)||Artifact is null){return false;}
-            var Contracts=ShaderArtifactAbi.GetEntries(Target);
+            var Contracts=Entries??ShaderArtifactAbi.GetEntries(Target);
             var Expected=Provenance(CompilerVersion);
             return Artifact.SemanticHash==SemanticHash
                 &&Artifact.DependencyHash==DependencyHash

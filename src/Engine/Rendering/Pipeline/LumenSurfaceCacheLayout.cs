@@ -115,6 +115,17 @@ public static class LumenObjectGrid{
         }
         return MathF.Max(0.3f,Voxel*1.5f);
     }
+    /// <summary>
+    /// 世界の軸に沿った箱までの距離（軸ごとの最大）を、物自身の軸で測った距離（同じく最大）で割った比の上限。軸がそろった物は 1、
+    /// 斜めの物は最大で √3。Lumen.hlsl の FindObject は、世界の箱までの距離がこの比の分だけ離れた物を、細かく調べずに除く。
+    /// </summary>
+    public static float BoxReach(in Matrix4x4 LocalToWorld,in Matrix4x4 WorldToLocal){
+        var X=new Vector3(WorldToLocal.M11,WorldToLocal.M21,WorldToLocal.M31).Length()*Vector3.Abs(new Vector3(LocalToWorld.M11,LocalToWorld.M12,LocalToWorld.M13));
+        var Y=new Vector3(WorldToLocal.M12,WorldToLocal.M22,WorldToLocal.M32).Length()*Vector3.Abs(new Vector3(LocalToWorld.M21,LocalToWorld.M22,LocalToWorld.M23));
+        var Z=new Vector3(WorldToLocal.M13,WorldToLocal.M23,WorldToLocal.M33).Length()*Vector3.Abs(new Vector3(LocalToWorld.M31,LocalToWorld.M32,LocalToWorld.M33));
+        var Sum=X+Y+Z;
+        return MathF.Max(Sum.X,MathF.Max(Sum.Y,Sum.Z));
+    }
 }
 
 /// <summary>カードの細かさの見積もり。<see cref="Fit"/> は細かさに掛ける割合、<see cref="MaximumDistance"/> より遠い物にはカードを割り当てない。</summary>

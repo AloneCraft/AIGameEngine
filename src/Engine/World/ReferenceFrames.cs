@@ -92,6 +92,11 @@ public sealed class ReferenceFrameSnapshot{
     public bool TryTransformAffine(LogicalAffineTransform Affine,ReferenceFrameId Source,ReferenceFrameId Target,out LogicalAffineTransform Result){
         Result=default;
         Span<ReferenceFrameId>SourcePath=stackalloc ReferenceFrameId[ReferenceFrameGraph.MaximumDepth+1];
+        if(Source==Target){
+            if(!this.TryBuildPath(Source,SourcePath,out _)){return false;}
+            Result=Affine;
+            return true;
+        }
         Span<ReferenceFrameId>TargetPath=stackalloc ReferenceFrameId[ReferenceFrameGraph.MaximumDepth+1];
         if(!this.TryBuildRelativePaths(Source,SourcePath,Target,TargetPath,out int SourceCommonIndex,out int TargetCommonIndex)){return false;}
         var Relative=Affine;

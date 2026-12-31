@@ -84,6 +84,12 @@ public static class ShaderArtifactAbi{
             _=>throw new ArgumentOutOfRangeException(nameof(Target)),
         };
     }
+    /// <summary>
+    /// 計算シェーダーの入口。<c>//@kernel 名前</c> の行があれば書いた順の名前、無ければ <c>CSMain</c> の 1 つ。
+    /// 仕事の違う計算を 1 つの入口にまとめると、軽い計算も重い計算と同じ数のレジスターを取り、遅くなる。
+    /// </summary>
+    public static IReadOnlyList<ShaderArtifactEntryContract>GetComputeEntries(string Source)=>
+        ComputeProgramDocument.HasKernels(Source)?ComputeProgramDocument.Parse(Source).Entries():ComputeEntries;
     private static string JoinEntryNames(IReadOnlyList<ShaderArtifactEntryContract>Entries){
         var Builder=new StringBuilder();
         for(int Index=0;Index<Entries.Count;Index++){

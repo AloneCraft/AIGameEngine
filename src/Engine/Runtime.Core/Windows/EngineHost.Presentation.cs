@@ -348,7 +348,11 @@ public sealed partial class EngineHost{
     /// 親がいないカメラではnull。キャラクターより遅れて動くカメラはキャラクターの位置を表さなくなったため、自動実行レポートでは両方を記録する。
     /// </summary>
     internal Vector3? AutomationFocusPosition{get;set;}
+    /// <summary>描く物のワールド変換の控え。<see cref="TransformSync"/> だけが使う。</summary>
+    internal WorldTransformCache RenderTransforms{get;}=new();
+    /// <summary>毎フレーム、描く物の位置を求める前に 1 度呼ばれる。</summary>
     internal void SubmitCamera(in RenderCamera Camera){
+        this.RenderTransforms.BeginFrame();
         this.Renderer?.SetCamera(Camera);
     }
 

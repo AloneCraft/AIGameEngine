@@ -27,6 +27,7 @@ public sealed class ComputeProgramDocument{
     private ComputeProgramDocument(string[]Kernels)=>this.Kernels=Kernels;
     /// <summary>入口の名前。書いた順。</summary>
     public IReadOnlyList<string>Kernels{get;}
+    internal static bool HasKernels(string Text)=>Kernel.IsMatch(Text);
     public static ComputeProgramDocument Parse(string Text){
         string[]Names=[..Kernel.Matches(Text).Cast<Match>().Select(static Match=>Match.Groups[1].Value)];
         if(Names.Length==0){throw new InvalidDataException("A compute program needs at least one '//@kernel Name' line.");}

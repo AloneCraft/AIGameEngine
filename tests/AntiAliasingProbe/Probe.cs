@@ -4,10 +4,17 @@ using AIGameEngine.Runtime.Windows;
 namespace AntiAliasingProbe;
 /// <summary>
 /// 暗い壁の前に、光る細い棒を、向きと太さを変えて並べる。光と影の計算を混ぜず、輪郭だけを測る。
-/// 環境変数 <c>AA_PROBE</c> が <c>fxaa</c> なら輪郭をならし、無ければ何もしない。<c>AA_PROBE_SIZE</c>（<c>幅x高さ</c>）で窓の大きさを変える。
+/// 環境変数 <c>AA_PROBE</c> が <c>fxaa</c> か <c>temporal</c> なら、その方式で輪郭をならし、ほかの値ならならさない。<c>AA_PROBE_SIZE</c>（<c>幅x高さ</c>）で窓の大きさを変える。
 /// </summary>
 internal static class ProbeMode{
-    internal static readonly bool Fxaa=Environment.GetEnvironmentVariable("AA_PROBE")=="fxaa";
+    internal static readonly AntiAliasingMethod Method=Read();
+    private static AntiAliasingMethod Read(){
+        switch(Environment.GetEnvironmentVariable("AA_PROBE")){
+            case "fxaa":return AntiAliasingMethod.Fxaa;
+            case "temporal":return AntiAliasingMethod.Temporal;
+            default:return AntiAliasingMethod.None;
+        }
+    }
 }
 /// <summary>棒を置く場所。</summary>
 public struct ProbeStage{
@@ -42,7 +49,7 @@ internal struct ProbeStageSystem:ISystem{
 }
 internal struct ProbeSettingsSystem:ISystem{
     public void Update(ref PostProcessVolume Post,in ProbeCamera Camera){
-        if(ProbeMode.Fxaa){Post.AntiAliasing=AntiAliasingMethod.Fxaa;}
+        Post.AntiAliasing=ProbeMode.Method;
     }
 }
 /// <summary>窓を作る前に、<c>AA_PROBE_SIZE</c> の大きさにする。</summary>

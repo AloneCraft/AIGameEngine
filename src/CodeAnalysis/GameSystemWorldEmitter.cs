@@ -153,59 +153,47 @@ internal static class GameSystemWorldEmitter{
         return Lines;
     }
 
+    /// <summary>部品の型 T の番号で、部品ごとの処理を 1 つ選ぶメソッドを書く。ローカル変数が増えすぎないよう、<see cref="GenericDispatchPerMethod"/> 個ずつ別のメソッドに分ける。</summary>
+    /// <param name="Missing">T が登録された部品でないときの処理。</param>
+    /// <param name="Handle">部品 1 つの処理。必ず return で終わる。</param>
+    private static void AddNumberedDispatch(List<string>Lines,GameSystemRegistry Registry,string Signature,string BlockName,string Parameters,string Arguments,string Missing,Func<GameSystemComponentInfo,string>Handle){
+        var Components=Registry.ComponentsByIndex;
+        var Blocks=(Components.Length+GenericDispatchPerMethod-1)/GenericDispatchPerMethod;
+        Lines.Add($"        internal static {Signature}<T>({Parameters}) where T : struct {{");
+        if(Blocks>0){
+            Lines.Add($"            switch (ComponentNumber<T>.Value / {GenericDispatchPerMethod}) {{");
+            for(var Block=0;Block<Blocks;Block++){Lines.Add($"                case {Block}: return {BlockName}{Block}<T>({Arguments});");}
+            Lines.Add("            }");
+        }
+        Lines.Add("            "+Missing);
+        Lines.Add("        }");
+        for(var Block=0;Block<Blocks;Block++){
+            Lines.Add($"        private static bool {BlockName}{Block}<T>({Parameters}) where T : struct {{");
+            Lines.Add("            switch (ComponentNumber<T>.Value) {");
+            for(var Index=Block*GenericDispatchPerMethod;Index<Math.Min(Components.Length,(Block+1)*GenericDispatchPerMethod);Index++){
+                Lines.Add($"                case {Index}: if (typeof(T) == typeof({Components[Index].TypeFullyQualifiedName})) {{ {Handle(Components[Index])} }} break;");
+            }
+            Lines.Add("            }");
+            Lines.Add("            "+Missing);
+            Lines.Add("        }");
+        }
+    }
+
     private static List<string>BuildGenericDispatchNestedType(GameSystemRegistry Registry){
         List<string>Lines=["    private static class GenericDispatch {"];
-        int ComponentBlocks=(Registry.ComponentsByIndex.Length+GenericDispatchPerMethod-1)/GenericDispatchPerMethod;
-
-        // TryGetComponent<T> (ブロックチェーン方式でローカル変数を常に定数個に保つ)
-        Lines.Add(ComponentBlocks>0
-            ?"        internal static bool TryGetComponent<T>(GeneratedWorldBackend Backend, World World, Entity Entity, out T Value) where T : struct => TryGetBlock0(Backend, World, Entity, out Value);"
-            :"        internal static bool TryGetComponent<T>(GeneratedWorldBackend Backend, World World, Entity Entity, out T Value) where T : struct { Value = default; return false; }");
-        for(var Block=0;Block<ComponentBlocks;Block++){
-            var Next=Block+1<ComponentBlocks?"TryGetBlock"+(Block+1)+"(Backend, World, Entity, out Value)":"false";
-            Lines.Add($"        private static bool TryGetBlock{Block}<T>(GeneratedWorldBackend Backend, World World, Entity Entity, out T Value) where T : struct {{");
-            foreach(GameSystemComponentInfo Component in Registry.ComponentsByIndex.Skip(Block*GenericDispatchPerMethod).Take(GenericDispatchPerMethod)){
-                Lines.Add($"            if (typeof(T) == typeof({Component.TypeFullyQualifiedName})) {{ bool Found = Backend.TryGetComponent(World, Entity, out {Component.TypeFullyQualifiedName} Typed); Value = global::System.Runtime.CompilerServices.Unsafe.As<{Component.TypeFullyQualifiedName}, T>(ref Typed); return Found; }}");
-            }
-            if(Block+1<ComponentBlocks){
-                Lines.Add($"            return {Next};");
-            }else{
-                Lines.Add("            Value = default; return false;");
-            }
-            Lines.Add("        }");
-        }
-
-        // TrySetComponent<T>
-        Lines.Add(ComponentBlocks>0
-            ?"        internal static bool TrySetComponent<T>(GeneratedWorldBackend Backend, World World, Entity Entity, in T Value) where T : struct => TrySetBlock0(Backend, World, Entity, in Value);"
-            :"        internal static bool TrySetComponent<T>(GeneratedWorldBackend Backend, World World, Entity Entity, in T Value) where T : struct => false;");
-        for(var Block=0;Block<ComponentBlocks;Block++){
-            Lines.Add($"        private static bool TrySetBlock{Block}<T>(GeneratedWorldBackend Backend, World World, Entity Entity, in T Value) where T : struct {{");
-            foreach(GameSystemComponentInfo Component in Registry.ComponentsByIndex.Skip(Block*GenericDispatchPerMethod).Take(GenericDispatchPerMethod)){
-                Lines.Add($"            if (typeof(T) == typeof({Component.TypeFullyQualifiedName})) return Backend.TrySetComponent(World, Entity, in global::System.Runtime.CompilerServices.Unsafe.As<T, {Component.TypeFullyQualifiedName}>(ref global::System.Runtime.CompilerServices.Unsafe.AsRef(in Value)));");
-            }
-            Lines.Add(Block+1<ComponentBlocks
-                ?$"            return TrySetBlock{Block+1}(Backend, World, Entity, in Value);"
-                :"            return false;");
-            Lines.Add("        }");
-        }
-
-        // TryResolveComponentType<T>
-        Lines.Add(ComponentBlocks>0
-            ?"        internal static bool TryResolveComponentType<T>(out EcsComponentType Component) where T : struct => TryResolveBlock0<T>(out Component);"
-            :"        internal static bool TryResolveComponentType<T>(out EcsComponentType Component) where T : struct { Component = default; return false; }");
-        for(var Block=0;Block<ComponentBlocks;Block++){
-            Lines.Add($"        private static bool TryResolveBlock{Block}<T>(out EcsComponentType Component) where T : struct {{");
-            foreach(GameSystemComponentInfo Component in Registry.ComponentsByIndex.Skip(Block*GenericDispatchPerMethod).Take(GenericDispatchPerMethod)){
-                Lines.Add($"            if (typeof(T) == typeof({Component.TypeFullyQualifiedName})) {{ Component = EcsComponentType.{Component.FieldName}; return true; }}");
-            }
-            if(Block+1<ComponentBlocks){
-                Lines.Add($"            return TryResolveBlock{Block+1}<T>(out Component);");
-            }else{
-                Lines.Add("            Component = default; return false;");
-            }
-            Lines.Add("        }");
-        }
+        const string Unsafe="global::System.Runtime.CompilerServices.Unsafe";
+        // 型を順に比べると、最適化しないビルド（編集画面と「実行」）では、1 回の読み書きに部品の種類の数だけ時間がかかる。
+        // 型の番号を 1 度だけ求め、番号で 1 つを選ぶ。選んだ先の型の比較は、AOT が使わない枝を消すために残す。
+        Lines.Add("        private static readonly global::System.Type[] ComponentTypes = {");
+        foreach(var Component in Registry.ComponentsByIndex){Lines.Add($"            typeof({Component.TypeFullyQualifiedName}),");}
+        Lines.Add("        };");
+        Lines.Add("        private static class ComponentNumber<T> where T : struct { internal static readonly int Value = global::System.Array.IndexOf(ComponentTypes, typeof(T)); }");
+        AddNumberedDispatch(Lines,Registry,"bool TryGetComponent","TryGetBlock","GeneratedWorldBackend Backend, World World, Entity Entity, out T Value","Backend, World, Entity, out Value","Value = default; return false;",
+            static Type=>$"bool Found = Backend.TryGetComponent(World, Entity, out {Type.TypeFullyQualifiedName} Typed); Value = {Unsafe}.As<{Type.TypeFullyQualifiedName}, T>(ref Typed); return Found;");
+        AddNumberedDispatch(Lines,Registry,"bool TrySetComponent","TrySetBlock","GeneratedWorldBackend Backend, World World, Entity Entity, in T Value","Backend, World, Entity, in Value","return false;",
+            static Type=>$"return Backend.TrySetComponent(World, Entity, in {Unsafe}.As<T, {Type.TypeFullyQualifiedName}>(ref {Unsafe}.AsRef(in Value)));");
+        AddNumberedDispatch(Lines,Registry,"bool TryResolveComponentType","TryResolveBlock","out EcsComponentType Component","out Component","Component = default; return false;",
+            static Type=>$"Component = EcsComponentType.{Type.FieldName}; return true;");
 
         // Create<T1>
         GameSystemArchetypeInfo[]SingleArchetypes=[..Registry.Archetypes.Where(static A=>A.ComponentIndices.Length==1)];
