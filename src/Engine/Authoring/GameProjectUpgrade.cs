@@ -3,37 +3,61 @@ using AIGameEngine.ProjectTemplates;
 
 namespace AIGameEngine.Authoring;
 
+/// <summary>ゲームの設定ファイルを、エンジンのソースを直接使う形にする。新しく作るときと、荷物（SDK）を使っていたゲームを直すときに使う。</summary>
 internal static class GameProjectUpgrade{
+    private const string GameProps="$(AigeEngineRoot)build\\AIGameEngine.Game.props";
+    private const string EngineProps="$(AigeEngineRoot)Directory.Build.props";
+    private const string EngineTargets="$(AigeEngineRoot)Directory.Build.targets";
+
     internal static string CreateBuildProps(){
         var Props=new XElement("Project",
             new XElement("PropertyGroup",new XElement("AigeNeedsTemplate",true)),
             new XElement("Import",new XAttribute("Project",".aige.local.props"),
                 new XAttribute("Condition","Exists('.aige.local.props')")));
         EnsurePlatformPaths(Props);
+        EnsureEngine(Props);
         return Props+Environment.NewLine;
     }
 
-    internal static void Apply(string Directory,string Name,string Version){
+    internal static string CreateBuildTargets(){
+        var Targets=new XElement("Project");
+        EnsureTargets(Targets);
+        return Targets+Environment.NewLine;
+    }
+
+    internal static void Apply(string Directory,string Name){
         var ProjectPath=Path.Combine(Directory,Name+".csproj");
         var PropsPath=Path.Combine(Directory,"Directory.Build.props");
+        var TargetsPath=Path.Combine(Directory,"Directory.Build.targets");
         var Project=XDocument.Load(ProjectPath);
         var Root=Project.Root??throw new InvalidDataException("プロジェクトの形式を確認してください。");
         var Package=Root.Elements("ItemGroup").Elements("PackageReference")
-            .SingleOrDefault(P=>(string?)P.Attribute("Include")==GameProjectGenerator.SdkPackageId)
-            ??throw new InvalidDataException("プロジェクトにゲーム SDK の参照が見つかりません。");
+            .SingleOrDefault(P=>(string?)P.Attribute("Include")==GameProjectGenerator.SdkPackageId);
+        if(Package==null){
+            if(Root.Elements("Import").Any(I=>(string?)I.Attribute("Project")==GameProps)){throw new InvalidOperationException("このゲームは、すでにエンジンのソースを使っています。");}
+            throw new InvalidDataException("プロジェクトにゲーム SDK の参照が見つかりません。");
+        }
         if((string?)Root.Attribute("Sdk")=="Microsoft.NET.Sdk"){
-            UpgradePlatformSettings(Root,Version);
+            UpgradePlatformSettings(Root);
         }else if(!Root.Elements("Import").Any(I=>(string?)I.Attribute("Sdk")=="Microsoft.NET.Sdk.WebAssembly")){
             throw new InvalidDataException("カスタム SDK 構成のため、自動更新できません。");
         }
-        Package.SetAttributeValue("Version",Version);
+        var Items=Package.Parent!;
+        Package.Remove();
+        if(!Items.HasElements){Items.Remove();}
+        Root.Elements("Import").First(I=>(string?)I.Attribute("Project")=="Sdk.targets").AddBeforeSelf(
+            new XElement("Import",new XAttribute("Project",GameProps)),
+            new XElement("PropertyGroup",new XElement("Platforms","AnyCPU;x64;Android;Browser")));
 
         var Props=File.Exists(PropsPath)?XDocument.Load(PropsPath):new XDocument(new XElement("Project"));
+        var Targets=File.Exists(TargetsPath)?XDocument.Load(TargetsPath):new XDocument(new XElement("Project"));
         var SolutionPath=Path.Combine(Directory,Name+".slnx");
         var Solution=File.Exists(SolutionPath)?XDocument.Load(SolutionPath):null;
-        if(EnsurePlatformPaths(Props.Root!)){
-            Save(PropsPath,Props);
-        }
+        EnsurePlatformPaths(Props.Root!);
+        EnsureEngine(Props.Root!);
+        EnsureTargets(Targets.Root!);
+        Save(PropsPath,Props);
+        Save(TargetsPath,Targets);
         Save(ProjectPath,Project);
         if(Solution?.Root is {} SolutionRoot){
             var Configurations=SolutionRoot.Element("Configurations");
@@ -50,7 +74,28 @@ internal static class GameProjectUpgrade{
         }
     }
 
-    private static bool EnsurePlatformPaths(XElement Props){
+    /// <summary>
+    /// エンジンの場所は .aige.local.props が持つ。なければ、エンジンの Games の下にあるものとして探す。
+    /// 版の一括管理はエンジンのプロジェクトの決まりなので、ゲームには読ませない。警告はエラーにしない。
+    /// </summary>
+    private static void EnsureEngine(XElement Props){
+        if(Props.Elements("Import").Any(I=>(string?)I.Attribute("Project")==EngineProps)){return;}
+        Props.Add(
+            new XElement("PropertyGroup",new XElement("AigeEngineRoot",
+                new XAttribute("Condition","'$(AigeEngineRoot)' == '' and Exists('$(MSBuildThisFileDirectory)..\\..\\build\\AIGameEngine.Game.props')"),
+                "$([System.IO.Path]::GetFullPath('$(MSBuildThisFileDirectory)..\\..'))\\")),
+            new XElement("Import",new XAttribute("Project",EngineProps),new XAttribute("Condition","'$(AigeEngineRoot)' != ''")),
+            new XElement("PropertyGroup",
+                new XElement("TreatWarningsAsErrors",false),
+                new XElement("ImportDirectoryPackagesProps",false)));
+    }
+
+    private static void EnsureTargets(XElement Targets){
+        if(Targets.Elements("Import").Any(I=>(string?)I.Attribute("Project")==EngineTargets)){return;}
+        Targets.Add(new XElement("Import",new XAttribute("Project",EngineTargets),new XAttribute("Condition","'$(AigeEngineRoot)' != ''")));
+    }
+
+    private static void EnsurePlatformPaths(XElement Props){
         var Paths=new XElement("PropertyGroup");
         if(!Props.Descendants("BaseIntermediateOutputPath").Any()){
             // WebAssembly の発行ターゲットで相対パスが後から絶対パスに変わると MSB3539 が出る。
@@ -63,12 +108,10 @@ internal static class GameProjectUpgrade{
                 new XAttribute("Condition","'$(Platform)' == 'Android' or '$(Platform)' == 'Browser'"),
                 "$(MSBuildProjectDirectory)/obj/$(Platform)/"));
         }
-        if(!Paths.HasElements){return false;}
-        Props.AddFirst(Paths);
-        return true;
+        if(Paths.HasElements){Props.AddFirst(Paths);}
     }
 
-    private static void UpgradePlatformSettings(XElement Root,string Version){
+    private static void UpgradePlatformSettings(XElement Root){
         var PlatformProperties=new[]{"TargetFramework","RuntimeIdentifier","Platforms"};
         var Old=Root.Elements("PropertyGroup").Elements().Where(P=>PlatformProperties.Contains(P.Name.LocalName)).ToArray();
         var ExistingFramework=Old.SingleOrDefault(P=>P.Name=="TargetFramework");
@@ -80,7 +123,7 @@ internal static class GameProjectUpgrade{
             throw new InvalidDataException("カスタムのプラットフォーム設定は手動で更新してください。");
         }
         var Namespace=Root.Elements("PropertyGroup").Elements("RootNamespace").Single().Value;
-        var Generated=XDocument.Parse(GameProjectGenerator.ProjectFile(Namespace,Version)).Root!;
+        var Generated=XDocument.Parse(GameProjectGenerator.ProjectFile(Namespace)).Root!;
         var Settings=Generated.Element("PropertyGroup")!.Elements()
             .Where(P=>PlatformProperties.Contains(P.Name.LocalName)||P.Name=="CgeTargetPlatforms"||P.Name=="ApplicationId");
         ExistingFramework.AddBeforeSelf(Settings);

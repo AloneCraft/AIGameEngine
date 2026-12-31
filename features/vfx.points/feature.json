@@ -27,36 +27,37 @@
     "Document/視覚効果/計算の作り方/lv2.md"
   ],
   "sources": [
-    "src/Kernels",
+    "assets/Shaders/Stage/StageSurface.hlsl",
+    "src/CodeAnalysis/Kernels",
     "src/Engine/Core/Effects",
     "src/Engine/Rendering/Effects",
-    "src/Effects",
-    "src/Runtime.Core/Windows/EffectShow.cs",
-    "src/Windows/Graphics/StageEffects.cs",
-    "src/Windows/Graphics/StageGpuEffects.cs",
-    "src/Contracts/ShaderArtifacts/StageSurfaceShaderSource.cs",
+    "src/Engine/Effects",
+    "src/Engine/Runtime.Core/Windows/EffectShow.cs",
+    "src/Engine/Windows/Graphics/StageEffects.cs",
+    "src/Engine/Windows/Graphics/StageGpuEffects.cs",
+    "src/CodeAnalysis/Contracts/ShaderArtifacts/StageSurfaceShaderSource.cs",
     "src/CodeAnalysis/EffectSystemEmitter.cs",
-    "tools/Cge/ShaderGraph/EffectBuild.cs",
+    "src/Engine/Tools/Cge/ShaderGraph/EffectBuild.cs",
     "build/AIGameEngine.Effects.targets"
   ],
   "frozen": [
-    "tests/粒のテスト/EffectGroupSpec.cs",
-    "tests/粒のテスト/EffectRandomSpec.cs",
-    "tests/粒のテスト/EffectScheduleSpec.cs",
-    "tests/粒のテスト/KernelTranslatorSpec.cs",
-    "tests/粒のテスト/見本/Fountain.cs",
-    "tests/粒のテスト/見本/Puff.cs",
-    "tests/粒のテスト/道具/CpuParticles.cs",
-    "tests/粒のテスト/道具/DawnEffect.cs",
-    "tests/粒のテスト/道具/EffectGpu.cs",
-    "tests/粒のテスト/道具/Platform.cs",
-    "tests/粒のテスト/道具/Stage.cs",
-    "tests/粒のテスト/道具/VulkanEffect.cs",
+    "tests/Engine.Tests/Effects/EffectGroupSpec.cs",
+    "tests/Engine.Tests/Effects/EffectRandomSpec.cs",
+    "tests/Engine.Tests/Effects/EffectScheduleSpec.cs",
+    "tests/Engine.Tests/Effects/KernelTranslatorSpec.cs",
+    "tests/Engine.Tests/Effects/見本/Fountain.cs",
+    "tests/Engine.Tests/Effects/見本/Puff.cs",
+    "tests/Engine.Tests/Effects/道具/CpuParticles.cs",
+    "tests/Engine.Tests/Effects/道具/DawnEffect.cs",
+    "tests/Engine.Tests/Effects/道具/EffectGpu.cs",
+    "tests/Engine.Tests/Effects/道具/Platform.cs",
+    "tests/Engine.Tests/Effects/道具/Stage.cs",
+    "tests/Engine.Tests/Effects/道具/VulkanEffect.cs",
     "tests/EffectProbe/Effects.cs",
     "tests/EffectProbe/Probe.cs",
     "tests/EffectProbe/Scenes",
-    "tests/EngineProbe/EffectProbe.cs",
-    "tests/EngineProbe/GameRun.cs"
+    "tests/Engine.Tests/EngineProbe/EffectProbe.cs",
+    "tests/Engine.Tests/EngineProbe/GameRun.cs"
   ],
   "checks": [
     {
@@ -80,7 +81,7 @@
       "run": [
         "dotnet",
         "build",
-        "tests/EngineProbe/EngineProbe.csproj",
+        "tests/Engine.Tests/Engine.Tests.csproj",
         "--nologo",
         "-m:4",
         "-nodeReuse:false"
@@ -177,7 +178,8 @@
       ],
       "run": [
         "dotnet",
-        "tests/EngineProbe/bin/Debug/net10.0/EngineProbe.dll",
+        "tests/Engine.Tests/bin/Debug/net10.0-windows10.0.19041.0/Engine.Tests.dll",
+        "--engine-probe",
         "effects.pictures",
         "{measure}"
       ],
@@ -255,7 +257,8 @@
       ],
       "run": [
         "dotnet",
-        "tests/EngineProbe/bin/Debug/net10.0/EngineProbe.dll",
+        "tests/Engine.Tests/bin/Debug/net10.0-windows10.0.19041.0/Engine.Tests.dll",
+        "--engine-probe",
         "effects.cost",
         "{measure}"
       ],

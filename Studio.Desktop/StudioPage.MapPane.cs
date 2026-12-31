@@ -99,7 +99,9 @@ public sealed partial class StudioPage{
     }
     private void FocusAfterMapAsk(){
         if(this.ReviewLayer.Visibility==Visibility.Visible){this.RejectReviewButton.Focus(FocusState.Programmatic);}
-        else if(this.SheetOpen){this.FocusStart();}else{this.FocusNodes();}
+        else if(this.OpenSheet is {} Sheet){(FocusManager.FindFirstFocusableElement(Sheet) as Control)?.Focus(FocusState.Programmatic);}
+        else if(this.AtHome){this.Home.FocusFirst();}
+        else{this.FocusNodes();}
     }
 }
 

@@ -34,6 +34,8 @@ public sealed partial class StudioPage{
         var IsScene=this.Current is {} Doc&&IsScenePath(Doc.Path);
         this.HistoryButton.Visibility=IsScene?Visibility.Visible:Visibility.Collapsed;
         var UndoCount=History?.Cursor??0;
+        this.UndoMenuItem.IsEnabled=History?.CanUndo==true;
+        this.RedoMenuItem.IsEnabled=History?.CanRedo==true;
         var RedoCount=History!=null?Math.Max(0,History.Entries.Count-1-History.Cursor):0;
         Ui.SetLabel(this.HistoryButton,UndoCount>0?$"履歴 ({UndoCount})":"履歴");
         var Tip=UndoCount>0||RedoCount>0
@@ -95,7 +97,7 @@ public sealed partial class StudioPage{
 
     private bool CanHandleSceneHistoryKey(){
         if(this.Current is not {} Doc||!IsScenePath(Doc.Path)){return false;}
-        if(this.ViewportDock.Visibility!=Visibility.Visible||this.EndRename!=null){return false;}
+        if(!this.ViewportVisible||this.EndRename!=null){return false;}
         // テキスト入力中は TextBox 自身の Ctrl+Z / Ctrl+Y を優先する。
         if(this.FocusedElement() is TextBox{IsReadOnly:false}){return false;}
         return true;

@@ -22,12 +22,12 @@
   "sources": [
     "src/Engine/Content/TextureBlocks.cs",
     "src/Engine/Content/ImageArtifactCodec.cs",
-    "src/Import/Images",
-    "src/Contracts.Shared/ImageImportSettings.cs",
+    "src/Engine/Import/Images",
+    "src/CodeAnalysis/Contracts/Shared/ImageImportSettings.cs",
     "src/Engine/Rendering/MaterialArtifacts.cs"
   ],
   "frozen": [
-    "tests/取り込みのテスト/TextureBlockEncoderSpec.cs"
+    "tests/Engine.Tests/ContentCompiler/TextureBlockEncoderSpec.cs"
   ],
   "checks": [
     {

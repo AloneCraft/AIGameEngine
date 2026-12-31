@@ -2,7 +2,7 @@
   {
     "id": "one-cell-short",
     "breaks": "物が重なる最後の行と列を落とす",
-    "file": "src/Physics/WaterPieces.cs",
+    "file": "src/Engine/Physics/WaterPieces.cs",
     "find": "var Last=(High-Sliver).Raw.Value>>32;",
     "replace": "var Last=((High-Sliver).Raw.Value>>32)-1;",
     "caughtBy": [
@@ -12,8 +12,8 @@
   {
     "id": "corners-only",
     "breaks": "面を切り分けず、マスの中の面の、もとの三角形の高さ全部をふさぐ",
-    "file": "src/Physics/WaterPieces.cs",
-    "find": "if(Kept>0){ Add(Cell[..Kept],",
+    "file": "src/Engine/Physics/WaterPieces.cs",
+    "find": "if(Kept>0){Add(Cell[..Kept],",
     "replace": "if(Kept>0){ Add(Triangle,",
     "caughtBy": [
       "cells"
@@ -22,7 +22,7 @@
   {
     "id": "raise-forgets",
     "breaks": "上下に動いた物の、切り分けたときの高さを覚え直さない",
-    "file": "src/Physics/WaterPieces.cs",
+    "file": "src/Engine/Physics/WaterPieces.cs",
     "find": "Solid.Level=Level;",
     "replace": "if(Solid.Level==default){ Solid.Level=Level; }",
     "caughtBy": [
@@ -32,7 +32,7 @@
   {
     "id": "floor-gap-leaks",
     "breaks": "床とのすき間が小さい板を、床に着いているとみなさない",
-    "file": "src/Physics/WaterBlocks.cs",
+    "file": "src/Engine/Physics/WaterBlocks.cs",
     "find": "Piece.Bottom>Bed+Closed",
     "replace": "Piece.Bottom>Bed",
     "caughtBy": [
@@ -42,7 +42,7 @@
   {
     "id": "stack-forgotten",
     "breaks": "積んだ物を、下の物の上に着いているとみなさない",
-    "file": "src/Physics/WaterBlocks.cs",
+    "file": "src/Engine/Physics/WaterBlocks.cs",
     "find": "Raised=true;",
     "replace": "Raised=false;",
     "caughtBy": [
@@ -52,7 +52,7 @@
   {
     "id": "gate-ignored",
     "breaks": "床から浮いた門の、すき間より上を流れる水を止めない",
-    "file": "src/Physics/WaterFlowSolver.cs",
+    "file": "src/Engine/Physics/WaterFlowSolver.cs",
     "find": "Open-=Math.Max(Math.Min(Level,Barrier.Top)-Math.Max(Sill,Barrier.Bottom),0);",
     "replace": "Open-=0;",
     "caughtBy": [
@@ -62,7 +62,7 @@
   {
     "id": "level-kept",
     "breaks": "底が動いたとき、深さではなく水面を保つ",
-    "file": "src/Physics/WaterFlowSolver.cs",
+    "file": "src/Engine/Physics/WaterFlowSolver.cs",
     "find": "        Bed=Level.Raw.Value;\n",
     "replace": "        ref var Water=ref this.Depth[this.Index(Column,Row)];\n        Water=new(new(Math.Max(Water.Raw.Value+Bed-Level.Raw.Value,0)));\n        Bed=Level.Raw.Value;\n",
     "caughtBy": [
@@ -72,8 +72,8 @@
   {
     "id": "stays-on-top",
     "breaks": "押しのけられた水を、せり上がった物の上に残す",
-    "file": "src/Physics/WaterFlowSolver.cs",
-    "find": "if(!this.FindBeside(Cell,Level)){ continue; }",
+    "file": "src/Engine/Physics/WaterFlowSolver.cs",
+    "find": "if(!this.FindBeside(Cell,Level)){continue;}",
     "replace": "if(this.FindBeside(Cell,Level)||Level>0){ continue; }",
     "caughtBy": [
       "moving"
@@ -82,7 +82,7 @@
   {
     "id": "no-speed-limit",
     "breaks": "すき間を通る速さを、水面の差で抑えない",
-    "file": "src/Physics/WaterFlowSolver.cs",
+    "file": "src/Engine/Physics/WaterFlowSolver.cs",
     "find": "return new(new(Math.Clamp(Raw,-Fastest,Fastest)));",
     "replace": "return new(new(Math.Clamp(Raw,-Fastest*4,Fastest*4)));",
     "caughtBy": [
@@ -92,8 +92,8 @@
   {
     "id": "gone-stays",
     "breaks": "消えた物を、せき止めたままにする",
-    "file": "src/Physics/WaterPieces.cs",
-    "find": "if(!Solid.Seen){ this.Gone.Add(Id); }",
+    "file": "src/Engine/Physics/WaterPieces.cs",
+    "find": "if(!Solid.Seen){this.Gone.Add(Id);}",
     "replace": "if(!Solid.Seen&&this.Solids.Count==0){ this.Gone.Add(Id); }",
     "caughtBy": [
       "game"
@@ -102,7 +102,7 @@
   {
     "id": "any-layer",
     "breaks": "選んでいない層の物も、せき止める",
-    "file": "src/Runtime.Core/Windows/WaterFlow.cs",
+    "file": "src/Engine/Runtime.Core/Windows/WaterFlow.cs",
     "find": "this.ReadBlocks(Flow,Water.Blocks,Domain);",
     "replace": "this.ReadBlocks(Flow,PhysicsLayerMask.All,Domain);",
     "caughtBy": [
@@ -112,7 +112,7 @@
   {
     "id": "trigger-blocks",
     "breaks": "引き金もせき止める",
-    "file": "src/Physics/DeterministicPhysicsWorld.Water.cs",
+    "file": "src/Engine/Physics/DeterministicPhysicsWorld.Water.cs",
     "find": "||Body.Collider.IsTrigger",
     "replace": "",
     "caughtBy": [
@@ -122,7 +122,7 @@
   {
     "id": "blocker-floats",
     "breaks": "せき止める物も浮かせる",
-    "file": "src/Runtime.Core/Windows/WaterFlow.cs",
+    "file": "src/Engine/Runtime.Core/Windows/WaterFlow.cs",
     "find": "new(Water.Affects.Value&~Water.Blocks.Value)",
     "replace": "new(Water.Affects.Value)",
     "caughtBy": [
@@ -132,7 +132,7 @@
   {
     "id": "reads-every-tick",
     "breaks": "動く物を、何度も切り分け直す",
-    "file": "src/Physics/WaterPieces.cs",
+    "file": "src/Engine/Physics/WaterPieces.cs",
     "find": "Solid.Pieces=WaterPieces.Cut(in Shape,in Place,in Grid);",
     "replace": "for(var Again=0;Again<40;Again++){ Solid.Pieces=WaterPieces.Cut(in Shape,in Place,in Grid); }",
     "caughtBy": [
@@ -142,9 +142,9 @@
   {
     "id": "needless-steps",
     "breaks": "必要な回数の 2 倍に分けて計算する",
-    "file": "src/Physics/WaterFlowSolver.cs",
-    "find": "this.Steps=(int)((Reach+One-1)/One);",
-    "replace": "this.Steps=(int)((Reach+One-1)/One)*2;",
+    "file": "src/Engine/Physics/WaterFlowSolver.cs",
+    "find": "this.Steps=Math.Max(1,(int)((Reach+One-1)/One));",
+    "replace": "this.Steps=Math.Max(1,(int)((Reach+One-1)/One))*2;",
     "caughtBy": [
       "water-speed"
     ]

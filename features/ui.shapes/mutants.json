@@ -3,7 +3,7 @@
     "id": "neighbour-same-font",
     "breaks": "隣の字と同じ字体を避けない",
     "file": "src/Engine/Core/UiMenu/UiDice.cs",
-    "find": "if(!this.CanAvoid){ return this.At(in Dice); }",
+    "find": "if(!this.CanAvoid){return this.At(in Dice);}",
     "replace": "if(this.CanAvoid||!this.CanAvoid){ return this.At(in Dice); }",
     "caughtBy": [
       "random"
@@ -23,7 +23,7 @@
     "id": "still-keeps-rolling",
     "breaks": "「動きを減らす」でも、秒ごとに引き直す",
     "file": "src/Engine/Core/UiMenu/UiDice.cs",
-    "find": "if(Every.Seconds<=0f||this.Clock.IsStill){ return 0L; }",
+    "find": "if(Every.Seconds<=0f||this.Clock.IsStill){return 0L;}",
     "replace": "if(Every.Seconds<=0f){ return 0L; }",
     "caughtBy": [
       "random"
@@ -43,7 +43,7 @@
     "id": "row-does-not-wrap",
     "breaks": "横に並ぶ見た目だけ、端で先頭へ戻らない。同じ操作でも、見た目で違う項目に届く",
     "file": "src/Engine/Core/UiMenu/UiMenu.cs",
-    "find": "return this.Move(ref At,Forward,IsHeld); }\n",
+    "find": "return this.Move(ref At,Forward,IsHeld);}",
     "replace": "return this.Move(ref At,Forward,IsHeld||IsRow); }\n",
     "caughtBy": [
       "shapes"
@@ -52,8 +52,8 @@
   {
     "id": "inverted-hides-letter",
     "breaks": "入れ替えた箱の色が、字と同じになる",
-    "file": "src/Engine/Core/UiMenu/UiMenuPainter.cs",
-    "find": "if(Width>0f||Letters is not null){ Line=Pose.ColorFrom(static Layer=>Layer.OutlineColor,Black); }",
+    "file": "src/Engine/Core/UiMenu/UiMenuPainter.Widgets.cs",
+    "find": "if(Width>0f||Letters is not null){Line=Pose.ColorFrom(static Layer=>Layer.OutlineColor,Black);}",
     "replace": "if(Width>0f||Letters is not null){ Line=Pose.ColorFrom(static Layer=>Layer.TextColor,Black); }",
     "caughtBy": [
       "shapes"
@@ -63,7 +63,7 @@
     "id": "decor-over-letters",
     "breaks": "奥の飾りが字の上に出る",
     "file": "src/Engine/Core/UiMenu/UiMenuPainter.cs",
-    "find": "foreach(var Item in Rows){ this.Decors(Item,false); }\n                foreach(var Item in Rows){ this.Content(Item); }",
+    "find": "foreach(var Item in Rows){this.Decors(Item,false);}\n                foreach(var Item in Rows){this.Content(Item);}",
     "replace": "foreach(var Item in Rows){ this.Content(Item); }\n                foreach(var Item in Rows){ this.Decors(Item,false); }",
     "caughtBy": [
       "shapes"
@@ -94,7 +94,7 @@
     "id": "letters-omitted-first",
     "breaks": "上限を超えると、字から省く",
     "file": "src/Engine/Rendering/Ui/UiMesh.cs",
-    "find": "if(Draw.Rank>=Least){ this.Add(in Draw); }",
+    "find": "if(Draw.Rank>=Least){this.Add(in Draw);}",
     "replace": "if(UiRank.Letter-Draw.Rank>=Least-UiRank.Decor){ this.Add(in Draw); }",
     "caughtBy": [
       "mesh"
@@ -114,7 +114,7 @@
     "id": "batch-per-glyph",
     "breaks": "字と形の描き方が違うたびに、まとまりを分ける",
     "file": "src/Engine/Rendering/Ui/UiMesh.cs",
-    "find": "&&this.BatchList[^1].Shading==Shading){ return; }",
+    "find": "&&this.BatchList[^1].Shading==Shading){return;}",
     "replace": "&&this.BatchList[^1].Shading==Shading&&this.BatchList[^1].FirstVertex==this.VertexList.Count){ return; }",
     "caughtBy": [
       "image"
@@ -123,7 +123,7 @@
   {
     "id": "look-writes-state",
     "breaks": "見た目によって変わる数を、ECS の状態に書く",
-    "file": "src/Runtime.Ui/UiScreen.cs",
+    "file": "src/Engine/Runtime.Ui/UiScreen.cs",
     "find": "Screen.SelectedIndex=Result.Position;",
     "replace": "Screen.SelectedIndex=Result.Position+Screen.Look.Length;",
     "caughtBy": [

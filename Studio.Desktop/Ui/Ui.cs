@@ -94,6 +94,15 @@ public static class Ui{
         if(!Value.StartsWith("Assets/",StringComparison.Ordinal)){return Value;}
         return Value[(Value.LastIndexOf('/')+1)..];
     }
+    private static readonly Dictionary<string,Brush> Tints=new(StringComparer.Ordinal);
+    /// <summary>「#RRGGBB」の色。同じ色は、同じ物を使い回す。</summary>
+    internal static Brush Tint(string Code){
+        if(!Tints.TryGetValue(Code,out var Found)){
+            var Value=Convert.ToUInt32(Code[1..],16);
+            Tints[Code]=Found=new SolidColorBrush(Windows.UI.Color.FromArgb(255,(byte)(Value>>16),(byte)(Value>>8),(byte)Value));
+        }
+        return Found;
+    }
     internal static Brush Brush(string Key)=>(Brush)StudioTheme.Shared[Key];
     internal static Style Style(string Key)=>(Style)StudioTheme.Shared[Key];
 }

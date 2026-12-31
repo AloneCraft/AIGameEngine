@@ -5,7 +5,7 @@
       "id": "build",
       "type": "command",
       "stage": 2,
-      "cmd": ["dotnet", "build", "tools/GameHarness/GameHarness.csproj", "--nologo"]
+      "cmd": ["dotnet", "build", "Studio.Desktop/Studio.Desktop.csproj", "--nologo"]
     },
     {
       "id": "editing",

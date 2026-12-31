@@ -13,7 +13,7 @@
     "id": "save-overwrites",
     "breaks": "外で変わったファイルも黙って上書きする",
     "file": "src/Engine/Core/Ui/UiTextDocument.cs",
-    "find": "if(!System.IO.File.Exists(this.File)||!System.IO.File.ReadAllBytes(this.File).AsSpan().SequenceEqual(this.Saved)){ return false; }",
+    "find": "if(!System.IO.File.Exists(this.File)||!System.IO.File.ReadAllBytes(this.File).AsSpan().SequenceEqual(this.Saved)){return false;}",
     "replace": "",
     "caughtBy": [
       "edit"
@@ -23,7 +23,7 @@
     "id": "accept-errors",
     "breaks": "間違いが増える変更も受け付ける",
     "file": "src/Engine/Core/Ui/UiLookEditor.cs",
-    "find": "if(Added.Length==0){ this.Document.Replace(Copy.Current); }",
+    "find": "if(Added.Length==0){this.Document.Replace(Copy.Current);}",
     "replace": "this.Document.Replace(Copy.Current);",
     "caughtBy": [
       "edit"
@@ -33,7 +33,7 @@
     "id": "explain-drops-base",
     "breaks": "上書きされた土台の値を、出どころから落とす",
     "file": "src/Engine/Core/Ui/UiLookSheet.cs",
-    "find": "if(Before.Body.Values.TryGetValue(Path,out var Old)){ this.Beaten.Add(((Container,Key),Path,Old)); }",
+    "find": "if(Before.Body.Values.TryGetValue(Path,out var Old)){this.Beaten.Add(((Container,Key),Path,Old));}",
     "replace": "",
     "caughtBy": [
       "explain"

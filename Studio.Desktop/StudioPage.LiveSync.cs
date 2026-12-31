@@ -213,7 +213,7 @@ public sealed partial class StudioPage{
         if(this.RunningView is not {} View||this.ViewportDocument is not {} Doc){return;}
         var (Eye,_)=this.NavigationPreview.ViewPose;
         var (Yaw,Pitch)=this.NavigationPreview.ViewAngles;
-        var Moment=new ViewportMoment(Eye,Yaw,Pitch,null,null,null);
+        var Moment=new ViewportMoment(Eye,Yaw,Pitch,null,null,null,this.NavigationPreview.Lens);
         var Width=Math.Max(1,(int)this.NavigationPreview.ActualWidth);
         var Height=Math.Max(1,(int)this.NavigationPreview.ActualHeight);
         View.Ask(this.WantView(Moment,Doc.Text,Width,Height));

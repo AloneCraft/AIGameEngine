@@ -20,10 +20,10 @@
     "Document/DCC統合/3D形状と材質/lv2.md"
   ],
   "sources": [
-    "Authoring/Dcc/DccRealityToRecipe.cs"
+    "src/Engine/Authoring/Dcc/DccRealityToRecipe.cs"
   ],
   "frozen": [
-    "tests/AuthoringTests/DccRealityToRecipeSpec.cs"
+    "tests/Engine.Tests/Authoring/DccRealityToRecipeSpec.cs"
   ],
   "checks": [
     {

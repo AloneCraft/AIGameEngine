@@ -129,10 +129,6 @@ public sealed partial class StudioPage{
         }
         return null;
     }
-    private void StatusPanelTapped(object Sender,Microsoft.UI.Xaml.Input.TappedRoutedEventArgs Args){
-        if(this.LogTab==null){return;}
-        this.LogTab.IsChecked=!(this.LogTab.IsChecked==true);
-    }
     private static string GameCompiler=>Path.Combine(AppContext.BaseDirectory,"Studio.Desktop.dll");
     private LiveGame LiveFor(string Name){
         if(this.Live is {} Active&&Active.Name==Name&&Active.Workspace==this.Workspace){return Active.Live;}
@@ -427,7 +423,7 @@ public sealed partial class StudioPage{
                     return;
                 }
                 this.Inspector.Text=await Errors;
-                this.LogTab.IsChecked=true;
+                this.Docks.Show(LogPane);
                 this.ShowError(new IOException("ゲームが誤りで終わりました。理由は下部のログにあります。"));
             }
         });

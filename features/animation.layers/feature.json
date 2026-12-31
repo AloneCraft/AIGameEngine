@@ -22,14 +22,14 @@
     "Document/アニメーション/lv1.md"
   ],
   "sources": [
-    "src/Runtime.Core/Animation",
-    "src/Runtime.Core/Character/FootIkSystems.cs",
-    "src/Import/Gltf/BuiltInGltfImporter.Animation.cs"
+    "src/Engine/Runtime.Core/Animation",
+    "src/Engine/Runtime.Core/Character/FootIkSystems.cs",
+    "src/Engine/Import/Gltf/BuiltInGltfImporter.Animation.cs"
   ],
   "frozen": [
-    "tests/ECSのテスト/AnimationLayerSpec.cs",
+    "tests/Engine.Tests/Ecs/AnimationLayerSpec.cs",
     "tests/AnimationProbe/Probe.cs",
-    "tests/取り込みのテスト/BuiltInGltfImporterSpec.cs"
+    "tests/Engine.Tests/ContentCompiler/BuiltInGltfImporterSpec.cs"
   ],
   "checks": [
     {

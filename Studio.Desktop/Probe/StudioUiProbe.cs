@@ -16,7 +16,7 @@ using Windows.UI.Input.Preview.Injection;
 /// 画面の配置、文字の大きさ、C# の型から作る詳細の欄、キーボードだけの編集を確かめる。
 /// 入力は Uno の中だけに送り、OS のキーボードとマウスには触れない。
 /// </summary>
-internal sealed class StudioUiProbe(WorkspaceOptions Options,string Output,bool Built=false):Application{
+internal sealed partial class StudioUiProbe(WorkspaceOptions Options,string Output,bool Built=false):Application{
     internal const string GameName="Studio UI Probe";
     private const string ScenePath="Scenes/ProbeUi.json";
     private const string LampFile="Gameplay/ProbeLamp.cs";
@@ -132,14 +132,13 @@ internal sealed class StudioUiProbe(WorkspaceOptions Options,string Output,bool 
         this.Find<CheckBox>("Audio").IsChecked=false;
         var Workspace=Options.Open();
         var Game=Path.GetFileName(Directory.GetDirectories(Options.Games).Single());
-        var Files=this.Find<ListView>("Files");
         var Nodes=this.Find<ListView>("Nodes");
         var Cards=this.Find<StackPanel>("ComponentCards");
         var Problems=new List<string>();
         var Slowest=(Time:TimeSpan.Zero,Name:"");
         int Objects=0,Parts=0,Cells=0;
-        foreach(var Scene in Files.Items.Cast<string>().Where(Name=>Name.StartsWith("Scenes/",StringComparison.Ordinal)).ToArray()){
-            Files.SelectedItem=Scene;
+        foreach(var Scene in this.Page.LibraryFiles.Where(Name=>Name.StartsWith("Scenes/",StringComparison.Ordinal)).ToArray()){
+            this.Page.OpenFile(Scene);
             await Task.Delay(300);
             var FileName=Path.Combine(Workspace.GameDirectory(Game),Scene);
             var Original=File.ReadAllText(FileName);
@@ -286,7 +285,7 @@ internal sealed class StudioUiProbe(WorkspaceOptions Options,string Output,bool 
         Root.Children.Remove(Sheet);
 
         var Nodes=this.Find<ListView>("Nodes");
-        var Row=AssetReferenceProbe.Descendants((FrameworkElement)Nodes.ContainerFromItem(Nodes.SelectedItem)).OfType<UiIcon>().Single(Icon=>Icon.Kind is not ("down" or "right"));
+        var Row=AssetReferenceProbe.Descendants((FrameworkElement)Nodes.ContainerFromItem(Nodes.SelectedItem)).OfType<UiIcon>().Single(Icon=>Icon.Kind is not ("down" or "right" or "eye" or "eyeoff"));
         var Heading=this.Find<UiIcon>("EntityIcon");
         foreach(var (Icon,Name) in new[]{(Row,"選んだ行"),(Heading,"詳細の見出し")}){
             var Seen=new HashSet<string>();
@@ -310,7 +309,7 @@ internal sealed class StudioUiProbe(WorkspaceOptions Options,string Output,bool 
             Sizes.Add(Zoom.ScaleX);
             await Task.Delay(16);
         }
-        Require(Heading.ActualWidth==36&&Math.Abs(Zoom.ScaleX-36/16d)<.0001,$"文字を大きくしても、アイコンが同じ比率になりません。 {Heading.ActualWidth} {Zoom.ScaleX}");
+        Require(Heading.ActualWidth==32&&Math.Abs(Zoom.ScaleX-32/16d)<.0001,$"文字を大きくしても、アイコンが同じ比率になりません。 {Heading.ActualWidth} {Zoom.ScaleX}");
         Require(Sizes.Any(Size=>Size>From+.05&&Size<Zoom.ScaleX-.05),"アイコンの大きさが、滑らかに変わりません。");
         SetScale(100);
         await Task.Delay(300);
@@ -321,10 +320,9 @@ internal sealed class StudioUiProbe(WorkspaceOptions Options,string Output,bool 
         this.Find<CheckBox>("Audio").IsChecked=false;
         var Workspace=Options.Open();
         var FileName=Path.Combine(Workspace.GameDirectory(GameName),ScenePath);
-        var Files=this.Find<ListView>("Files");
         var Nodes=this.Find<ListView>("Nodes");
         var Status=this.Find<TextBlock>("Status");
-        Files.SelectedItem=ScenePath;
+        this.Page.OpenFile(ScenePath);
         await Task.Delay(200);
         var Original=File.ReadAllText(FileName);
 
@@ -464,7 +462,7 @@ internal sealed class StudioUiProbe(WorkspaceOptions Options,string Output,bool 
 
         // 区画の移動、左右のパネル、探す、AI とシーン階層の同時表示。
         await this.Press(VirtualKey.B,VirtualKey.Control);
-        Require(this.Find<Grid>("LeftArea").Visibility==Visibility.Collapsed,"Ctrl+B でパネルが隠れません。");
+        Require(this.Find<Grid>("SceneDock").Visibility==Visibility.Collapsed,"Ctrl+B でパネルが隠れません。");
         await this.Press(VirtualKey.B,VirtualKey.Control);
         var Seen=new HashSet<string>();
         for(var Step=0;Step<6;Step++){
@@ -478,12 +476,12 @@ internal sealed class StudioUiProbe(WorkspaceOptions Options,string Output,bool 
         await this.Picture("find");
         Require(this.Find<ListView>("FindResults").Items.Count>=2,"「探す」で物とファイルが見つかりません。");
         await this.Press(VirtualKey.Escape);
-        ((IToggleProvider)new ToggleButtonAutomationPeer(this.Find<Microsoft.UI.Xaml.Controls.Primitives.ToggleButton>("ChatTab"))).Toggle();
+        ((IToggleProvider)new ToggleButtonAutomationPeer(this.Find<Microsoft.UI.Xaml.Controls.Primitives.ToggleButton>("ChatToggle"))).Toggle();
         await Task.Delay(60);
         Require(this.Find<Grid>("SceneDock").Visibility==Visibility.Visible&&this.Find<Grid>("ChatDock").Visibility==Visibility.Visible,
             "AI を開くとシーン階層が消えます。");
         await this.Picture("chat");
-        ((IToggleProvider)new ToggleButtonAutomationPeer(this.Find<Microsoft.UI.Xaml.Controls.Primitives.ToggleButton>("ChatTab"))).Toggle();
+        ((IToggleProvider)new ToggleButtonAutomationPeer(this.Find<Microsoft.UI.Xaml.Controls.Primitives.ToggleButton>("ChatToggle"))).Toggle();
         foreach(var (Name,File_) in new[]{("FileMenuButton","menu-file"),("DisplayMenuButton","menu-display"),("ToolMenuButton","menu-tool"),("HelpMenuButton","menu-help"),("TargetButton","target"),("ViewMoreButton","view")}){
             await this.Click(this.Find<Button>(Name));
             await this.Picture(File_);
@@ -491,9 +489,12 @@ internal sealed class StudioUiProbe(WorkspaceOptions Options,string Output,bool 
             Require(this.Find<Grid>("MenuLayer").Visibility==Visibility.Collapsed,"Esc でメニューが閉じません。 "+Name);
         }
         await this.Click(this.Find<Button>("GameButton"));
-        await this.Picture("start");
-        await this.Press(VirtualKey.Escape);
-        Require(this.Find<Grid>("StartSheet").Visibility==Visibility.Collapsed,"Esc でゲームを開く画面が閉じません。");
+        await this.Picture("home");
+        Require(this.Find<HomePane>("Home").Visibility==Visibility.Visible&&this.Find<Grid>("LevelArea").Visibility==Visibility.Collapsed,"ホームに移りません。");
+        ((IToggleProvider)new ToggleButtonAutomationPeer(this.Find<Microsoft.UI.Xaml.Controls.Primitives.ToggleButton>("LevelTab"))).Toggle();
+        await Task.Delay(60);
+        Require(this.Find<HomePane>("Home").Visibility==Visibility.Collapsed&&this.Find<Grid>("ViewportDock").Visibility==Visibility.Visible,"レベルのタブで、元の画面に戻りません。");
+        await this.CheckDocks();
 
         // 文字の大きさ。設定は保存し、行の高さと文字が一緒に変わる。
         Nodes.SelectedItem=Nodes.Items.Cast<Grid>().Single(Row=>((SceneEntry)Row.Tag).Id=="lamp");
@@ -510,7 +511,7 @@ internal sealed class StudioUiProbe(WorkspaceOptions Options,string Output,bool 
         Require(Math.Abs(Title.FontSize-14)<.01,"Ctrl+0 で 100% に戻りません。");
 
         // ビルドに失敗したらログを開き、前に成功したときの型を使っていることを詳細に示す。
-        var Log=this.Find<Microsoft.UI.Xaml.Controls.Primitives.ToggleButton>("LogTab");
+        var Log=this.Find<Microsoft.UI.Xaml.Controls.Primitives.ToggleButton>("LogToggle");
         var Notice=this.Find<TextBlock>("CatalogNotice");
         Require(Log.IsChecked!=true&&Notice.Visibility==Visibility.Collapsed,"ビルドの前から、ログか注意書きが出ています。");
         // 素材ライブラリの有無で先に出るエラーは変わるため、どのエラーかは問わない。
@@ -526,10 +527,8 @@ internal sealed class StudioUiProbe(WorkspaceOptions Options,string Output,bool 
         // 作業中は画面を操作できなくする。終わった後も、選んでいた行が見分けられること。
         while(!this.Find<ContentControl>("WorkArea").IsEnabled){await Task.Delay(30,Limit.Token);}
         await this.Picture("build-failed");
-        foreach(var List in new[]{Files,Nodes}){
-            var Marked=List.Items.Select(Item=>List.ContainerFromItem(Item)).OfType<ListViewItem>().Where(Item=>
-                ((Grid)VisualTreeHelper.GetChild(Item,0)).Children.OfType<Border>().Single().Visibility==Visibility.Visible).ToArray();
-            Require(Marked.Length==1&&Marked[0].IsSelected,"選んだ 1 行だけに選択の色が付いていません。 "+List.Name+" "+Marked.Length);
-        }
+        var Marked=Nodes.Items.Select(Item=>Nodes.ContainerFromItem(Item)).OfType<ListViewItem>().Where(Item=>
+            ((Grid)VisualTreeHelper.GetChild(Item,0)).Children.OfType<Border>().Single().Visibility==Visibility.Visible).ToArray();
+        Require(Marked.Length==1&&Marked[0].IsSelected,"選んだ 1 行だけに選択の色が付いていません。 "+Marked.Length);
     }
 }

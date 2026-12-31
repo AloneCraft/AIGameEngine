@@ -28,7 +28,7 @@ public sealed partial class App:Application{
             this.StudioWindow.Title="AIGameEngine Studio · WebGPU";
             return;
         }
-        var Studio=new StudioPage(this.Options,this.InitialGame,this.InitialScene);
+        var Studio=new StudioPage(this.Options,this.InitialGame,this.InitialScene,AtHome:this.InitialGame==null&&StudioSettings.StartAtHome);
         this.StudioWindow=new Window{Content=Studio};
         Studio.AttachWindow(this.StudioWindow);
         this.StudioWindow.Activated+=(_,Args)=>{if(Args.WindowActivationState==WindowActivationState.Deactivated){Studio.ClearViewportInput();}};

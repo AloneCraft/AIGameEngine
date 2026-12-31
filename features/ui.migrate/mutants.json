@@ -23,7 +23,7 @@
     "id": "line-height-ignored",
     "breaks": "行の高さを、字を並べる時に使わない",
     "file": "src/Engine/Rendering/Ui/UiMesh.cs",
-    "find": "if(LineHeight<=0f){ LineHeight=Font.LineHeight*Draw.FontSize; }",
+    "find": "if(LineHeight<=0f){LineHeight=Font.LineHeight*Draw.FontSize;}",
     "replace": "LineHeight=Font.LineHeight*Draw.FontSize;",
     "caughtBy": [
       "look"
@@ -42,8 +42,8 @@
   {
     "id": "mark-ignores-picture",
     "breaks": "続きがある印の絵を使わない",
-    "file": "src/Engine/Core/UiMenu/UiMenuPainter.cs",
-    "find": "if(Picture.Length>0){ this.Image(Center-Size*0.5f,Size,Picture,in Own); }",
+    "file": "src/Engine/Core/UiMenu/UiMenuPainter.Widgets.cs",
+    "find": "if(Picture.Length>0){this.Image(Center-Size*0.5f,Size,Picture,in Own);}",
     "replace": "if(Picture.Length<0){ this.Image(Center-Size*0.5f,Size,Picture,in Own); }",
     "caughtBy": [
       "look"
@@ -53,7 +53,7 @@
     "id": "old-format-silent",
     "breaks": "前の形式を、案内せずに断る",
     "file": "src/Engine/Core/Ui/UiLook.cs",
-    "find": "if(OldAt(Json) is { }Old){",
+    "find": "if(OldAt(Json) is {}Old){",
     "replace": "if(OldAt(Json) is { Line:<0 }Old){",
     "caughtBy": [
       "old-format"

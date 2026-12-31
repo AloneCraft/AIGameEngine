@@ -3,7 +3,7 @@
     "id": "no-reach",
     "breaks": "体から離れてよい距離を守らない",
     "file": "src/Engine/Rendering/Cloth/GarmentSimulation.cs",
-    "find": "if(Length>Point.Reach){ this.Next[Index]=Home+Away*(Point.Reach/Length); }",
+    "find": "if(Length>Point.Reach){this.Next[Index]=Home+Away*(Point.Reach/Length);}",
     "replace": "_=Length;",
     "caughtBy": [
       "garment"

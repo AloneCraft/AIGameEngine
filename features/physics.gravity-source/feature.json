@@ -27,15 +27,15 @@
     "Document/物理演算/重力の源/lv2.md"
   ],
   "sources": [
-    "src/Physics",
-    "src/Runtime.Core/Windows/EngineHost.cs",
-    "plugins/Vehicles/Runtime",
-    "plugins/Destruction/Runtime",
-    "src/Numerics"
+    "src/Engine/Physics",
+    "src/Engine/Runtime.Core/Windows/EngineHost.cs",
+    "src/Engine/Plugins/Vehicles.Runtime",
+    "src/Engine/Plugins/Destruction.Runtime",
+    "src/Engine/Numerics"
   ],
   "frozen": [
-    "tests/ECSのテスト/GravityFieldSpec.cs",
-    "tests/EngineProbe/GravitySourceProbe.cs",
+    "tests/Engine.Tests/Ecs/GravityFieldSpec.cs",
+    "tests/Engine.Tests/EngineProbe/GravitySourceProbe.cs",
     "tests/GravityWorldProbe/Probe.cs"
   ],
   "checks": [
@@ -59,7 +59,7 @@
       "run": [
         "dotnet",
         "build",
-        "tests/EngineProbe/EngineProbe.csproj",
+        "tests/Engine.Tests/Engine.Tests.csproj",
         "--nologo",
         "-m:8"
       ],
@@ -112,7 +112,8 @@
       "startsFailing": true,
       "run": [
         "dotnet",
-        "tests/EngineProbe/bin/Debug/net10.0/EngineProbe.dll",
+        "tests/Engine.Tests/bin/Debug/net10.0-windows10.0.19041.0/Engine.Tests.dll",
+        "--engine-probe",
         "physics.gravity-source-motion",
         "{measure}"
       ],
@@ -185,7 +186,8 @@
       "startsFailing": true,
       "run": [
         "dotnet",
-        "tests/EngineProbe/bin/Debug/net10.0/EngineProbe.dll",
+        "tests/Engine.Tests/bin/Debug/net10.0-windows10.0.19041.0/Engine.Tests.dll",
+        "--engine-probe",
         "physics.gravity-source-rules",
         "{measure}"
       ],
@@ -270,7 +272,8 @@
       "startsFailing": true,
       "run": [
         "dotnet",
-        "tests/EngineProbe/bin/Debug/net10.0/EngineProbe.dll",
+        "tests/Engine.Tests/bin/Debug/net10.0-windows10.0.19041.0/Engine.Tests.dll",
+        "--engine-probe",
         "physics.gravity-source-workers",
         "{measure}"
       ],

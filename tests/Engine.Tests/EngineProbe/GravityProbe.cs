@@ -19,7 +19,7 @@ namespace AIGameEngine.EngineProbe;
 /// </summary>
 internal static partial class GravityProbe{
     private const string RecordPath="features/physics.gravity-query/基準のハッシュ.json";
-    private const string EntrancePath="src/Physics/GravityQuery.cs";
+    private const string EntrancePath="src/Engine/Physics/GravityQuery.cs";
     private const int ManyWorkers=8;
     private static readonly (string Name,Func<int,List<ulong>> Run)[] Scenes=[
         ("積んだ箱",Piles),
@@ -69,7 +69,7 @@ internal static partial class GravityProbe{
         var Direct=new JsonArray();
         var Users=new JsonArray();
         var Files=0;
-        foreach(var Folder in new[]{"src","plugins","Templates","Games"}){
+        foreach(var Folder in new[]{"src","Templates","Games"}){
             foreach(var File in Directory.EnumerateFiles(Path.Combine(Base,Folder),"*.cs",SearchOption.AllDirectories).Order(StringComparer.Ordinal)){
                 var Relative=Path.GetRelativePath(Base,File).Replace('\\','/');
                 // 中間ファイルと、ゲームの答えを別に計算する検査は除く。

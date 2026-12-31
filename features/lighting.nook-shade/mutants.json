@@ -22,7 +22,7 @@
   {
     "id": "strength-ignored",
     "breaks": "遮りの絵を描画へ渡さない",
-    "file": "src/Windows/Graphics/StageRenderer.cs",
+    "file": "src/Engine/Windows/Graphics/StageRenderer.Lighting.cs",
     "find": "AmbientOcclusion=new(2f,Settings.Lumen!.Value.AmbientOcclusionIntensity,",
     "replace": "AmbientOcclusion=new(0f,Settings.Lumen!.Value.AmbientOcclusionIntensity,",
     "caughtBy": [

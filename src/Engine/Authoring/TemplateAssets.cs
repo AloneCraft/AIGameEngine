@@ -34,7 +34,7 @@ internal static class TemplateAssets{
         File.Delete(Manifest);
     }
     internal static void Configure(string Game,string EngineRoot,string? Root){
-        var Group=new XElement("PropertyGroup",new XElement("RestoreAdditionalProjectSources","$(RestoreAdditionalProjectSources);"+Path.Combine(EngineRoot,".artifacts","packages")));
+        var Group=new XElement("PropertyGroup",new XElement("AigeEngineRoot",Path.TrimEndingDirectorySeparator(Path.GetFullPath(EngineRoot))+Path.DirectorySeparatorChar));
         if(Root!=null){Group.Add(new XElement("AigeTemplateDirectory",Root));}
         var Settings=new XDocument(new XElement("Project",Group));
         var PathName=Path.Combine(Game,LocalFile);var Temporary=PathName+"."+Guid.NewGuid().ToString("N");

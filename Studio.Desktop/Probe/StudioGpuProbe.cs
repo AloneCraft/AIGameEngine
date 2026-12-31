@@ -383,8 +383,7 @@ internal sealed partial class StudioGpuProbe(WorkspaceOptions Options,string Out
         this.Find<CheckBox>("Audio").IsChecked=false;
         // 試験は「動き」や表示を切り替える。見ている人が、ふだんの Studio の不具合と取り違えないように名乗る。
         Ui.SetLabel(this.Find<Button>("GameButton"),"自動試験の窓");
-        var Files=this.Find<ListView>("Files");
-        Files.SelectedItem=Files.Items.Cast<string>().First(Name=>Name.EndsWith("/Lvl_TopDown.json",StringComparison.Ordinal));
+        this.Page.OpenFile(this.Page.LibraryFiles.First(Name=>Name.EndsWith("/Lvl_TopDown.json",StringComparison.Ordinal)));
         for(int Attempt=0;Attempt<200&&this.Find<TextBlock>("ViewportNotice").Visibility==Visibility.Visible;Attempt++){await Task.Delay(50);}
         Require(this.Find<TextBlock>("ViewportNotice").Visibility==Visibility.Collapsed,this.Find<TextBlock>("ViewportNotice").Text);
         for(int Attempt=0;Attempt<200&&this.Find<TextBlock>("SceneNotice").Text.Contains("読み込み中",StringComparison.Ordinal);Attempt++){await Task.Delay(50);}

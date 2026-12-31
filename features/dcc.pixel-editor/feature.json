@@ -22,10 +22,10 @@
     "Document/ドット絵の2D/世界への一本化/lv2.md"
   ],
   "sources": [
-    "Authoring/Dcc/DccPixelEditor.cs"
+    "src/Engine/Authoring/Dcc/DccPixelEditor.cs"
   ],
   "frozen": [
-    "tests/AuthoringTests/DccPixelEditorSpec.cs"
+    "tests/Engine.Tests/Authoring/DccPixelEditorSpec.cs"
   ],
   "checks": [
     {

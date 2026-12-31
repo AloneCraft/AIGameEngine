@@ -159,7 +159,7 @@ public sealed partial class StudioPage{
         // 作り直しも差し替えも終わったのに、まだ合わない。
         var Settled=!this.Matching&&!this.ViewSwapping&&this.ViewportDocument?.Text==this.ViewBuiltFor;
         var NoGame=Differs&&(this.ViewLate||this.BuildFailed||this.SwapFailure!=null||Settled);
-        var Hidden=this.ViewportDocument==null||this.DragInLight||NoGame;
+        var Hidden=this.ViewportDocument==null||this.DragInLight||NoGame||this.LightViewReason().Length>0;
         if(Hidden!=this.ViewHidden){
             this.ViewHidden=Hidden;
             // 隠している間に届いた絵は捨てる。戻すときは、今の絵を描かせる。
@@ -173,6 +173,7 @@ public sealed partial class StudioPage{
         if(this.LiveBuilding){return this.CurrentBuildNotice();}
         if(this.ViewFailure is {} Failure){return "ゲームと同じ表示にできないため、軽い表示にしています。"+Failure;}
         if(this.ViewTarget==null||this.ViewportDocument==null){return "";}
+        if(this.LightViewReason() is {Length:>0} Light){return Light;}
         if(this.RunningView is not {} View){return PreparingNotice;}
         var Shown="前の版を表示しています。";
         if(Hidden){Shown="軽い表示にしています。";}

@@ -5,6 +5,10 @@ struct Camera {
     chosen: vec4f, cueAxis: vec4f, cueSide: vec4f, cueCenter: vec4f, moved: mat4x4f,
     // outline は中心、線の半分の太さ、探す画素数。flow は流れ、模様の数、画素の倍率、面の光の強さ。
     outline: vec4f, flow: vec4f, shade: vec4f, arc: array<vec4f,16>, exposure: vec4f,
+    // 見え方の種類、平行投影で写す高さ（透視は 0）、描いた細かさ（画面の画素に対する割合）。
+    lens: vec4f,
+    // 深度の表示で、黒と白にする奥行き（log2(1+m)）。
+    depths: vec4f,
 }
 @group(0) @binding(0) var<uniform> camera: Camera;
 @group(0) @binding(1) var encodedScene: texture_2d<f32>;
@@ -23,7 +27,7 @@ const faces = array<u32,36>(
 const colors = array<vec3f,6>(
     vec3f(.08,.55,.42), vec3f(.13,.41,.65), vec3f(.68,.25,.12),
     vec3f(.58,.37,.12), vec3f(.14,.28,.40), vec3f(.23,.78,.58));
-const floor = array<vec2f,6>(vec2f(-50,-50),vec2f(50,-50),vec2f(50,50),vec2f(-50,-50),vec2f(50,50),vec2f(-50,50));
+const groundTiles = array<vec2f,6>(vec2f(-50,-50),vec2f(50,-50),vec2f(50,50),vec2f(-50,-50),vec2f(50,50),vec2f(-50,50));
 @vertex fn vs(@builtin(vertex_index) i:u32) -> Vertex {
     var world: vec3f;
     var color = vec3f(.12,.17,.21);
@@ -33,7 +37,7 @@ const floor = array<vec2f,6>(vec2f(-50,-50),vec2f(50,-50),vec2f(50,50),vec2f(-50
         world=vec3f(point.x*c+point.z*s,point.y+1,point.z*c-point.x*s);
         color=colors[i/6u];
     } else {
-        let tile=floor[i-36u]; world=vec3f(tile.x,0,tile.y);
+        let tile=groundTiles[i-36u]; world=vec3f(tile.x,0,tile.y);
     }
     return project(world,color,u32(i>=36u));
 }
@@ -86,7 +90,10 @@ fn project(world:vec3f,color:vec3f,isGround:u32) -> Vertex {
     let y=p.y*tilt+z*tip;
     let distance=z*tilt-p.y*tip;
     let fov=select(2.0,camera.position.w,camera.position.w>0.0);
-    return Vertex(vec4f(fov*x/camera.angles.z,fov*y,distance-.08,distance),color,distance,world,isGround,
+    var position=vec4f(fov*x/camera.angles.z,fov*y,distance-.08,distance);
+    // 平行投影は、奥行きで割らない。奥行きは断片側で対数にして書くので、ここでは写す範囲だけを決める。
+    if(camera.lens.y>0){position=vec4f(2*x/(camera.lens.y*camera.angles.z),2*y/camera.lens.y,(distance-.08)/10000,1);}
+    return Vertex(position,color,distance,world,isGround,
         vec3f(0),vec3f(0),vec3f(0),0u,vec3f(0),p);
 }
 fn gridLine(distance:vec2f,width:vec2f,halfLine:f32) -> f32 {
@@ -133,10 +140,23 @@ struct Pixel { @location(0) color: vec4f, @builtin(frag_depth) depth: f32 }
         let bias=max(camera.sun.w,texelDepthSpan);
         visibility=textureSampleCompareLevel(shadowMap,shadowSampler,shadowUv,shadowDepth(projected.z-bias));
     }
-    let direct=max(0,dot(v.normal/max(length(v.normal),1e-6),camera.toward.xyz));
-    var color=albedo*(camera.sky.xyz+camera.sun.xyz*direct*visibility);
+    let facing=v.normal/max(length(v.normal),1e-6);
+    let direct=max(0,dot(facing,camera.toward.xyz));
+    let mode=camera.lens.x;
+    var surface=albedo;
+    if(mode>2.5 && mode<3.5){surface=vec3f(.5);}
+    var color=surface*(camera.sky.xyz+camera.sun.xyz*direct*visibility);
+    // 光を当てない種類は、見せたい画面の色を線形の光に戻して書く。
+    if(mode>.5 && mode<1.5){color=albedo;}
+    if(mode>3.5 && mode<4.5){color=srgbToLinear(facing*.5+.5);}
+    if(mode>4.5){color=srgbToLinear(vec3f(clamp((log2(1+max(0,v.distance))-camera.depths.x)/(camera.depths.y-camera.depths.x),0,1)));}
     var pixel=encodePixel(color,v.distance);
     // 選択の光は露出の計測に混ぜない。強さだけを A に書き、露出を合わせた後の線形の光に足す。
+    if(v.selected!=0u){pixel.color.a=2+passing(v.near);}
+    return pixel;
+}
+@fragment fn wire_fs(v:Vertex) -> Pixel {
+    var pixel=encodePixel(srgbToLinear(mix(linearToSrgb(clamp(v.color,vec3f(0),vec3f(1))),vec3f(1),.35)),v.distance);
     if(v.selected!=0u){pixel.color.a=2+passing(v.near);}
     return pixel;
 }
@@ -150,14 +170,24 @@ struct SkyVertex { @builtin(position) position:vec4f, @location(0) screen:vec2f 
     return SkyVertex(vec4f(screen,1,1),screen);
 }
 @fragment fn sky_fs(v:SkyVertex) -> @location(0) vec4f {
-    let ray=v.screen*vec2f(camera.angles.z*.5,.5);
+    var ray=v.screen*vec2f(camera.angles.z,1)/camera.position.w;
+    if(camera.lens.y>0){ray=vec2f(0);}
     let falloff=1/(1+dot(ray,ray));
     return vec4f(log2(vec3f(1)+camera.atmosphere.xyz*falloff),0);
 }
 @fragment fn display_fs(@builtin(position) position:vec4f) -> @location(0) vec4f {
-    let encoded=textureLoad(encodedScene,vec2i(position.xy),0);
-    return vec4f(overlay(displayed(encoded,position.xy),vec2i(position.xy)),1);
+    if(camera.lens.z>.999 && camera.lens.z<1.001){return vec4f(shownAt(vec2i(position.xy),position.xy),1);}
+    // 細かさを変えて描いたときは、画面の色にしてから、隣の 4 画素をなめらかにつなぐ。
+    let place=position.xy*camera.lens.z-.5;
+    let low=floor(place);
+    let part=place-low;
+    let last=vec2i(textureDimensions(encodedScene))-1;
+    let a=clamp(vec2i(low),vec2i(0),last);
+    let b=clamp(vec2i(low)+1,vec2i(0),last);
+    return vec4f(mix(mix(shownAt(a,vec2f(a)+.5),shownAt(vec2i(b.x,a.y),vec2f(f32(b.x),f32(a.y))+.5),part.x),
+        mix(shownAt(vec2i(a.x,b.y),vec2f(f32(a.x),f32(b.y))+.5),shownAt(b,vec2f(b)+.5),part.x),part.y),1);
 }
+fn shownAt(at:vec2i,position:vec2f) -> vec3f { return overlay(displayed(textureLoad(encodedScene,at,0),position),at); }
 // 線形の光を画面の色にする。明るさがそろうように、ゲーム用の scene.wgsl の display と同じ式を使う。
 fn displayed(encoded:vec4f,position:vec2f) -> vec3f {
     // シーンを開いていないときの見本の箱は、画面の色で描いてある。
@@ -170,6 +200,13 @@ fn displayed(encoded:vec4f,position:vec2f) -> vec3f {
     }
     // 中間色の A は、0 が背景、1 が物、2 以上が選んだ物で、2 を超えた分が選択の光の強さ。
     var c=exposed(encoded.rgb);
+    let mode=camera.lens.x;
+    if(encoded.a>.5 && mode>.5 && (mode<2.5 || mode>3.5)){
+        // 光を当てない種類は、露出とフィルム調を通さない。
+        c=exp2(encoded.rgb)-1;
+        if(encoded.a>1.5){c=mix(c,vec3f(.36,.13,1.0),.34)+(encoded.a-2)*vec3f(.62,.56,.42);}
+        return clamp(linearToSrgb(c),vec3f(0),vec3f(1));
+    }
     if(encoded.a>1.5){c=mix(c,vec3f(.36,.13,1.0),.34)+(encoded.a-2)*vec3f(.62,.56,.42);}
     if(encoded.a<.5 && camera.toward.w>.5){return linearToSrgb(log2(1+c));}
     if(encoded.a>.5 && camera.atmosphere.w>1.5){return linearToSrgb(unrealFilmic(c));}

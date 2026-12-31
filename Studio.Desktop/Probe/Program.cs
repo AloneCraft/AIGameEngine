@@ -12,11 +12,14 @@ internal static class Program{
     [STAThread]
     private static int Main(string[] Args){
         if(Args.Contains("--portable-input")){PortableInputProbe.Run();return 0;}
+        if(Args.Contains("--shader-check")){return ShaderProbe.Run();}
         var Defaults=WorkspaceOptions.Parse([]);
         var Engine=Defaults.Engine;
         var Output=Directory.CreateDirectory(Path.Combine(Engine,".artifacts","verification","uno-"+Guid.NewGuid().ToString("N"))).FullName;
         // 利用者の文字の大きさなどの設定を、読みも書きもしない。
         Environment.SetEnvironmentVariable("AIGE_STUDIO_SETTINGS",Path.Combine(Output,"studio-settings.json"));
+        // 試験の入力は実キーに表れない。利用者が押しているキーも、結果に混ぜない。
+        AppContext.SetSwitch("AIGameEngine.Studio.InjectedKeys",true);
         var NativeGpu=Args.Contains("--native-webgpu");
         var Builder=UnoPlatformHostBuilder.Create();
         if(NativeGpu){
@@ -305,16 +308,18 @@ internal sealed class Probe(WorkspaceOptions Options,string Output):Application{
             ||MathF.Abs(Diagonal.Length()-.05f)>.0001f||Opposed.LengthSquared()!=0){
             throw new InvalidDataException("カメラ移動方向または斜め移動の速度が一致しません。");
         }
-        var Files=Control<ListView>("Files");
-        var Search=Control<TextBox>("FileSearch");
+        var Browser=Control<ContentBrowserPane>("Browser");
+        await ContentProbe.Choose(Browser,"Game/"+FlowSourceFile);
+        await ContentProbe.GoTop(Browser,"コンテンツ");
+        var Search=ContentProbe.Search(Browser);
         Search.Text="FlowProbe.cs";await Task.Yield();
-        if(!Files.Items.Cast<string>().SequenceEqual([FlowSourceFile])){throw new InvalidDataException("ライブラリ検索による絞り込みに失敗しました。");}
+        if(!Browser.Items.Select(static Item=>Item.Path).SequenceEqual(["Game/"+FlowSourceFile])){throw new InvalidDataException("コンテンツブラウザの検索による絞り込みに失敗しました。");}
         Search.Text="";await Task.Yield();
-        var Name=Files.Items.Cast<string>().First(PathName=>PathName!=FlowSourceFile&&PathName.EndsWith(".cs",StringComparison.Ordinal));
-        Files.SelectedItem=Name;
+        var Name=Page.LibraryFiles.First(PathName=>PathName!=FlowSourceFile&&PathName.EndsWith(".cs",StringComparison.Ordinal));
+        Page.OpenFile(Name);
         if(Control<Grid>("SourceDock").Visibility!=Visibility.Visible){throw new InvalidDataException("ファイル選択でコードに切り替わりません。");}
         if(Control<ListView>("Nodes").Items.Count==0){throw new InvalidDataException("コードを開くとシーン階層が消えます。");}
-        var ChatTab=(IToggleProvider)new ToggleButtonAutomationPeer(Control<ToggleButton>("ChatTab"));
+        var ChatTab=(IToggleProvider)new ToggleButtonAutomationPeer(Control<ToggleButton>("ChatToggle"));
         ChatTab.Toggle();
         if(Control<Grid>("ChatDock").Visibility!=Visibility.Visible){throw new InvalidDataException("AI チャットを開けません。");}
         ChatTab.Toggle();
@@ -337,7 +342,7 @@ internal sealed class Probe(WorkspaceOptions Options,string Output):Application{
             throw new InvalidDataException("保存競合の通知またはファイル保護に失敗しました。");
         }
         Code.Text=Saved.Text;
-        Files.SelectedItem=FlowSourceFile;
+        Page.OpenFile(FlowSourceFile);
         Code.Select(Code.Text.IndexOf("if (ready)",StringComparison.Ordinal),0);
         var FlowToggle=(IToggleProvider)new ToggleButtonAutomationPeer(Control<ToggleButton>("FlowToggle"));
         FlowToggle.Toggle();
@@ -394,7 +399,8 @@ internal sealed class Probe(WorkspaceOptions Options,string Output):Application{
         Console.WriteLine("if、while、foreach、switch 文・式、?: の表示と分岐先、未保存の条件式を確認しました。");
         Code.Text=FlowSource;
         FlowToggle.Toggle();
-        Files.SelectedItem=Files.Items.Cast<string>().First(PathName=>PathName.EndsWith(".json",StringComparison.Ordinal));
+        var ScenePath=Page.LibraryFiles.First(PathName=>PathName.EndsWith(".json",StringComparison.Ordinal));
+        Page.OpenFile(ScenePath);
         if(Control<Grid>("ViewportDock").Visibility!=Visibility.Visible){throw new InvalidDataException("シーンを開くとビューポートへ戻りません。");}
         var Nodes=Control<ListView>("Nodes");
         Nodes.SelectedIndex=1;
@@ -410,7 +416,6 @@ internal sealed class Probe(WorkspaceOptions Options,string Output):Application{
         var Body=(StackPanel)Transform.Content;
         var R=AssetReferenceProbe.Descendants(Body).OfType<TextBox>()
             .Single(Input=>Microsoft.UI.Xaml.Automation.AutomationProperties.GetName(Input)=="Position.R");
-        var ScenePath=(string)Files.SelectedItem;
         var Before=Workspace.Read("Studio Test",ScenePath);
         R.Text="12.375";await Task.Yield();Save.Invoke();await Task.Yield();
         var After=Workspace.Read("Studio Test",ScenePath);

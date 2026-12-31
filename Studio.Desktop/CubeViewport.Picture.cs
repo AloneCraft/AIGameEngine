@@ -5,7 +5,7 @@ using Uno.WinUI.Graphics3DWebGpu;
 namespace AIGameEngine.Studio;
 
 /// <summary>3D 画面のある時点の視点と、ドラッグ中の形。</summary>
-internal sealed record ViewportMoment(Vector3 Position,float Yaw,float Pitch,Matrix4x4? Moved,Vector3? DraggedLight,ScenePreviewGeometry? Geometry);
+internal sealed record ViewportMoment(Vector3 Position,float Yaw,float Pitch,Matrix4x4? Moved,Vector3? DraggedLight,ScenePreviewGeometry? Geometry,ViewLens? Lens=null);
 
 /// <summary>別に描いた 1 枚の絵（画面の色の RGBA）と、その絵を頼んだ時点。</summary>
 internal sealed class ViewportPicture{
@@ -67,10 +67,11 @@ internal sealed unsafe partial class CubeViewport{
         this.Invalidate();
     }
     internal (float Yaw,float Pitch) ViewAngles=>(this.Yaw,this.Pitch);
-    private ViewportMoment Moment=>new(this.Position,this.Yaw,this.Pitch,this.Moved,this.DraggedLight,this.SceneLighting);
+    private ViewportMoment Moment=>new(this.Position,this.Yaw,this.Pitch,this.Moved,this.DraggedLight,this.SceneLighting,this.Lens);
     private void Restore(ViewportMoment To){
         (this.Position,this.Yaw,this.Pitch)=(To.Position,To.Yaw,To.Pitch);
         (this.Moved,this.DraggedLight)=(To.Moved,To.DraggedLight);
+        this.PictureLens=To.Lens;
         // 絵を頼んだ後に新しい形へ替わっていれば、動かした結果はもう形に入っている。
         if(To.Geometry!=this.SceneLighting){(this.Moved,this.DraggedLight)=(null,null);}
     }

@@ -2,7 +2,7 @@
   {
     "id": "no-snap",
     "breaks": "カメラの位置を点の幅にそろえない",
-    "file": "src/Runtime.Core/Windows/RuntimeSystems.cs",
+    "file": "src/Engine/Runtime.Core/Windows/RuntimeSystems.Camera.cs",
     "find": "CameraWorld=LevelLoad.SnapToPixels(CameraWorld,Camera);",
     "replace": "",
     "caughtBy": [
@@ -12,7 +12,7 @@
   {
     "id": "linear-sampling",
     "breaks": "拡大するときに隣の色を混ぜる",
-    "file": "src/Windows/Graphics/StageRenderer.cs",
+    "file": "src/Engine/Windows/Graphics/StageRenderer.Execution.cs",
     "find": "Pixel.IsEnabled?Pixel.ColorLevels:0f,Pixel.IsEnabled?1f:0f,",
     "replace": "Pixel.IsEnabled?Pixel.ColorLevels:0f,0f,",
     "caughtBy": [
@@ -22,7 +22,7 @@
   {
     "id": "no-levels",
     "breaks": "色を段階にしない",
-    "file": "src/Windows/Graphics/StageRenderer.cs",
+    "file": "src/Engine/Windows/Graphics/StageRenderer.Execution.cs",
     "find": "Pixel.IsEnabled?Pixel.ColorLevels:0f,Pixel.IsEnabled?1f:0f,",
     "replace": "0f,Pixel.IsEnabled?1f:0f,",
     "caughtBy": [
@@ -32,7 +32,7 @@
   {
     "id": "levels-when-off",
     "breaks": "使わないゲームの色まで段階にする",
-    "file": "src/Windows/Graphics/StageRenderer.cs",
+    "file": "src/Engine/Windows/Graphics/StageRenderer.Execution.cs",
     "find": "Pixel.IsEnabled?Pixel.ColorLevels:0f,Pixel.IsEnabled?1f:0f,",
     "replace": "Pixel.IsEnabled?Pixel.ColorLevels:4f,Pixel.IsEnabled?1f:0f,",
     "caughtBy": [
@@ -63,7 +63,7 @@
   {
     "id": "web-stretch",
     "breaks": "Web で整数倍に写さない",
-    "file": "src/Runtime.Browser/wwwroot/scene.wgsl",
+    "file": "src/Engine/Runtime.Browser/wwwroot/scene.wgsl",
     "find": "if(environment.pixel.z>0.){",
     "replace": "if(environment.pixel.z>1000.){",
     "caughtBy": [
@@ -73,7 +73,7 @@
   {
     "id": "web-no-levels",
     "breaks": "Web で色を段階にしない",
-    "file": "src/Runtime.Browser/wwwroot/scene.wgsl",
+    "file": "src/Engine/Runtime.Browser/wwwroot/scene.wgsl",
     "find": "if(levels>1.5){",
     "replace": "if(levels>1000.){",
     "caughtBy": [

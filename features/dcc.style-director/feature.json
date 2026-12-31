@@ -19,10 +19,10 @@
     "Document/DCC統合/共通基盤とUI/lv2.md"
   ],
   "sources": [
-    "Authoring/Dcc/DccStyleDirector.cs"
+    "src/Engine/Authoring/Dcc/DccStyleDirector.cs"
   ],
   "frozen": [
-    "tests/AuthoringTests/DccStyleDirectorSpec.cs"
+    "tests/Engine.Tests/Authoring/DccStyleDirectorSpec.cs"
   ],
   "checks": [
     {

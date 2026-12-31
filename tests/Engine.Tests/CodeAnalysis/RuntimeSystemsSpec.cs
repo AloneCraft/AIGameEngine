@@ -53,30 +53,59 @@ public sealed class RuntimeSystemsSpec{
         Assert.True(Follow>=0&&Follow<Load&&Load<Sync&&Sync<Late,$"{Name}: 追う {Follow}、LevelLoad {Load}、CameraOriginSync {Sync}、後で {Late}");
     }
 
+    /// <summary>効果の計算は、動かす環境の言語だけで作る。Windows は、ビルドがシェーダーを作れるように HLSL を残す。ブラウザーの入口も、ブラウザー用のときだけ作る。</summary>
+    [Theory,Trait("Category","Unit")]
+    [InlineData("Windows",true,false,false)]
+    [InlineData("Browser",false,true,false)]
+    [InlineData("Android",false,false,true)]
+    public void Effects(string Name,bool Hlsl,bool Wgsl,bool Glsl){
+        var Game="""
+            using System.Numerics;
+            using AIGameEngine.Effects;
+            namespace Game;
+            [Effect(Capacity=64)]
+            public struct 粒(){
+                public float Rate=1f;
+                public struct Dot{ public Vector3 Position;public float Age;public float Life; }
+                [EffectBirth(PerSecond=nameof(Rate))]
+                public static void Spray(ref Dot Dot,in EffectFrame Frame,ref EffectRandom Random){Dot.Life=1f+Random.Unit();}
+                [EffectDraw]
+                public static EffectSprite Draw(in Dot Dot)=>new(Dot.Position,0.1f,new(1f,1f,1f),1f);
+            }
+            """;
+        // Android 用の入口は別のプロジェクトにあり、Android のときだけ参照される。
+        string[] Hosts=[];
+        if(Glsl){Hosts=["namespace AIGameEngine.Runtime.Android{ public static class AndroidGameHost{ public static void SetEntryPoint(System.Action Main){} } }"];}
+        var Trees=Run(Name,[Game,..Hosts]).GeneratedTrees;
+        var Effect=string.Join("\n",Trees.Where(static Tree=>Path.GetFileName(Tree.FilePath).StartsWith("GameSystem.Effect",StringComparison.Ordinal)));
+        Assert.Contains("粒Effect",Effect);
+        Assert.Equal(Hlsl,Effect.Contains("RWStructuredBuffer",StringComparison.Ordinal));
+        Assert.Equal(Wgsl,Effect.Contains("@compute",StringComparison.Ordinal));
+        Assert.Equal(Glsl,Effect.Contains("#version",StringComparison.Ordinal));
+        Assert.Equal(Wgsl,Trees.Any(static Tree=>Tree.ToString().Contains("class GeneratedBrowserEngineLoop",StringComparison.Ordinal)));
+    }
+
     /// <summary>生成されたループが動かす順の名前と、順番の指定の誤り（SYSGEN033～035）。</summary>
     private static (List<string>Order,Diagnostic[]Errors)Generate(string Name,string?Game=null){
-        var Options=GameSystemParallelAnalyzerSpec.Options.WithPreprocessorSymbols("CGE_PLATFORM_"+Name.ToUpperInvariant());
-        List<MetadataReference>References=[
-            ..GameSystemParallelAnalyzerSpec.References.Value,
-            MetadataReference.CreateFromFile(Path.Combine(AppContext.BaseDirectory,"Engine.dll")),
-            MetadataReference.CreateFromFile(Path.Combine(AppContext.BaseDirectory,"World.dll")),
-            MetadataReference.CreateFromFile(Path.Combine(AppContext.BaseDirectory,"Physics.dll")),
-            MetadataReference.CreateFromFile(Path.Combine(AppContext.BaseDirectory,"Effects.dll")),
-            MetadataReference.CreateFromFile(Path.Combine(AppContext.BaseDirectory,"Runtime.Ui.dll")),
-            MetadataReference.CreateFromFile(Path.Combine(AppContext.BaseDirectory,"Runtime.Core.dll")),
-        ];
-        if(Name=="Browser"){
-            References.Add(MetadataReference.CreateFromFile(Path.Combine(AppContext.BaseDirectory,"Runtime.Browser.dll")));
-        }
-        List<SyntaxTree>Trees=[CSharpSyntaxTree.ParseText(Usings,Options)];
-        if(Game is not null){Trees.Add(CSharpSyntaxTree.ParseText(Game,Options,"Game.cs"));}
-        var Compilation=CSharpCompilation.Create("Sample",Trees,References,
-            new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary,nullableContextOptions:NullableContextOptions.Enable,allowUnsafe:true));
-        var Result=CSharpGeneratorDriver.Create([new GameSystemGenerator().AsSourceGenerator()],parseOptions:Options).RunGenerators(Compilation).GetRunResult();
-        Assert.All(Result.Results,static Generator=>Assert.Null(Generator.Exception));
+        string[] Sources=[];
+        if(Game is not null){Sources=[Game];}
+        var Result=Run(Name,Sources);
         var Loop=Result.GeneratedTrees.Single(static Tree=>Path.GetFileName(Tree.FilePath)=="GameSystem.Loop.g.cs").ToString();
         return (
             [..Regex.Matches(Loop,"Measurement\\?\\.Begin\\(Phase, \"([^\"]*)\"\\)").SelectMany(static Match=>Match.Groups[1].Value.Split(" + "))],
             [..Result.Diagnostics.Where(static Diagnostic=>Diagnostic.Id is "SYSGEN033" or "SYSGEN034" or "SYSGEN035")]);
+    }
+    private static GeneratorDriverRunResult Run(string Name,string[] Sources){
+        var Options=GameSystemParallelAnalyzerSpec.Options.WithPreprocessorSymbols("CGE_PLATFORM_"+Name.ToUpperInvariant());
+        List<MetadataReference>References=[
+            ..GameSystemParallelAnalyzerSpec.References.Value,
+        ];
+        List<SyntaxTree>Trees=[CSharpSyntaxTree.ParseText(Usings,Options)];
+        Trees.AddRange(Sources.Select((Source,Index)=>CSharpSyntaxTree.ParseText(Source,Options,"Game"+Index+".cs")));
+        var Compilation=CSharpCompilation.Create("Sample",Trees,References,
+            new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary,nullableContextOptions:NullableContextOptions.Enable,allowUnsafe:true));
+        var Result=CSharpGeneratorDriver.Create([new GameSystemGenerator().AsSourceGenerator()],parseOptions:Options).RunGenerators(Compilation).GetRunResult();
+        Assert.All(Result.Results,static Generator=>Assert.Null(Generator.Exception));
+        return Result;
     }
 }

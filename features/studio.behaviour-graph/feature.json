@@ -26,20 +26,21 @@
     "Document/エディタ/画面設計/lv2.md"
   ],
   "sources": [
-    "Authoring/BehaviorGraphs",
+    "Studio.Desktop/BehaviorGraphPane.Interaction.cs",
+    "src/Engine/Authoring/BehaviorGraphs",
     "Studio.Desktop/BehaviorGraphPane.cs",
     "Studio.Desktop/StudioPage.BehaviorGraph.cs",
-    "src/Runtime.Core/Behaviour/BehaviorGraphWatch.cs"
+    "src/Engine/Runtime.Core/Behaviour/BehaviorGraphWatch.cs"
   ],
   "frozen": [
-    "tests/AuthoringTests/BehaviorGraphEditing.cs",
-    "tests/AuthoringTests/BehaviorGraphLayout.cs",
-    "tests/AuthoringTests/BehaviorGraphFiles.cs",
-    "tests/AuthoringTests/BehaviorGraphWatchFile.cs",
-    "tests/AuthoringTests/BehaviorGraphBuild.cs",
+    "tests/Engine.Tests/Authoring/BehaviorGraphEditing.cs",
+    "tests/Engine.Tests/Authoring/BehaviorGraphLayout.cs",
+    "tests/Engine.Tests/Authoring/BehaviorGraphFiles.cs",
+    "tests/Engine.Tests/Authoring/BehaviorGraphWatchFile.cs",
+    "tests/Engine.Tests/Authoring/BehaviorGraphBuild.cs",
     "tests/BehaviorGraphWatchProbe/Probe.cs",
     "tests/BehaviorGraphWatchProbe/Graphs.cs",
-    "tests/StudioDesktopProbe/BehaviorGraphPaneProbe.cs"
+    "Studio.Desktop/Probe/BehaviorGraphPaneProbe.cs"
   ],
   "checks": [
     {
@@ -88,7 +89,7 @@
       "run": [
         "dotnet",
         "build",
-        "tests/StudioDesktopProbe/StudioDesktopProbe.csproj",
+        "Studio.Desktop/Probe/StudioDesktopProbe.csproj",
         "-p:StudioSkipMcp=true",
         "--nologo",
         "-m:2"
@@ -175,7 +176,7 @@
       "purpose": "Studio の画面で、マウスとキーを使ってグラフを直し、保存し、間違いと動いているノードを見る",
       "run": [
         "dotnet",
-        "tests/StudioDesktopProbe/bin/Debug/net10.0-desktop/StudioDesktopProbe.dll",
+        "Studio.Desktop/Probe/bin/Debug/net10.0-desktop/StudioDesktopProbe.dll",
         "--behavior-graph={measure}"
       ],
       "timeoutSeconds": 180,

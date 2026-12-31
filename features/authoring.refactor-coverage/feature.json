@@ -23,11 +23,11 @@
     "Document/AIによるゲーム開発/開発ハーネス/lv2.md"
   ],
   "sources": [
-    "Authoring/GameHarness/RefactorCoverage.cs",
-    "Authoring/GameHarness/RefactorCheck.cs"
+    "src/Engine/Authoring/GameHarness/RefactorCoverage.cs",
+    "src/Engine/Authoring/GameHarness/RefactorCheck.cs"
   ],
   "frozen": [
-    "tests/AuthoringTests/整理の範囲.cs"
+    "tests/Engine.Tests/Authoring/整理の範囲.cs"
   ],
   "checks": [
     {

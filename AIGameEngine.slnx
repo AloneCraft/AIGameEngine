@@ -2,5 +2,6 @@
   <Project Path="src/CodeAnalysis/CodeAnalysis.csproj" />
   <Project Path="src/Engine/Engine.csproj" />
   <Project Path="Studio.Desktop/Studio.Desktop.csproj" />
+  <Project Path="Studio.Desktop/Probe/StudioDesktopProbe.csproj" />
   <Project Path="tests/Engine.Tests/Engine.Tests.csproj" />
 </Solution>

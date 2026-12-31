@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Text.RegularExpressions;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 
@@ -24,7 +25,7 @@ public sealed class GameSystemLoopEmitterSpec{
         Assert.Equal(0,Methods["RunPhase"]);
         Assert.InRange(Methods.Values.Max(),1,16);
         //分けても、行のループは 1 つも減らない。S0〜S39 は自分の部品を持つ 2 つの構成、Every は A を持つ全部の構成を回す
-        Assert.Equal(Count*2,Loop.Split(".Update(ref State.World.").Length-1-(Loop.Split("Systems.Every.Update(").Length-1));
+        Assert.Equal(Count*2,Regex.Count(Loop,@"Systems\.S\d+\.Update\(ref State\.World\."));
         Assert.True(Loop.Split("Systems.Every.Update(").Length-1>Count);
     }
 }

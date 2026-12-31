@@ -86,16 +86,17 @@ internal sealed partial record ScenePreviewGeometry(
         return View*Matrix4x4.CreateOrthographic(2*Extent,2*Extent,0,2*Extent);
     }
 
-    internal string? Pick(Vector3 Origin,Vector3 Direction)=>this.PickHit(Origin,Direction)?.Id;
-    internal Vector3? PickPosition(Vector3 Origin,Vector3 Direction)=>
-        this.PickHit(Origin,Direction) is {} Hit?Origin+Direction*Hit.Distance:null;
+    /// <param name="Hidden">画面で隠している物の番号。線が当たっても、後ろの物を選ぶ。</param>
+    internal string? Pick(Vector3 Origin,Vector3 Direction,IReadOnlySet<int>? Hidden=null)=>this.PickHit(Origin,Direction,Hidden)?.Id;
+    internal Vector3? PickPosition(Vector3 Origin,Vector3 Direction,IReadOnlySet<int>? Hidden=null)=>
+        this.PickHit(Origin,Direction,Hidden) is {} Hit?Origin+Direction*Hit.Distance:null;
 
-    private (string Id,float Distance)? PickHit(Vector3 Origin,Vector3 Direction){
+    private (string Id,float Distance)? PickHit(Vector3 Origin,Vector3 Direction,IReadOnlySet<int>? Hidden){
         var Nearest=float.PositiveInfinity;
         var Selected=-1;
         for(var InstIdx=0;InstIdx<this.Instances.Length;InstIdx++){
             ref readonly var Instance=ref this.Instances[InstIdx];
-            if(!Matrix4x4.Invert(Instance.World,out var Inverse)){continue;}
+            if(Hidden?.Contains(Instance.NodeIndex)==true||!Matrix4x4.Invert(Instance.World,out var Inverse)){continue;}
             var Mesh=this.Meshes[Instance.MeshIndex];
             // レイ方向を正規化しないことで、ローカル空間の距離 t がそのままワールド空間の距離になる。
             var LocalOrigin=Vector3.Transform(Origin,Inverse);

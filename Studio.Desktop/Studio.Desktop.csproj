@@ -34,11 +34,13 @@
              CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
     <!-- パーティクルのプレビューは実行側と同じ固定小数点の計算を使う。 -->
     <ProjectReference Include="../src/Engine/Engine.csproj" />
+    <!-- ブラウザー版へ渡す束に入れる。Studio 自身は使わない。 -->
+    <ProjectReference Include="../tools/BrowserLiveUpdate/BrowserLiveUpdate.csproj" />
     <Content Include="Sounds/*.wav" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
     <Content Include="../src/Engine/Tools/GameCompiler/CaptureCompilation.targets" Link="CaptureCompilation.targets" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
   </ItemGroup>
   <ItemGroup Condition="$(TargetFramework.EndsWith('-browserwasm'))">
-    <Compile Remove="App.xaml.cs;UiLookPane.cs;UiLookPane.Points.cs;UiLookPane.View.cs;UiLookPane.Clips.cs;UiLookPane.Sources.cs;UiPreviewRunner.cs;BehaviorGraphPane*.cs;ProfilePane.cs;StudioPage*.cs;GameView.cs;StudioAudio.cs;CodeColoring.cs;CodeDependencies.cs;BrowserGamePreview.cs;BrowserLivePages.cs;BrowserStudioAi.cs" />
+    <Compile Remove="App.xaml.cs;UiLookPane.cs;UiLookPane.Points.cs;UiLookPane.View.cs;UiLookPane.Clips.cs;UiLookPane.Sources.cs;UiPreviewRunner.cs;BehaviorGraphPane*.cs;ProfilePane.cs;StudioPage*.cs;GameView.cs;StudioAudio.cs;CodeColoring.cs;CodeDependencies.cs;BrowserGamePreview.cs;BrowserLivePages.cs;BrowserStudioAi.cs;HomePane.cs;FileChooser.cs;Dock/*.cs;Content/*.cs" />
     <!-- 詳細の欄の部品。ブラウザー版の画面を新しい配置にするときに含める。 -->
     <Compile Remove="Ui/EditCell.cs;Ui/NumberCell.cs;Ui/ValueRow.cs" />
     <!-- 置いた場面を、ビルドと同じ規則で展開する。 -->
@@ -77,5 +79,9 @@
   </ItemGroup>
   <ItemGroup>
     <EmbeddedResource Include="Shaders/CubeViewportScene.wgsl" LogicalName="AIGameEngine.Studio.Shaders.CubeViewportScene.wgsl" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- 画面の検査は別のプロジェクトで、画面の内部の操作を呼ぶ。 -->
+    <InternalsVisibleTo Include="StudioDesktopProbe" />
   </ItemGroup>
 </Project>

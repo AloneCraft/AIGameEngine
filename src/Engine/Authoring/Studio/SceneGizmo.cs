@@ -5,6 +5,7 @@ using System.Text.Json;
 using System.Text.Json.Nodes;
 using AIGameEngine.Authoring;
 using AIGameEngine.Contracts;
+using AIGameEngine.Studio;
 
 namespace AIGameEngine.Editor;
 
@@ -101,18 +102,22 @@ internal sealed class SceneGizmo{
 
     private Vector3 Eye=>new(this.Camera.Position[0],this.Camera.Position[1],this.Camera.Position[2]);
     private Quaternion Orientation=>new(this.Camera.Rotation[0],this.Camera.Rotation[1],this.Camera.Rotation[2],this.Camera.Rotation[3]);
-    private float ViewHeight=>2*MathF.Tan(this.Camera.FovYRadians/2);
+    /// <summary>平行投影のときに画面へ入る高さ。透視のときは 0。</summary>
+    private float FlatHeight;
+    private ViewLens Lens=>new(1/MathF.Tan(this.Camera.FovYRadians/2),this.FlatHeight);
     private Vector3 InView(Vector3 World)=>Vector3.Transform(World-this.Eye,Quaternion.Inverse(this.Orientation));
     private Vector2? Project(Vector3 World){
         var Local=this.InView(World);
         if(Local.Z<=this.Camera.NearZ){return null;}
-        var Scale=this.Size.Height/(this.ViewHeight*Local.Z);
+        var Scale=this.Size.Height/this.Lens.SpanAt(Local.Z);
         return new(this.Size.Width*.5f+Local.X*Scale,this.Size.Height*.5f-Local.Y*Scale);
     }
-    private Vector3 Ray(Point At){
-        var Scale=this.ViewHeight/Math.Max(1,this.Size.Height);
-        return Vector3.Normalize(Vector3.Transform(new Vector3((At.X-this.Size.Width*.5f)*Scale,(this.Size.Height*.5f-At.Y)*Scale,1),this.Orientation));
+    private (Vector3 Origin,Vector3 Direction) Ray(Point At){
+        float Height=Math.Max(1,this.Size.Height);
+        return this.Lens.Ray(this.Eye,this.ViewRight,this.ViewUp,this.ViewForward,new((At.X-this.Size.Width*.5f)/Height,(this.Size.Height*.5f-At.Y)/Height));
     }
+    /// <summary>選んだ物から、見ている側への向き。長さは決めない。</summary>
+    private Vector3 TowardEye=>this.Lens.IsFlat?-this.ViewForward:this.Eye-this.Origin;
 
     internal Vector3 ViewRight=>Vector3.Transform(Vector3.UnitX,this.Orientation);
     internal Vector3 ViewUp=>Vector3.Transform(Vector3.UnitY,this.Orientation);
@@ -133,7 +138,7 @@ internal sealed class SceneGizmo{
         }
     }
     internal float Length=>this.LengthOf(this.Origin);
-    private float LengthOf(Vector3 At)=>MathF.Max(this.InView(At).Z,this.Camera.NearZ)*this.ViewHeight*ScreenLength;
+    private float LengthOf(Vector3 At)=>this.Lens.SpanAt(MathF.Max(this.InView(At).Z,this.Camera.NearZ))*ScreenLength;
     /// <summary>今の道具で使う軸の、世界での向き。</summary>
     internal Vector3 Direction(int Index){
         if(Index==7){return this.ViewRight;}
@@ -169,7 +174,7 @@ internal sealed class SceneGizmo{
     /// <summary>待っているときに見せる 4 分の 1 の弧。カメラに近い側を向く。</summary>
     internal (float From,float To) Quarter(int Index){
         if(Index==9){return (0,MathF.Tau);}
-        var Toward=this.Eye-this.Origin;
+        var Toward=this.TowardEye;
         var A=Vector3.Dot(this.Direction((Index+1)%3),Toward)>=0;
         var B=Vector3.Dot(this.Direction((Index+2)%3),Toward)>=0;
         const float Right=MathF.PI/2;
@@ -194,7 +199,12 @@ internal sealed class SceneGizmo{
     }
 
     internal void Select(string? Id)=>this.Selected=this.Handles.FirstOrDefault(H=>H.Id==Id);
-    internal void SetView(RenderPreviewCamera Camera,Size Size){this.Camera=Camera;this.Size=Size;}
+    /// <param name="FlatHeight">平行投影なら、画面に入る高さ。</param>
+    internal void SetView(RenderPreviewCamera Camera,Size Size,float FlatHeight=0){
+        this.Camera=Camera;
+        this.Size=Size;
+        this.FlatHeight=FlatHeight;
+    }
     internal void PointerDown(Point At){
         if(this.TryBeginAxis(At)){return;}
         var Cursor=new Vector2(At.X,At.Y);
@@ -209,6 +219,12 @@ internal sealed class SceneGizmo{
         static float Cross(Vector2 O,Vector2 X,Vector2 Y)=>(X.X-O.X)*(Y.Y-O.Y)-(X.Y-O.Y)*(Y.X-O.X);
         var C1=Cross(A,B,P);var C2=Cross(B,C,P);var C3=Cross(C,D,P);var C4=Cross(D,A,P);
         return (C1>=0&&C2>=0&&C3>=0&&C4>=0)||(C1<=0&&C2<=0&&C3<=0&&C4<=0);
+    }
+    /// <summary>板を真横から見て、線に見えるとき。軸と重なり、つかんでも動かせないので、軸を優先する。</summary>
+    private static bool IsEdgeOn(Vector2 Corner,Vector2 A,Vector2 B){
+        const float Thinnest=3;
+        var (U,V)=(A-Corner,B-Corner);
+        return MathF.Abs(U.X*V.Y-U.Y*V.X)<=Thinnest*MathF.Max(U.Length(),V.Length());
     }
 
     private (int Axis,float Angle) Find(Point At){
@@ -260,7 +276,7 @@ internal sealed class SceneGizmo{
                 var Q2=this.Origin+Da*(L*PlaneMax)+Db*(L*PlaneMax);
                 var Q3=this.Origin+Da*(L*PlaneMin)+Db*(L*PlaneMax);
                 if(this.Project(Q0) is {} S0&&this.Project(Q1) is {} S1&&this.Project(Q2) is {} S2&&this.Project(Q3) is {} S3
-                    &&PointInQuad(Cursor,S0,S1,S2,S3)){
+                    &&!IsEdgeOn(S0,S1,S3)&&PointInQuad(Cursor,S0,S1,S2,S3)){
                     return (3+PIdx,0);
                 }
             }
@@ -320,12 +336,12 @@ internal sealed class SceneGizmo{
         _=>null
     };
     private Vector3? PlaneHit(Point At,Vector3 Normal){
-        var Ray=this.Ray(At);
+        var (From,Ray)=this.Ray(At);
         var Denom=Vector3.Dot(Normal,Ray);
         if(MathF.Abs(Denom)<1e-4f){return null;}
-        var Distance=Vector3.Dot(Normal,this.Origin-this.Eye)/Denom;
+        var Distance=Vector3.Dot(Normal,this.Origin-From)/Denom;
         if(!float.IsFinite(Distance)||Distance<=0){return null;}
-        return this.Eye+Ray*Distance;
+        return From+Ray*Distance;
     }
 
     /// <summary>ポインターの指す場所の、輪の面の上での角度。輪が真横に近いときは null。</summary>
@@ -333,19 +349,19 @@ internal sealed class SceneGizmo{
         var Normal=this.Axis==9?this.ViewForward:this.Direction(this.Axis);
         var AxisU=this.Axis==9?this.ViewRight:this.Direction((this.Axis+1)%3);
         var AxisV=this.Axis==9?this.ViewUp:this.Direction((this.Axis+2)%3);
-        if(MathF.Abs(Vector3.Dot(Normal,Vector3.Normalize(this.Origin-this.Eye)))<.15f){return null;}
-        var Ray=this.Ray(At);
-        var Distance=Vector3.Dot(Normal,this.Origin-this.Eye)/Vector3.Dot(Normal,Ray);
+        if(MathF.Abs(Vector3.Dot(Normal,Vector3.Normalize(this.TowardEye)))<.15f){return null;}
+        var (From,Ray)=this.Ray(At);
+        var Distance=Vector3.Dot(Normal,this.Origin-From)/Vector3.Dot(Normal,Ray);
         if(!float.IsFinite(Distance)||Distance<=0){return null;}
-        var Local=this.Eye+Ray*Distance-this.Origin;
+        var Local=From+Ray*Distance-this.Origin;
         return Math.Atan2(Vector3.Dot(Local,AxisV),Vector3.Dot(Local,AxisU));
     }
     /// <summary>軸の上で、ポインターの指す線にいちばん近い場所。軸が奥を向いているときは null。</summary>
     private float? AlongAxis(Point At){
         var Along=this.Direction(this.Axis);
-        var Ray=this.Ray(At);
+        var (From,Ray)=this.Ray(At);
         var Cos=Vector3.Dot(Along,Ray);
-        var Offset=this.Origin-this.Eye;
+        var Offset=this.Origin-From;
         if(1-Cos*Cos<.02f){return null;}
         var Found=(Cos*Vector3.Dot(Ray,Offset)-Vector3.Dot(Along,Offset))/(1-Cos*Cos);
         return Vector3.Dot(Ray,Offset)+Cos*Found>0?Found:null;
@@ -483,7 +499,7 @@ internal sealed class SceneGizmo{
         }
         // Position: 開始時の Origin における画面投影の線形ヤコビアンで無限に移動する。
         if(this.Axis is >=6 and <=8){
-            var MetersPerPx=MathF.Max(this.InView(this.Origin).Z,this.Camera.NearZ)*this.ViewHeight/Math.Max(1,this.Size.Height);
+            var MetersPerPx=this.Lens.SpanAt(MathF.Max(this.InView(this.Origin).Z,this.Camera.NearZ))/Math.Max(1,this.Size.Height);
             var Right=this.Axis==8?0:Drag.X*MetersPerPx;
             var Up=this.Axis==7?0:-Drag.Y*MetersPerPx;
             this.WorldShift=this.ViewRight*Right+this.ViewUp*Up;

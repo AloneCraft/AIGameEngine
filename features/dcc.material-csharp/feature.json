@@ -21,10 +21,10 @@
     "Document/視覚効果/lv1.md"
   ],
   "sources": [
-    "Authoring/Dcc/DccMaterialCSharp.cs"
+    "src/Engine/Authoring/Dcc/DccMaterialCSharp.cs"
   ],
   "frozen": [
-    "tests/AuthoringTests/DccMaterialCSharpSpec.cs"
+    "tests/Engine.Tests/Authoring/DccMaterialCSharpSpec.cs"
   ],
   "checks": [
     {

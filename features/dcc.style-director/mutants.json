@@ -2,7 +2,7 @@
   {
     "id": "always-pass-audit",
     "breaks": "外れ値検出のしきい値を無視して常に合格を返す",
-    "file": "Authoring/Dcc/DccStyleDirector.cs",
+    "file": "src/Engine/Authoring/Dcc/DccStyleDirector.cs",
     "find": "if(Actual<Min||Actual>Max){",
     "replace": "if(Actual>double.MaxValue){",
     "caughtBy": [
@@ -12,7 +12,7 @@
   {
     "id": "skip-harmonize-clamp",
     "breaks": "1クリック馴染ませで基準帯域への調整を行わない",
-    "file": "Authoring/Dcc/DccStyleDirector.cs",
+    "file": "src/Engine/Authoring/Dcc/DccStyleDirector.cs",
     "find": "return Math.Clamp(Value.Value,Min,Max);",
     "replace": "return Value.Value;",
     "caughtBy": [

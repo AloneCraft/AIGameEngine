@@ -2,7 +2,7 @@
   {
     "id": "invert-smooth-union-sign",
     "breaks": "スムースブレンドの符号を反転させる",
-    "file": "Authoring/Dcc/DccGeoCore.cs",
+    "file": "src/Engine/Authoring/Dcc/DccGeoCore.cs",
     "find": "return B+(A-B)*H-BlendRadius*H*(1f-H);",
     "replace": "return B+(A-B)*H+BlendRadius*H*(1f-H);",
     "caughtBy": [
@@ -12,7 +12,7 @@
   {
     "id": "flip-surface-winding",
     "breaks": "メッシュの面の巻き方向を裏返す",
-    "file": "Authoring/Dcc/DccGeoCore.cs",
+    "file": "src/Engine/Authoring/Dcc/DccGeoCore.cs",
     "find": "if(!Flip){",
     "replace": "if(Flip){",
     "caughtBy": [

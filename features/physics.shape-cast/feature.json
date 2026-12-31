@@ -21,10 +21,10 @@
     "Document/物理演算/lv1.md"
   ],
   "sources": [
-    "src/Physics"
+    "src/Engine/Physics"
   ],
   "frozen": [
-    "tests/ECSのテスト/PhysicsShapeCastSpec.cs"
+    "tests/Engine.Tests/Ecs/PhysicsShapeCastSpec.cs"
   ],
   "checks": [
     {

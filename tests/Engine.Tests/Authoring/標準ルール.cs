@@ -242,7 +242,7 @@ public sealed class 標準ルール{
         //この製品のソースを直しても、this. を除いた語の並びと構文の誤りの数は変わらない
         var Root=ComponentForms.RepositoryRoot();
         WithGame((Workspace,Put)=>{
-            foreach(var File_ in Directory.EnumerateFiles(Path.Combine(Root,"Authoring"),"*.cs").Concat(Directory.EnumerateFiles(Path.Combine(Root,"src","CodeAnalysis"),"*.cs"))){
+            foreach(var File_ in Directory.EnumerateFiles(Path.Combine(Root,"src","Engine","Authoring"),"*.cs").Concat(Directory.EnumerateFiles(Path.Combine(Root,"src","CodeAnalysis"),"*.cs"))){
                 //製品のソースはルールに合っていて直す所がないので、this. を除き空白を足した写しを直させる
                 Put(Path.Combine(Path.GetFileName(Path.GetDirectoryName(File_))!,Path.GetFileName(File_)),File.ReadAllText(File_).Replace("this.","").Replace("){",") {"));
             }

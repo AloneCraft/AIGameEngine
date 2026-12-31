@@ -22,7 +22,7 @@
   {
     "id": "language-ignored",
     "breaks": "場面の言語の指定を使わない",
-    "file": "src/Runtime.Core/Windows/Localization.cs",
+    "file": "src/Engine/Runtime.Core/Windows/Localization.cs",
     "find": "Host.Texts.Language=Language.Language??\"\";",
     "replace": "",
     "caughtBy": [
@@ -33,7 +33,7 @@
   {
     "id": "stays-visible",
     "breaks": "区間の外でも字幕を隠さない",
-    "file": "src/Runtime.Core/Windows/Localization.cs",
+    "file": "src/Engine/Runtime.Core/Windows/Localization.cs",
     "find": "Text.Visible=Key is not null;",
     "replace": "Text.Visible=true;",
     "caughtBy": [
@@ -44,7 +44,7 @@
     "id": "playhead-existing",
     "breaks": "無関係の再生位置を壊し、既存の試験が走っていることを確かめる",
     "file": "src/Engine/Core/Audio/AudioSourceTracks.cs",
-    "find": "if(Loop){ return Elapsed%Duration; }",
+    "find": "if(Loop){return Elapsed%Duration;}",
     "replace": "if(Loop){ return 0f; }",
     "caughtBy": [
       "existing"

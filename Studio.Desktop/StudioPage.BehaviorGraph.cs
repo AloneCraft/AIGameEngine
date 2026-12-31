@@ -67,7 +67,7 @@ public sealed partial class StudioPage{
         this.GraphFile=null;
         if(this.GraphPane.Editing is not null){this.GraphPane.Open(null);}
         this.GraphTab.Visibility=Visibility.Collapsed;
-        if(this.GraphTab.IsChecked==true){this.SetCenter(Center.Code);}
+        if(this.GraphTab.IsChecked==true){this.ShowSourcePart(Center.Code);}
     }
     private void CodeChangedForGraph(){
         if(this.Current is not {} Doc){return;}

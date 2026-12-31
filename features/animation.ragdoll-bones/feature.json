@@ -10,8 +10,8 @@
   "oracle": ["手で作った 6 本の骨格で、付くはずの関節を並べた一覧"],
   "needsAuthor": [],
   "documents": ["Document/ゲーム中の機能/lv1.md"],
-  "sources": ["src/Runtime.Core/Animation/RagdollBones.cs"],
-  "frozen": ["tests/ECSのテスト/RagdollBonesSpec.cs"],
+  "sources": ["src/Engine/Runtime.Core/Animation/RagdollBones.cs"],
+  "frozen": ["tests/Engine.Tests/Ecs/RagdollBonesSpec.cs"],
   "checks": [
     {
       "id": "build-tests",

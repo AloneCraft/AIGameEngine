@@ -2,7 +2,7 @@
   {
     "id": "skip-weight-normalization",
     "breaks": "スキニング重みの合計正規化（1.0）を省く",
-    "file": "Authoring/Dcc/DccAutoRig.cs",
+    "file": "src/Engine/Authoring/Dcc/DccAutoRig.cs",
     "find": "Influences.Add(new DccBoneInfluence(Item.BoneIndex,Item.RawWeight/Total));",
     "replace": "Influences.Add(new DccBoneInfluence(Item.BoneIndex,Item.RawWeight));",
     "caughtBy": [
@@ -12,7 +12,7 @@
   {
     "id": "break-arm-symmetry",
     "breaks": "右手のX座標をずらして左右対称を壊す",
-    "file": "Authoring/Dcc/DccAutoRig.cs",
+    "file": "src/Engine/Authoring/Dcc/DccAutoRig.cs",
     "find": "new(\"RightHand\",9,P(0.88f,0.76f,0f),P(1.00f,0.76f,0f)),",
     "replace": "new(\"RightHand\",9,P(0.88f,0.76f,0f),P(0.75f,0.76f,0f)),",
     "caughtBy": [

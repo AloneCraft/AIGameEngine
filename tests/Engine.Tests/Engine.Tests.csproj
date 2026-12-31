@@ -4,6 +4,8 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
     <IsPackable>false</IsPackable>
+    <!-- 入口は Program.cs。試験が起動する道具と、機能票の検査役を兼ねる。 -->
+    <GenerateProgramFile>false</GenerateProgramFile>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <NoWarn>$(NoWarn);RS1035;RS1036;RS1041;RS2008</NoWarn>
     <MetadataUpdaterSupport>true</MetadataUpdaterSupport>
@@ -51,6 +53,8 @@
   <ItemGroup>
     <ProjectReference Include="..\..\src\CodeAnalysis\CodeAnalysis.csproj" OutputItemType="Analyzer" ReferenceOutputAssembly="true" />
     <ProjectReference Include="..\..\src\Engine\Engine.csproj" />
+    <ProjectReference Include="..\..\tools\BrowserLiveUpdate\BrowserLiveUpdate.csproj" />
+    <None Include="..\..\src\Engine\Tools\GameCompiler\CaptureCompilation.targets" Link="CaptureCompilation.targets" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
   <Import Project="..\..\build\AIGameEngine.NumericProfile.Aliases.props" />

@@ -116,7 +116,8 @@ internal sealed unsafe partial class CubeViewport{
             let viewRight=vec3f(c,0,-s);
             let viewUp=vec3f(s*tip,tilt,c*tip);
             let viewForward=vec3f(s*tilt,-tip,c*tilt);
-            let viewDir=normalize(camera.position.xyz-v.world);
+            var viewDir=normalize(camera.position.xyz-v.world);
+            if(camera.lens.y>0){viewDir=-viewForward;}
             let keyDir=normalize(viewRight*.55+viewUp*.75-viewForward*.65);
             let fillDir=normalize(-viewRight*.6-viewUp*.2-viewForward*.4);
             let ndl=max(0.0,dot(n,keyDir));
@@ -206,6 +207,7 @@ internal sealed unsafe partial class CubeViewport{
         this.Moved=Moved;
         this.DraggedLight=TowardLight;
         this.ShadowDirty=true;
+        foreach(var Other in this.Followers){Other.Preview(Moved,TowardLight);}
         this.Invalidate();
     }
 

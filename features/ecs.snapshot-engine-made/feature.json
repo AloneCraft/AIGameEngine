@@ -22,17 +22,17 @@
     "Document/ゲーム中の機能/lv1.md"
   ],
   "sources": [
-    "src/Entities",
+    "src/Engine/Entities",
     "src/CodeAnalysis",
-    "src/Runtime.Core/Animation/Ragdoll.cs",
-    "src/Physics/PhysicsJoints.cs",
-    "src/Physics/JointSystems.cs",
-    "src/Physics/OrbitalSimulationCheckpoint.cs",
-    "src/Runtime.Core/Windows/StreamedScene.cs",
-    "src/Runtime.Core/Windows/ParticleBurst.cs",
-    "src/Runtime.Core/Windows/ParticleEmitter.cs",
-    "src/Runtime.Core/Windows/ParticleSimulation.cs",
-    "src/Runtime.Core/Windows/Pixel2D.cs"
+    "src/Engine/Runtime.Core/Animation/Ragdoll.cs",
+    "src/Engine/Physics/PhysicsJoints.cs",
+    "src/Engine/Physics/JointSystems.cs",
+    "src/Engine/Physics/OrbitalSimulationCheckpoint.cs",
+    "src/Engine/Runtime.Core/Windows/StreamedScene.cs",
+    "src/Engine/Runtime.Core/Windows/ParticleBurst.cs",
+    "src/Engine/Runtime.Core/Windows/ParticleEmitter.cs",
+    "src/Engine/Runtime.Core/Windows/ParticleSimulation.cs",
+    "src/Engine/Runtime.Core/Windows/Pixel2D.cs"
   ],
   "frozen": [
     "tests/RestoreProbe/Probe.cs",

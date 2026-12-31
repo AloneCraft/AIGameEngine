@@ -21,10 +21,10 @@
     "Document/DCC統合/共通基盤とUI/lv2.md"
   ],
   "sources": [
-    "Authoring/Dcc/DccAttributes.cs"
+    "src/Engine/Authoring/Dcc/DccAttributes.cs"
   ],
   "frozen": [
-    "tests/AuthoringTests/DccAttributesSpec.cs"
+    "tests/Engine.Tests/Authoring/DccAttributesSpec.cs"
   ],
   "checks": [
     {

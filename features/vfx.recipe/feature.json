@@ -30,19 +30,19 @@
   ],
   "sources": [
     "plugins/Recipes",
-    "plugins/Smoke/Runtime",
-    "src/Effects",
-    "src/Runtime.Core/Windows/ProceduralShape.cs",
-    "src/Runtime.Core/Windows/RenderRoster.cs",
-    "src/Cooking",
-    "tools/Cook.Cli"
+    "src/Engine/Plugins/Smoke.Runtime",
+    "src/Engine/Effects",
+    "src/Engine/Runtime.Core/Windows/ProceduralShape.cs",
+    "src/Engine/Runtime.Core/Windows/RenderRoster.cs",
+    "src/Engine/Cooking",
+    "src/Engine/Tools/CookCli"
   ],
   "frozen": [
-    "tests/作り方のテスト/RecipeCookerSpec.cs",
-    "tests/作り方のテスト/MotionClipSpec.cs",
-    "tests/作り方のテスト/MotionSurfaceSpec.cs",
-    "tests/作り方のテスト/道具",
-    "tests/作り方のテスト/見本",
+    "tests/Engine.Tests/Recipes/RecipeCookerSpec.cs",
+    "tests/Engine.Tests/Recipes/MotionClipSpec.cs",
+    "tests/Engine.Tests/Recipes/MotionSurfaceSpec.cs",
+    "tests/Engine.Tests/Recipes/道具",
+    "tests/Engine.Tests/Recipes/見本",
     "tests/EffectRecipeProbe/Probe.cs",
     "tests/EffectRecipeProbe/Recipes",
     "tests/EffectRecipeProbe/Scenes",
@@ -50,7 +50,7 @@
     "tests/EffectRecipeProbe/Assets/OtherRock.cgerecipe",
     "tests/EffectRecipeProbe/Assets/Flag.cgerecipe",
     "tests/EffectRecipeProbe/Assets/Smoke.cgerecipe",
-    "tests/EngineProbe/EffectRecipeProbe.cs"
+    "tests/Engine.Tests/EngineProbe/EffectRecipeProbe.cs"
   ],
   "checks": [
     {
@@ -74,7 +74,7 @@
       "run": [
         "dotnet",
         "build",
-        "tests/EngineProbe/EngineProbe.csproj",
+        "tests/Engine.Tests/Engine.Tests.csproj",
         "--nologo",
         "-m:4",
         "-nodeReuse:false"
@@ -210,7 +210,8 @@
       ],
       "run": [
         "dotnet",
-        "tests/EngineProbe/bin/Debug/net10.0/EngineProbe.dll",
+        "tests/Engine.Tests/bin/Debug/net10.0-windows10.0.19041.0/Engine.Tests.dll",
+        "--engine-probe",
         "effects.recipe",
         "{measure}"
       ],

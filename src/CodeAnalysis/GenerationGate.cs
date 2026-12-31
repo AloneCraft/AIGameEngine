@@ -41,9 +41,15 @@ internal readonly struct GenerationGate(
     /// ライブラリとしてコンパイルする(OutputType を Exe から Library に変える)ので、出力の種類では実行可能かを判断できない。
     /// </summary>
     internal readonly bool HasAndroidHost=HasAndroidHost;
+    /// <summary>ブラウザー用の翻訳か（<see cref="TargetsBrowser"/>）。</summary>
     internal readonly bool HasBrowserHost=HasBrowserHost;
-    internal const string BrowserHostMetadataName="AIGameEngine.Runtime.Browser.BrowserGame";
+    private const string BrowserHostMetadataName="AIGameEngine.Runtime.Browser.BrowserGame";
     internal const string AndroidHostMetadataName="AIGameEngine.Runtime.Android.AndroidGameHost";
+    private const string BrowserSymbol="CGE_PLATFORM_BROWSER";
+    /// <summary>ブラウザー用の翻訳か。ブラウザーの入口の型はどの環境の <c>Engine.dll</c> にもあるので、ビルドの設定（<c>AIGameEngine.Game.props</c>）が付ける記号で見分ける。</summary>
+    internal static bool TargetsBrowser(Compilation Compilation)=>
+        Compilation.GetTypeByMetadataName(BrowserHostMetadataName) is not null
+        &&Compilation.SyntaxTrees.FirstOrDefault()?.Options.PreprocessorSymbolNames.Contains(BrowserSymbol)==true;
     internal static GenerationGate FromCompilation(Compilation Compilation,Microsoft.CodeAnalysis.Diagnostics.AnalyzerConfigOptions?GlobalOptions,CancellationToken CancellationToken){
         var RuntimeMarker=Compilation.GetTypeByMetadataName(GameSystemAnalyzer.SystemInterfaceMetadataName);
         var SystemAssemblyAttribute=Compilation.GetTypeByMetadataName(ExternalSystemCollector.SystemAssemblyAttributeMetadataName);
@@ -74,7 +80,7 @@ internal readonly struct GenerationGate(
                 &&Compilation.GetTypeByMetadataName("AIGameEngine.Runtime.Simulation.SimulationCacheIdentity") is not null,
             Compilation.GetTypeByMetadataName("AIGameEngine.Entities.ISpawnableScene") is not null,
             Compilation.GetTypeByMetadataName(AndroidHostMetadataName) is not null,
-            Compilation.GetTypeByMetadataName(BrowserHostMetadataName) is not null);
+            TargetsBrowser(Compilation));
     }
 
     public bool Equals(GenerationGate Other){

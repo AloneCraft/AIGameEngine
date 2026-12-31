@@ -2,7 +2,7 @@
   {
     "id": "notify-twice",
     "breaks": "進み終わる時刻の合図も出して、次のティックでもう一度出す",
-    "file": "src/Runtime.Core/Animation/AnimationNotifies.cs",
+    "file": "src/Engine/Runtime.Core/Animation/AnimationNotifies.cs",
     "find": "Notify.Seconds<Stop&&Notify.Seconds<Duration",
     "replace": "Notify.Seconds<=Stop&&Notify.Seconds<Duration",
     "caughtBy": [
@@ -12,8 +12,8 @@
   {
     "id": "no-subtree",
     "breaks": "部位の指定が、名前の関節だけになり、その先に及ばない",
-    "file": "src/Runtime.Core/Animation/PoseLayers.cs",
-    "find": "if(Parent>=0&&Result[Parent]){ Result[Joint]=true; }",
+    "file": "src/Engine/Runtime.Core/Animation/PoseLayers.cs",
+    "find": "if(Parent>=0&&Result[Parent]){Result[Joint]=true;}",
     "replace": "",
     "caughtBy": [
       "math",
@@ -23,7 +23,7 @@
   {
     "id": "add-no-reference",
     "breaks": "差ではなく、重ねる動きの姿勢そのものを足す",
-    "file": "src/Runtime.Core/Animation/PoseLayers.cs",
+    "file": "src/Engine/Runtime.Core/Animation/PoseLayers.cs",
     "find": "Quaternion.Inverse(Reference[Joint].Rotation)*Layer[Joint].Rotation",
     "replace": "Layer[Joint].Rotation",
     "caughtBy": [
@@ -33,7 +33,7 @@
   {
     "id": "presentation-time",
     "breaks": "合図のある動きの時刻を、画面の更新でも進める",
-    "file": "src/Runtime.Core/Animation/AnimationPlayer.cs",
+    "file": "src/Engine/Runtime.Core/Animation/AnimationPlayer.cs",
     "find": "if(Player.Playing&&!Fixed&&float.IsFinite(Player.Speed))",
     "replace": "if(Player.Playing&&float.IsFinite(Player.Speed))",
     "caughtBy": [
@@ -43,8 +43,8 @@
   {
     "id": "stack-on-output",
     "breaks": "重ねた結果を、次のフレームの元の姿勢にして積み重ねる",
-    "file": "src/Runtime.Core/Animation/AnimationLayers.cs",
-    "find": "if(!Stacked){ Runtime.Source=ReferenceEquals(Current,Mesh.RestPose)?null:Current; }",
+    "file": "src/Engine/Runtime.Core/Animation/AnimationLayers.cs",
+    "find": "if(!Stacked){Runtime.Source=ReferenceEquals(Current,Mesh.RestPose)?null:Current;}",
     "replace": "if(!ReferenceEquals(Current,Mesh.RestPose)){ Runtime.Source=Current; }",
     "caughtBy": [
       "layers"
@@ -53,7 +53,7 @@
   {
     "id": "layer-never-ends",
     "breaks": "一回だけの動きが終わっても消えない",
-    "file": "src/Runtime.Core/Animation/AnimationLayers.cs",
+    "file": "src/Engine/Runtime.Core/Animation/AnimationLayers.cs",
     "find": "var Shown=this.Name.Length>0&&(Loop||",
     "replace": "var Shown=this.Name.Length>0&&(true||",
     "caughtBy": [
@@ -63,7 +63,7 @@
   {
     "id": "no-gltf-events",
     "breaks": "glTF の合図を読み捨てる",
-    "file": "src/Import/Gltf/BuiltInGltfImporter.Animation.cs",
+    "file": "src/Engine/Import/Gltf/BuiltInGltfImporter.Animation.cs",
     "find": "Result.Add(new(Seconds,Name.ToString(),Entry[\"payload\"]?.ToString()??string.Empty));",
     "replace": "",
     "caughtBy": [
@@ -73,7 +73,7 @@
   {
     "id": "events-unsorted",
     "breaks": "ファイルの合図を書いた順のままにする",
-    "file": "src/Runtime.Core/Animation/AnimationNotifies.cs",
+    "file": "src/Engine/Runtime.Core/Animation/AnimationNotifies.cs",
     "find": "=>[..Notifies.OrderBy(static Notify=>Notify.Seconds)];",
     "replace": "=>[..Notifies];",
     "caughtBy": [
@@ -83,7 +83,7 @@
   {
     "id": "frozen-clip",
     "breaks": "合図を足すついでに、動きが時刻で変わらなくなる",
-    "file": "src/Runtime.Core/Animation/AnimationClip.cs",
+    "file": "src/Engine/Runtime.Core/Animation/AnimationClip.cs",
     "find": "var Local=this.StartSeconds+this.ClipTime(Time,Loop);",
     "replace": "var Local=this.StartSeconds;",
     "caughtBy": [

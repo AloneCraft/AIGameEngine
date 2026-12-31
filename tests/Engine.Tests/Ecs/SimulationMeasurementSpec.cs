@@ -39,7 +39,11 @@ public sealed class SimulationMeasurementSpec{
             First.Create(new Position(),new Parent{Value=Parents[0]});
             Second.Create(new Position(),new Parent{Value=Parents[1]});
             Assert.NotEqual(First.ComputeStateHash(),Second.ComputeStateHash());
-            Assert.Empty(World.StateHashExcludedComponents);
+            //入らないのは、実行中だけの参照を持つエンジンの部品だけ。増えたら、比べられない状態が増えたことになる
+            Assert.Equal([
+                "AIGameEngine.Runtime.Animation.AnimationPlayerRuntime","AIGameEngine.Runtime.Animation.LocomotionRuntime","AIGameEngine.Runtime.Animation.SkeletalMeshRuntime",
+                "AIGameEngine.Runtime.Behaviour.SequenceRuntime","AIGameEngine.Runtime.Windows.SplineRuntime","AIGameEngine.Runtime.Windows.TileMapViewRuntime","AIGameEngine.Vehicles.Vehicle"
+            ],World.StateHashExcludedComponents.Order(StringComparer.Ordinal));
         }
         {
             //削除の順番だけが違うと、行の順と空き番号の順が変わる

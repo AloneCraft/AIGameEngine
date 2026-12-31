@@ -24,6 +24,7 @@ internal sealed class SceneMarks{
     private readonly List<float> Vertices=[];
     private readonly List<Spot> Run=[];
     private Vector3 Eye,Right,Up,Forward;
+    private ViewLens Lens=ViewLens.Usual;
 
     /// <summary>表示の大きさ（画素）と、文字の大きさの単位 1 当たりの画素数。</summary>
     internal Vector2 Size{get;private set;}
@@ -39,10 +40,11 @@ internal sealed class SceneMarks{
     /// <summary>面を通る光の進み。動きを止めている間は null。</summary>
     internal (int Axis,float Part)? Cue{get;private set;}
 
-    internal void Begin(Vector3 Eye,(Vector3 Right,Vector3 Up,Vector3 Forward) View,Vector2 Size,float Scale,double? CueTurn){
+    internal void Begin(Vector3 Eye,(Vector3 Right,Vector3 Up,Vector3 Forward) View,ViewLens Lens,Vector2 Size,float Scale,double? CueTurn){
         this.Vertices.Clear();
         this.Gizmo3D.Clear();
         this.Eye=Eye;
+        this.Lens=Lens;
         (this.Right,this.Up,this.Forward)=View;
         this.Size=Size;
         this.Scale=Scale;
@@ -70,7 +72,8 @@ internal sealed class SceneMarks{
         var Offset=World-this.Eye;
         var Depth=Vector3.Dot(Offset,this.Forward);
         if(!(Depth>Near)){return null;}
-        return new(this.Size.X*.5f+Vector3.Dot(Offset,this.Right)/Depth*this.Size.Y,this.Size.Y*.5f-Vector3.Dot(Offset,this.Up)/Depth*this.Size.Y);
+        var PerMetre=this.Size.Y/this.Lens.SpanAt(Depth);
+        return new(this.Size.X*.5f+Vector3.Dot(Offset,this.Right)*PerMetre,this.Size.Y*.5f-Vector3.Dot(Offset,this.Up)*PerMetre);
     }
 
     // ---- 線 ----

@@ -7,8 +7,8 @@ import subprocess
 import tempfile
 
 ROOT = Path(__file__).resolve().parents[1]
-DLL = ROOT / "tools/GameHarness/bin/Debug/net10.0/GameHarness.dll"
-SCENARIO = ROOT / "tools/GameHarness/examples/topdown.json"
+DLL = ROOT / "Studio.Desktop/bin/Debug/Studio.Desktop.dll"
+SCENARIO = ROOT / "src/Engine/Tools/GameHarness/examples/topdown.json"
 
 
 def write(path, content):
@@ -17,7 +17,7 @@ def write(path, content):
 
 
 def run(games, *args, code=0):
-    result = subprocess.run(["dotnet", DLL, *args, "--games", games], cwd=ROOT,
+    result = subprocess.run(["dotnet", DLL, "--game-harness", *args, "--games", games], cwd=ROOT,
                             capture_output=True, encoding="utf-8", timeout=600)
     assert result.returncode == code, (args, result.returncode, result.stdout, result.stderr)
     data = json.loads(result.stdout)
@@ -26,15 +26,6 @@ def run(games, *args, code=0):
 
 
 def editing(games):
-    assets = games / "library"
-    folder = assets / "TopDown/Assets"
-    folder.mkdir(parents=True)
-    meta = {"importer": "aige.gltf", "assetId": "door", "options": {"credit": "作者"}}
-    original = write(folder / "door.glb.meta", meta)
-    staged = run(games, "stage-assets", "TopDown", "--assets", assets)
-    assert json.loads(original.read_bytes()) == meta
-    assert json.loads((Path(staged["assets"]) / "TopDown/Assets/door.glb.meta").read_bytes()) == dict(
-        meta, importer="cge.gltf")
     game = games / "Demo"
     (game / "Scenes").mkdir(parents=True)
     write(game / "game.json", {"template": "TopDown"})

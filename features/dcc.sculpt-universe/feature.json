@@ -19,10 +19,10 @@
     "Document/DCC統合/3D形状と材質/lv2.md"
   ],
   "sources": [
-    "Authoring/Dcc/DccSculptUniverse.cs"
+    "src/Engine/Authoring/Dcc/DccSculptUniverse.cs"
   ],
   "frozen": [
-    "tests/AuthoringTests/DccSculptUniverseSpec.cs"
+    "tests/Engine.Tests/Authoring/DccSculptUniverseSpec.cs"
   ],
   "checks": [
     {

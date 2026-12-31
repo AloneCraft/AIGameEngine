@@ -39,6 +39,26 @@ public sealed class SceneGizmoTests{
         Assert.True(Math.Abs(R)>0.01&&Math.Abs(F)>0.01);
     }
 
+    [Fact,Trait("Category","Unit")]public void FlatViewMovesByPicturePixels(){
+        //平行投影では、奥行きによらず、画面の割合と写す高さで動く量が決まる
+        const string Json="""
+            {"root":{"id":"box","name":"Box","components":[{"type":"AIGameEngine.Entities.Transform","members":{"Position":{"R":0,"U":0,"F":0},"Rotation":{"EulerRuf":{"R":0,"U":0,"F":0}},"Scale":{"R":1,"U":1,"F":1}}}],"children":[]}}
+            """;
+        foreach(var Away in new[]{6f,200f}){
+            var Camera=new RenderPreviewCamera{Position=[0,0,-Away],Rotation=[0,0,0,1],FovYRadians=2*MathF.Atan(.5f),NearZ=.04f,FarZ=10000};
+            var Gizmo=new SceneGizmo(new Document("Scenes/Test.json",Json,"r1"),new Size(1000,800),Camera){Mode="Position"};
+            Gizmo.SetView(Camera,new Size(1000,800),10);
+            Gizmo.Select("box");
+            var Grab=ToPoint(Gizmo.GrabPoint(0)!.Value);
+            Assert.True(Gizmo.TryBeginAxis(Grab));
+            //真横を向いた板は軸と重なるが、軸の方をつかむ
+            Assert.Equal(0,Gizmo.Active);
+            var Edit=Gizmo.PointerUp(new Point(Grab.X+80,Grab.Y));
+            Assert.Equal(1,Edit!.Value.Value.GetProperty("R").GetDouble(),2);
+            Assert.Equal(0,Edit.Value.Value.GetProperty("U").GetDouble(),6);
+        }
+    }
+
     [Fact,Trait("Category","Unit")]public void ScaleCenterCubeScalesAllAxes(){
         var Gizmo=Make("Scale",Yaw:.3f,Pitch:.3f);
         var Grab=ToPoint(Gizmo.GrabPoint(6)!.Value);

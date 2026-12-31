@@ -19,7 +19,8 @@ public static class WindowsRuntimeBootstrap{
     [ModuleInitializer]
 #pragma warning restore CA2255
     public static void Initialize(){
-        RuntimePlatformRegistry.Register(WindowsRuntimePlatform.Instance);
+        // Windows 用とブラウザー用は同じ Engine.dll にあるので、動いている環境の物だけを登録する。
+        if(OperatingSystem.IsWindows()){RuntimePlatformRegistry.Register(WindowsRuntimePlatform.Instance);}
     }
 }
 

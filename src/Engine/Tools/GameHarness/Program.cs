@@ -35,7 +35,7 @@ internal static class Program{
             var Words=Args[..Start];
             if(Words is [] or ["help"]){
                 return 出力("help",new{
-                    Commands=new[]{"list","stage-assets TEMPLATE","new GAME TEMPLATE","context GAME","read GAME PATH","node GAME SCENE ID",
+                    Commands=new[]{"list","new GAME TEMPLATE","context GAME","read GAME PATH","node GAME SCENE ID",
                         "review GAME PLAN.json","apply GAME PLAN.json","check GAME","trace GAME","lint GAME [NEW_PLAN.json]","refactor-start GAME [REQUEST.json]","refactor-check GAME","build GAME Windows|Android|Browser","browser-kit GAME","play GAME SCENARIO.json","profile GAME [REQUEST.json]"},
                     Options="[--engine PATH] [--games PATH] [--assets PATH]",
                     Guide="Document/AIによるゲーム開発/開発ハーネス/lv2.md"
@@ -46,8 +46,6 @@ internal static class Program{
             switch(Words){
                 case ["list"]:
                     return 出力(Command,new{Workspace.Templates,Games=Workspace.Games()});
-                case ["stage-assets",var Template]:
-                    return 出力(Command,素材.準備(Workspace,Template));
                 case ["new",var Name,var Template]:
                     return 出力(Command,Workspace.Create(Name,Template));
                 case ["context" or "check",var Game]:

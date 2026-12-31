@@ -21,10 +21,10 @@
     "Document/DCC統合/共通基盤とUI/lv2.md"
   ],
   "sources": [
-    "Authoring/Dcc/DccGraphCommon.cs"
+    "src/Engine/Authoring/Dcc/DccGraphCommon.cs"
   ],
   "frozen": [
-    "tests/AuthoringTests/DccGraphCommonSpec.cs"
+    "tests/Engine.Tests/Authoring/DccGraphCommonSpec.cs"
   ],
   "checks": [
     {

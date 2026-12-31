@@ -34,20 +34,21 @@
     "Document/視覚効果/トゥーン/lv2.md"
   ],
   "sources": [
+    "assets/Shaders/Stage/StageSurface.hlsl",
     "src/Engine/Rendering",
-    "src/Windows/Graphics",
-    "src/Contracts/ShaderArtifacts",
+    "src/Engine/Windows/Graphics",
+    "src/CodeAnalysis/Contracts/ShaderArtifacts",
     "assets/Shaders/Stage.cgeshadergraph",
-    "src/Runtime.Core/Windows/SurfaceMaterial.cs"
+    "src/Engine/Runtime.Core/Windows/SurfaceMaterial.cs"
   ],
   "frozen": [
-    "tests/描画のテスト/ToonSurfaceSpec.cs",
-    "tests/描画のテスト/道具/Shapes.cs",
-    "tests/描画のテスト/道具/StagePicture.cs",
-    "tests/描画のテスト/道具/StageShader.cs",
-    "tests/描画のテスト/道具/VulkanStage.cs",
-    "tests/描画のテスト/見本/加える前の表面.bin",
-    "tests/EngineProbe/ToonProbe.cs",
+    "tests/Engine.Tests/Drawing/ToonSurfaceSpec.cs",
+    "tests/Engine.Tests/Drawing/道具/Shapes.cs",
+    "tests/Engine.Tests/Drawing/道具/StagePicture.cs",
+    "tests/Engine.Tests/Drawing/道具/StageShader.cs",
+    "tests/Engine.Tests/Drawing/道具/VulkanStage.cs",
+    "tests/Engine.Tests/Drawing/見本/加える前の表面.bin",
+    "tests/Engine.Tests/EngineProbe/ToonProbe.cs",
     "tests/ToonProbe/Probe.cs",
     "tests/ToonProbe/Assets/Bend.glb",
     "tests/ToonProbe/Assets/Flat.cgesurface",
@@ -75,7 +76,7 @@
       "run": [
         "dotnet",
         "build",
-        "tests/EngineProbe/EngineProbe.csproj",
+        "tests/Engine.Tests/Engine.Tests.csproj",
         "--nologo",
         "-m:8"
       ]
@@ -212,7 +213,8 @@
       ],
       "run": [
         "dotnet",
-        "tests/EngineProbe/bin/Debug/net10.0/EngineProbe.dll",
+        "tests/Engine.Tests/bin/Debug/net10.0-windows10.0.19041.0/Engine.Tests.dll",
+        "--engine-probe",
         "rendering.toon",
         "{measure}"
       ],

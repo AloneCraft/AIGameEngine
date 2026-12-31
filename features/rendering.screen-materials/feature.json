@@ -17,12 +17,12 @@
     "Document/ゲーム中の機能/lv1.md"
   ],
   "sources": [
-    "src/Runtime.Core/Windows/ScreenMaterials.cs",
-    "src/Contracts/ShaderArtifacts/MaterialProgramDocument.cs",
-    "src/Windows/Graphics"
+    "src/Engine/Runtime.Core/Windows/ScreenMaterials.cs",
+    "src/CodeAnalysis/Contracts/ShaderArtifacts/MaterialProgramDocument.cs",
+    "src/Engine/Windows/Graphics"
   ],
   "frozen": [
-    "tests/ECSのテスト/MaterialProgramDocumentSpec.cs",
+    "tests/Engine.Tests/Ecs/MaterialProgramDocumentSpec.cs",
     "tests/material_program_smoke.py",
     "tests/MaterialProgramProbe/ScreenProbe.cs",
     "tests/MaterialProgramProbe/Assets/ScreenShow.cgesurface"
@@ -35,7 +35,7 @@
       "run": [
         "dotnet",
         "build",
-        "tests/ECSのテスト",
+        "tests/Engine.Tests/Engine.Tests.csproj",
         "--nologo",
         "-m:4",
         "-nodeReuse:false"
@@ -66,7 +66,7 @@
       "run": [
         "dotnet",
         "test",
-        "tests/ECSのテスト",
+        "tests/Engine.Tests/Engine.Tests.csproj",
         "--no-build",
         "--nologo",
         "--filter",

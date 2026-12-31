@@ -30,16 +30,16 @@
     "src/Engine/Core/Ui",
     "src/Engine/Core/UiMenu",
     "src/Engine/Rendering/Ui",
-    "tools/Cge/Ui",
+    "src/Engine/Tools/Cge/Ui",
     "tools/UiPreview",
     "Studio.Desktop"
   ],
   "frozen": [
-    "tests/画面UIのテスト/UiTextDocumentSpec.cs",
-    "tests/画面UIのテスト/UiLookEditorSpec.cs",
-    "tests/画面UIのテスト/UiLookExplainSpec.cs",
-    "tests/StudioDesktopProbe/UiLookPaneProbe.cs",
-    "tests/EngineProbe/UiStudioProbe.cs"
+    "tests/Engine.Tests/Ui/UiTextDocumentSpec.cs",
+    "tests/Engine.Tests/Ui/UiLookEditorSpec.cs",
+    "tests/Engine.Tests/Ui/UiLookExplainSpec.cs",
+    "Studio.Desktop/Probe/UiLookPaneProbe.cs",
+    "tests/Engine.Tests/EngineProbe/UiStudioProbe.cs"
   ],
   "checks": [
     {
@@ -49,7 +49,7 @@
       "run": [
         "dotnet",
         "build",
-        "tests/画面UIのテスト",
+        "tests/Engine.Tests/Engine.Tests.csproj",
         "--nologo",
         "-m:1"
       ]
@@ -64,7 +64,7 @@
       "run": [
         "dotnet",
         "test",
-        "tests/画面UIのテスト",
+        "tests/Engine.Tests/Engine.Tests.csproj",
         "--no-build",
         "--nologo",
         "--filter",
@@ -85,7 +85,7 @@
       "run": [
         "dotnet",
         "test",
-        "tests/画面UIのテスト",
+        "tests/Engine.Tests/Engine.Tests.csproj",
         "--no-build",
         "--nologo",
         "--filter",
@@ -103,7 +103,7 @@
       "run": [
         "dotnet",
         "build",
-        "tests/StudioDesktopProbe",
+        "Studio.Desktop/Probe",
         "--nologo",
         "-m:1",
         "-p:StudioSkipMcp=true"
@@ -121,7 +121,7 @@
         "dotnet",
         "run",
         "--project",
-        "tests/StudioDesktopProbe",
+        "Studio.Desktop/Probe",
         "--no-build",
         "--",
         "--ui-look",
@@ -146,7 +146,7 @@
       "run": [
         "dotnet",
         "build",
-        "tests/EngineProbe",
+        "tests/Engine.Tests/Engine.Tests.csproj",
         "--nologo",
         "-m:1"
       ],
@@ -184,7 +184,8 @@
       "purpose": "同じ画面を映した時、Studio の道具とゲームの頂点の場所と色が一致する",
       "run": [
         "dotnet",
-        "tests/EngineProbe/bin/Debug/net10.0/EngineProbe.dll",
+        "tests/Engine.Tests/bin/Debug/net10.0-windows10.0.19041.0/Engine.Tests.dll",
+        "--engine-probe",
         "ui.studio-vertices",
         "{measure}"
       ],

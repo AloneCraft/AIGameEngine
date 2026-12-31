@@ -24,11 +24,11 @@
     "Document/スケーラビリティ/入出力/lv2.md"
   ],
   "sources": [
-    "src/Runtime.Core/Behaviour/BehaviorGraph.cs",
+    "src/Engine/Runtime.Core/Behaviour/BehaviorGraph.cs",
     "src/CodeAnalysis/Behaviour",
     "src/CodeAnalysis/GameSystemIndexAssigner.cs",
     "src/CodeAnalysis/GameSystemSnapshotEmitter.cs",
-    "src/Entities/SnapshotProfile.cs"
+    "src/Engine/Entities/SnapshotProfile.cs"
   ],
   "frozen": [
     "tests/BehaviorGraphSnapshotProbe/Probe.cs",
@@ -38,7 +38,7 @@
     "tests/BehaviorGraphSnapshotProbe/Edited.Before.cs",
     "tests/BehaviorGraphSnapshotProbe/Edited.After.cs",
     "tests/BehaviorGraphSnapshotProbe/BehaviorGraphSnapshotProbe.csproj",
-    "tests/生成器のテスト/BehaviorGraphFormerNameSpec.cs"
+    "tests/Engine.Tests/CodeAnalysis/BehaviorGraphFormerNameSpec.cs"
   ],
   "checks": [
     {

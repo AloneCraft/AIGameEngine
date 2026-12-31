@@ -104,7 +104,7 @@ public sealed partial class StudioPage{
         this.Inspector.Text=string.Join(Environment.NewLine+Environment.NewLine,this.PageLog);
         if(!First){return;}
         this.PageStopped=true;
-        this.LogTab.IsChecked=true;
+        this.Docks.Show(LogPane);
         this.ShowError(new IOException("ブラウザーのゲームが、誤りで止まりました。理由は下部のログにあります。"));
     }
     private async Task CloseBrowserPreview(){

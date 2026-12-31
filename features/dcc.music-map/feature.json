@@ -21,10 +21,10 @@
     "Document/外部ツール連携/DAW/lv2.md"
   ],
   "sources": [
-    "Authoring/Dcc/DccMusicMap.cs"
+    "src/Engine/Authoring/Dcc/DccMusicMap.cs"
   ],
   "frozen": [
-    "tests/AuthoringTests/DccMusicMapSpec.cs"
+    "tests/Engine.Tests/Authoring/DccMusicMapSpec.cs"
   ],
   "checks": [
     {

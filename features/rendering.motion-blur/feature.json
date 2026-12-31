@@ -17,9 +17,9 @@
     "Document/ゲーム中の機能/lv1.md"
   ],
   "sources": [
-    "src/Windows/Graphics",
+    "src/Engine/Windows/Graphics",
     "assets/Shaders",
-    "src/Runtime.Core/Windows/MovingMesh.cs"
+    "src/Engine/Runtime.Core/Windows/MovingMesh.cs"
   ],
   "frozen": [
     "tests/lens_effects_smoke.py",

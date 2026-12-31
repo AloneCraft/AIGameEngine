@@ -22,8 +22,8 @@
     "Document/ゲーム中の機能/lv1.md"
   ],
   "sources": [
-    "plugins/Destruction/Runtime",
-    "plugins/Destruction/Core/FractureSolver.cs"
+    "src/Engine/Plugins/Destruction.Runtime",
+    "src/Engine/Plugins/Destruction.Core/FractureSolver.cs"
   ],
   "frozen": [
     "tests/DestructionProbe/Probe.cs"

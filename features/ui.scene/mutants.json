@@ -33,7 +33,7 @@
     "id": "reel-does-not-restart",
     "breaks": "絵が替わっても、連番の絵が途中の番号から続く",
     "file": "src/Engine/Core/UiMenu/UiScene.cs",
-    "find": "        else if(this.Source!=Source){ this.Elapsed=0f; }\n",
+    "find": "else if(this.Source!=Source){this.Elapsed=0f;}",
     "replace": "",
     "caughtBy": [
       "scene"
@@ -42,7 +42,7 @@
   {
     "id": "tint-before-grey",
     "breaks": "色を掛けてから白黒にするので、後ろの画面が染まらない",
-    "file": "src/Contracts/ShaderArtifacts/StagePresentationShaderSource.cs",
+    "file": "assets/Shaders/Stage/StagePresentation.hlsl",
     "find": "return float4(saturate(lerp(grey.xxx, behind, ScreenParams.y) * input.Color.rgb), input.Color.a);",
     "replace": "return float4(saturate(lerp(dot(behind * input.Color.rgb, float3(0.2126, 0.7152, 0.0722)).xxx, behind, ScreenParams.y)), input.Color.a);",
     "caughtBy": [
@@ -52,7 +52,7 @@
   {
     "id": "scene-is-not-held",
     "breaks": "ゲームを止める画面の間も、3D を描き続ける",
-    "file": "src/Runtime.Core/Windows/UiScreenView.cs",
+    "file": "src/Engine/Runtime.Core/Windows/UiScreenView.cs",
     "find": "Surface.HoldsScene=IsHeld;",
     "replace": "Surface.HoldsScene=false;",
     "caughtBy": [
@@ -63,7 +63,7 @@
     "id": "held-scene-is-not-dropped",
     "breaks": "画面を閉じても、取っておいた絵を敷き続ける",
     "file": "src/Engine/Rendering/Pipeline/SceneHold.cs",
-    "find": "if(!IsHeld){ return StageSceneHold.None; }",
+    "find": "if(!IsHeld){return StageSceneHold.None;}",
     "replace": "if(!IsHeld&&!this.IsKept){ return StageSceneHold.None; }",
     "caughtBy": [
       "hold"
@@ -82,7 +82,7 @@
   {
     "id": "game-is-not-paused",
     "breaks": "ゲームを止める画面を開いても、ゲームが止まらない",
-    "file": "src/Runtime.Ui/UiScreen.cs",
+    "file": "src/Engine/Runtime.Ui/UiScreen.cs",
     "find": "IsHolding|=Menu.IsPausing;",
     "replace": "IsHolding|=false;",
     "caughtBy": [
@@ -93,7 +93,7 @@
     "id": "scene-drawn-twice",
     "breaks": "場面の飾りを、奥と手前の両方で描く",
     "file": "src/Engine/Core/UiMenu/UiMenuPainter.cs",
-    "find": "                if(Layers.IsFront!=IsFront){ continue; }\n",
+    "find": "if(Layers.IsFront!=IsFront){continue;}",
     "replace": "",
     "caughtBy": [
       "cost"

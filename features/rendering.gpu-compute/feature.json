@@ -18,12 +18,12 @@
     "Document/ゲーム中の機能/lv1.md"
   ],
   "sources": [
-    "src/Runtime.Core/Windows/GpuComputes.cs",
-    "src/Contracts/ShaderArtifacts/ComputeProgramDocument.cs",
-    "src/Windows/Graphics"
+    "src/Engine/Runtime.Core/Windows/GpuComputes.cs",
+    "src/CodeAnalysis/Contracts/ShaderArtifacts/ComputeProgramDocument.cs",
+    "src/Engine/Windows/Graphics"
   ],
   "frozen": [
-    "tests/ECSのテスト/ComputeProgramDocumentSpec.cs",
+    "tests/Engine.Tests/Ecs/ComputeProgramDocumentSpec.cs",
     "tests/material_program_smoke.py",
     "tests/MaterialProgramProbe/ComputeProbe.cs",
     "tests/MaterialProgramProbe/Assets/Steps.cgecompute"
@@ -36,7 +36,7 @@
       "run": [
         "dotnet",
         "build",
-        "tests/ECSのテスト",
+        "tests/Engine.Tests/Engine.Tests.csproj",
         "--nologo",
         "-m:4",
         "-nodeReuse:false"
@@ -67,7 +67,7 @@
       "run": [
         "dotnet",
         "test",
-        "tests/ECSのテスト",
+        "tests/Engine.Tests/Engine.Tests.csproj",
         "--no-build",
         "--nologo",
         "--filter",

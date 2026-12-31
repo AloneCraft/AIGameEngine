@@ -21,12 +21,12 @@
     "src/Engine/Rendering/ColorGrading.cs",
     "src/Engine/Rendering/AmbientImage.cs",
     "src/Engine/Rendering/LensEffects.cs",
-    "src/Windows/Graphics",
+    "src/Engine/Windows/Graphics",
     "assets/Shaders"
   ],
   "frozen": [
-    "tests/ECSのテスト/ColorGradingSpec.cs",
-    "tests/ECSのテスト/AmbientImageSpec.cs",
+    "tests/Engine.Tests/Ecs/ColorGradingSpec.cs",
+    "tests/Engine.Tests/Ecs/AmbientImageSpec.cs",
     "tests/lens_effects_smoke.py",
     "tests/MaterialProgramProbe/LensProbe.cs"
   ],
@@ -38,7 +38,7 @@
       "run": [
         "dotnet",
         "build",
-        "tests/ECSのテスト",
+        "tests/Engine.Tests/Engine.Tests.csproj",
         "--nologo",
         "-m:4",
         "-nodeReuse:false"
@@ -69,7 +69,7 @@
       "run": [
         "dotnet",
         "test",
-        "tests/ECSのテスト",
+        "tests/Engine.Tests/Engine.Tests.csproj",
         "--no-build",
         "--nologo",
         "--filter",
@@ -90,7 +90,7 @@
       "run": [
         "dotnet",
         "test",
-        "tests/ECSのテスト",
+        "tests/Engine.Tests/Engine.Tests.csproj",
         "--no-build",
         "--nologo",
         "--filter",

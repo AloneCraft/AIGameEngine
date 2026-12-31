@@ -4,8 +4,8 @@ namespace AIGameEngine.Studio;
 /// 画面で使うアイコンの形。16×16 の枠に線で描く自作の図形で、<see cref="UiIcon"/> が大きさと色を決める。
 /// </summary>
 internal static class UiIcons{
-    /// <summary>線ではなく面で描くアイコン。「実行」と「停止」に使う。</summary>
-    internal static bool IsFilled(string Kind)=>Kind is "run" or "stop";
+    /// <summary>線ではなく面で描くアイコン。</summary>
+    internal static bool IsFilled(string Kind)=>Kind is "run" or "stop" or "foldertile" or "level" or "lit" or "starred";
     internal static readonly IReadOnlyDictionary<string,string> Paths=new Dictionary<string,string>(StringComparer.Ordinal){
         ["clock"]="M8 1.5a6.5 6.5 0 1 0 0 13 6.5 6.5 0 1 0 0-13zM8 4.5V8l2.5 2",
         ["trash"]="M3 4.5h10M6 4.5v-2h4v2M4.5 4.5l.5 9h6l.5-9M7 7v4M9 7v4",
@@ -118,5 +118,30 @@ internal static class UiIcons{
         ["video"]="M2 4h8.5v8H2zM10.5 7l3.5-2v6l-3.5-2z",
         ["mic"]="M6 3a2 2 0 0 1 4 0v4a2 2 0 0 1-4 0zM4 7a4 4 0 0 0 8 0M8 11v3M5.5 14h5",
         ["export"]="M3 10v3.5h10V10M8 2.5v7.5M5 5.5L8 2.5l3 3",
+        ["home"]="M2 8L8 2.5 14 8M3.5 7v6.5h3.5v-4h2v4h3.5V7",
+        ["level"]="M1 13L6 4.5l2.6 4.2L10.2 6 15 13z",
+        ["dockleft"]="M2 2.5h12v11H2zM7 2.5v11M4 6v4",
+        ["dockright"]="M2 2.5h12v11H2zM9 2.5v11M12 6v4",
+        ["docktop"]="M2 2.5h12v11H2zM2 7.5h12M6 5h4",
+        ["dockbottom"]="M2 2.5h12v11H2zM2 8.5h12M6 11h4",
+        ["docktab"]="M2 5.5h12v8H2zM2 5.5v-3h5v3",
+        ["foldertile"]="M1.5 13.5v-11H6l1.5 2h7v9z",
+        ["blueprint"]="M1.5 3h5v3.5h-5zM9.5 9.5h5V13h-5zM6.5 4.7H8v6.5h1.5",
+        ["texture"]="M2 2.5h12v11H2zM2 11l3.5-4 3 3 2-2 3.5 3M10.5 5.2h.01",
+        ["widget"]="M2 2.5h12v11H2zM4.5 5.5h7M4.5 9h3v2h-3z",
+        ["filter"]="M2 3h12L9.5 8.5v5l-3-1.5V8.5z",
+        ["sort"]="M4.5 2.5v11M2 11l2.5 2.5L7 11M9 4h5M9 8h4M9 12h2.5",
+        ["gear"]="M8 5.5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 1 0 0-5zM8 1.5v2M8 12.5v2M1.5 8h2M12.5 8h2M3.4 3.4l1.4 1.4M11.2 11.2l1.4 1.4M12.6 3.4l-1.4 1.4M4.8 11.2l-1.4 1.4",
+        ["gauge"]="M2.5 12a6 6 0 1 1 11 0M8 9.5l3-4M4.5 12h7",
+        ["lit"]="M8 2.5a5.5 5.5 0 1 0 0 11 5.5 5.5 0 1 0 0-11z",
+        ["wire"]="M8 2.5a5.5 5.5 0 1 0 0 11 5.5 5.5 0 1 0 0-11zM2.5 8h11M8 2.5c-3 3-3 8 0 11M8 2.5c3 3 3 8 0 11",
+        ["camera"]="M1.5 5h9.5v7H1.5zM11 7.5l3.5-2v6l-3.5-2zM3.5 5L5 3h3l1 2",
+        ["speed"]="M1.5 5h6M1.5 8h4M1.5 11h6M9 4l4.5 4L9 12",
+        ["quad"]="M2 2.5h12v11H2zM8 2.5v11M2 8h12",
+        ["eyeoff"]="M1.5 8C4 3 12 3 14.5 8 12 13 4 13 1.5 8zM3 13.5l10-11",
+        ["star"]="M8 1.8l1.9 4 4.3.6-3.1 3 .8 4.3L8 11.6l-3.9 2.1.8-4.3-3.1-3 4.3-.6z",
+        ["starred"]="M8 1.8l1.9 4 4.3.6-3.1 3 .8 4.3L8 11.6l-3.9 2.1.8-4.3-3.1-3 4.3-.6z",
+        ["collection"]="M2 5h12v8.5H2zM3.5 5V3h9v2M5 9h6",
+        ["book"]="M8 4C6 2.5 3.5 2.5 1.5 3v10c2-.5 4.5-.5 6.5 1 2-1.5 4.5-1.5 6.5-1V3c-2-.5-4.5-.5-6.5 1zM8 4v10",
     };
 }
