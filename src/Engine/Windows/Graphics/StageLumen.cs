@@ -923,12 +923,12 @@ internal sealed unsafe partial class StageLumen:IDisposable{
         Integers[9]=(uint)this.ProbeCountY;
         Integers[10]=(uint)Tier.ProbeTexels;
         Integers[11]=(uint)Tier.ReflectionDownsample;
-        // プローブはフレームごとにタイル内を移動し、レイも八面体テクセル内を移動する（Halton 2、3）。そのため時間経過で隙間が埋まる。
+        // プローブはフレームごとにタイル内を移動する（Halton 2、3）。レイの向きは、プローブごとに Lumen.hlsl の ProbeRayPlace が決める。
         var Frame=Input.FrameNumber;
         Target[12]=MathF.Floor(Halton(Frame%16+1,2)*Tier.ProbeTexels);
         Target[13]=MathF.Floor(Halton(Frame%16+1,3)*Tier.ProbeTexels);
-        Target[14]=Halton(Frame%32+1,5);
-        Target[15]=Halton(Frame%32+1,7);
+        Target[14]=0f;
+        Target[15]=0f;
         var ViewProjection=Input.ViewProjection;
         var Inverse=Input.InverseViewProjection;
         var Previous=Plan.PreviousViewProjection;

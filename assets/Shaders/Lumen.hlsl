@@ -74,7 +74,7 @@ cbuffer LumenCB : register(b0)
     uint4 Pass;                          // x = pass、y = work item 数、z = frame number、w = flag（Flag*）
     uint4 Screen;                        // xy = screen size、zw = reflection trace size
     uint4 ProbeGrid;                     // xy = screen probe 数、z = probe あたりの pixel 数、w = reflection downsample（1または2）
-    float4 Jitter;                       // xy = tile 内における今 frame の probe pixel、zw = octahedral texel 内の ray jitter
+    float4 Jitter;                       // xy = tile 内における今 frame の probe pixel、zw = 未使用
     row_major float4x4 CameraViewProjection;   // render space から clip へ（x、y、w はカメラの値）
     row_major float4x4 InverseViewProjection;  // clip から render space へ（pixel ray 用の有限 plane）
     row_major float4x4 PreviousViewProjection; // 今 frame の render space に、前 frame の view-projection を適用
@@ -278,6 +278,12 @@ float2 SpreadRandom2(uint2 ray, uint frame)
     uint order = ((x & 1u) << 5) | ((y & 1u) << 4) | ((x & 2u) << 2) | ((y & 2u) << 1) | ((x & 4u) >> 1) | ((y & 4u) >> 2);
     float2 place = (float2((float)order, (float)(reversebits(order) >> 26)) + 0.5) / 64.0;
     return frac(place + Random2(ray >> 3, 0u) + (float)(frame & 1023u) * float2(0.7548777, 0.5698403));
+}
+// probe の光線が、今 frame に octahedral の texel の中のどこを通るか。probe ごとに変える。全部の probe が同じ向きだと、外れ方が画面全体で
+// そろい、隣の probe とならしても消えない。光線を飛ばす側と、その結果を向きごとに読む側（反射）が、同じ値を使う。
+float2 ProbeRayPlace(uint2 probe)
+{
+    return SpreadRandom2(probe, Pass.z);
 }
 
 // ---- Spherical harmonics（sky light の規約：irradiance 係数を radiance basis で評価） --------------------------
@@ -1496,7 +1502,7 @@ void ScreenProbeTrace(uint3 groupId, uint3 groupThread, uint groupIndex)
         ProbeInfoOut[probeIndex * 2u] = float4(p, valid ? 1.0 : 0.0);
         ProbeInfoOut[probeIndex * 2u + 1u] = float4(n, distance);
     }
-    float3 direction = TexelDirection(groupThread.xy, Jitter.zw, (float)OctahedronTexels);
+    float3 direction = TexelDirection(groupThread.xy, ProbeRayPlace(probe), (float)OctahedronTexels);
     float3 radiance = 0.0;
     if (valid)
     {
@@ -1553,11 +1559,9 @@ void ScreenProbeFilter(uint3 groupId, uint3 groupThread, uint groupIndex)
     if (centre.w > 0.0)
     {
         float3 centreValue = ProbeRadiance.Load(int3(probe * OctahedronTexels + groupThread.xy, 0)).rgb;
-        float centreLuma = dot(centreValue, float3(0.2126, 0.7152, 0.0722));
-        float3 minV = centreValue;
-        float3 maxV = centreValue;
-        float maxNeighborLuma = centreLuma * 2.5 + 0.25;
         // 5x5 のバイラテラル空間フィルターで、角や段差への光漏れを抑えつつ低周波の斑点を均します。
+        // 隣の明るい光線を、中心の明るさに合わせて抑えてはいけません。probe ごとに向きが違うので、明るいのは本物の光で、抑えた分だけ暗くなります。
+        // 1 本ごとの上限は、光線を飛ばすときに LimitRay で掛けてあります。
         [unroll] for (int dy = -2; dy <= 2; dy++)
         {
             [unroll] for (int dx = -2; dx <= 2; dx++)
@@ -1583,26 +1587,12 @@ void ScreenProbeFilter(uint3 groupId, uint3 groupThread, uint groupIndex)
                     float normalWeight = pow(saturate(dot(normal.xyz, centreNormal.xyz)), 12.0);
                     float spatialWeight = exp(-(float)(dx * dx + dy * dy) * 0.35);
                     weight = 0.7 * spatialWeight * planeWeight * normalWeight;
-                    // 突出した 1 本の明るいヒット（firefly）が周囲へ滲むのを抑えます。
-                    float sampleLuma = dot(sampleValue, float3(0.2126, 0.7152, 0.0722));
-                    if (sampleLuma > maxNeighborLuma)
-                    {
-                        sampleValue *= maxNeighborLuma / max(sampleLuma, 1e-4);
-                    }
-                    if (weight > 0.05)
-                    {
-                        minV = min(minV, sampleValue);
-                        maxV = max(maxV, sampleValue);
-                    }
                 }
                 total += sampleValue * weight;
                 weightSum += weight;
             }
         }
-        // 中心プローブ自身が周囲の有効範囲から極端に外れた外れ値なら軽く丸めます。
-        float3 filtered = weightSum > 0.0 ? total / weightSum : centreValue;
-        float3 clamped = clamp(filtered, minV * 0.85, maxV * 1.15 + 0.02);
-        SharedRadiance[groupIndex] = clamped;
+        SharedRadiance[groupIndex] = weightSum > 0.0 ? total / weightSum : centreValue;
     }
     else
     {
@@ -1617,9 +1607,9 @@ void ScreenProbeFilter(uint3 groupId, uint3 groupThread, uint groupIndex)
 }
 
 // pixel における screen probe の n 方向 irradiance。周囲の4 probe を、それぞれの plane と normal の適合度で重み付けします。w = weight。
-float4 ProbeIrradiance(uint2 pixel, float3 p, float3 n, float distance, float3 direction)
+float4 ProbeIrradiance(float2 pixel, float3 p, float3 n, float distance, float3 direction)
 {
-    float2 f = ((float2)pixel - Jitter.xy) / (float)ProbeGrid.z;
+    float2 f = (pixel - Jitter.xy) / (float)ProbeGrid.z;
     int2 base = int2(floor(f));
     float2 alpha = saturate(f - (float2)base);
     float3 total = 0.0;
@@ -1675,6 +1665,27 @@ bool PreviousPlace(float3 p, float3 n, out float2 uv)
     return abs(previous - expected) <= 0.02 * expected + 0.03 && dot(previousNormal, n) >= 0.9;
 }
 
+// pixel の周り、probe 4 つ分までの 8 か所でも調べた平均。別の面の probe は、ProbeIrradiance が重みで除く。
+float3 WideIrradiance(uint2 pixel, float3 p, float3 n, float distance, float4 centre)
+{
+    float3 total = centre.rgb * centre.w;
+    float weightSum = centre.w;
+    [loop] for (uint index = 0u; index < 8u; index++)
+    {
+        float angle = 2.0 * PI * ((float)index + 0.5) / 8.0;
+        float radius = (index & 1u) != 0u ? 4.0 : 2.0;
+        float2 place = (float2)pixel + float2(cos(angle), sin(angle)) * (radius * (float)ProbeGrid.z);
+        if (any(place < 0.0) || any(place >= (float2)Screen.xy))
+        {
+            continue;
+        }
+        float4 value = ProbeIrradiance(place, p, n, distance, n);
+        float weight = value.w * ((index & 1u) != 0u ? 0.5 : 0.8);
+        total += value.rgb * weight;
+        weightSum += weight;
+    }
+    return total / max(weightSum, 1e-6);
+}
 void Integrate(uint2 pixel)
 {
     if (any(pixel >= Screen.xy))
@@ -1705,7 +1716,12 @@ void Integrate(uint2 pixel)
     // 新しく見えた画素は、重ねた数で平均する。初めから小さい割合で混ぜると、最初の 1 コマの粗い値が長く残り、カメラを動かした縁に筋が出る。
     float frames = 1.0;
     float2 previousUv;
-    if (PreviousPlace(p, n, previousUv))
+    if (!PreviousPlace(p, n, previousUv))
+    {
+        // ならす相手の履歴が無いので、代わりに広い範囲の probe とならす。1 コマの光線だけでは、大きなまだらになる。
+        irradiance = probes.w > 0.0 ? WideIrradiance(pixel, p, n, distance, probes) + AmbientImageIrradiance(n) : irradiance;
+    }
+    else
     {
         frames = min(DiffuseFramesHistory.SampleLevel(PointClamp, previousUv, 0) * 255.0 + 1.0, 255.0);
         irradiance = lerp(DiffuseHistory.SampleLevel(LinearClamp, previousUv, 0).rgb, irradiance, max(1.0 / frames, Temporal.x));
@@ -1797,7 +1813,7 @@ float3 GatheredSpecular(uint2 pixel, uint2 ray, float3 p, float3 n, float distan
         float4 position = ProbeInfo[probeIndex * 2u];
         float3 normal = ProbeInfo[probeIndex * 2u + 1u].xyz;
         int2 texel = WrapOctahedral(int2(floor((OctahedralEncode(direction) * 0.5 + 0.5) * (float)OctahedronTexels + Random2(pixel, turn + 211u) - 0.5)));
-        float3 traced = TexelDirection(uint2(texel), Jitter.zw, (float)OctahedronTexels);
+        float3 traced = TexelDirection(uint2(texel), ProbeRayPlace(uint2(probe)), (float)OctahedronTexels);
         // 面の下の向きには、その面自身の明るさが入っている（ScreenProbeTrace）。
         if (position.w <= 0.0 || dot(traced, n) <= 0.0 || dot(traced, normal) <= 0.0)
         {
