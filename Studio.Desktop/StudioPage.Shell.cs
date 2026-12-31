@@ -1,3 +1,4 @@
+using System.Runtime.InteropServices;
 using AIGameEngine.Authoring;
 using Microsoft.UI.Input;
 using Microsoft.UI.Xaml.Input;
@@ -72,7 +73,7 @@ public sealed partial class StudioPage{
             ToolTipService.SetToolTip(this.Status,this.Status.Text);
         });
         this.PreviewKeyDown+=this.ShellKeyDown;
-        this.AddHandler(KeyDownEvent,new KeyEventHandler(this.ShellKeyFallback),handledEventsToo:false);
+        this.AddHandler(KeyDownEvent,new KeyEventHandler(this.ShellKeyFallback),handledEventsToo:true);
         this.Nodes.PreviewKeyDown+=this.NodesKeyDown;
         this.NodeSearch.PreviewKeyDown+=this.NodeSearchKeyDown;
         this.ComponentView.PreviewKeyDown+=this.DetailKeyDown;
@@ -353,8 +354,35 @@ public sealed partial class StudioPage{
 
     // ---- キー操作 ----
 
-    private static bool KeyHeld(VirtualKey Key)=>
-        (InputKeyboardSource.GetKeyStateForCurrentThread(Key)&CoreVirtualKeyStates.Down)!=0;
+    private const int VkProcessKey=0xE5;
+    private const int VkShift=0x10;
+    private const int VkControl=0x11;
+    private const int VkMenu=0x12;
+
+    [DllImport("user32.dll")]
+    private static extern short GetAsyncKeyState(int VirtualKey);
+
+    private static bool KeyHeld(VirtualKey Key){
+        if(OperatingSystem.IsWindows()){
+            var Code=Key switch{
+                VirtualKey.Shift or VirtualKey.LeftShift or VirtualKey.RightShift=>VkShift,
+                VirtualKey.Control or VirtualKey.LeftControl or VirtualKey.RightControl=>VkControl,
+                VirtualKey.Menu or VirtualKey.LeftMenu or VirtualKey.RightMenu=>VkMenu,
+                _=>(int)Key,
+            };
+            // Uno Skia Desktop は Alt+Tab 復帰後などに GetKeyStateForCurrentThread(Menu) が Down のまま残ることがあるため、Windows では実キー状態を参照する。
+            return (GetAsyncKeyState(Code)&0x8000)!=0;
+        }
+        return (InputKeyboardSource.GetKeyStateForCurrentThread(Key)&CoreVirtualKeyStates.Down)!=0;
+    }
+    private static VirtualKey EffectiveKey(KeyRoutedEventArgs Args)=>
+        (int)Args.Key==VkProcessKey&&Args.OriginalKey!=VirtualKey.None?Args.OriginalKey:Args.Key;
+    private static bool IsEditableElement(DependencyObject? Element){
+        for(;Element!=null;Element=VisualTreeHelper.GetParent(Element)){
+            if(Element is TextBox{IsReadOnly:false} or PasswordBox or AutoSuggestBox){return true;}
+        }
+        return false;
+    }
 
     private void ShellWheel(object Sender,PointerRoutedEventArgs Args){
         // シーンの上のホイールは視点の移動に使う。
@@ -373,14 +401,20 @@ public sealed partial class StudioPage{
     private void ShellKeyDown(object Sender,KeyRoutedEventArgs Args){
         if(!this.WorkArea.IsEnabled||this.ReviewLayer.Visibility==Visibility.Visible||this.MapAskLayer.Visibility==Visibility.Visible){return;}
         var Control=KeyHeld(VirtualKey.Control);
-        Args.Handled=this.ShellKey(Args.Key,Control,KeyHeld(VirtualKey.Shift))||Args.Handled;
+        var Key=EffectiveKey(Args);
+        if(Key==VirtualKey.F&&IsEditableElement(Args.OriginalSource as DependencyObject)){return;}
+        Args.Handled=this.ShellKey(Key,Control,KeyHeld(VirtualKey.Shift),Args.OriginalSource as DependencyObject)||Args.Handled;
     }
-    /// <summary>Uno Desktop で一部コントロールから PreviewKeyDown が届かない場合でも、F キー等の共通ショートカットを拾う。</summary>
+    /// <summary>Uno Desktop で一部コントロールが PreviewKeyDown を通さず KeyDown を Handled にしても、F フォーカスを拾う。</summary>
     private void ShellKeyFallback(object Sender,KeyRoutedEventArgs Args){
-        if(Args.Handled||Args.Key!=VirtualKey.F){return;}
-        this.ShellKeyDown(Sender,Args);
+        var Key=EffectiveKey(Args);
+        if(Key!=VirtualKey.F||IsEditableElement(Args.OriginalSource as DependencyObject)){return;}
+        if(!this.WorkArea.IsEnabled||this.ReviewLayer.Visibility==Visibility.Visible||this.MapAskLayer.Visibility==Visibility.Visible){return;}
+        if(this.SheetOpen||!this.WorkspaceGrid.IsHitTestVisible){return;}
+        if(KeyHeld(VirtualKey.Control)||KeyHeld(VirtualKey.Shift)||KeyHeld(VirtualKey.Menu)||!this.CanHandleViewportFocusKey(Args.OriginalSource as DependencyObject)){return;}
+        Args.Handled=this.FocusSelectedNode()||Args.Handled;
     }
-    private bool ShellKey(VirtualKey Key,bool Control,bool Shift){
+    private bool ShellKey(VirtualKey Key,bool Control,bool Shift,DependencyObject? Source=null){
         // 文字の大きさは、重ねた画面が出ていても変えられる。
         if(Control){
             switch((int)Key){
@@ -405,16 +439,16 @@ public sealed partial class StudioPage{
             case VirtualKey.Y when Control&&this.CanHandleSceneHistoryKey():
                 this.RedoSceneEdit();
                 return true;
-            case VirtualKey.F when !Control&&!Shift&&!KeyHeld(VirtualKey.Menu)&&this.CanHandleViewportFocusKey():
+            case VirtualKey.F when !Control&&!Shift&&!KeyHeld(VirtualKey.Menu)&&this.CanHandleViewportFocusKey(Source):
                 return this.FocusSelectedNode();
         }
         return false;
     }
 
-    private bool CanHandleViewportFocusKey(){
+    private bool CanHandleViewportFocusKey(DependencyObject? Source=null){
         if(this.ViewportDock.Visibility!=Visibility.Visible||this.MenuLayer.Visibility==Visibility.Visible||this.EndRename!=null){return false;}
         if(this.ViewportDocument is null||this.NavigationPreview.IsRightLooking){return false;}
-        if(this.FocusedElement() is TextBox{IsReadOnly:false} or PasswordBox or AutoSuggestBox){return false;}
+        if(IsEditableElement(this.FocusedElement())||IsEditableElement(Source)){return false;}
         return true;
     }
 
