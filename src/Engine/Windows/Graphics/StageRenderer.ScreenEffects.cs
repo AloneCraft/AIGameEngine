@@ -153,7 +153,7 @@ public sealed unsafe partial class StageRenderer{
             this.TemporalFrames=Math.Min(this.TemporalFrames+1,MovingFrames-1);
         }
         Effects.BlendTemporal(this.CommandList,this.FrameIndex,this.HdrColorBuffer,this.SceneDistanceBuffer,this.InvertibleViewProjection,
-            ToPrevious*this.PreviousClip,this.CurrentCameraPosition,1f/(this.TemporalFrames+1),1f/MovingFrames);
+            ToPrevious*this.PreviousClip,this.CurrentCameraPosition,1f/(this.TemporalFrames+1),1f/MovingFrames,(uint)this.FramesRendered);
     }
     /// <summary>前のコマの画面へ写す行列。このコマのずれを足してあるので、止まっている物の動きは 0 になる。</summary>
     private Matrix4x4 PreviousClip=>this.PreviousEffectViewProjection*this.ViewShiftMatrix;

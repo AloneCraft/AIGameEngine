@@ -235,10 +235,10 @@ float3 TexelDirection(uint2 texel, float2 jitter, float size)
 {
     return OctahedralDecode(((float2)texel + jitter) / size * 2.0 - 1.0);
 }
-// octahedral texel 中心の立体角 weight（octahedron の点 v の密度は 1 / |v|^3）。呼び出し側で合計を正規化します。
-float TexelSolidAngle(uint2 texel, float size)
+// octahedral texel の中の点 place（[0, 1)^2）における、立体角の密度（octahedron の点 v では 1 / |v|^3）。
+float TexelDensity(uint2 texel, float2 place, float size)
 {
-    float2 e = ((float2)texel + 0.5) / size * 2.0 - 1.0;
+    float2 e = ((float2)texel + place) / size * 2.0 - 1.0;
     float3 v = float3(e, 1.0 - abs(e.x) - abs(e.y));
     if (v.z < 0.0)
     {
@@ -246,6 +246,46 @@ float TexelSolidAngle(uint2 texel, float size)
     }
     float lengthSquared = dot(v, v);
     return 1.0 / (lengthSquared * sqrt(lengthSquared));
+}
+// octahedral texel 中心の立体角 weight。呼び出し側で合計を正規化します。
+float TexelSolidAngle(uint2 texel, float size)
+{
+    return TexelDensity(texel, float2(0.5, 0.5), size);
+}
+// octahedral の 1 texel を 4 つに分け、その 1 つの四隅の密度（xy = 上の左右、zw = 下の左右）。
+float4 QuarterCorners(uint2 texel, float2 corner, float size)
+{
+    return float4(TexelDensity(texel, corner, size), TexelDensity(texel, corner + float2(0.5, 0.0), size),
+        TexelDensity(texel, corner + float2(0.0, 0.5), size), TexelDensity(texel, corner + float2(0.5, 0.5), size));
+}
+// 4 つに分けた 1 つずつの立体角。密度は texel の中で 4 倍ほど変わるので、中心の値 1 つで代表させると、真上の小さな光を大きく外します。
+float4 QuarterWeights(uint2 texel, float size)
+{
+    return float4(dot(QuarterCorners(texel, float2(0.0, 0.0), size), 0.25), dot(QuarterCorners(texel, float2(0.5, 0.0), size), 0.25),
+        dot(QuarterCorners(texel, float2(0.0, 0.5), size), 0.25), dot(QuarterCorners(texel, float2(0.5, 0.5), size), 0.25));
+}
+// 密度が from から to へまっすぐ変わる区間で、立体角について一様に散る場所。u は [0, 1)。
+float EvenPlace(float from, float to, float u)
+{
+    float slope = to - from;
+    return abs(slope) < 1e-4 * (from + to) ? u : saturate((sqrt(from * from + u * (to * to - from * from)) - from) / slope);
+}
+// texel の中で、立体角について一様に散る場所。どの向きの光線も同じ重みで平均できるので、小さな光を、当たる場所しだいで多く数えたり少なく数えたりしません。
+float2 EvenTexelPlace(uint2 texel, float2 u, float size)
+{
+    float4 weights = QuarterWeights(texel, size);
+    float top = (weights.x + weights.y) / dot(weights, 1.0);
+    bool lower = u.y >= top;
+    u.y = lower ? (u.y - top) / (1.0 - top) : u.y / top;
+    float2 pair = lower ? weights.zw : weights.xy;
+    float left = pair.x / (pair.x + pair.y);
+    bool right = u.x >= left;
+    u.x = right ? (u.x - left) / (1.0 - left) : u.x / left;
+    float2 corner = float2(right ? 0.5 : 0.0, lower ? 0.5 : 0.0);
+    float4 corners = QuarterCorners(texel, corner, size);
+    float y = EvenPlace(corners.x + corners.y, corners.z + corners.w, u.y);
+    float2 row = lerp(corners.xy, corners.zw, y);
+    return corner + 0.5 * float2(EvenPlace(row.x, row.y, u.x), y);
 }
 void TangentFrame(float3 n, out float3 t, out float3 b)
 {
@@ -623,11 +663,28 @@ struct SurfaceHit
     uint Object;
     float3 Local;       // object 空間上での hit 点
 };
+// 光線の通る直線が、mesh を囲む箱を通るか。通らない光線は、どんな形の mesh にも当たりません。
+bool CrossesBox(MeshRecord mesh, float3 q, float3 localDirection)
+{
+    float3 low = mesh.BoundsMin + 2.0 * mesh.VoxelSize;
+    float3 high = mesh.BoundsMin + (float3(mesh.Resolution) - 2.0) * mesh.VoxelSize;
+    float3 step = select(abs(localDirection) < 1e-6, 1e-6, localDirection);
+    float3 a = (low - q) / step;
+    float3 b = (high - q) / step;
+    float3 enter = min(a, b);
+    float3 leave = max(a, b);
+    return max(enter.x, max(enter.y, enter.z)) <= min(leave.x, min(leave.y, leave.z));
+}
 // mesh 空間で d だけ離れた q を、当たりとしてよいか。d は、一番縮んだ軸の縮尺で小さく見積もってあるので、薄く伸ばした物では、
 // 横へ大きく外れた光線も近く見えます。面の向きの縮尺で測り直し、面の横を通り過ぎて離れていく光線も除きます。物の内側へ入った点は、
 // 光漏れを防ぐため必ず当たりとします。
 bool Touches(LumenObject item, MeshRecord mesh, float3 q, float d, float3 localDirection)
 {
+    // 下の許しは距離場の目盛りほどの幅があるので、それだけでは物が一回り大きく見え、遠い光ほど明るく数えすぎます。
+    if (d > 0.0 && !CrossesBox(mesh, q, localDirection))
+    {
+        return false;
+    }
     if (abs(d) <= mesh.VoxelSize * 0.25)
     {
         return true;
@@ -1299,6 +1356,21 @@ float3 ProjectSharedToIrradiance(uint coefficient)
     return total * (4.0 * PI / max(weightSum, 1e-6)) * ShBandScale[coefficient];
 }
 
+// 9 個の係数でまとめた irradiance は、狭い範囲から届く光では、その正面で最大 1.0625 倍になります。向き n で、64 方向から直接求めた値に合わせる倍率です。
+float3 IrradianceCorrection(float3 n)
+{
+    float3 exact = 0.0;
+    float3 projected = 0.0;
+    for (uint t = 0; t < 64; t++)
+    {
+        float facing = dot(TexelDirection(uint2(t % OctahedronTexels, t / OctahedronTexels), float2(0.5, 0.5), (float)OctahedronTexels), n);
+        float3 light = SharedRadiance[t] * SharedWeight[t];
+        exact += light * max(facing, 0.0);
+        projected += light * (0.09375 + 0.5 * facing + 0.46875 * facing * facing);
+    }
+    return clamp(exact / max(projected, 1e-6), 0.5, 2.0);
+}
+
 // card texel の位置と normal。覆われていない texel なら false です。
 bool CardSurface(uint4 item, uint4 card, uint2 inCard, out uint2 texel, out float3 p, out float3 n)
 {
@@ -1485,9 +1557,9 @@ void RadianceCacheTrace(uint3 groupId, uint3 groupThread, uint groupIndex)
 }
 
 // 画面の点 1 つから出す光線は 64 本しかないので、小さくて明るい物に当たった 1 本が、周りの面を白く飛ばします。
-// 画面で白く飛ぶ明るさを十分に超えた分は、数えません。下げすぎると、遠くの強い光が届かなくなります（25 m 先の 4 m 四方、1 万 cd/m² の面は、10 では
-// 正しい明るさの 2 割しか届かない）。面の明るさは、64 本の全部と周りの probe でならすので、40 でも斑点は目立ちません。
-static const float MaximumGatheredBrightness = 40.0;
+// 画面で白く飛ぶ明るさを十分に超えた分は、数えません。下げすぎると、遠くの強い光が届かなくなります（25 m 先の 4 m 四方、1 万 cd/m² の面は、
+// 露出 EV100 7 で明るさ 65 になり、10 で止めると 2 割も届かない）。面の明るさは、64 本の全部と周りの probe でならすので、64 でも斑点は目立ちません。
+static const float MaximumGatheredBrightness = 64.0;
 // 粗い面の反射は、1 画素で 4 本しか読まないので、同じ上限だと視点を動かした直後につやのある床がまだらになります。読むときに、もっと低い所で止めます。
 static const float MaximumGatheredSpecularBrightness = 10.0;
 void ScreenProbeTrace(uint3 groupId, uint3 groupThread, uint groupIndex)
@@ -1504,7 +1576,7 @@ void ScreenProbeTrace(uint3 groupId, uint3 groupThread, uint groupIndex)
         ProbeInfoOut[probeIndex * 2u] = float4(p, valid ? 1.0 : 0.0);
         ProbeInfoOut[probeIndex * 2u + 1u] = float4(n, distance);
     }
-    float3 direction = TexelDirection(groupThread.xy, ProbeRayPlace(probe), (float)OctahedronTexels);
+    float3 direction = TexelDirection(groupThread.xy, EvenTexelPlace(groupThread.xy, ProbeRayPlace(probe), (float)OctahedronTexels), (float)OctahedronTexels);
     float3 radiance = 0.0;
     if (valid)
     {
@@ -1600,11 +1672,11 @@ void ScreenProbeFilter(uint3 groupId, uint3 groupThread, uint groupIndex)
     {
         SharedRadiance[groupIndex] = 0.0;
     }
-    SharedWeight[groupIndex] = TexelSolidAngle(groupThread.xy, (float)OctahedronTexels);
+    SharedWeight[groupIndex] = dot(QuarterWeights(groupThread.xy, (float)OctahedronTexels), 0.25);
     GroupMemoryBarrierWithGroupSync();
     if (groupIndex < 9u)
     {
-        ProbeShOut[probeIndex * 9u + groupIndex] = float4(ProjectSharedToIrradiance(groupIndex), centre.w);
+        ProbeShOut[probeIndex * 9u + groupIndex] = float4(ProjectSharedToIrradiance(groupIndex) * IrradianceCorrection(centreNormal.xyz), centre.w);
     }
 }
 
@@ -1817,7 +1889,7 @@ float3 GatheredSpecular(uint2 pixel, uint2 ray, float3 p, float3 n, float distan
         float4 position = ProbeInfo[probeIndex * 2u];
         float3 normal = ProbeInfo[probeIndex * 2u + 1u].xyz;
         int2 texel = WrapOctahedral(int2(floor((OctahedralEncode(direction) * 0.5 + 0.5) * (float)OctahedronTexels + Random2(pixel, turn + 211u) - 0.5)));
-        float3 traced = TexelDirection(uint2(texel), ProbeRayPlace(uint2(probe)), (float)OctahedronTexels);
+        float3 traced = TexelDirection(uint2(texel), EvenTexelPlace(uint2(texel), ProbeRayPlace(uint2(probe)), (float)OctahedronTexels), (float)OctahedronTexels);
         // 面の下の向きには、その面自身の明るさが入っている（ScreenProbeTrace）。
         if (position.w <= 0.0 || dot(traced, n) <= 0.0 || dot(traced, normal) <= 0.0)
         {

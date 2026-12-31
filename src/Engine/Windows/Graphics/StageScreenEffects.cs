@@ -301,7 +301,8 @@ internal sealed unsafe partial class StageScreenEffects:IDisposable{
     /// </summary>
     /// <param name="NewShare">止まっている所で、新しい絵を混ぜる割合。1 なら前の絵を使わない。</param>
     /// <param name="MovingShare">動いている所で、新しい絵を混ぜる割合の下限。</param>
-    internal void BlendTemporal(ID3D12GraphicsCommandList*List,uint FrameIndex,ID3D12Resource*SceneColor,ID3D12Resource*SceneDistance,in Matrix4x4 ViewProjection,in Matrix4x4 PreviousClip,Vector3 CameraPosition,float NewShare,float MovingShare){
+    /// <param name="Frame">描いたコマの番号。保存するときの端数の丸め方を、コマごとに変える。</param>
+    internal void BlendTemporal(ID3D12GraphicsCommandList*List,uint FrameIndex,ID3D12Resource*SceneColor,ID3D12Resource*SceneDistance,in Matrix4x4 ViewProjection,in Matrix4x4 PreviousClip,Vector3 CameraPosition,float NewShare,float MovingShare,uint Frame){
         for(var Index=0;Index<this.Blended.Length;Index++){
             if(this.Blended[Index]==null){this.Blended[Index]=this.CreateTexture(this.Width,this.Height,false);}
         }
@@ -316,7 +317,7 @@ internal sealed unsafe partial class StageScreenEffects:IDisposable{
         var Heap=this.Heap;
         List->SetDescriptorHeaps(1,&Heap);
         this.RunPass(List,FrameIndex*MaximumPasses+TemporalPass,Kind.Temporal,SceneColor,TargetFormat,SceneDistance,this.Motion,Before,After,new Constants{
-            InverseViewProjection=Inverse,PreviousClip=PreviousClip,CameraPosition=new(CameraPosition,0f),A=new(NewShare,Math.Max(NewShare,MovingShare),0f,0f),
+            InverseViewProjection=Inverse,PreviousClip=PreviousClip,CameraPosition=new(CameraPosition,0f),A=new(NewShare,Math.Max(NewShare,MovingShare),Frame%64u,0f),
         });
         Barrier(List,After,ReadState,D3D12_RESOURCE_STATE_COPY_SOURCE);
         Barrier(List,SceneColor,ReadState,D3D12_RESOURCE_STATE_COPY_DEST);

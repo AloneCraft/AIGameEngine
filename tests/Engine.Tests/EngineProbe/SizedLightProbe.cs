@@ -54,7 +54,8 @@ internal static class SizedLightProbe{
         var Mode=$"sized-{Wide}-{Bottom}-{Thick}";
         if(Raise>0){Mode+=$"-{Raise}";}
         if(Spacing>0){Mode+=$"-{Spacing}";}
-        return Math.Round(100*Nit(Folder,Mode,Quality)/(Lux(Wide/1000d,Bottom/1000d)*Reflectance/Math.PI),1);
+        var Expected=Lux(Wide/1000d,Bottom/1000d)*Reflectance/Math.PI;
+        return Math.Round(100*Nit(Folder,Mode,Quality,Stops(Expected))/Expected,1);
     }
 
     /// <summary>光る箱が、真下の床に作る照度（lx）。真下から見えるのは下面だけなので、下面を細かく分けて足す。</summary>
@@ -70,15 +71,21 @@ internal static class SizedLightProbe{
         return Total;
     }
 
+    /// <summary>
+    /// 露出を上げる段数。暗い床は、絵の 256 段階のうち数段階にしかならず、1 段階が 10% を超える。床が明るすぎない所まで、2 段を上限に上げて読む。
+    /// 2 段なら、光る面の明るさは、光線 1 本の明るさの上限（Lumen.hlsl の MaximumGatheredBrightness）より下に収まる。
+    /// </summary>
+    private static int Stops(double Expected)=>(int)Math.Clamp(Math.Floor(Math.Log2(0.5/(Expected*Exposure))),0,2);
+
     /// <summary>画面の中央 40 画素四方の、床の輝度（cd/m²）。</summary>
-    private static double Nit(string Folder,string Mode,string Quality){
-        var Image=PngImage.Read(File.ReadAllBytes(Start(Folder,Mode,Quality)));
+    private static double Nit(string Folder,string Mode,string Quality,int Stops=0){
+        var Image=PngImage.Read(File.ReadAllBytes(Start(Folder,Mode,Quality,Stops)));
         double Total=0;
         const int Half=20;
         for(var Y=Height/2-Half;Y<Height/2+Half;Y++){
             for(var X=Width/2-Half;X<Width/2+Half;X++){Total+=Undo(Image.At(X,Y).G);}
         }
-        return Total/(4*Half*Half)/Exposure;
+        return Total/(4*Half*Half)/(Exposure*Math.Pow(2,Stops));
     }
 
     /// <summary>表示用の変換 y = x(2.51x + 0.03) / (x(2.43x + 0.59) + 0.14) を元に戻す。</summary>
@@ -90,7 +97,7 @@ internal static class SizedLightProbe{
     }
 
     /// <summary>1 回動かし、撮った絵の場所を返す。</summary>
-    private static string Start(string Folder,string Mode,string Quality){
+    private static string Start(string Folder,string Mode,string Quality,int Stops){
         var Name=Path.Combine(Directory.CreateDirectory(Path.Combine(Folder,Guid.NewGuid().ToString("N"))).FullName,Mode);
         var Bin=Path.Combine(Root(),"tests","EmissiveLightProbe","bin","Debug");
         var Program=Directory.EnumerateFiles(Bin,"EmissiveLightProbe.exe",SearchOption.AllDirectories).OrderByDescending(File.GetLastWriteTimeUtc).First();
@@ -100,6 +107,7 @@ internal static class SizedLightProbe{
         Info.Environment["CGE_SCALABILITY_GI"]=Quality;
         Info.Environment["CGE_SCALABILITY_REFLECTIONS"]=Quality;
         Info.Environment["EMISSIVE_PROBE"]=Mode;
+        Info.Environment["EMISSIVE_PROBE_STOPS"]=Stops.ToString(CultureInfo.InvariantCulture);
         Info.Environment["CGE_AUTOMATION_TICKS"]="1";
         Info.Environment["CGE_AUTOMATION_FRAMES"]=Frames.ToString(CultureInfo.InvariantCulture);
         Info.Environment["CGE_AUTOMATION_CAPTURE"]=Name+".png";
