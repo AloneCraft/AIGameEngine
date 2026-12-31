@@ -324,8 +324,12 @@ public sealed partial class StudioPage{
         this.Prepared=null;
         var Child=await Used.Run(Version);
         var Same=this.Game==Name;
+        var Started=new StartedGame(Live,Name,++this.RunCount);
+        this.RunningGame=Child;
+        this.RunningGameNumber=Started.Number;
+        this.ShowRunButton(true);
         if(Same){this.WatchGraph(Watched);}
-        this.WatchGame(new(Live,Name,++this.RunCount),Child,Used.Errors,Version,Watched,Warm:true);
+        this.WatchGame(Started,Child,Used.Errors,Version,Watched,Warm:true);
         // 渡す間に、別のゲームへ切り替わった。その画面には、もう触らない。
         if(!Same){throw new OperationCanceledException(Token);}
         this.PrepareRun(Version);
@@ -341,6 +345,11 @@ public sealed partial class StudioPage{
                 await Child.WaitForExitAsync(this.Lifetime.Token);
                 var Shown=this.GraphWatched==Watched;
                 this.StopGraphWatch(Watched);
+                var WasActive=this.RunningGameNumber==Game.Number&&ReferenceEquals(this.RunningGame,Child);
+                if(WasActive){
+                    this.RunningGame=null;
+                    this.ShowRunButton(false);
+                }
                 if(Child.ExitCode==0){
                     // 動いている間に書いた注意は、ブラウザーと同じように、ログに載せるだけにする。
                     if(Game.Number==this.RunCount&&this.Game==Game.Name&&!this.ShowsLogProblem&&await Errors is {Length:>0} Notes){this.Inspector.Text=Notes;}
@@ -363,6 +372,9 @@ public sealed partial class StudioPage{
                         var Again=NewWatchFile();
                         var Cold=PreparedGame.Start(ViewHost,Version.AssemblyPath,Info=>Info.Environment[BehaviorGraphWatchFile.Variable]=Again,Warm:false);
                         var Next=await Cold.Run(Version);
+                        this.RunningGame=Next;
+                        this.RunningGameNumber=Game.Number;
+                        this.ShowRunButton(true);
                         // 待つ間に別の実行を見張り始めていたら、そちらを続ける。
                         if(Shown&&this.GraphWatched==null){this.WatchGraph(Again);}
                         this.WatchGame(Game,Next,Cold.Errors,Version,Again,Warm:false);

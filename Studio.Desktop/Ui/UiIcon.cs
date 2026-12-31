@@ -127,7 +127,7 @@ public sealed partial class UiIcon:UserControl{
                 RenderTransform=new CompositeTransform{CenterX=Part.CenterX,CenterY=Part.CenterY},
             };
             Line.SetBinding(Shape.StrokeProperty,new Binding{Source=this,Path=new PropertyPath(nameof(this.Foreground))});
-            if(this.Kind==UiIcons.Filled){Line.SetBinding(Shape.FillProperty,new Binding{Source=this,Path=new PropertyPath(nameof(this.Foreground))});}
+            if(UiIcons.IsFilled(this.Kind)){Line.SetBinding(Shape.FillProperty,new Binding{Source=this,Path=new PropertyPath(nameof(this.Foreground))});}
             this.Board.Children.Add(Line);
         }
     }

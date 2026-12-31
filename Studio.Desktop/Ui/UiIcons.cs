@@ -4,8 +4,8 @@ namespace AIGameEngine.Studio;
 /// 画面で使うアイコンの形。16×16 の枠に線で描く自作の図形で、<see cref="UiIcon"/> が大きさと色を決める。
 /// </summary>
 internal static class UiIcons{
-    /// <summary>線ではなく面で描くアイコン。「実行」だけに使う。</summary>
-    internal const string Filled="run";
+    /// <summary>線ではなく面で描くアイコン。「実行」と「停止」に使う。</summary>
+    internal static bool IsFilled(string Kind)=>Kind is "run" or "stop";
     internal static readonly IReadOnlyDictionary<string,string> Paths=new Dictionary<string,string>(StringComparer.Ordinal){
         ["clock"]="M8 1.5a6.5 6.5 0 1 0 0 13 6.5 6.5 0 1 0 0-13zM8 4.5V8l2.5 2",
         ["trash"]="M3 4.5h10M6 4.5v-2h4v2M4.5 4.5l.5 9h6l.5-9M7 7v4M9 7v4",
@@ -20,6 +20,7 @@ internal static class UiIcons{
         ["code"]="M5.5 4L1.5 8l4 4M10.5 4l4 4-4 4",
         ["save"]="M2.5 2.5h8.5l2.5 2.5v8.5h-11zM5 2.5V6h5V2.5M5 13.5v-4h6v4",
         ["run"]="M4.5 2.5L13 8l-8.5 5.5z",
+        ["stop"]="M3.5 3.5h9v9h-9z",
         ["windows"]="M2 3.5l5-.7v4.7H2zM8.5 2.6l5.5-.8v5.7H8.5zM2 8.8h5v4.4l-5-.7zM8.5 8.8H14v5.4l-5.5-.8z",
         ["phone"]="M4.5 1.5h7v13h-7zM7.2 12.3h1.6",
         ["globe"]="M8 1.5a6.5 6.5 0 1 0 0 13 6.5 6.5 0 1 0 0-13zM1.5 8h13M8 1.5c-4 4-4 9 0 13M8 1.5c4 4 4 9 0 13",

@@ -72,6 +72,36 @@ public sealed partial class StudioPage{
     private bool ShowsLogProblem=>this.LogProblem is {} Shown&&this.Inspector.Text==Shown.Text;
 
     private CancellationTokenSource? RunStop;
+    private Process? RunningGame;
+    private int RunningGameNumber;
+    private const string RunLabel="実行";
+    private const string StopGameLabel="停止";
+    private const string StopLabel="中止";
+
+    private void ShowRunButton(bool Running){
+        Ui.SetIcon(this.RunGameButton,Running?"stop":"run");
+        Ui.SetLabel(this.RunGameButton,Running?StopGameLabel:RunLabel);
+        ToolTipService.SetToolTip(this.RunGameButton,Running?"実行中のゲームウィンドウを閉じる（F5）":"ビルドして実行（F5）");
+    }
+
+    private void StopRunningGame(Process Running){
+        try{
+            if(!Running.HasExited){
+                if(!Running.CloseMainWindow()||!Running.WaitForExit(1200)){
+                    if(!Running.HasExited){Running.Kill(entireProcessTree:true);}
+                }
+            }
+        }catch(Exception Error)when(Error is InvalidOperationException or System.ComponentModel.Win32Exception){
+            Trace.WriteLine(Error.Message);
+        }finally{
+            if(ReferenceEquals(this.RunningGame,Running)){
+                this.RunningGame=null;
+                this.ShowRunButton(false);
+            }
+        }
+        this.Status.Text="ゲームを停止しました";
+    }
+
     /// <summary>
     /// ビルドと実行の準備。待つ間も編集を続けられる。長くかかるときは、「実行」ボタンが「中止」になる。
     /// </summary>
@@ -83,7 +113,6 @@ public sealed partial class StudioPage{
         }
         if(this.Game is not {} Name){this.Status.Text="ゲームを開いてください。";return;}
         using var Stop=CancellationTokenSource.CreateLinkedTokenSource(this.Lifetime.Token);
-        var (Icon,Label)=(Ui.GetIcon(this.RunGameButton),Ui.GetLabel(this.RunGameButton));
         try{
             this.SavePending();
             this.Feedback("click",(FrameworkElement)Sender);
@@ -103,14 +132,12 @@ public sealed partial class StudioPage{
         catch(global::System.Exception Error)when(!global::AIGameEngine.Contracts.ExceptionGuard.IsFatal(Error)){this.ShowError(Error);}
         finally{
             this.RunStop=null;
-            Ui.SetIcon(this.RunGameButton,Icon);
-            Ui.SetLabel(this.RunGameButton,Label);
+            this.ShowRunButton(this.RunningGame is {HasExited:false});
             this.BuildButton.IsEnabled=true;
             // 失敗の印は、次の操作まで残す。
             if(this.StatusIcon.Kind=="error"){this.IsWorking=false;}else{this.Working=false;}
         }
     }
-    private const string StopLabel="中止";
 
     /// <summary>長い出力の中からエラーの行を抜き出し、先頭に並べる。元の出力もその下に残す。</summary>
     private static string WithErrorsFirst(string Output){
@@ -134,7 +161,13 @@ public sealed partial class StudioPage{
             throw new IOException("ビルドに失敗しました。下部のビルドログを確認してください。");
         }
     }
-    private async void RunGame(object Sender,RoutedEventArgs Args)=>await this.RunAside(Sender,async(Name,Token)=>{
+    private async void RunGame(object Sender,RoutedEventArgs Args){
+        if(this.RunStop==null&&this.RunningGame is {HasExited:false} Active){
+            this.Feedback("click",(FrameworkElement)Sender);
+            this.StopRunningGame(Active);
+            return;
+        }
+        await this.RunAside(Sender,async(Name,Token)=>{
         var (Target,Aot)=this.SelectedTarget;
         if(Target=="Windows"){
             this.Status.Text="ゲームを起動しています…";
@@ -178,4 +211,5 @@ public sealed partial class StudioPage{
         }
         this.Feedback("saved",this.StatusPanel);
     });
+    }
 }
