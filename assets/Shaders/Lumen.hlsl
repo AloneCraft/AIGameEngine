@@ -1485,9 +1485,11 @@ void RadianceCacheTrace(uint3 groupId, uint3 groupThread, uint groupIndex)
 }
 
 // 画面の点 1 つから出す光線は 64 本しかないので、小さくて明るい物に当たった 1 本が、周りの面を白く飛ばします。
-// ここでは 4 本への分割を行わないため、UE5 Lumen の 1 本あたりの上限と同じ 10.0 で止めます。
-// （以前の 40.0 は分散が 16 倍になり、壁や床に大きな明滅・斑点のアーティファクトが出ていた。）
-static const float MaximumGatheredBrightness = 10.0;
+// 画面で白く飛ぶ明るさを十分に超えた分は、数えません。下げすぎると、遠くの強い光が届かなくなります（25 m 先の 4 m 四方、1 万 cd/m² の面は、10 では
+// 正しい明るさの 2 割しか届かない）。面の明るさは、64 本の全部と周りの probe でならすので、40 でも斑点は目立ちません。
+static const float MaximumGatheredBrightness = 40.0;
+// 粗い面の反射は、1 画素で 4 本しか読まないので、同じ上限だと視点を動かした直後につやのある床がまだらになります。読むときに、もっと低い所で止めます。
+static const float MaximumGatheredSpecularBrightness = 10.0;
 void ScreenProbeTrace(uint3 groupId, uint3 groupThread, uint groupIndex)
 {
     uint2 probe = groupId.xy;
@@ -1821,7 +1823,8 @@ float3 GatheredSpecular(uint2 pixel, uint2 ray, float3 p, float3 n, float distan
         }
         float plane = dot(position.xyz - p, n) / (0.03 * distance + 0.05);
         float weight = exp(-plane * plane) * saturate(dot(normal, n));
-        total += Compress(ProbeRadiance.Load(int3(probe * (int)OctahedronTexels + texel, 0)).rgb, scale) * weight;
+        float3 radiance = LimitRay(ProbeRadiance.Load(int3(probe * (int)OctahedronTexels + texel, 0)).rgb, MaximumGatheredSpecularBrightness);
+        total += Compress(radiance, scale) * weight;
         weightSum += weight;
     }
     if (weightSum <= 1e-2)
