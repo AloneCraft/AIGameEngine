@@ -89,6 +89,8 @@
   </PropertyGroup>
   <PropertyGroup Condition="'$(CgePlatform)' == 'Browser'">
     <DefineConstants>$(DefineConstants);CGE_PLATFORM_BROWSER</DefineConstants>
+    <!-- Engine の道具が使う Microsoft.AspNetCore.App には、ブラウザー用の実行環境が無い。ゲームの本体は使わないので、引き継がない。 -->
+    <DisableTransitiveFrameworkReferences>true</DisableTransitiveFrameworkReferences>
     <PlatformTarget>AnyCPU</PlatformTarget>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
   </PropertyGroup>
