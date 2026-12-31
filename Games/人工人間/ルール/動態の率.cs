@@ -89,6 +89,12 @@ internal sealed class 動態の率 {
     /// <summary>結婚の傾向と同じ 5 年の、市の離婚の傾向。</summary>
     internal 傾向? 離婚の傾向{ get; private set; }
 
+    /// <summary>市の 1 年の刑法犯の認知件数の傾向。表がない市では null で、犯罪は起きない。</summary>
+    internal 傾向? 犯罪の傾向{ get; private set; }
+
+    /// <summary>刑法犯の認知 1 件あたりの検挙。</summary>
+    internal double 検挙率{ get; private set; }
+
     /// <summary>死亡の年は生命表の年、出生の年は母の年齢ごとの率の期間、在学の年は就業構造基本調査の年。どれも、始めの日より前に分かっていた表を使う。</summary>
     internal 動態の率(string 根,人口の統計 統計,string 死亡の年="2015",string 出生の年="2013-2017",string 在学の年="2017"){
         this.在学=new(根,在学の年);
@@ -99,6 +105,7 @@ internal sealed class 動態の率 {
         this.生命表の時=数(死亡の年)+0.5;
         this.前の年=int.Parse(死亡の年,CultureInfo.InvariantCulture);
         this.純移動を読む(根);
+        this.犯罪を読む(根);
         this.結婚を読む(根,死亡の年);
         this.結婚の流れを読む(根,死亡の年);
         this.移動の差を読む(根,統計,死亡の年);
@@ -149,6 +156,16 @@ internal sealed class 動態の率 {
     /// 五年の結婚の表と同じ 5 年について、市の年ごとの件数を読み、傾向を出す。見込みは、前の国勢調査を 0、始めの日を 1 とした重みで、その時の
     /// 起こりうる人の数を返す。人の数そのものの増え減りはシミュレーションが自分で表すので、件数ではなく、1 人あたりの起きやすさの傾きを伸ばす［推奨］。
     /// </summary>
+    private void 犯罪を読む(string 根){
+        var (件数の所,検挙の所)=(統計の置き場.市の表(根,"年ごとの犯罪.csv"),Path.Combine(根,"全国","検挙率.csv"));
+        if(!File.Exists(件数の所)||!File.Exists(検挙の所)){ return; }
+        // 始めの日（前の年の 5 年後の 10 月）より前の年だけを使う。
+        var 行たち=File.ReadLines(件数の所).Skip(1).Select(static 行=>行.Split(',')).Where(行=>int.Parse(行[0],CultureInfo.InvariantCulture)>=this.前の年&&int.Parse(行[0],CultureInfo.InvariantCulture)<this.前の年+5).ToArray();
+        if(行たち.Length<2){ return; }
+        this.犯罪の傾向=傾向を求める([..行たち.Select(static 行=>数(行[0])+0.5)],[..行たち.Select(static 行=>数(行[1]))],[..行たち.Select(static _=>1.0)],this.前の年+5+0.75,1);
+        this.検挙率=数(File.ReadLines(検挙の所).Skip(1).Last().Split(',')[1])/100;
+    }
+
     private 傾向? 傾向を読む(string 根,string 名,int 列,Func<double,double>見込み){
         var (結婚の所,所)=(統計の置き場.市の表(根,"五年の結婚.csv"),統計の置き場.市の表(根,名));
         if(!File.Exists(結婚の所)||!File.Exists(所)){ return null; }

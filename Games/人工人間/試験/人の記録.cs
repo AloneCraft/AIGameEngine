@@ -44,6 +44,12 @@ public class 人の記録 {
                 Assert.InRange(組("離婚"),離婚*0.98,離婚*1.02);
             }
             {
+                // 犯罪と検挙は、社会の毎月の集計と同じ数
+                Assert.True(起きた("犯罪")>0);
+                Assert.Equal(記録.Sum(static 月=>月.犯罪),起きた("犯罪"));
+                Assert.Equal(記録.Sum(static 月=>月.検挙),起きた("検挙"));
+            }
+            {
                 // いなくなった人には、その後の出来事がない
                 Assert.Equal(0,数("SELECT count(*) FROM 出来事 AS 後 JOIN 出来事 AS 去 USING(番号) WHERE 去.種類 IN('死亡','転出') AND 後.月>去.月"));
             }

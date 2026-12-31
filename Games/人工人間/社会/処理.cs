@@ -1118,5 +1118,6 @@ internal struct 住民の形:ISystem {
     public void Spawn(ref 産業の席 席){}
     public void Spawn(ref 市 市){}
     public void Spawn(ref 故人 故人){}
+    public void Spawn(ref 犯罪の記録 記録){}
     public void Spawn(ref 月の記録 記録){}
 }

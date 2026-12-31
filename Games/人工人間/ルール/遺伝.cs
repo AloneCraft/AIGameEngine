@@ -13,9 +13,12 @@ public struct 遺伝 {
     public int 代謝;
     public int 体の特徴;
     public int 健康リスク;
+    public int 知能;
+    public int 衝動性;
+    public int 動機の強さ;
 
-    internal static readonly string[]名=["身長","体格","代謝","体の特徴","健康リスク"];
-    internal const int 数=5,単位=1<<16;
+    internal static readonly string[]名=["身長","体格","代謝","体の特徴","健康リスク","知能","衝動性","動機の強さ"];
+    internal const int 数=8,単位=1<<16;
 
     internal static Span<int>並び(ref 遺伝 元)=>MemoryMarshal.CreateSpan(ref 元.身長,数);
 }

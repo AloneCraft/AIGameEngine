@@ -121,6 +121,17 @@ public struct 市 {
     public Entity 最後の記録;
     public Entity 最後の故人;
     public Entity 最後の新しい家;
+    public Entity 最後の犯罪;
+    /// <summary>始めの月の、全員の犯罪のしやすさの和。0 はまだ数えていない。件数は、この和との比で決まる。</summary>
+    public double 犯罪の基準;
+}
+
+/// <summary>1 件の犯罪の記録。</summary>
+public struct 犯罪の記録 {
+    public int 番号;
+    public int 月;
+    public bool 検挙;
+    public Entity 前;
 }
 
 /// <summary>亡くなった人の、家系の記録。</summary>
@@ -143,6 +154,8 @@ public struct 月の記録 {
     public int 父の分からない出生;
     public int 転入;
     public int 転出;
+    public int 犯罪;
+    public int 検挙;
     /// <summary>転入の見込みがあったが、18 歳未満の 1 人だけの転入は、まだ表せないので入れなかった数。</summary>
     public int 入れなかった転入;
     public int 交際;

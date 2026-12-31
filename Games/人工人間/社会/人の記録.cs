@@ -20,6 +20,7 @@ internal sealed class 変化を追う {
     private readonly Dictionary<Entity,int>世帯の番号=[];
     private Dictionary<int,人の姿>前;
     private int 前の故人の数;
+    private int 前の犯罪の数;
 
     internal 変化を追う(世界 世界,Action<人の姿>現れた){
         this.世界=世界;
@@ -65,6 +66,12 @@ internal sealed class 変化を追う {
             起きた(new(月,身元.番号,去り方(記録),null,null,-1));
         }
         this.前=今;
+        var 犯罪=this.世界.犯罪たち();
+        foreach(var 一つ in 犯罪.Take(犯罪.Count-this.前の犯罪の数).OrderBy(static 一つ=>一つ.番号)){
+            起きた(new(月,一つ.番号,"犯罪",null,null,-1));
+            if(一つ.検挙){ 起きた(new(月,一つ.番号,"検挙",null,null,-1)); }
+        }
+        this.前の犯罪の数=犯罪.Count;
         static string 去り方(故人 記録){
             if(記録.転出){ return "転出"; }
             return "死亡";
