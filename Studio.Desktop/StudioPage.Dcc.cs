@@ -741,7 +741,7 @@ public sealed partial class StudioPage{
         for(var TrackIndex=0;TrackIndex<this.TimelineSequence.ScalarTracks.Count;TrackIndex++){
             var Track=this.TimelineSequence.ScalarTracks[TrackIndex];
             var Value=Sample.ScalarValues.TryGetValue(Track.TargetPath,out var Evaluated)?Evaluated:0.0;
-            var Row=new Grid{Background=Ui.Brush("UiCell"),Padding=new Thickness(8,4),ColumnSpacing=8,MinHeight=UiScale.ListRow};
+            var Row=new Grid{Background=Ui.Brush("UiCell"),Padding=new Thickness(1),ColumnSpacing=2,MinHeight=UiScale.ListRow};
             Row.ColumnDefinitions.Add(new(){Width=new GridLength(1,GridUnitType.Star)});
             Row.ColumnDefinitions.Add(new(){Width=GridLength.Auto});
             Row.ColumnDefinitions.Add(new(){Width=GridLength.Auto});
@@ -763,7 +763,7 @@ public sealed partial class StudioPage{
             this.TimelineTracks.Children.Add(Row);
         }
         var EventsText=this.TimelineSequence.Notifies.Count==0?"なし":string.Join(" / ",this.TimelineSequence.Notifies.Select(static E=>$"{E.Tick}t:{E.Name}"));
-        var EventRow=new Grid{Background=Ui.Brush("UiCell"),Padding=new Thickness(8,4),ColumnSpacing=8,MinHeight=UiScale.ListRow};
+        var EventRow=new Grid{Background=Ui.Brush("UiCell"),Padding=new Thickness(1),ColumnSpacing=2,MinHeight=UiScale.ListRow};
         EventRow.ColumnDefinitions.Add(new(){Width=GridLength.Auto});
         EventRow.ColumnDefinitions.Add(new(){Width=new GridLength(1,GridUnitType.Star)});
         EventRow.Children.Add(Ui.Line("flag","合図イベント"));

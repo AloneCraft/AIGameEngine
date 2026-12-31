@@ -46,6 +46,12 @@
         <Setter Property="LineHeight" Value="{ThemeResource UiLine}"/>
         <Setter Property="LineStackingStrategy" Value="BlockLineHeight"/>
     </Style>
+    <Style x:Key="UiTabLabel" TargetType="TextBlock">
+        <Setter Property="FontFamily" Value="{ThemeResource UiFont}"/>
+        <Setter Property="FontSize" Value="{ThemeResource UiTabText}"/>
+        <Setter Property="LineHeight" Value="{ThemeResource UiTabLine}"/>
+        <Setter Property="LineStackingStrategy" Value="BlockLineHeight"/>
+    </Style>
     <Style x:Key="UiTitleText" TargetType="TextBlock">
         <Setter Property="FontFamily" Value="{ThemeResource UiFont}"/>
         <Setter Property="FontSize" Value="{ThemeResource UiTitle}"/>
@@ -61,7 +67,7 @@
         <Setter Property="FontSize" Value="{ThemeResource UiText}"/>
         <Setter Property="MinHeight" Value="{ThemeResource UiRow}"/>
         <Setter Property="MinWidth" Value="0"/>
-        <Setter Property="Padding" Value="8,4"/>
+        <Setter Property="Padding" Value="1"/>
         <Setter Property="BorderThickness" Value="0"/>
         <Setter Property="CornerRadius" Value="0"/>
         <Setter Property="HorizontalAlignment" Value="Stretch"/>
@@ -104,19 +110,19 @@
     <!-- 狭い補助ツールバー用の正方形アイコンボタン。 -->
     <Style x:Key="UiCompactIcon" TargetType="Button" BasedOn="{StaticResource UiButton}">
         <Setter Property="MinWidth" Value="{ThemeResource UiRow}"/>
-        <Setter Property="Padding" Value="6,4"/>
+        <Setter Property="Padding" Value="1"/>
     </Style>
     <!-- メニュー内のグループ区切り線。 -->
     <Style x:Key="UiMenuDivider" TargetType="Border">
         <Setter Property="Height" Value="1"/>
         <Setter Property="Background" Value="{StaticResource UiHover}"/>
-        <Setter Property="Margin" Value="4,2"/>
+        <Setter Property="Margin" Value="1"/>
     </Style>
     <!-- 道具の列の中を区切る縦の線。 -->
     <Style x:Key="UiBarDivider" TargetType="Border">
         <Setter Property="Width" Value="1"/>
         <Setter Property="Background" Value="{StaticResource UiHover}"/>
-        <Setter Property="Margin" Value="4,6"/>
+        <Setter Property="Margin" Value="1"/>
     </Style>
     <!-- ポップアップのフラット枠。 -->
     <Style x:Key="UiFlyoutPresenter" TargetType="FlyoutPresenter">
@@ -124,7 +130,7 @@
         <Setter Property="BorderBrush" Value="{StaticResource UiHover}"/>
         <Setter Property="BorderThickness" Value="1"/>
         <Setter Property="CornerRadius" Value="0"/>
-        <Setter Property="Padding" Value="6"/>
+        <Setter Property="Padding" Value="1"/>
     </Style>
     <!-- ダイアログの答えのボタン。 -->
     <Style x:Key="UiDialogButton" TargetType="Button" BasedOn="{StaticResource UiButton}">
@@ -141,12 +147,14 @@
     </Style>
     <!-- 上段の 1 段目に並べるもの。左右を広げて押しやすくする。 -->
     <Style x:Key="UiBarItem" TargetType="Button" BasedOn="{StaticResource UiButton}">
+        <Setter Property="ui:Ui.Prominent" Value="True"/>
         <Setter Property="Background" Value="{StaticResource UiVoid}"/>
-        <Setter Property="Padding" Value="10,4"/>
+        <Setter Property="Padding" Value="1"/>
+        <Setter Property="FontSize" Value="{ThemeResource UiTabText}"/>
     </Style>
     <Style x:Key="UiMenuItem" TargetType="Button" BasedOn="{StaticResource UiButton}">
         <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
-        <Setter Property="Padding" Value="10,4"/>
+        <Setter Property="Padding" Value="1"/>
     </Style>
 
     <!-- 切り替え。現在の位置は暗い紫にする。 -->
@@ -157,7 +165,7 @@
         <Setter Property="FontSize" Value="{ThemeResource UiText}"/>
         <Setter Property="MinHeight" Value="{ThemeResource UiRow}"/>
         <Setter Property="MinWidth" Value="0"/>
-        <Setter Property="Padding" Value="10,4"/>
+        <Setter Property="Padding" Value="1"/>
         <Setter Property="BorderThickness" Value="0"/>
         <Setter Property="HorizontalAlignment" Value="Stretch"/>
         <Setter Property="VerticalAlignment" Value="Stretch"/>
@@ -198,9 +206,11 @@
     <Style TargetType="ToggleButton" BasedOn="{StaticResource UiTab}"/>
     <!-- 窓のタブ。手前の窓は、窓の地と同じ色にして上端に線を引く。 -->
     <Style x:Key="UiDockTab" TargetType="ToggleButton" BasedOn="{StaticResource UiTab}">
+        <Setter Property="ui:Ui.Prominent" Value="True"/>
         <Setter Property="Background" Value="{StaticResource UiVoid}"/>
-        <Setter Property="MinHeight" Value="{ThemeResource UiListRow}"/>
-        <Setter Property="Padding" Value="10,0,4,0"/>
+        <Setter Property="FontSize" Value="{ThemeResource UiTabText}"/>
+        <Setter Property="MinHeight" Value="{ThemeResource UiTabHeight}"/>
+        <Setter Property="Padding" Value="1,0"/>
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="ToggleButton">
@@ -232,7 +242,7 @@
         <Setter Property="Background" Value="{StaticResource UiClear}"/>
         <Setter Property="Foreground" Value="{StaticResource UiSub}"/>
         <Setter Property="MinHeight" Value="{ThemeResource UiListRow}"/>
-        <Setter Property="Padding" Value="3,2"/>
+        <Setter Property="Padding" Value="1"/>
     </Style>
     <!-- 地のないボタン。カード、タイル、木の行に使う。 -->
     <Style x:Key="UiBare" TargetType="Button" BasedOn="{StaticResource UiButton}">
@@ -250,7 +260,7 @@
         <Setter Property="FontSize" Value="{ThemeResource UiText}"/>
         <Setter Property="MinHeight" Value="{ThemeResource UiRow}"/>
         <Setter Property="MinWidth" Value="0"/>
-        <Setter Property="Padding" Value="4,4"/>
+        <Setter Property="Padding" Value="1"/>
         <Setter Property="HorizontalAlignment" Value="Stretch"/>
         <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
         <Setter Property="VerticalContentAlignment" Value="Center"/>
@@ -262,7 +272,7 @@
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="CheckBox">
-                    <Grid Background="{TemplateBinding Background}" ColumnSpacing="6">
+                    <Grid Background="{TemplateBinding Background}" ColumnSpacing="2">
                         <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
                         <VisualStateManager.VisualStateGroups>
                             <VisualStateGroup x:Name="CombinedStates">
@@ -281,7 +291,7 @@
                             </VisualStateGroup>
                         </VisualStateManager.VisualStateGroups>
                         <Border x:Name="Over" Grid.ColumnSpan="2" Background="{StaticResource UiOver}" Opacity="0"/>
-                        <Border x:Name="Box" Margin="6,2,0,2" Padding="1" Background="{StaticResource UiHover}" VerticalAlignment="Center">
+                        <Border x:Name="Box" Margin="1" Padding="1" Background="{StaticResource UiHover}" VerticalAlignment="Center">
                             <ui:UiIcon x:Name="Mark" Kind="check" Foreground="#FFFFFF" Opacity="0"/>
                         </Border>
                         <ContentPresenter x:Name="Body" Grid.Column="1" Content="{TemplateBinding Content}" ContentTemplate="{TemplateBinding ContentTemplate}"
@@ -305,7 +315,7 @@
         <Setter Property="FontSize" Value="{ThemeResource UiText}"/>
         <Setter Property="MinHeight" Value="{ThemeResource UiRow}"/>
         <Setter Property="MinWidth" Value="0"/>
-        <Setter Property="Padding" Value="6,4"/>
+        <Setter Property="Padding" Value="1"/>
         <Setter Property="BorderThickness" Value="0"/>
         <Setter Property="BorderBrush" Value="{StaticResource UiClear}"/>
         <Setter Property="VerticalContentAlignment" Value="Center"/>
@@ -368,7 +378,7 @@
     <!-- 複数行の入力欄。 -->
     <Style x:Key="UiArea" TargetType="TextBox" BasedOn="{StaticResource UiInput}">
         <Setter Property="Background" Value="{StaticResource UiPanel}"/>
-        <Setter Property="Padding" Value="6,4"/>
+        <Setter Property="Padding" Value="1"/>
         <Setter Property="AcceptsReturn" Value="True"/>
         <Setter Property="VerticalContentAlignment" Value="Stretch"/>
         <Setter Property="ScrollViewer.VerticalScrollBarVisibility" Value="Auto"/>
@@ -379,7 +389,7 @@
         <Setter Property="FontFamily" Value="{ThemeResource UiFont}"/>
         <Setter Property="FontSize" Value="{ThemeResource UiText}"/>
         <Setter Property="MinHeight" Value="{ThemeResource UiRow}"/>
-        <Setter Property="Padding" Value="8,4"/>
+        <Setter Property="Padding" Value="1"/>
         <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
         <Setter Property="Template">
             <Setter.Value>
@@ -413,7 +423,7 @@
         <Setter Property="FontSize" Value="{ThemeResource UiText}"/>
         <Setter Property="MinHeight" Value="{ThemeResource UiRow}"/>
         <Setter Property="MinWidth" Value="0"/>
-        <Setter Property="Padding" Value="8,4"/>
+        <Setter Property="Padding" Value="1"/>
         <Setter Property="HorizontalAlignment" Value="Stretch"/>
         <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
         <Setter Property="MaxDropDownHeight" Value="{ThemeResource UiPopup}"/>
@@ -444,7 +454,7 @@
                         </VisualStateManager.VisualStateGroups>
                         <Grid x:Name="Background" Background="{TemplateBinding Background}" MinHeight="{TemplateBinding MinHeight}">
                             <Border x:Name="Over" Background="{StaticResource UiOver}" Opacity="0"/>
-                            <Grid x:Name="Face" ColumnSpacing="6" Margin="{TemplateBinding Padding}">
+                            <Grid x:Name="Face" ColumnSpacing="2" Margin="{TemplateBinding Padding}">
                                 <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
                                 <TextBlock x:Name="PlaceholderTextBlock" Text="{TemplateBinding PlaceholderText}" Foreground="{StaticResource UiSub}" FontSize="{TemplateBinding FontSize}"
                                            FontFamily="{TemplateBinding FontFamily}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"/>
@@ -477,7 +487,7 @@
     <Style x:Key="UiSectionHead" TargetType="ToggleButton" BasedOn="{StaticResource UiTab}">
         <Setter Property="Background" Value="{StaticResource UiCell}"/>
         <Setter Property="Foreground" Value="{StaticResource UiInk}"/>
-        <Setter Property="Padding" Value="8,4"/>
+        <Setter Property="Padding" Value="1"/>
         <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
         <Setter Property="Template">
             <Setter.Value>
@@ -496,7 +506,7 @@
                             </VisualStateGroup>
                         </VisualStateManager.VisualStateGroups>
                         <Border x:Name="Over" Background="{StaticResource UiOver}" Opacity="0"/>
-                        <Grid Margin="{TemplateBinding Padding}" ColumnSpacing="6">
+                        <Grid Margin="{TemplateBinding Padding}" ColumnSpacing="2">
                             <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
                             <ContentPresenter Content="{TemplateBinding Content}" ContentTemplate="{TemplateBinding ContentTemplate}" Foreground="{TemplateBinding Foreground}"
                                               FontSize="{TemplateBinding FontSize}" FontFamily="{TemplateBinding FontFamily}" HorizontalContentAlignment="Stretch" VerticalAlignment="Center"/>
@@ -551,7 +561,7 @@
         <Setter Property="FontSize" Value="{ThemeResource UiText}"/>
         <Setter Property="MinHeight" Value="{ThemeResource UiListRow}"/>
         <Setter Property="MinWidth" Value="0"/>
-        <Setter Property="Padding" Value="6,3"/>
+        <Setter Property="Padding" Value="1"/>
         <Setter Property="Margin" Value="0"/>
         <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
         <Setter Property="VerticalContentAlignment" Value="Center"/>

@@ -128,7 +128,7 @@ internal sealed class MapPane:UserControl{
     private readonly ScrollViewer EventScroll;
     private readonly Image Picture=new(){Stretch=Stretch.None,HorizontalAlignment=HorizontalAlignment.Left,VerticalAlignment=VerticalAlignment.Top};
     private readonly ContentControl Canvas=new(){IsTabStop=true,HorizontalContentAlignment=HorizontalAlignment.Left,VerticalContentAlignment=VerticalAlignment.Top};
-    private readonly TextBlock Message=new(){TextWrapping=TextWrapping.Wrap,Margin=new Thickness(6,4),Foreground=Ui.Brush("UiSub")};
+    private readonly TextBlock Message=new(){TextWrapping=TextWrapping.Wrap,Margin=new Thickness(1),Foreground=Ui.Brush("UiSub")};
     private readonly Dictionary<Tool,ToggleButton> ToolButtons=[];
     private Flyout? NewMapFlyout;
     private string Root="";
@@ -181,7 +181,7 @@ internal sealed class MapPane:UserControl{
 
         foreach(var (Which,Icon,Label,FullLabel) in Tools){
             if(Which is Tool.Close or Tool.Event){
-                this.ToolBar.Children.Add(new Border{Width=1,Background=Ui.Brush("UiHover"),Margin=new Thickness(4,4)});
+                this.ToolBar.Children.Add(new Border{Width=1,Background=Ui.Brush("UiHover"),Margin=new Thickness(1)});
             }
             var Button=new ToggleButton();
             Ui.SetIcon(Button,Icon);
@@ -210,15 +210,15 @@ internal sealed class MapPane:UserControl{
         EventActions.Children.Add(PlaceBtn);
         EventActions.Children.Add(RemoveBtn);
         this.EventForm.Children.Add(EventActions);
-        this.EventScroll=new ScrollViewer{Content=this.EventForm,VerticalScrollBarVisibility=ScrollBarVisibility.Auto,Background=Ui.Brush("UiPanel"),Padding=new Thickness(6),Visibility=Visibility.Collapsed};
+        this.EventScroll=new ScrollViewer{Content=this.EventForm,VerticalScrollBarVisibility=ScrollBarVisibility.Auto,Background=Ui.Brush("UiPanel"),Padding=new Thickness(1),Visibility=Visibility.Collapsed};
         this.Canvas.Content=this.Picture;
 
         var Layout=new Grid{RowSpacing=UiScale.Gap,ColumnSpacing=UiScale.Gap,Background=Ui.Brush("UiVoid")};
         foreach(var Height in new[]{GridLength.Auto,GridLength.Auto,new GridLength(1,GridUnitType.Star),GridLength.Auto}){Layout.RowDefinitions.Add(new(){Height=Height});}
         foreach(var Width in new[]{new GridLength(180),new GridLength(1,GridUnitType.Star),GridLength.Auto}){Layout.ColumnDefinitions.Add(new(){Width=Width});}
-        var TopBarHost=new Border{Background=Ui.Brush("UiPanel"),Padding=new Thickness(4),Child=new ScrollViewer{Content=Top,HorizontalScrollBarVisibility=ScrollBarVisibility.Auto,VerticalScrollBarVisibility=ScrollBarVisibility.Disabled}};
-        var ToolBarHost=new Border{Background=Ui.Brush("UiPanel"),Padding=new Thickness(4),Child=new ScrollViewer{Content=this.ToolBar,HorizontalScrollBarVisibility=ScrollBarVisibility.Auto,VerticalScrollBarVisibility=ScrollBarVisibility.Disabled}};
-        var PaletteScroll=new ScrollViewer{Content=this.Palette,Background=Ui.Brush("UiPanel"),Padding=new Thickness(4)};
+        var TopBarHost=new Border{Background=Ui.Brush("UiPanel"),Padding=new Thickness(1),Child=new ScrollViewer{Content=Top,HorizontalScrollBarVisibility=ScrollBarVisibility.Auto,VerticalScrollBarVisibility=ScrollBarVisibility.Disabled}};
+        var ToolBarHost=new Border{Background=Ui.Brush("UiPanel"),Padding=new Thickness(1),Child=new ScrollViewer{Content=this.ToolBar,HorizontalScrollBarVisibility=ScrollBarVisibility.Auto,VerticalScrollBarVisibility=ScrollBarVisibility.Disabled}};
+        var PaletteScroll=new ScrollViewer{Content=this.Palette,Background=Ui.Brush("UiPanel"),Padding=new Thickness(1)};
         var CanvasScroll=new ScrollViewer{Content=this.Canvas,Background=Ui.Brush("UiPanel"),HorizontalScrollBarVisibility=ScrollBarVisibility.Auto,VerticalScrollBarVisibility=ScrollBarVisibility.Auto};
         var MessageBar=new Border{Background=Ui.Brush("UiPanel"),Child=this.Message};
         Put(TopBarHost,0,0,3);
@@ -346,7 +346,7 @@ internal sealed class MapPane:UserControl{
         foreach(var Tile in Set.Tiles){
             using var One=new SKBitmap(new SKImageInfo(32,32,SKColorType.Bgra8888,SKAlphaType.Premul));
             using(var Surface=new SKCanvas(One)){this.DrawTile(Surface,Tile.Symbol,0,0,32);}
-            var Row=new StackPanel{Orientation=Orientation.Horizontal,Spacing=6};
+            var Row=new StackPanel{Orientation=Orientation.Horizontal,Spacing=2};
             Row.Children.Add(new Image{Source=ToImage(One),Width=32,Height=32});
             Row.Children.Add(new TextBlock{Text=Tile.Name+(Tile.Blocked?"（壁）":""),VerticalAlignment=VerticalAlignment.Center});
             var Button=new ToggleButton{Content=Row,Tag=Tile.Symbol,HorizontalAlignment=HorizontalAlignment.Stretch,HorizontalContentAlignment=HorizontalAlignment.Left};

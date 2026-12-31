@@ -33,7 +33,7 @@ internal sealed class DccRigPane:UserControl {
         TopBar.Children.Add(this.PhysicsTab);
         TopBar.Children.Add(Ui.PrimaryButton("check","ウェイト計算を確認",this.VerifyWeights));
 
-        var Controls=new StackPanel{Spacing=8};
+        var Controls=new StackPanel{Spacing=2};
         Controls.Children.Add(Ui.Line("rig","体型・姿勢調整"));
         Controls.Children.Add(MakeSlider("身長 (m)",1.2,2.4,this.CharHeight,V=>{this.CharHeight=(float)V;this.RenderRig();}));
         Controls.Children.Add(MakeSlider("肩幅 (m)",0.4,1.2,this.CharWidth,V=>{this.CharWidth=(float)V;this.RenderRig();}));
@@ -50,7 +50,7 @@ internal sealed class DccRigPane:UserControl {
         Body.ColumnDefinitions.Add(new(){Width=new GridLength(1,GridUnitType.Star)});
         Body.ColumnDefinitions.Add(new(){Width=new GridLength(250)});
         Body.Children.Add(new Border{Background=Ui.Brush("UiVoid"),BorderBrush=Ui.Brush("UiHover"),BorderThickness=new Thickness(1),Child=this.Preview});
-        var Side=new ScrollViewer{Background=Ui.Brush("UiPanel"),Padding=new Thickness(8),VerticalScrollBarVisibility=ScrollBarVisibility.Auto,Content=Controls};
+        var Side=new ScrollViewer{Background=Ui.Brush("UiPanel"),Padding=new Thickness(1),VerticalScrollBarVisibility=ScrollBarVisibility.Auto,Content=Controls};
         Grid.SetColumn(Side,1);
         Body.Children.Add(Side);
 
@@ -59,12 +59,12 @@ internal sealed class DccRigPane:UserControl {
         Layout.RowDefinitions.Add(new(){Height=new GridLength(1,GridUnitType.Star)});
         Layout.RowDefinitions.Add(new(){Height=GridLength.Auto});
         Layout.Children.Add(new Border{
-            Background=Ui.Brush("UiPanel"),Padding=new Thickness(6,4),
+            Background=Ui.Brush("UiPanel"),Padding=new Thickness(1),
             Child=new ScrollViewer{Content=TopBar,HorizontalScrollBarVisibility=ScrollBarVisibility.Hidden,VerticalScrollBarVisibility=ScrollBarVisibility.Disabled}
         });
         Grid.SetRow(Body,1);
         Layout.Children.Add(Body);
-        var Footer=new Border{Background=Ui.Brush("UiPanel"),Padding=new Thickness(8,6),Child=this.SummaryText};
+        var Footer=new Border{Background=Ui.Brush("UiPanel"),Padding=new Thickness(1),Child=this.SummaryText};
         Grid.SetRow(Footer,2);
         Layout.Children.Add(Footer);
 
@@ -211,12 +211,12 @@ internal sealed class DccAudioPane:UserControl {
         Layout.RowDefinitions.Add(new(){Height=new GridLength(1,GridUnitType.Star)});
         Layout.RowDefinitions.Add(new(){Height=GridLength.Auto});
         Layout.Children.Add(new Border{
-            Background=Ui.Brush("UiPanel"),Padding=new Thickness(6,4),
+            Background=Ui.Brush("UiPanel"),Padding=new Thickness(1),
             Child=new ScrollViewer{Content=TopBar,HorizontalScrollBarVisibility=ScrollBarVisibility.Hidden,VerticalScrollBarVisibility=ScrollBarVisibility.Disabled}
         });
         Grid.SetRow(this.RollHost,1);
         Layout.Children.Add(this.RollHost);
-        var Footer=new Border{Background=Ui.Brush("UiPanel"),Padding=new Thickness(8,6),Child=this.SummaryText};
+        var Footer=new Border{Background=Ui.Brush("UiPanel"),Padding=new Thickness(1),Child=this.SummaryText};
         Grid.SetRow(Footer,2);
         Layout.Children.Add(Footer);
 
@@ -357,13 +357,13 @@ internal sealed class DccCapturePane:UserControl {
         Layout.RowDefinitions.Add(new(){Height=GridLength.Auto});
         Layout.RowDefinitions.Add(new(){Height=new GridLength(1,GridUnitType.Star)});
         Layout.RowDefinitions.Add(new(){Height=GridLength.Auto});
-        Layout.Children.Add(new Border{Background=Ui.Brush("UiPanel"),Padding=new Thickness(6,4),Child=TopGrid});
+        Layout.Children.Add(new Border{Background=Ui.Brush("UiPanel"),Padding=new Thickness(1),Child=TopGrid});
         var GraphBorder=new Border{Background=Ui.Brush("UiVoid"),BorderBrush=Ui.Brush("UiHover"),BorderThickness=new Thickness(1),Child=this.GraphImage};
         GraphBorder.SizeChanged+=(_,_)=>this.RenderGraph();
         this.GraphHost=GraphBorder;
         Grid.SetRow(GraphBorder,1);
         Layout.Children.Add(GraphBorder);
-        var Footer=new Border{Background=Ui.Brush("UiPanel"),Padding=new Thickness(8,6),Child=this.SummaryText};
+        var Footer=new Border{Background=Ui.Brush("UiPanel"),Padding=new Thickness(1),Child=this.SummaryText};
         Grid.SetRow(Footer,2);
         Layout.Children.Add(Footer);
 
@@ -462,7 +462,7 @@ internal sealed class DccExternalGenPane:UserControl {
     private readonly TextBox EndpointBox=new(){Text="https://api.openai.com/v1/images/generations",PlaceholderText="https://..."};
     private readonly TextBox ModelBox=new(){Text="preview-v1",PlaceholderText="モデル名"};
     private readonly TextBox KeyEnvBox=new(){Text="AIGE_EXTERNAL_AI_KEY",PlaceholderText="API キーの環境変数名"};
-    private readonly StackPanel HttpSettings=new(){Spacing=4,Visibility=Visibility.Collapsed};
+    private readonly StackPanel HttpSettings=new(){Spacing=2,Visibility=Visibility.Collapsed};
     private readonly TextBox PromptBox=new(){Text="苔むした石畳のファンタジー門",PlaceholderText="生成プロンプト"};
     private readonly TextBox LicenseBox=new(){Text="CC0-1.0 / Commercial-OK",PlaceholderText="ライセンス条件"};
     private readonly CheckBox ApprovalCheck=new();
@@ -501,7 +501,7 @@ internal sealed class DccExternalGenPane:UserControl {
         this.HttpSettings.Children.Add(ModelRow);
         this.HttpSettings.Children.Add(new TextBlock{Text="※ API キーは入力せず、指定した環境変数から実行時のみ読み込みます（履歴・ZIP 非保存）。",Foreground=Ui.Brush("UiSub"),FontSize=UiScale.Small,TextWrapping=TextWrapping.Wrap});
 
-        var Form=new StackPanel{Spacing=6,Background=Ui.Brush("UiPanel"),Padding=new Thickness(8)};
+        var Form=new StackPanel{Spacing=2,Background=Ui.Brush("UiPanel"),Padding=new Thickness(1)};
         Form.Children.Add(Ui.Line("ai","外部生成リクエスト"));
         Form.Children.Add(this.ProviderBox);
         Form.Children.Add(this.HttpSettings);
@@ -513,7 +513,7 @@ internal sealed class DccExternalGenPane:UserControl {
         Form.Children.Add(Actions);
 
         var HistoryScroll=new ScrollViewer{
-            Background=Ui.Brush("UiPanel"),Padding=new Thickness(8),
+            Background=Ui.Brush("UiPanel"),Padding=new Thickness(1),
             VerticalScrollBarVisibility=ScrollBarVisibility.Auto,Content=this.HistoryList
         };
 
@@ -524,7 +524,7 @@ internal sealed class DccExternalGenPane:UserControl {
         Layout.Children.Add(Form);
         Grid.SetRow(HistoryScroll,1);
         Layout.Children.Add(HistoryScroll);
-        var Footer=new Border{Background=Ui.Brush("UiPanel"),Padding=new Thickness(8,6),Child=this.SummaryText};
+        var Footer=new Border{Background=Ui.Brush("UiPanel"),Padding=new Thickness(1),Child=this.SummaryText};
         Grid.SetRow(Footer,2);
         Layout.Children.Add(Footer);
 
@@ -573,7 +573,7 @@ internal sealed class DccExternalGenPane:UserControl {
             return;
         }
         foreach(var P in this.Provenances){
-            var Card=new StackPanel{Background=Ui.Brush("UiCell"),Padding=new Thickness(8,6),Spacing=2};
+            var Card=new StackPanel{Background=Ui.Brush("UiCell"),Padding=new Thickness(1),Spacing=2};
             Card.Children.Add(Ui.Line("ok",$"{P.ProviderName} / {P.ModelName}",P.GeneratedAtUtc.ToLocalTime().ToString("HH:mm:ss")));
             Card.Children.Add(new TextBlock{Text=$"指示: {P.Prompt} · ライセンス: {P.LicenseTerms}",Foreground=Ui.Brush("UiSub"),FontSize=UiScale.Small,TextWrapping=TextWrapping.Wrap});
             this.HistoryList.Children.Add(Card);

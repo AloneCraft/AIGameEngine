@@ -21,7 +21,7 @@ public sealed partial class StudioPage{
             var Input=new TextBox{Header="入力シーケンス（任意）",PlaceholderText="W@1-8;Space@4-5",MaxLength=2000};
             var Request=new UiDialog{
                 XamlRoot=this.XamlRoot,Title="物理精度のプレイテスト",PrimaryButtonText="計測",CloseButtonText="戻る",
-                Content=new StackPanel{Spacing=8,Children={Frames,Input}},
+                Content=new StackPanel{Spacing=2,Children={Frames,Input}},
             };
             if(await Request.ShowAsync()!=ContentDialogResult.Primary){return;}
             if(!double.IsFinite(Frames.Value)||Frames.Value<1||Frames.Value>600||Frames.Value!=Math.Truncate(Frames.Value)){
@@ -70,7 +70,7 @@ public sealed partial class StudioPage{
         Picture.Children.Add(Image);
         Picture.Children.Add(Markers);
         var Panel=new StackPanel{
-            Spacing=8,
+            Spacing=2,
             Children={Picture},
         };
         if(!Result.Report.TryGetProperty("physicsPrecision",out var Precision)||Precision.ValueKind!=JsonValueKind.Object){

@@ -23,7 +23,7 @@ internal sealed partial class UiLookPane:UserControl{
     private readonly Image Picture=new(){Stretch=Stretch.Uniform};
     private readonly Canvas Overlay=new(){Background=new SolidColorBrush(Microsoft.UI.Colors.Transparent)};
     private readonly Border Selection=new(){BorderThickness=new Thickness(2),Visibility=Visibility.Collapsed,IsHitTestVisible=false};
-    private readonly TextBlock Message=new(){TextWrapping=TextWrapping.Wrap,Margin=new Thickness(6,4)};
+    private readonly TextBlock Message=new(){TextWrapping=TextWrapping.Wrap,Margin=new Thickness(1)};
     private readonly TextBox AddValue=new(){MinWidth=120,PlaceholderText="値"};
     private readonly Button UndoButton,RedoButton,SaveButton;
     /// <summary>開いた見た目ファイル。別のファイルへ移っても、保存していない分を残す。</summary>
@@ -83,7 +83,7 @@ internal sealed partial class UiLookPane:UserControl{
         foreach(var Name in Addable){this.Adding.Items.Add(Name);}
         this.Adding.SelectedIndex=0;
 
-        var Top=new StackPanel{Orientation=Orientation.Horizontal,Spacing=UiScale.Gap,Padding=new Thickness(4)};
+        var Top=new StackPanel{Orientation=Orientation.Horizontal,Spacing=UiScale.Gap,Padding=new Thickness(1)};
         foreach(var Item in new FrameworkElement[]{this.Screens,this.Looks,this.UndoButton,this.RedoButton,this.SaveButton}){
             Item.VerticalAlignment=VerticalAlignment.Bottom;
             Top.Children.Add(Item);
@@ -97,7 +97,7 @@ internal sealed partial class UiLookPane:UserControl{
         AddRow.Children.Add(this.Adding);
         AddRow.Children.Add(this.AddValue);
         AddRow.Children.Add(Ui.Button("plus","足す",this.Add));
-        var Side=new StackPanel{Spacing=UiScale.Gap,Padding=new Thickness(8),Children={this.Targets,this.Rows,AddRow,this.Shapes,this.Sources}};
+        var Side=new StackPanel{Spacing=UiScale.Gap,Padding=new Thickness(1),Children={this.Targets,this.Rows,AddRow,this.Shapes,this.Sources}};
         var Middle=new Grid{ColumnSpacing=UiScale.Gap};
         Middle.ColumnDefinitions.Add(new(){Width=new(3,GridUnitType.Star)});
         Middle.ColumnDefinitions.Add(new(){Width=new(2,GridUnitType.Star),MinWidth=UiScale.Size(260)});

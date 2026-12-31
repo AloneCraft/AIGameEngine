@@ -91,7 +91,7 @@ public sealed partial class HomePane:Grid{
         this.Side.RowDefinitions.Add(new(){Height=GridLength.Auto});
         this.Side.Width=UiScale.Size(250);
         this.Side.Background=Ui.Brush("UiPanel");
-        var Top=new StackPanel{Spacing=4,Padding=new(14,20,14,14)};
+        var Top=new StackPanel{Spacing=2,Padding=new(14,20,14,14)};
         var Brand=new Grid{ColumnSpacing=12,Margin=new(0,0,0,14)};
         Brand.ColumnDefinitions.Add(new(){Width=GridLength.Auto});
         Brand.ColumnDefinitions.Add(new());
@@ -117,7 +117,7 @@ public sealed partial class HomePane:Grid{
         Top.Children.Add(Row("keyboard","キー操作の一覧",()=>this.KeysWanted()));
         Top.Children.Add(Row("import","ZIP からゲームを取り込む",()=>this.ArchiveWanted()));
         this.Side.Children.Add(new ScrollViewer{Content=Top,VerticalScrollBarVisibility=ScrollBarVisibility.Auto,HorizontalScrollMode=ScrollMode.Disabled});
-        var Bottom=new StackPanel{Spacing=4,Padding=new(14,8,14,14)};
+        var Bottom=new StackPanel{Spacing=2,Padding=new(14,8,14,14)};
         Bottom.Children.Add(new TextBlock{Text="スタートアップ時にロード",FontSize=UiScale.Small,Foreground=Ui.Brush("UiSub")});
         var First=new ComboBox{HorizontalAlignment=HorizontalAlignment.Stretch,ItemsSource=new[]{"ホームパネル","最後に開いたゲーム"},SelectedIndex=StudioSettings.StartAtHome?0:1};
         AutomationProperties.SetName(First,"スタートアップ時にロード");
@@ -200,9 +200,9 @@ public sealed partial class HomePane:Grid{
         }
         var Groups=Found.Select(static Item=>Item.Group).Distinct().ToArray();
         if(!Groups.Contains(this.Group)){this.Group=Groups[0];}
-        var Chips=new StackPanel{Orientation=Orientation.Horizontal,Spacing=6};
+        var Chips=new StackPanel{Orientation=Orientation.Horizontal,Spacing=2};
         foreach(var Name in Groups){
-            var Chip=new Button{Content=Name,CornerRadius=new(UiScale.Size(14)),Padding=new(16,5),Background=Ui.Brush(Name==this.Group?"UiViolet":"UiCell")};
+            var Chip=new Button{Content=Name,CornerRadius=new(UiScale.Size(14)),Padding=new(1),Background=Ui.Brush(Name==this.Group?"UiViolet":"UiCell")};
             AutomationProperties.SetName(Chip,"分類 "+Name);
             Chip.Click+=(_,_)=>{
                 this.Group=Name;
@@ -227,7 +227,7 @@ public sealed partial class HomePane:Grid{
             return Made;
         });
         Rows.Children.Add(Cards(Choices));
-        var Line=new Grid{ColumnSpacing=6,MaxWidth=UiScale.Size(620),HorizontalAlignment=HorizontalAlignment.Left};
+        var Line=new Grid{ColumnSpacing=2,MaxWidth=UiScale.Size(620),HorizontalAlignment=HorizontalAlignment.Left};
         Line.ColumnDefinitions.Add(new(){Width=new(UiScale.Size(420))});
         Line.ColumnDefinitions.Add(new(){Width=GridLength.Auto});
         var Name=new TextBox{Text=this.NewName,PlaceholderText="ゲームの名前（英字で始める）",VerticalAlignment=VerticalAlignment.Bottom};
@@ -312,7 +312,7 @@ public sealed partial class HomePane:Grid{
         return Frame(Look,Title,Run);
     }
     private static StackPanel Words(string Kind,string Title,string Detail,double Size){
-        var Rows=new StackPanel{Spacing=3,Padding=new(12,9,12,10)};
+        var Rows=new StackPanel{Spacing=2,Padding=new(12,9,12,10)};
         Rows.Children.Add(new TextBlock{Text=Kind,FontSize=UiScale.Small,Foreground=Ui.Brush("UiSub")});
         Rows.Children.Add(new TextBlock{Text=Title,FontSize=Size,FontWeight=Microsoft.UI.Text.FontWeights.SemiBold,TextWrapping=TextWrapping.Wrap,MaxLines=2,TextTrimming=TextTrimming.CharacterEllipsis});
         if(Detail.Length>0){Rows.Children.Add(new TextBlock{Text=Detail,FontSize=UiScale.Small,Foreground=Ui.Brush("UiSub"),TextWrapping=TextWrapping.Wrap,MaxLines=3,TextTrimming=TextTrimming.CharacterEllipsis});}
@@ -332,7 +332,8 @@ public sealed partial class HomePane:Grid{
         Fill.GradientStops.Add(new(){Offset=0,Color=Shade(Tone,.78)});
         Fill.GradientStops.Add(new(){Offset=1,Color=Shade(Tone,.22)});
         var Made=new Grid{Background=Fill};
-        var Ring=new Microsoft.UI.Xaml.Shapes.Ellipse{Width=Size*1.9,Height=Size*1.9,Stroke=Ui.Brush("UiInk"),StrokeThickness=1,Opacity=.18,HorizontalAlignment=HorizontalAlignment.Center,VerticalAlignment=VerticalAlignment.Center};
+        var Across=(float)(Size*1.9);
+        var Ring=new Microsoft.UI.Xaml.Shapes.Path{Data=SmoothStroke.Ring(Across/2,(Across-1)/2,1),Fill=Ui.Brush("UiInk"),Width=Across,Height=Across,Opacity=.18,HorizontalAlignment=HorizontalAlignment.Center,VerticalAlignment=VerticalAlignment.Center};
         Made.Children.Add(Ring);
         Made.Children.Add(new Viewbox{Width=Size,Height=Size,Child=new UiIcon(Icon){Foreground=Ui.Brush("UiInk")}});
         return Made;

@@ -34,7 +34,7 @@ public sealed partial class DockHost{
         var Title=this.TitleOf(Pane);
         var Tab=new ToggleButton{Style=Ui.Style("UiDockTab"),IsChecked=Active,Name=GetTab(this.Contents[Pane])};
         AutomationProperties.SetName(Tab,Title);
-        var Line=Ui.Line(this.IconOf(Pane),Title);
+        var Line=Ui.Enlarge(Ui.Line(this.IconOf(Pane),Title));
         var Close=Ui.IconButton("close",Title+"を閉じる",()=>this.Hide(Pane));
         Close.Style=Ui.Style("UiTabClose");
         Close.IsTabStop=false;

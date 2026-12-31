@@ -231,24 +231,25 @@ internal sealed unsafe partial class CubeViewport:WebGpuCanvasElement{
             }
         };
         this.InputHost.KeyDown+=(_,Args)=>{
-            if(this.RightLooking&&Args.Key is VirtualKey.Q or VirtualKey.W or VirtualKey.E or VirtualKey.A or VirtualKey.S or VirtualKey.D){
-                this.SuppressedToolKeys.Add(Args.Key);
+            var Key=Args.Typed();
+            if(this.RightLooking&&Key is VirtualKey.Q or VirtualKey.W or VirtualKey.E or VirtualKey.A or VirtualKey.S or VirtualKey.D){
+                this.SuppressedToolKeys.Add(Key);
             }
-            var Movement=MovementKey(Args.Key);
+            var Movement=MovementKey(Key);
             if(Movement!=FlightKeys.None){
                 if(this.RightLooking){
                     if(!OperatingSystem.IsBrowser()){this.SetFlightKey(Movement,true);}
                     Args.Handled=true;return;
                 }
-                if(this.SuppressedToolKeys.Contains(Args.Key)){
+                if(this.SuppressedToolKeys.Contains(Key)){
                     Args.Handled=true;return;
                 }
                 return;
             }
-            if(this.SuppressedToolKeys.Contains(Args.Key)){
+            if(this.SuppressedToolKeys.Contains(Key)){
                 Args.Handled=true;return;
             }
-            switch(Args.Key){
+            switch(Key){
                 case VirtualKey.Left:this.Orbit(-.12f,0);break;
                 case VirtualKey.Right:this.Orbit(.12f,0);break;
                 case VirtualKey.Up:this.Orbit(0,-.12f);break;
@@ -258,8 +259,9 @@ internal sealed unsafe partial class CubeViewport:WebGpuCanvasElement{
             Args.Handled=true;
         };
         this.InputHost.KeyUp+=(_,Args)=>{
-            var WasSuppressed=this.SuppressedToolKeys.Remove(Args.Key);
-            var Movement=MovementKey(Args.Key);
+            var Key=Args.Typed();
+            var WasSuppressed=this.SuppressedToolKeys.Remove(Key);
+            var Movement=MovementKey(Key);
             if(Movement!=FlightKeys.None){
                 if(!OperatingSystem.IsBrowser()){this.SetFlightKey(Movement,false);}
                 if(this.RightLooking||WasSuppressed){Args.Handled=true;}

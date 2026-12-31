@@ -38,7 +38,7 @@ public sealed partial class BrowserFilesPane{
         }
         var Diff=new TextBox{IsReadOnly=true,AcceptsReturn=true,TextWrapping=TextWrapping.Wrap,
             Height=250,Text=ChangeDescription.Describe(Before,Replacement)};
-        Answer.Content=new StackPanel{Spacing=8,Children={Transcript,Diff}};
+        Answer.Content=new StackPanel{Spacing=2,Children={Transcript,Diff}};
         Answer.PrimaryButtonText="作業中の内容に反映";
         Answer.CloseButtonText="却下";
         Answer.DefaultButton=ContentDialogButton.Close;

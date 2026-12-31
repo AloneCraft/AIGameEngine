@@ -74,8 +74,8 @@ internal sealed class DccHistoryPane:UserControl {
         var Body=new Grid{ColumnSpacing=UiScale.Gap};
         Body.ColumnDefinitions.Add(new(){Width=new GridLength(1,GridUnitType.Star)});
         Body.ColumnDefinitions.Add(new(){Width=new GridLength(1,GridUnitType.Star)});
-        Body.Children.Add(new ScrollViewer{Background=Ui.Brush("UiPanel"),Padding=new Thickness(8),VerticalScrollBarVisibility=ScrollBarVisibility.Auto,Content=this.NodeList});
-        var RightScroll=new ScrollViewer{Background=Ui.Brush("UiPanel"),Padding=new Thickness(8),VerticalScrollBarVisibility=ScrollBarVisibility.Auto,Content=this.DiffList};
+        Body.Children.Add(new ScrollViewer{Background=Ui.Brush("UiPanel"),Padding=new Thickness(1),VerticalScrollBarVisibility=ScrollBarVisibility.Auto,Content=this.NodeList});
+        var RightScroll=new ScrollViewer{Background=Ui.Brush("UiPanel"),Padding=new Thickness(1),VerticalScrollBarVisibility=ScrollBarVisibility.Auto,Content=this.DiffList};
         Grid.SetColumn(RightScroll,1);
         Body.Children.Add(RightScroll);
 
@@ -83,10 +83,10 @@ internal sealed class DccHistoryPane:UserControl {
         Layout.RowDefinitions.Add(new(){Height=GridLength.Auto});
         Layout.RowDefinitions.Add(new(){Height=new GridLength(1,GridUnitType.Star)});
         Layout.RowDefinitions.Add(new(){Height=GridLength.Auto});
-        Layout.Children.Add(new Border{Background=Ui.Brush("UiPanel"),Padding=new Thickness(6,4),Child=TopGrid});
+        Layout.Children.Add(new Border{Background=Ui.Brush("UiPanel"),Padding=new Thickness(1),Child=TopGrid});
         Grid.SetRow(Body,1);
         Layout.Children.Add(Body);
-        var Footer=new Border{Background=Ui.Brush("UiPanel"),Padding=new Thickness(8,6),Child=this.SummaryText};
+        var Footer=new Border{Background=Ui.Brush("UiPanel"),Padding=new Thickness(1),Child=this.SummaryText};
         Grid.SetRow(Footer,2);
         Layout.Children.Add(Footer);
 
@@ -133,7 +133,7 @@ internal sealed class DccHistoryPane:UserControl {
                 this.DiffList.Children.Add(new TextBlock{Text="差分はありません。",Foreground=Ui.Brush("UiSub")});
             }else{
                 foreach(var Diff in Diffs){
-                    var Card=new StackPanel{Background=Ui.Brush("UiCell"),Padding=new Thickness(8,6),Spacing=2};
+                    var Card=new StackPanel{Background=Ui.Brush("UiCell"),Padding=new Thickness(1),Spacing=2};
                     Card.Children.Add(Ui.Line("key",$"{Diff.Section}.{Diff.Key}"));
                     var A=Diff.ValuesByNodeId.GetValueOrDefault(CurrentId)??"(なし)";
                     var B=Diff.ValuesByNodeId.GetValueOrDefault(OtherId)??"(なし)";
@@ -158,8 +158,8 @@ internal sealed class DccHistoryPane:UserControl {
         var IsCompare=NodeId==this.CompareTargetId;
         var Row=new Grid{
             Background=Ui.Brush(IsActive?"UiViolet":"UiCell"),
-            Padding=new Thickness(8+Depth*14,6,8,6),
-            ColumnSpacing=4,
+            Padding=new Thickness(1+Depth*14,1,1,1),
+            ColumnSpacing=2,
             MinHeight=UiScale.Row
         };
         Row.ColumnDefinitions.Add(new(){Width=new GridLength(1,GridUnitType.Star)});
@@ -226,7 +226,7 @@ internal sealed class DccStylePane:UserControl {
         TopBar.Children.Add(Ui.Button("back","サンプル値を戻す",this.ResetSamples));
 
         var Body=new ScrollViewer{
-            Background=Ui.Brush("UiPanel"),Padding=new Thickness(8),
+            Background=Ui.Brush("UiPanel"),Padding=new Thickness(1),
             VerticalScrollBarVisibility=ScrollBarVisibility.Auto,Content=this.ReportList
         };
 
@@ -235,12 +235,12 @@ internal sealed class DccStylePane:UserControl {
         Layout.RowDefinitions.Add(new(){Height=new GridLength(1,GridUnitType.Star)});
         Layout.RowDefinitions.Add(new(){Height=GridLength.Auto});
         Layout.Children.Add(new Border{
-            Background=Ui.Brush("UiPanel"),Padding=new Thickness(6,4),
+            Background=Ui.Brush("UiPanel"),Padding=new Thickness(1),
             Child=new ScrollViewer{Content=TopBar,HorizontalScrollBarVisibility=ScrollBarVisibility.Hidden,VerticalScrollBarVisibility=ScrollBarVisibility.Disabled}
         });
         Grid.SetRow(Body,1);
         Layout.Children.Add(Body);
-        var Footer=new Border{Background=Ui.Brush("UiPanel"),Padding=new Thickness(8,6),Child=this.SummaryText};
+        var Footer=new Border{Background=Ui.Brush("UiPanel"),Padding=new Thickness(1),Child=this.SummaryText};
         Grid.SetRow(Footer,2);
         Layout.Children.Add(Footer);
 
@@ -279,8 +279,8 @@ internal sealed class DccStylePane:UserControl {
             var Report=DccStyleDirector.Audit(Guide,Asset);
             TotalViolations+=Report.Violations.Count;
 
-            var Card=new StackPanel{Background=Ui.Brush("UiCell"),Padding=new Thickness(8,6),Spacing=4};
-            var Head=new Grid{ColumnSpacing=6};
+            var Card=new StackPanel{Background=Ui.Brush("UiCell"),Padding=new Thickness(1),Spacing=2};
+            var Head=new Grid{ColumnSpacing=2};
             Head.ColumnDefinitions.Add(new(){Width=new GridLength(1,GridUnitType.Star)});
             Head.ColumnDefinitions.Add(new(){Width=GridLength.Auto});
             Head.Children.Add(Ui.Line(Report.Passed?"ok":"error",Asset.AssetId,$"{Asset.Domain} · {(Report.Passed?"合格":$"違反 {Report.Violations.Count} 件")}"));
@@ -334,7 +334,7 @@ internal sealed class DccOptimizePane:UserControl {
         Body.ColumnDefinitions.Add(new(){Width=new GridLength(1,GridUnitType.Star)});
         Body.ColumnDefinitions.Add(new(){Width=new GridLength(280)});
         Body.Children.Add(new Border{Background=Ui.Brush("UiVoid"),BorderBrush=Ui.Brush("UiHover"),BorderThickness=new Thickness(1),Child=this.Preview});
-        var Side=new ScrollViewer{Background=Ui.Brush("UiPanel"),Padding=new Thickness(8),VerticalScrollBarVisibility=ScrollBarVisibility.Auto,Content=this.MetricsPanel};
+        var Side=new ScrollViewer{Background=Ui.Brush("UiPanel"),Padding=new Thickness(1),VerticalScrollBarVisibility=ScrollBarVisibility.Auto,Content=this.MetricsPanel};
         Grid.SetColumn(Side,1);
         Body.Children.Add(Side);
 
@@ -343,12 +343,12 @@ internal sealed class DccOptimizePane:UserControl {
         Layout.RowDefinitions.Add(new(){Height=new GridLength(1,GridUnitType.Star)});
         Layout.RowDefinitions.Add(new(){Height=GridLength.Auto});
         Layout.Children.Add(new Border{
-            Background=Ui.Brush("UiPanel"),Padding=new Thickness(6,4),
+            Background=Ui.Brush("UiPanel"),Padding=new Thickness(1),
             Child=new ScrollViewer{Content=TopBar,HorizontalScrollBarVisibility=ScrollBarVisibility.Hidden,VerticalScrollBarVisibility=ScrollBarVisibility.Disabled}
         });
         Grid.SetRow(Body,1);
         Layout.Children.Add(Body);
-        var Footer=new Border{Background=Ui.Brush("UiPanel"),Padding=new Thickness(8,6),Child=this.SummaryText};
+        var Footer=new Border{Background=Ui.Brush("UiPanel"),Padding=new Thickness(1),Child=this.SummaryText};
         Grid.SetRow(Footer,2);
         Layout.Children.Add(Footer);
 
@@ -384,7 +384,7 @@ internal sealed class DccOptimizePane:UserControl {
     }
 
     private static void AddCard(StackPanel Target,string Icon,string Title,string Detail){
-        var Card=new StackPanel{Background=Ui.Brush("UiCell"),Padding=new Thickness(8,6),Spacing=2};
+        var Card=new StackPanel{Background=Ui.Brush("UiCell"),Padding=new Thickness(1),Spacing=2};
         Card.Children.Add(Ui.Line(Icon,Title));
         Card.Children.Add(new TextBlock{Text=Detail,Foreground=Ui.Brush("UiSub"),FontSize=UiScale.Small,TextWrapping=TextWrapping.Wrap});
         Target.Children.Add(Card);

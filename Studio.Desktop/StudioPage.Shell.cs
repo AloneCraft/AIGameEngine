@@ -184,7 +184,7 @@ public sealed partial class StudioPage{
         Ui.SetLabel(this.GameButton,this.Game??"ゲームを開く・作る");
         this.LevelTab.Visibility=this.Game==null?Visibility.Collapsed:Visibility.Visible;
         var Level=Path.GetFileNameWithoutExtension(this.OpenScenePath)??this.Game??"";
-        this.LevelTab.Content=Ui.Line("level",Level,null,Ui.Tint(ContentType.Level.Color));
+        this.LevelTab.Content=Ui.Enlarge(Ui.Line("level",Level,null,Ui.Tint(ContentType.Level.Color)));
         Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(this.LevelTab,"レベル "+Level);
         this.ShowWindowTitle();
     }
@@ -331,7 +331,6 @@ public sealed partial class StudioPage{
 
     // ---- キー操作 ----
 
-    private const int VkProcessKey=0xE5;
     private const int VkShift=0x10;
     private const int VkControl=0x11;
     private const int VkMenu=0x12;
@@ -355,8 +354,6 @@ public sealed partial class StudioPage{
         }
         return (InputKeyboardSource.GetKeyStateForCurrentThread(Key)&CoreVirtualKeyStates.Down)!=0;
     }
-    private static VirtualKey EffectiveKey(KeyRoutedEventArgs Args)=>
-        (int)Args.Key==VkProcessKey&&Args.OriginalKey!=VirtualKey.None?Args.OriginalKey:Args.Key;
     private static bool IsEditableElement(DependencyObject? Element){
         for(;Element!=null;Element=VisualTreeHelper.GetParent(Element)){
             if(Element is TextBox{IsReadOnly:false} or PasswordBox or AutoSuggestBox){return true;}
@@ -381,13 +378,13 @@ public sealed partial class StudioPage{
     private void ShellKeyDown(object Sender,KeyRoutedEventArgs Args){
         if(!this.WorkArea.IsEnabled||this.ReviewLayer.Visibility==Visibility.Visible||this.MapAskLayer.Visibility==Visibility.Visible){return;}
         var Control=KeyHeld(VirtualKey.Control);
-        var Key=EffectiveKey(Args);
+        var Key=Args.Typed();
         if(Key==VirtualKey.F&&IsEditableElement(Args.OriginalSource as DependencyObject)){return;}
         Args.Handled=this.ShellKey(Key,Control,KeyHeld(VirtualKey.Shift),Args.OriginalSource as DependencyObject)||Args.Handled;
     }
     /// <summary>Uno Desktop で一部コントロールが PreviewKeyDown を通さず KeyDown を Handled にしても、F フォーカスを拾う。</summary>
     private void ShellKeyFallback(object Sender,KeyRoutedEventArgs Args){
-        var Key=EffectiveKey(Args);
+        var Key=Args.Typed();
         if(Key!=VirtualKey.F||IsEditableElement(Args.OriginalSource as DependencyObject)){return;}
         if(!this.WorkArea.IsEnabled||this.ReviewLayer.Visibility==Visibility.Visible||this.MapAskLayer.Visibility==Visibility.Visible){return;}
         if(this.SheetOpen||!this.WorkspaceGrid.IsHitTestVisible){return;}

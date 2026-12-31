@@ -87,7 +87,7 @@ internal sealed class DccPixelPane:UserControl {
         Body.Children.Add(this.CanvasHost);
         var Side=new ScrollViewer{
             Background=Ui.Brush("UiPanel"),
-            Padding=new Thickness(8),
+            Padding=new Thickness(1),
             VerticalScrollBarVisibility=ScrollBarVisibility.Auto,
             Content=this.PaletteList
         };
@@ -99,12 +99,12 @@ internal sealed class DccPixelPane:UserControl {
         Layout.RowDefinitions.Add(new(){Height=new GridLength(1,GridUnitType.Star)});
         Layout.RowDefinitions.Add(new(){Height=GridLength.Auto});
         Layout.Children.Add(new Border{
-            Background=Ui.Brush("UiPanel"),Padding=new Thickness(6,4),
+            Background=Ui.Brush("UiPanel"),Padding=new Thickness(1),
             Child=new ScrollViewer{Content=TopBar,HorizontalScrollBarVisibility=ScrollBarVisibility.Hidden,VerticalScrollBarVisibility=ScrollBarVisibility.Disabled}
         });
         Grid.SetRow(Body,1);
         Layout.Children.Add(Body);
-        var Footer=new Border{Background=Ui.Brush("UiPanel"),Padding=new Thickness(8,6),Child=this.SummaryText};
+        var Footer=new Border{Background=Ui.Brush("UiPanel"),Padding=new Thickness(1),Child=this.SummaryText};
         Grid.SetRow(Footer,2);
         Layout.Children.Add(Footer);
 
@@ -176,7 +176,7 @@ internal sealed class DccPixelPane:UserControl {
             var ColorIndex=(byte)Index;
             var C=this.CanvasModel.Palette.Colors[Index];
             var Row=new Button{HorizontalAlignment=HorizontalAlignment.Stretch,HorizontalContentAlignment=HorizontalAlignment.Left};
-            var Content=new StackPanel{Orientation=Orientation.Horizontal,Spacing=8};
+            var Content=new StackPanel{Orientation=Orientation.Horizontal,Spacing=2};
             var Swatch=new Border{
                 Width=18,Height=18,
                 Background=new SolidColorBrush(Color.FromArgb(C.A==0?(byte)40:C.A,C.R,C.G,C.B)),
@@ -279,7 +279,10 @@ internal sealed class DccMaterialPane:UserControl {
 
     private readonly ToggleButton PreviewTab,ShaderTab;
     private readonly Grid PreviewHost=new();
-    private readonly Image SphereImage=new(){Stretch=Stretch.Uniform};
+    private readonly Image SphereImage=new(){Stretch=Stretch.Fill};
+    private readonly Button BackdropButton;
+    private MaterialBackdrop Backdrop=MaterialBackdrop.Studio;
+    private byte[] SpherePixels=[];
     private readonly TextBox ShaderCodeBox=new(){IsReadOnly=true,AcceptsReturn=true,TextWrapping=TextWrapping.NoWrap,Visibility=Visibility.Collapsed};
     private readonly StackPanel LayerList=new(){Spacing=UiScale.Gap};
     private readonly TextBlock SummaryText=new(){Foreground=Ui.Brush("UiSub"),TextWrapping=TextWrapping.Wrap};
@@ -305,6 +308,8 @@ internal sealed class DccMaterialPane:UserControl {
             this.Recipe.ToonSteps=this.Recipe.ToonSteps==0?3:0;
             this.RefreshAll();
         }));
+        this.BackdropButton=Ui.Button("texture","背景: 標準",this.CycleBackdrop);
+        TopBar.Children.Add(this.BackdropButton);
         TopBar.Children.Add(Ui.PrimaryButton("save","Assets保存",()=>{
             if(this.SaveToAssets is { } Save){
                 var SavedPath=Save(this.Recipe);
@@ -316,13 +321,15 @@ internal sealed class DccMaterialPane:UserControl {
         this.PreviewHost.Background=Ui.Brush("UiVoid");
         this.PreviewHost.Children.Add(this.SphereImage);
         this.PreviewHost.Children.Add(this.ShaderCodeBox);
+        // 表示する大きさで描く。小さく描いて引き伸ばすと、球の縁が階段状になる。
+        this.PreviewHost.SizeChanged+=(_,_)=>this.RenderSphere();
 
         var Body=new Grid{ColumnSpacing=UiScale.Gap};
         Body.ColumnDefinitions.Add(new(){Width=new GridLength(1,GridUnitType.Star)});
         Body.ColumnDefinitions.Add(new(){Width=new GridLength(280)});
         Body.Children.Add(new Border{BorderBrush=Ui.Brush("UiHover"),BorderThickness=new Thickness(1),Child=this.PreviewHost});
         var Side=new ScrollViewer{
-            Background=Ui.Brush("UiPanel"),Padding=new Thickness(8),
+            Background=Ui.Brush("UiPanel"),Padding=new Thickness(1),
             VerticalScrollBarVisibility=ScrollBarVisibility.Auto,Content=this.LayerList
         };
         Grid.SetColumn(Side,1);
@@ -333,12 +340,12 @@ internal sealed class DccMaterialPane:UserControl {
         Layout.RowDefinitions.Add(new(){Height=new GridLength(1,GridUnitType.Star)});
         Layout.RowDefinitions.Add(new(){Height=GridLength.Auto});
         Layout.Children.Add(new Border{
-            Background=Ui.Brush("UiPanel"),Padding=new Thickness(6,4),
+            Background=Ui.Brush("UiPanel"),Padding=new Thickness(1),
             Child=new ScrollViewer{Content=TopBar,HorizontalScrollBarVisibility=ScrollBarVisibility.Hidden,VerticalScrollBarVisibility=ScrollBarVisibility.Disabled}
         });
         Grid.SetRow(Body,1);
         Layout.Children.Add(Body);
-        var Footer=new Border{Background=Ui.Brush("UiPanel"),Padding=new Thickness(8,6),Child=this.SummaryText};
+        var Footer=new Border{Background=Ui.Brush("UiPanel"),Padding=new Thickness(1),Child=this.SummaryText};
         Grid.SetRow(Footer,2);
         Layout.Children.Add(Footer);
 
@@ -388,8 +395,8 @@ internal sealed class DccMaterialPane:UserControl {
         for(var I=0;I<this.Recipe.Layers.Count;I++){
             var Index=I;
             var Layer=this.Recipe.Layers[I];
-            var Card=new StackPanel{Spacing=4,Background=Ui.Brush("UiCell"),Padding=new Thickness(8,6)};
-            var Head=new Grid{ColumnSpacing=4};
+            var Card=new StackPanel{Spacing=2,Background=Ui.Brush("UiCell"),Padding=new Thickness(1)};
+            var Head=new Grid{ColumnSpacing=2};
             Head.ColumnDefinitions.Add(new(){Width=new GridLength(1,GridUnitType.Star)});
             Head.ColumnDefinitions.Add(new(){Width=GridLength.Auto});
             Head.Children.Add(Ui.Line("layers",Layer.Name,Layer.MaskSource.ToString()));
@@ -410,42 +417,25 @@ internal sealed class DccMaterialPane:UserControl {
         }
     }
 
-    private void RenderSphere(){
-        const int Size=260;
-        using var Bitmap=new SKBitmap(new SKImageInfo(Size,Size,SKColorType.Bgra8888,SKAlphaType.Premul));
-        var Pixels=Bitmap.GetPixelSpan();
-        var Light=Vector3.Normalize(new Vector3(0.45f,0.68f,0.58f));
-        var View=new Vector3(0f,0f,1f);
-        var Half=Vector3.Normalize(Light+View);
+    private void CycleBackdrop(){
+        this.Backdrop=(MaterialBackdrop)(((int)this.Backdrop+1)%3);
+        var Name=this.Backdrop switch{MaterialBackdrop.Checker=>"市松",MaterialBackdrop.Dark=>"暗い単色",_=>"標準"};
+        Ui.SetLabel(this.BackdropButton,"背景: "+Name);
+        this.RenderSphere();
+    }
 
-        for(var Y=0;Y<Size;Y++){
-            var Ny=1f-(Y/(float)Size)*2f;
-            for(var X=0;X<Size;X++){
-                var Nx=(X/(float)Size)*2f-1f;
-                var R2=Nx*Nx+Ny*Ny;
-                var Off=(Y*Size+X)*4;
-                if(R2>0.82f){
-                    Pixels[Off]=20;Pixels[Off+1]=16;Pixels[Off+2]=18;Pixels[Off+3]=255;
-                    continue;
-                }
-                var Nz=MathF.Sqrt(MathF.Max(0.0001f,0.82f-R2));
-                var Normal=Vector3.Normalize(new Vector3(Nx,Ny,Nz));
-                var Curvature=Math.Clamp(R2*1.15f,0f,1f);
-                var Ao=Math.Clamp(0.4f+Normal.Y*0.35f+Normal.Z*0.25f,0f,1f);
-                var Eval=DccMaterialCompiler.EvaluateCpu(this.Recipe,new DccSurfaceSample(Curvature,Ao,Normal));
-                var NdL=Math.Clamp(Vector3.Dot(Normal,Light),0f,1f);
-                if(this.Recipe.ToonSteps>0){
-                    NdL=MathF.Floor(NdL*this.Recipe.ToonSteps+0.5f)/this.Recipe.ToonSteps;
-                }
-                var SpecPow=8f+(96f-8f)*(1f-Eval.Roughness);
-                var Spec=MathF.Pow(Math.Clamp(Vector3.Dot(Normal,Half),0f,1f),SpecPow)*(0.25f+Eval.Metallic*0.75f);
-                var Col=Eval.LinearColor*(0.22f+NdL*0.78f)+new Vector3(Spec)+Eval.EmissiveLinear;
-                Pixels[Off]=(byte)Math.Clamp(MathF.Pow(Math.Clamp(Col.Z,0f,1f),1f/2.2f)*255f,0f,255f);
-                Pixels[Off+1]=(byte)Math.Clamp(MathF.Pow(Math.Clamp(Col.Y,0f,1f),1f/2.2f)*255f,0f,255f);
-                Pixels[Off+2]=(byte)Math.Clamp(MathF.Pow(Math.Clamp(Col.X,0f,1f),1f/2.2f)*255f,0f,255f);
-                Pixels[Off+3]=255;
-            }
-        }
+    private void RenderSphere(){
+        var Scale=this.XamlRoot?.RasterizationScale??1;
+        var Width=this.PreviewHost.ActualWidth*Scale;
+        var Height=this.PreviewHost.ActualHeight*Scale;
+        // まだ配置されていないときは、仮の大きさで描く。大きすぎる画面では、ドット数を抑える。
+        if(Width<1||Height<1){(Width,Height)=(260,260);}
+        var Shrink=Math.Min(1,Math.Sqrt(2_000_000/(Width*Height)));
+        var (W,H)=(Math.Max(1,(int)Math.Round(Width*Shrink)),Math.Max(1,(int)Math.Round(Height*Shrink)));
+        if(this.SpherePixels.Length!=W*H*4){this.SpherePixels=new byte[W*H*4];}
+        MaterialPreviewImage.Render(this.Recipe,this.Backdrop,W,H,this.SpherePixels);
+        using var Bitmap=new SKBitmap(new SKImageInfo(W,H,SKColorType.Bgra8888,SKAlphaType.Premul));
+        this.SpherePixels.CopyTo(Bitmap.GetPixelSpan());
         this.SphereImage.Source=StudioPage.ToBitmap(Bitmap);
     }
 }

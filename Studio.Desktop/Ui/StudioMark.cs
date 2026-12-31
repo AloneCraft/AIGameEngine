@@ -1,7 +1,4 @@
-using XamlGeometry=Microsoft.UI.Xaml.Media.Geometry;
 using Microsoft.UI.Xaml.Automation;
-using Microsoft.UI.Xaml.Markup;
-using Microsoft.UI.Xaml.Media;
 using Microsoft.UI.Xaml.Shapes;
 using Path=Microsoft.UI.Xaml.Shapes.Path;
 
@@ -13,16 +10,14 @@ public sealed partial class StudioMark:UserControl{
         this.IsTabStop=false;
         AutomationProperties.SetName(this,"AIGameEngine Studio");
         var Board=new Canvas{Width=48,Height=48};
-        var Ring=new Ellipse{Width=43,Height=43,StrokeThickness=2.4,Stroke=Ui.Brush("UiVioletSoft"),Fill=Ui.Brush("UiVoid")};
-        Canvas.SetLeft(Ring,2.5);
-        Canvas.SetTop(Ring,2.5);
-        Board.Children.Add(Ring);
+        var Back=new Ellipse{Width=43,Height=43,Fill=Ui.Brush("UiVoid")};
+        Canvas.SetLeft(Back,2.5);
+        Canvas.SetTop(Back,2.5);
+        Board.Children.Add(Back);
+        Board.Children.Add(new Path{Data=SmoothStroke.Ring(24,20.3f,2.4f),Fill=Ui.Brush("UiVioletSoft")});
         Board.Children.Add(Line("M11.5 33.5L20 14.5L28.5 33.5M14.8 27H25.2","UiInk"));
         Board.Children.Add(Line("M35 14.5V33.5","UiVioletSoft"));
         this.Content=new Viewbox{Child=Board};
     }
-    private static Path Line(string Data,string Color)=>new(){
-        Data=(XamlGeometry)XamlBindingHelper.ConvertValue(typeof(XamlGeometry),Data),Stroke=Ui.Brush(Color),StrokeThickness=4,
-        StrokeLineJoin=PenLineJoin.Round,StrokeStartLineCap=PenLineCap.Round,StrokeEndLineCap=PenLineCap.Round,
-    };
+    private static Path Line(string Data,string Color)=>new(){Data=SmoothStroke.Outline(Data,4f),Fill=Ui.Brush(Color)};
 }

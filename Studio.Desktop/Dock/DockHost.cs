@@ -20,7 +20,7 @@ public sealed partial class DockHost:Panel{
 
     private const double Gap=4;
     private const int FloatLayer=100,LayersPerFloat=10,OverlayLayer=10000;
-    private static double StripHeight=>UiScale.ListRow;
+    private static double StripHeight=>UiScale.Tab;
 
     private readonly Dictionary<string,FrameworkElement> Contents=new(StringComparer.Ordinal);
     private readonly Dictionary<string,ToggleButton> Tabs=new(StringComparer.Ordinal);

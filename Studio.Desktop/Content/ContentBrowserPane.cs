@@ -16,7 +16,7 @@ public sealed partial class ContentBrowserPane:Grid{
     private const string CollectionStart="collection:";
     private static readonly ContentLibrary Nothing=new([],[]);
 
-    private readonly Grid Tools=new(){ColumnSpacing=2,Padding=new(4)};
+    private readonly Grid Tools=new(){ColumnSpacing=2,Padding=new(1)};
     private readonly Grid Body=new();
     private readonly Grid Main=new();
     private readonly StackPanel Crumbs=new(){Orientation=Orientation.Horizontal};

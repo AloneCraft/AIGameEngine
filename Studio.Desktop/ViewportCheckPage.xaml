@@ -17,7 +17,7 @@
         </Grid.RowDefinitions>
 
         <!-- 上段バー（デスクトップ版と統一されたフラット構成） -->
-        <Grid Background="{StaticResource UiPanel}" Padding="6,4" ColumnSpacing="8">
+        <Grid Background="{StaticResource UiPanel}" Padding="1" ColumnSpacing="2">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="Auto"/>
                 <ColumnDefinition Width="*"/>
@@ -25,7 +25,7 @@
                 <ColumnDefinition Width="Auto"/>
                 <ColumnDefinition Width="Auto"/>
             </Grid.ColumnDefinitions>
-            <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+            <StackPanel Orientation="Horizontal" Spacing="2" VerticalAlignment="Center">
                 <Border Width="30" Height="30"><ui:StudioMark/></Border>
                 <TextBlock Text="AIGameEngine Studio" Style="{StaticResource UiTitleText}" VerticalAlignment="Center"/>
             </StackPanel>
@@ -54,13 +54,13 @@
             <Grid x:Name="ViewportSurface"/>
             <Canvas x:Name="WorkspaceAxes" IsHitTestVisible="False"/>
         </Grid>
-        <Grid Grid.Row="1" x:Name="TimelineHost" Visibility="Collapsed" RowSpacing="2" Background="{StaticResource UiVoid}" Padding="4">
+        <Grid Grid.Row="1" x:Name="TimelineHost" Visibility="Collapsed" RowSpacing="2" Background="{StaticResource UiVoid}" Padding="1">
             <Grid.RowDefinitions>
                 <RowDefinition Height="Auto"/>
                 <RowDefinition Height="Auto"/>
                 <RowDefinition Height="*"/>
             </Grid.RowDefinitions>
-            <Grid Background="{StaticResource UiPanel}" Padding="8,6" ColumnSpacing="8">
+            <Grid Background="{StaticResource UiPanel}" Padding="1" ColumnSpacing="2">
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="Auto"/>
                     <ColumnDefinition Width="*"/>
@@ -70,7 +70,7 @@
                 <TextBlock x:Name="BrowserTimelineBeat" Grid.Column="1" VerticalAlignment="Center" Text="0 tick · 1小節 1拍 · 120 BPM · FOV 55° · 太陽 1.0x"/>
                 <Button x:Name="BrowserMaterialCheck" Grid.Column="2" Style="{StaticResource UiPrimary}" ui:Ui.Icon="layers" ui:Ui.Label="材質 WGSL 確認" Click="CheckBrowserMaterial"/>
             </Grid>
-            <Grid Grid.Row="1" Background="{StaticResource UiPanel}" Padding="8,6" ColumnSpacing="8">
+            <Grid Grid.Row="1" Background="{StaticResource UiPanel}" Padding="1" ColumnSpacing="2">
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="Auto"/>
                     <ColumnDefinition Width="*"/>
@@ -79,7 +79,7 @@
                 <Slider x:Name="BrowserTimelineSlider" Grid.Column="1" Minimum="0" Maximum="180" StepFrequency="1" Value="0"
                         AutomationProperties.Name="ブラウザー版タイムライン再生位置" ValueChanged="BrowserTimelineChanged"/>
             </Grid>
-            <Border Grid.Row="2" Background="{StaticResource UiPanel}" Padding="8">
+            <Border Grid.Row="2" Background="{StaticResource UiPanel}" Padding="1">
                 <TextBox x:Name="BrowserDccOutput" Style="{StaticResource UiArea}" IsReadOnly="True" AcceptsReturn="True" TextWrapping="NoWrap"
                          FontFamily="{ThemeResource UiCodeFont}" FontSize="{ThemeResource UiCode}"
                          ScrollViewer.HorizontalScrollBarVisibility="Auto" ScrollViewer.VerticalScrollBarVisibility="Auto"
@@ -92,7 +92,7 @@
 
         <!-- 実行中のゲーム。枠そのものはブラウザーの iframe で、この場所の上に重なる。 -->
         <Grid Grid.Row="1" x:Name="PlayArea" Background="{StaticResource UiVoid}" Visibility="Collapsed"/>
-        <Grid Grid.Row="2" x:Name="PlayLogPanel" Background="{StaticResource UiPanel}" Padding="4" ColumnSpacing="4" Visibility="Collapsed">
+        <Grid Grid.Row="2" x:Name="PlayLogPanel" Background="{StaticResource UiPanel}" Padding="1" ColumnSpacing="2" Visibility="Collapsed">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="*"/>
                 <ColumnDefinition Width="Auto"/>
@@ -104,7 +104,7 @@
         </Grid>
 
         <!-- 下段ステータス -->
-        <Grid Grid.Row="3" Background="{StaticResource UiPanel}" Padding="8,6" ColumnSpacing="6">
+        <Grid Grid.Row="3" Background="{StaticResource UiPanel}" Padding="1" ColumnSpacing="2">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="Auto"/>
                 <ColumnDefinition Width="*"/>
