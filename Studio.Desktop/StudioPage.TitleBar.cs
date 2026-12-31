@@ -20,9 +20,13 @@ public sealed partial class StudioPage{
     //閉じる相手。題名の帯を自前にしない OS でも入れる。
     private Window? HostWindow;
 
-    private (Button Title,StackPanel Menu)[] BarMenus=>[(this.FileMenuButton,this.FileMenu),(this.DisplayMenuButton,this.DisplayMenu),
-        (this.ToolMenuButton,this.ToolMenu),(this.HelpMenuButton,this.HelpMenu)];
-    private StackPanel[] Menus=>[..this.BarMenus.Select(Bar=>Bar.Menu),this.TargetMenu,this.ViewMenu,this.SceneAddMenu,this.SceneMoreMenu,this.CodeMenu];
+    private (Button Title,StackPanel Menu)[] BarMenus=>[(this.FileMenuButton,this.FileMenu),(this.EditMenuButton,this.EditMenu),(this.WindowMenuButton,this.WindowMenu),
+        (this.DisplayMenuButton,this.DisplayMenu),(this.ToolMenuButton,this.ToolMenu),(this.HelpMenuButton,this.HelpMenu)];
+    private StackPanel[] Menus=>[..this.BarMenus.Select(Bar=>Bar.Menu),..this.ButtonMenus.Select(Item=>Item.Menu)];
+    /// <summary>道具の列などのボタンから開くメニュー。</summary>
+    private (Button Opener,StackPanel Menu)[] ButtonMenus=>[(this.TargetButton,this.TargetMenu),(this.SceneAddButton,this.SceneAddMenu),(this.SceneMoreButton,this.SceneMoreMenu),(this.CodeMenuButton,this.CodeMenu),
+        (this.CameraButton,this.CameraMenu),(this.SpeedButton,this.SpeedMenu),(this.ShadingButton,this.ShadingMenu),(this.ShowButton,this.ShowMenuPanel),
+        (this.ScalabilityButton,this.ScalabilityMenu),(this.ViewMoreButton,this.ViewMenu),(this.LayoutButton,this.LayoutMenu)];
 
     /// <summary>窓を画面に出す前に呼ぶ。Windows 以外では OS の帯を残し、窓のボタンは出さない。</summary>
     public void AttachWindow(Window Window){
@@ -50,7 +54,7 @@ public sealed partial class StudioPage{
             foreach(var Part in new FrameworkElement[]{this.AppMark,this.MenuBar,this.GameButton,this.WindowButtons}){Part.Opacity=Shown;}
         };
         this.CloseWindowButton.PointerEntered+=(_,_)=>this.CloseWindowButton.Background=CloseHover;
-        this.CloseWindowButton.PointerExited+=(_,_)=>this.CloseWindowButton.Background=Ui.Brush("UiPanel");
+        this.CloseWindowButton.PointerExited+=(_,_)=>this.CloseWindowButton.Background=Ui.Brush("UiVoid");
     }
 
     private void ApplyTitleScale(){

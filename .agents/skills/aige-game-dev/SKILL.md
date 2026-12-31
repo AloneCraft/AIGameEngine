@@ -28,12 +28,12 @@ description: AIGameEngine で個別のゲームを企画・制作・検証する
 CLI を使う場合はエンジンのルートで次を実行する。
 
 ```powershell
-dotnet build tools/GameHarness/GameHarness.csproj
-$h = 'tools/GameHarness/bin/Debug/net10.0/GameHarness.dll'
-dotnet $h list
+dotnet build Studio.Desktop/Studio.Desktop.csproj -c Debug
+$h = 'Studio.Desktop/bin/Debug/Studio.Desktop.dll'
+dotnet $h --game-harness list
 ```
 
-1. 以後、同じ保存先を使う。必要なら毎回末尾に `--games <ゲームの親フォルダー>` を付ける。素材の `aige.gltf` と SDK の `cge.gltf` が一致しない場合、`stage-assets TEMPLATE` でコピーを作り、その場所を素材ライブラリに指定する。共有素材を直接書き換えない。
+1. 以後、同じ保存先を使う。必要なら毎回末尾に `--games <ゲームの親フォルダー>` を付ける。共有素材を直接書き換えない。
 2. 新規作成の依頼なら `new GAME TEMPLATE`。既存ゲームには `context GAME` を使い、対象シーン、ファイルの版、Entity の永続 ID を控える。対象を `node GAME SCENE ID`、C# やシーン全文を `read GAME PATH` で読む。表示名が同じオブジェクトを混同しない。
 3. 企画、物語、台詞の依頼では、先に `企画/` の Markdown から関係するものを読む。作者と決まったことだけを `企画/物語.md` のように残し、案と決定を分けて書く。保存は C# やシーンと同じ変更案で行う。
 4. 企画書か、企画書に結び付いた実装を変えたら `trace GAME`（MCP は `trace_game`）を実行する。挙がった関係は上から順に、直すか、影響がないと確かめてから版を更新し、合うまで繰り返す。確かめずに版だけを書き換えない。遊びの内容が変わる判断は作者に尋ねる。

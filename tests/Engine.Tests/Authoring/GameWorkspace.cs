@@ -52,7 +52,7 @@ public sealed class GameWorkspace{
             }
             {
                 //エンジンのソースを直接使うデモではできない操作
-                Assert.Throws<InvalidOperationException>(()=>Workspace.UpgradeGameSdk("Crowd"));
+                Assert.Throws<InvalidOperationException>(()=>Workspace.UseEngineSource("Crowd"));
                 Assert.Throws<InvalidOperationException>(()=>Workspace.BindAssets("Crowd"));
                 Assert.Throws<InvalidOperationException>(()=>new Authoring.GameChangeReview(new(Root,Path.Combine(Root,"Games"),null),Workspace,"Crowd"));
                 Assert.Throws<IOException>(()=>Workspace.Create("Crowd","TopDown"));
@@ -126,6 +126,104 @@ public sealed class GameWorkspace{
             """);
         return new(Root,Path.Combine(Root,"Games"),null);
     }
+    [Fact,Trait("Category","Unit")]public void Create(){
+        var Engine=ComponentForms.RepositoryRoot();
+        var Outer=CentralVersions();
+        try{
+            var Workspace=new Target(Engine,Path.Combine(Outer,"Games"),null);
+            {
+                //SDK の荷物がなくても作れて、エンジンのソースを読む。上のフォルダーの版の一括管理は受け付けない
+                Workspace.Create("Sample","TopDown");
+                UsesEngine(Engine,Path.Combine(Outer,"Games","Sample","Sample.csproj"));
+            }
+        }finally{Directory.Delete(Outer,true);}
+    }
+    [Fact,Trait("Category","Unit")]public void UseEngineSource(){
+        var Engine=ComponentForms.RepositoryRoot();
+        var Outer=CentralVersions();
+        try{
+            var Dir=Directory.CreateDirectory(Path.Combine(Outer,"Games","Old")).FullName;
+            File.WriteAllText(Path.Combine(Dir,"game.json"),"""{"template":"TopDown"}""");
+            File.WriteAllText(Path.Combine(Dir,"Old.csproj"),"""
+                <Project>
+                  <Import Project="Sdk.props" Sdk="Microsoft.NET.Sdk.WebAssembly" Condition="'$(Platform)' == 'Browser'" />
+                  <Import Project="Sdk.props" Sdk="Microsoft.NET.Sdk" Condition="'$(Platform)' != 'Browser'" />
+                  <PropertyGroup>
+                    <CgeTargetPlatforms>Windows;Android;Browser</CgeTargetPlatforms>
+                    <TargetFramework>net10.0-windows10.0.19041</TargetFramework>
+                    <RootNamespace>Old</RootNamespace>
+                  </PropertyGroup>
+                  <ItemGroup>
+                    <PackageReference Include="AIGameEngine.Sdk" Version="0.1.0-dev.256" />
+                  </ItemGroup>
+                  <Import Project="Sdk.targets" Sdk="Microsoft.NET.Sdk.WebAssembly" Condition="'$(Platform)' == 'Browser'" />
+                  <Import Project="Sdk.targets" Sdk="Microsoft.NET.Sdk" Condition="'$(Platform)' != 'Browser'" />
+                </Project>
+                """);
+            File.WriteAllText(Path.Combine(Dir,"Directory.Build.props"),"""<Project><Import Project=".aige.local.props" Condition="Exists('.aige.local.props')" /></Project>""");
+            File.WriteAllText(Path.Combine(Dir,"Directory.Build.targets"),"<Project />");
+            File.WriteAllText(Path.Combine(Dir,".aige.local.props"),"<Project><PropertyGroup><AigeTemplateDirectory>C:\\素材\\TopDown</AigeTemplateDirectory></PropertyGroup></Project>");
+            var Workspace=new Target(Engine,Path.Combine(Outer,"Games"),null);
+            {
+                //SDK を使うゲームを、素材の場所を保ったまま、エンジンのソースを使う形にする
+                Workspace.UseEngineSource("Old");
+                UsesEngine(Engine,Path.Combine(Dir,"Old.csproj"));
+                Assert.Contains("C:\\素材\\TopDown",File.ReadAllText(Path.Combine(Dir,".aige.local.props")));
+            }
+            {
+                //もう直してあれば、断る
+                Assert.Throws<InvalidOperationException>(()=>Workspace.UseEngineSource("Old"));
+            }
+        }finally{Directory.Delete(Outer,true);}
+    }
+    /// <summary>版をまとめて管理する設定を持つ、仮のフォルダー。</summary>
+    private static string CentralVersions(){
+        var Outer=Directory.CreateDirectory(Path.Combine(Path.GetTempPath(),"aige-create-"+Guid.NewGuid().ToString("N"))).FullName;
+        File.WriteAllText(Path.Combine(Outer,"Directory.Packages.props"),"<Project><PropertyGroup><ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally></PropertyGroup></Project>");
+        return Outer;
+    }
+    /// <summary>MSBuild に読ませて、ゲームが何を参照するかを確かめる。組み立てはしない。</summary>
+    private static void UsesEngine(string Engine,string Project){
+        var Start=new System.Diagnostics.ProcessStartInfo("dotnet"){RedirectStandardOutput=true,UseShellExecute=false,StandardOutputEncoding=Encoding.UTF8,WorkingDirectory=Path.GetDirectoryName(Project)};
+        foreach(var Argument in new[]{"msbuild",Project,"-nodeReuse:false","-getProperty:CgeEngineRoot,ManagePackageVersionsCentrally,Platforms,TreatWarningsAsErrors","-getItem:ProjectReference,PackageReference"}){Start.ArgumentList.Add(Argument);}
+        using var Process=System.Diagnostics.Process.Start(Start)!;
+        var Output=Process.StandardOutput.ReadToEnd();
+        Process.WaitForExit();
+        Assert.True(Process.ExitCode==0,Output);
+        var Result=JsonNode.Parse(Output)!;
+        Assert.Equal(Path.TrimEndingDirectorySeparator(Engine),Path.TrimEndingDirectorySeparator((string)Result["Properties"]!["CgeEngineRoot"]!),ignoreCase:true);
+        Assert.NotEqual("true",(string?)Result["Properties"]!["ManagePackageVersionsCentrally"]);
+        Assert.Equal("AnyCPU;x64;Android;Browser",(string?)Result["Properties"]!["Platforms"]);
+        Assert.Equal("false",(string?)Result["Properties"]!["TreatWarningsAsErrors"]);
+        var Names=Result["Items"]!["ProjectReference"]!.AsArray().Select(Item=>(string)Item!["Filename"]!).ToArray();
+        Assert.Contains("Engine",Names);
+        Assert.Contains("CodeAnalysis",Names);
+        Assert.DoesNotContain(Result["Items"]!["PackageReference"]!.AsArray(),Item=>(string?)Item!["Identity"]=="AIGameEngine.Sdk");
+    }
+    [Fact,Trait("Category","Unit")]public void ContentFiles(){
+        var Root=Directory.CreateDirectory(Path.Combine(Path.GetTempPath(),"aige-content-"+Guid.NewGuid().ToString("N"))).FullName;
+        void Put(string Name,string Text=""){
+            var Full=Path.Combine(Root,Name);
+            Directory.CreateDirectory(Path.GetDirectoryName(Full)!);
+            File.WriteAllText(Full,Text);
+        }
+        try{
+            Put("AIGameEngine.slnx");
+            Put("Games/Sample/game.json","""{"template":"Own"}""");
+            var Workspace=new Target(Root,Path.Combine(Root,"Games"),null);
+            {
+                //素材も出し、ビルドの出力、生成物、「.」で始まる物は出さない
+                foreach(var Name in new[]{"Scenes/Level.json","Assets/絵/空.png","bin/a.dll","Source/obj/b.cs","Source/Generated/c.cs",".aige/d.json","Source/Main.cs"}){Put("Games/Sample/"+Name);}
+                Assert.Equal(new[]{"Assets/絵/空.png","Scenes/Level.json","Source/Main.cs","game.json"},
+                    Workspace.ContentFiles("Sample",CancellationToken.None).Order(StringComparer.Ordinal));
+            }
+            {
+                //別のゲームへ移ったら、途中でやめる
+                Assert.Throws<OperationCanceledException>(()=>Workspace.ContentFiles("Sample",new CancellationToken(true)));
+            }
+        }finally{Directory.Delete(Root,true);}
+    }
+
     [Fact,Trait("Category","Unit")]public async Task Build(){
         if(!OperatingSystem.IsWindows()){return;}
         var Root=Directory.CreateDirectory(Path.Combine(Path.GetTempPath(),"aige-build-"+Guid.NewGuid().ToString("N"))).FullName;

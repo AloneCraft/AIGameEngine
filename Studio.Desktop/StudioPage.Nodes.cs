@@ -15,6 +15,7 @@ public sealed partial class StudioPage{
         internal required Grid Row{get;init;}
         internal required TextBlock Label{get;init;}
         internal UiIcon? Fold{get;init;}
+        internal required UiIcon Eye{get;init;}
     }
     private readonly List<NodeRow> NodeRows=[];
     /// <summary>閉じている物の ID。シーンを開き直しても、開閉を保つ。</summary>
@@ -34,8 +35,11 @@ public sealed partial class StudioPage{
             var Depth=0;
             if(Entry.Parent!=null){Depth=Depths[Entry.Parent]+1;}
             Depths[Entry.Id]=Depth;
-            this.NodeRows.Add(this.BuildNodeRow(Entry,Depth,UiNameRow.NodeIcon(Types[Entry.Id],Parents.Contains(Entry.Id)),Parents.Contains(Entry.Id)));
+            this.NodeRows.Add(this.BuildNodeRow(Entry,Depth,UiNameRow.NodeIcon(Types[Entry.Id],Parents.Contains(Entry.Id)),UiNameRow.NodeType(Types[Entry.Id],Parents.Contains(Entry.Id)),Parents.Contains(Entry.Id)));
         }
+        this.HiddenIds.RemoveWhere(Id=>!Depths.ContainsKey(Id));
+        this.SizeNodeHead();
+        this.ShowHiddenNodes();
         this.ShowNodeRows();
         // 前のシーンで下まで送った位置が残ると、短いシーンでは 1 行も見えなくなる。
         if((this.Nodes.SelectedItem??this.Nodes.Items.FirstOrDefault()) is {} First){
@@ -44,8 +48,11 @@ public sealed partial class StudioPage{
         }
     }
 
-    private NodeRow BuildNodeRow(SceneEntry Entry,int Depth,string Icon,bool HasChildren){
+    private NodeRow BuildNodeRow(SceneEntry Entry,int Depth,string Icon,string Type,bool HasChildren){
         var Row=new Grid{Tag=Entry};
+        foreach(var Width in new[]{new GridLength(EyeWidth),new GridLength(1,GridUnitType.Star),new GridLength(this.NodeTypeWidth)}){
+            Row.ColumnDefinitions.Add(new(){Width=Width});
+        }
         var Mark=new Border{BorderBrush=Ui.Brush("UiVioletSoft"),BorderThickness=new Thickness(2,0,0,0),
             HorizontalAlignment=HorizontalAlignment.Left,Visibility=Visibility.Collapsed,Opacity=0,IsHitTestVisible=false};
         var Line=new Grid{ColumnSpacing=UiScale.Gap,Margin=new Thickness(2+Math.Min(Depth,7)*UiScale.Size(9),0,0,0)};
@@ -68,12 +75,34 @@ public sealed partial class StudioPage{
         Grid.SetColumn(Label,2);
         Line.Children.Add(Picture);
         Line.Children.Add(Label);
+        var Eye=new UiIcon("eye"){Foreground=Ui.Brush("UiSub")};
+        var Look=new Border{Child=Eye,Background=Ui.Brush("UiClear")};
+        AutomationProperties.SetName(Look,Entry.Name+"の表示");
+        ToolTipService.SetToolTip(Look,"3D 画面での表示を切り替える（ゲームには影響しません）");
+        Look.PointerPressed+=(_,Args)=>{
+            Args.Handled=true;
+            this.ToggleNodeView(Entry.Id);
+        };
+        var Kind=new TextBlock{Text=Type,Foreground=Ui.Brush("UiSub"),TextTrimming=TextTrimming.CharacterEllipsis,VerticalAlignment=VerticalAlignment.Center};
+        Grid.SetColumnSpan(Mark,3);
+        Grid.SetColumn(Line,1);
+        Grid.SetColumn(Kind,2);
         Row.Children.Add(Mark);
         Row.Children.Add(Line);
+        Row.Children.Add(Look);
+        Row.Children.Add(Kind);
         AutomationProperties.SetName(Row,Entry.Name);
-        return new(){Entry=Entry,Icon=Icon,HasChildren=HasChildren,Row=Row,Label=Label,Fold=Fold};
+        return new(){Entry=Entry,Icon=Icon,HasChildren=HasChildren,Row=Row,Label=Label,Fold=Fold,Eye=Eye};
     }
 
+    /// <summary>列の幅を、見出しとすべての行でそろえる。狭いときは、名前が読めるように種類の列を隠す。</summary>
+    private void SizeNodeHead(){
+        this.NodeTypeWidth=this.NodeHead.ActualWidth>0&&this.NodeHead.ActualWidth<UiScale.Size(230)?0:UiScale.Size(92);
+        foreach(var Row in this.NodeRows.Select(static Node=>Node.Row).Prepend(this.NodeHead)){
+            Row.ColumnDefinitions[0].Width=new GridLength(EyeWidth);
+            Row.ColumnDefinitions[2].Width=new GridLength(this.NodeTypeWidth);
+        }
+    }
     /// <summary>開閉と検索に合う行だけを一覧に出す。検索中は、見つけた物の親も出す。</summary>
     private void ShowNodeRows(){
         var Words=this.NodeSearch.Text.Split([' ','　'],StringSplitOptions.RemoveEmptyEntries);
@@ -100,6 +129,53 @@ public sealed partial class StudioPage{
             }
             if(this.FindNode(this.ActiveNodeId)?.Row is {} Selected&&this.Nodes.Items.Contains(Selected)){this.Nodes.SelectedItem=Selected;}
         }finally{this.ChangingNode=WasChanging;}
+        this.ShowNodeCount();
+    }
+    private void ShowNodeCount(){
+        var Text=this.NodeRows.Count+" アクター";
+        if(this.FindNode(this.ActiveNodeId)!=null){Text+="（1 選択）";}
+        if(this.HiddenIds.Count>0){Text+=$"・{this.HiddenIds.Count} 非表示";}
+        this.NodeCount.Text=Text;
+    }
+
+    // ---- 3D 画面だけの表示と非表示 ----
+
+    private static double EyeWidth=>UiScale.Icon+UiScale.Gap*2;
+    private double NodeTypeWidth;
+    /// <summary>目の印で隠した物。子も一緒に隠す。シーンには保存しない。</summary>
+    private readonly HashSet<string> HiddenIds=new(StringComparer.Ordinal);
+    private void ToggleNodeView(string Id){
+        if(!this.HiddenIds.Remove(Id)){this.HiddenIds.Add(Id);}
+        this.HideInViews();
+        this.ViewChosen();
+    }
+    private void ShowAllNodes(){
+        this.HiddenIds.Clear();
+        this.HideInViews();
+    }
+    private void HideInViews(){
+        this.NavigationPreview.HideNodes(this.HiddenIndexes());
+        this.ShowHiddenNodes();
+        this.ShowNodeCount();
+    }
+    private HashSet<int> HiddenIndexes(){
+        var Found=new HashSet<int>();
+        if(this.SceneGeometry is not {} Scene){return Found;}
+        foreach(var Id in this.HiddenIds){
+            var First=Array.IndexOf(Scene.Nodes,Id);
+            for(var Index=First;First>=0&&Index<=Scene.Spans[First].LastNode;Index++){Found.Add(Index);}
+        }
+        return Found;
+    }
+    /// <summary>隠した物は目を閉じ、親が隠れている物は薄くする。</summary>
+    private void ShowHiddenNodes(){
+        var Gone=new HashSet<string>(StringComparer.Ordinal);
+        foreach(var Node in this.NodeRows){
+            var Mine=this.HiddenIds.Contains(Node.Entry.Id);
+            if(Mine||Node.Entry.Parent is {} Parent&&Gone.Contains(Parent)){Gone.Add(Node.Entry.Id);}
+            Node.Eye.Kind=Mine?"eyeoff":"eye";
+            Node.Row.Opacity=Gone.Contains(Node.Entry.Id)?.5:1;
+        }
     }
 
     private void FilterNodes(object Sender,TextChangedEventArgs Args)=>this.ShowNodeRows();

@@ -34,7 +34,9 @@ internal sealed partial class StudioGpuProbe{
         this.RequireArea("DragRoom",Caption,X:.02);
         this.RequireArea("DragRoom",Caption,X:.98);
         this.RequireArea("AppMark",Caption,Y:.95);
-        foreach(var Name in new[]{"FileMenuButton","HelpMenuButton","GameButton","ViewportTab","RunGameButton"}){this.RequireArea(Name,Client,Y:.7);}
+        var AtHome=this.Find<HomePane>("Home").Visibility==Visibility.Visible;
+        foreach(var Name in new[]{"FileMenuButton","HelpMenuButton","GameButton","HomeTab"}){this.RequireArea(Name,Client,Y:.7);}
+        foreach(var Name in AtHome?[]:new[]{"LevelTab","ViewportTab","RunGameButton"}){this.RequireArea(Name,Client,Y:.7);}
         this.RequireWindowButtons();
     }
     private void RequireWindowButtons(){
@@ -54,18 +56,16 @@ internal sealed partial class StudioGpuProbe{
         var State=(OverlappedPresenter)this.Window!.AppWindow.Presenter;
         await Task.Delay(500);
         this.RequireTitle("AIGameEngine Studio");
-        // ゲームを選ぶ画面が出ていても、窓を動かし、閉じられること。
-        Require(this.Find<Grid>("StartSheet").Visibility==Visibility.Visible,"開始画面が出ません。");
+        // ホームが出ていても、窓を動かし、閉じられること。
+        Require(this.Find<HomePane>("Home").Visibility==Visibility.Visible,"ホームが出ません。");
         this.RequireAreas();
-        // 開始画面が出ている間も、窓のボタンは押せる。
+        // ホームが出ている間も、窓のボタンは押せる。
         await this.ClickWindowButton("MaximizeWindowButton");
-        Require(State.State==OverlappedPresenterState.Maximized,"開始画面が出ていると、最大化できません。");
+        Require(State.State==OverlappedPresenterState.Maximized,"ホームが出ていると、最大化できません。");
         await this.ClickWindowButton("MaximizeWindowButton");
         using(await this.Capture("title-start",this.Page)){}
         Require(this.Find<FrameworkElement>("AppMark").ActualHeight-this.Find<FrameworkElement>("MenuBar").ActualHeight is >15 and <21,"印の高さが、2 段の高さと違います。");
-        var Demos=this.Find<ListView>("DemosBox");
-        Demos.SelectedItem=Demos.Items.OfType<ListViewItem>().Single(Item=>(string)Item.Tag==DemoName);
-        typeof(StudioPage).GetMethod("GameClicked",Hidden)!.Invoke(this.Page,[Demos,null]);
+        await this.OpenDemo();
         await Task.Delay(1500);
         var Focused=Microsoft.UI.Xaml.Input.FocusManager.GetFocusedElement(this.Page.XamlRoot!) as DependencyObject;
         while(Focused!=null&&Focused!=this.Find<ListView>("Nodes")){Focused=Microsoft.UI.Xaml.Media.VisualTreeHelper.GetParent(Focused);}

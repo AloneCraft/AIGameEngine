@@ -12,7 +12,7 @@ public sealed partial class UiNameRow:UserControl{
         get=>(string)this.GetValue(ValueProperty);
         set=>this.SetValue(ValueProperty,value);
     }
-    /// <summary>一覧の種類。<c>file</c>、<c>game</c>、<c>template</c>、<c>component</c>、<c>source</c>、<c>object</c> のどれか。</summary>
+    /// <summary>一覧の種類。<c>file</c>、<c>game</c>、<c>template</c>、<c>component</c>、<c>group</c> のどれか。</summary>
     public string Set{
         get=>this.Kind;
         set{this.Kind=value;this.Draw();}
@@ -25,8 +25,6 @@ public sealed partial class UiNameRow:UserControl{
                 "template"=>TemplateIcon(Text),
                 "component"=>ComponentIcon(Text),
                 "group"=>"struct",
-                "source"=>"folder",
-                "object"=>"cube",
                 _=>"game",
             },Text);
             return;
@@ -72,6 +70,14 @@ public sealed partial class UiNameRow:UserControl{
         }
         if(HasChildren){return "folder";}
         return "cube";
+    }
+
+    /// <summary>シーンの物の種類を表す短い名前。アイコンと同じ部品から決める。</summary>
+    internal static string NodeType(IReadOnlyList<string> Types,bool HasChildren){
+        var Icon=NodeIcon(Types,HasChildren);
+        if(Icon=="folder"){return "フォルダー";}
+        var Found=Types.FirstOrDefault(Type=>ComponentIcon(Type)==Icon);
+        return Found==null?"アクター":Found[(Found.LastIndexOf('.')+1)..];
     }
 
     internal static string FileIcon(string PathName)=>Path.GetExtension(PathName).ToLowerInvariant() switch{

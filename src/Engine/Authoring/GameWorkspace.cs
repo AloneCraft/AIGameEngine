@@ -99,17 +99,14 @@ public sealed partial class GameWorkspace{
         if(Directory.Exists(Destination)||File.Exists(Destination)){throw new IOException("同名のゲームが存在します。");}
         var Stage=Directory.CreateDirectory(Path.Combine(this.GamesRoot,".creating-"+Guid.NewGuid().ToString("N"))).FullName;
         try{
-            var Feed=Path.Combine(this.EngineRoot,".artifacts","packages");
-            var Version=this.AvailableSdkVersion();
-            GameProjectGenerator.Generate(Path.Combine(this.EngineRoot,"Templates",Template),Stage,Name,Version,Feed,Template);
+            GameProjectGenerator.Generate(Path.Combine(this.EngineRoot,"Templates",Template),Stage,Name,Template);
             if(Template=="TopDown"){TemplateAssets.ApplyTopDownCollision(Stage);}
             File.Copy(Path.Combine(this.EngineRoot,"global.json"),Path.Combine(Stage,"global.json"));
-            // A generated game may live under the engine checkout. It needs the package's build imports only.
+            // ゲームはエンジンのソースを直接使う。どこに置いても同じになるように、読み込む共通設定はここで決める。
             File.WriteAllText(Path.Combine(Stage,"Directory.Build.props"),GameProjectUpgrade.CreateBuildProps());
-            File.WriteAllText(Path.Combine(Stage,"Directory.Build.targets"),"<Project />");
+            File.WriteAllText(Path.Combine(Stage,"Directory.Build.targets"),GameProjectUpgrade.CreateBuildTargets());
             File.WriteAllText(Path.Combine(Stage,".gitignore"),"bin/\nobj/\n.cge/\n.aige.local.props\n.authoring.lock\n");
             File.WriteAllText(Path.Combine(Stage,"game.json"),JsonSerializer.Serialize(new{template=Template}));
-            File.Delete(Path.Combine(Stage,"nuget.config"));
             string? TemplateSource=null;
             if(this.AssetRoot!=null){TemplateSource=Path.Combine(this.AssetRoot,Template);}
             TemplateAssets.Configure(Stage,this.EngineRoot,TemplateSource);
@@ -121,23 +118,14 @@ public sealed partial class GameWorkspace{
         }
         return this.Inspect(Name);
     }
-    private string AvailableSdkVersion(){
-        var Version=XDocument.Load(Path.Combine(this.EngineRoot,"build","AIGameEngine.Version.props")).Descendants("AigeSdkVersion").Single().Value;
-        if(Version.IndexOfAny(Path.GetInvalidFileNameChars())>=0||
-            !File.Exists(Path.Combine(this.EngineRoot,".artifacts","packages",$"AIGameEngine.Sdk.{Version}.nupkg"))){
-            throw new FileNotFoundException("ゲーム SDK を生成してください。dotnet pack packaging/Sdk/Sdk.csproj -c Release");
-        }
-        return Version;
-    }
-    public string UpgradeGameSdk(string Name){
-        if(this.IsDemo(Name)){throw new InvalidOperationException("デモはエンジンのソースを直接使うので、SDK の更新は要りません。");}
-        var Version=this.AvailableSdkVersion();
+    public void UseEngineSource(string Name){
+        if(this.IsDemo(Name)){throw new InvalidOperationException("デモは、もともとエンジンのソースを直接使っています。");}
         var Dir=this.Open(Name);
         var Cache=Directory.CreateDirectory(Path.Combine(Dir,".cge"));
         using var BuildLease=WorkspaceLock.AcquireBuildLock(Path.Combine(Cache.FullName,"build.lock"));
         using var EditLease=WorkspaceLock.AcquireEditLock(Dir);
-        GameProjectUpgrade.Apply(Dir,Name,Version);
-        return Version;
+        GameProjectUpgrade.Apply(Dir,Name);
+        TemplateAssets.Configure(Dir,this.EngineRoot,TemplateAssets.SourceDirectory(Dir));
     }
     public void BindAssets(string Name){
         if(this.IsDemo(Name)){throw new InvalidOperationException("デモはテンプレートの素材を使いません。");}
@@ -187,6 +175,24 @@ public sealed partial class GameWorkspace{
         }
         Visit(Dir);
         return new(Name,this.TemplateOf(Dir),Files.Order().ToArray(),this.AssetsAvailable(Dir));
+    }
+    /// <summary>コンテンツブラウザに出すファイル。素材も含め、ビルドの出力、生成物、「.」で始まる物、リンク先は省く。</summary>
+    internal string[] ContentFiles(string Name,CancellationToken Token){
+        var Dir=this.Open(Name);
+        var Files=new List<string>();
+        Visit(Dir,"");
+        return Files.ToArray();
+        void Visit(string Folder,string Place){
+            foreach(var Entry in new DirectoryInfo(Folder).EnumerateFileSystemInfos()){
+                Token.ThrowIfCancellationRequested();
+                if(Entry.Name.StartsWith('.')||(Entry.Attributes&FileAttributes.ReparsePoint)!=0){continue;}
+                if(Entry is FileInfo){
+                    Files.Add(Place+Entry.Name);
+                }else if(Entry.Name is not ("bin" or "obj" or "Generated")){
+                    Visit(Entry.FullName,Place+Entry.Name+"/");
+                }
+            }
+        }
     }
     private string Open(string Name){
         var Dir=this.GameDirectory(Name);

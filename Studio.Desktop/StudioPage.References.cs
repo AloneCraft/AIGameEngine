@@ -110,7 +110,7 @@ public sealed partial class StudioPage{
         var Sources=this.Workspace.ImportedAssets(Game).Where(Source=>string.Equals(Source.Path,SourcePath,StringComparison.OrdinalIgnoreCase));
         this.CheckImportedReferences(Game,Sources,null);
         if(!this.PendingReferences.ContainsKey(SourcePath)){this.SetSourceState(SourcePath,"最新");}
-        this.RefreshAssetLibrary();
+        this.RefreshContent();
         this.Status.Text=$"{Replacements.Count} 件の参照を置き換えました · {Saved.Length} シーン";
         this.Feedback("saved",this.StatusPanel);
     }

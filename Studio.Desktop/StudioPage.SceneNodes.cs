@@ -41,8 +41,8 @@ public sealed partial class StudioPage{
             var Text=SceneEditing.NewScene(this.SceneNamespace(Game),Name.Text);
             this.Workspace.Save(Game,Path_,Text,"new");
             this.LibraryFiles=this.Workspace.Inspect(Game).Files.ToArray();
-            this.ApplyFileFilter(null);
-            this.SelectFilePath(Path_);
+            this.RefreshContent();
+            this.OpenFile(Path_);
             Popup.Hide();
         });
         Popup.ShowAt(Anchor);

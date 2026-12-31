@@ -39,14 +39,14 @@ public sealed partial class StudioPage{
         var (Eye,Rotation)=this.NavigationPreview.ViewPose;
         var Camera=new RenderPreviewCamera{
             Position=[Eye.X,Eye.Y,Eye.Z],Rotation=[Rotation.X,Rotation.Y,Rotation.Z,Rotation.W],
-            FovYRadians=2*MathF.Atan(.5f),NearZ=.04f,FarZ=10000,
+            FovYRadians=this.NavigationPreview.Lens.FovY,NearZ=.04f,FarZ=10000,
         };
         var Size=new DrawingSize((int)this.NavigationPreview.ActualWidth,(int)this.NavigationPreview.ActualHeight);
         if(this.ViewGizmo==null||this.GizmoDocument!=Document){
             this.ViewGizmo=new SceneGizmo(Document,Size,Camera);
             this.GizmoDocument=Document;
         }
-        this.ViewGizmo.SetView(Camera,Size);
+        this.ViewGizmo.SetView(Camera,Size,this.NavigationPreview.Lens.Height);
         if(this.ViewGizmo!=this.DragGizmo){
             this.ViewGizmo.Mode=this.GizmoMode;
             // 平行光源の場所と大きさには意味がない。空と連動しないときは、向きだけを変えられるようにする。
@@ -64,7 +64,7 @@ public sealed partial class StudioPage{
     }
     /// <summary>いま見せるギズモ。3D 画面を出せないときと、シーンの文字を読めない間は null。</summary>
     private SceneGizmo? ShownGizmo(){
-        if(this.SceneGeometry==null||this.NavigationPreview.IsWebGpuInitialized!=true){return null;}
+        if(!this.ShowsGizmo||this.SceneGeometry==null||this.NavigationPreview.IsWebGpuInitialized!=true){return null;}
         try{return this.CreateGizmo(this.ViewportDocument) is {Selection:not null} Gizmo?Gizmo:null;}
         catch(Exception Error)when(Error is JsonException or InvalidOperationException or FormatException){return null;}
     }
@@ -150,7 +150,7 @@ public sealed partial class StudioPage{
 
     private bool BeginGizmoDrag(PointerRoutedEventArgs Args,Point Position){
         try{
-            var Gizmo=this.CreateGizmo(this.ViewportDocument);
+            var Gizmo=this.ShownGizmo();
             if(Gizmo==null||!Gizmo.TryBeginAxis(GizmoPoint(Position))||
                 !this.NavigationPreview.InputHost.CapturePointer(Args.Pointer)){return false;}
             this.DragGizmo=Gizmo;

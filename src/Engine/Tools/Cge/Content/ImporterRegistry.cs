@@ -25,8 +25,13 @@ public sealed class ImporterRegistry:IImporterCatalog{
     public IReadOnlyList<ImporterCandidateDto>Candidates(string Extension)=>this.Registrations.Where(R=>R.Descriptor.Extensions.Contains(Extension,StringComparer.OrdinalIgnoreCase)).Select(R=>new ImporterCandidateDto{
         Identity=R.Descriptor.Identity,Version=R.Descriptor.Version,DisplayName=R.Descriptor.DisplayName,Extensions=[..R.Descriptor.Extensions],Priority=R.Descriptor.Priority,Provider=R.Descriptor.Provider
     }).ToArray();
-    public bool IsValid(string Identity,string Extension)=>this.Registrations.Any(R=>R.Descriptor.Identity==Identity&&R.Descriptor.Extensions.Contains(Extension,StringComparer.OrdinalIgnoreCase));
-    public ImporterRegistration Resolve(string Identity,string Extension)=>this.Registrations.SingleOrDefault(R=>R.Descriptor.Identity==Identity&&R.Descriptor.Extensions.Contains(Extension,StringComparer.OrdinalIgnoreCase))??throw new InvalidDataException($"IMP002: importer '{Identity}' does not read '{Extension}'.");
+    /// <summary>素材の側が使う <c>aige.gltf</c> は、組み込みの glTF 取り込み部品の別名。</summary>
+    private static string Canonical(string Identity){
+        if(Identity=="aige.gltf"){return "cge.gltf";}
+        return Identity;
+    }
+    public bool IsValid(string Identity,string Extension)=>this.Registrations.Any(R=>R.Descriptor.Identity==Canonical(Identity)&&R.Descriptor.Extensions.Contains(Extension,StringComparer.OrdinalIgnoreCase));
+    public ImporterRegistration Resolve(string Identity,string Extension)=>this.Registrations.SingleOrDefault(R=>R.Descriptor.Identity==Canonical(Identity)&&R.Descriptor.Extensions.Contains(Extension,StringComparer.OrdinalIgnoreCase))??throw new InvalidDataException($"IMP002: importer '{Identity}' does not read '{Extension}'.");
     public static async Task<ImporterRegistry>DiscoverAsync(string CookToolPath,IEnumerable<(string ModulePath,bool ProjectModule)>Modules,string CacheDirectory,CancellationToken CancellationToken=default){
         Directory.CreateDirectory(CacheDirectory);
         var Runner=new ImportProcessRunner(CookToolPath);

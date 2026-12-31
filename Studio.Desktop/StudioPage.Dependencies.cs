@@ -58,8 +58,7 @@ public sealed partial class StudioPage{
         var Link=new HyperlinkButton{Content=Text,Padding=new(0),MinHeight=0,Margin=new(Indent,2,0,0),Foreground=CodeBrushes[CodeKind.Struct]};
         AutomationProperties.SetName(Link,System.Name+" のコードへ移動");
         Link.Click+=(Sender,_)=>this.Command(Sender,()=>{
-            if(this.Current?.Path!=System.File){this.SelectFilePath(System.File);}
-            if(this.Current?.Path!=System.File){return;}
+            if(!this.OpenFile(System.File)){return;}
             this.Code.Focus(FocusState.Programmatic);
             this.Code.Select(Math.Min(System.Offset,this.Code.Text.Length),System.Name.Length);
         });

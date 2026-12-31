@@ -187,7 +187,7 @@ public sealed partial class StudioPage{
     private void RefreshFilesIfOpen(){
         if(this.Game is { } Name){
             this.LibraryFiles=this.Workspace.Inspect(Name).Files.ToArray();
-            this.ApplyFileFilter(this.Current?.Path);
+            this.RefreshContent();
         }
     }
 

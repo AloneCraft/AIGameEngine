@@ -20,7 +20,6 @@ public sealed partial class StudioPage{
         }
     }
     private string TargetTag="Windows";
-    private bool PanelsHidden;
 
     private static readonly (string Key,string Meaning)[] Keys=[
         ("F1","操作・ファイル・シーンの物を探す"),
@@ -29,7 +28,8 @@ public sealed partial class StudioPage{
         ("Ctrl+Enter","AI チャット：指示を送信"),
         ("F5","ビルドして実行"),
         ("Ctrl+L","シーン：Ctrl を押したままマウスを動かして、太陽を動かす"),
-        ("Ctrl+B","左右のパネルを隠す、出す"),
+        ("Ctrl+B","中央の窓だけを広げる、元の並びに戻す"),
+        ("Ctrl+Space","コンテンツブラウザを出す、隠す（コードの中では補完）"),
         ("Ctrl+＋ / Ctrl+− / Ctrl+0","文字を大きく、小さく、100% に戻す"),
         ("Q / W / E","シーン：移動、回転、拡縮"),
         ("F","シーン：選択中の物へフォーカス"),
@@ -86,7 +86,7 @@ public sealed partial class StudioPage{
             Args.Handled=true;
         };
         this.Code.TextChanged+=(_,_)=>this.ShowUnsaved();
-        this.SizeChanged+=(_,_)=>this.ApplyPanels();
+        this.SizeChanged+=(_,_)=>this.ApplyWidth();
         this.ClearInspector();
         this.InitializeMotion();
         this.AddHandler(PointerWheelChangedEvent,new PointerEventHandler(this.ShellWheel),true);
@@ -112,12 +112,11 @@ public sealed partial class StudioPage{
     private void CloseMenus(){
         this.MenuLayer.Visibility=Visibility.Collapsed;
         foreach(var Menu in this.Menus){Menu.Visibility=Visibility.Collapsed;}
-        foreach(var (Title,_) in this.BarMenus){Title.Background=Ui.Brush("UiPanel");}
+        foreach(var (Title,_) in this.BarMenus){Title.Background=Ui.Brush("UiVoid");}
         this.UpdateWindowAreas();
     }
     private void OpenTargetMenu(object Sender,RoutedEventArgs Args)=>this.ShowMenu(this.TargetMenu,this.TargetButton);
-    private void OpenViewMenu(object Sender,RoutedEventArgs Args)=>this.ShowMenu(this.ViewMenu,this.ViewMoreButton,Above:true);
-    private void OpenSceneAddMenu(object Sender,RoutedEventArgs Args)=>this.ShowMenu(this.SceneAddMenu,this.SceneAddButton,Above:true);
+    private void OpenSceneAddMenu(object Sender,RoutedEventArgs Args)=>this.ShowMenu(this.SceneAddMenu,this.SceneAddButton);
     private void OpenSceneMoreMenu(object Sender,RoutedEventArgs Args)=>this.ShowMenu(this.SceneMoreMenu,this.SceneMoreButton,Above:true);
     private void OpenCodeMenu(object Sender,RoutedEventArgs Args)=>this.ShowMenu(this.CodeMenu,this.CodeMenuButton);
     private void MenuLayerPressed(object Sender,PointerRoutedEventArgs Args){
@@ -127,11 +126,7 @@ public sealed partial class StudioPage{
         if(Args.Key==VirtualKey.Escape){
             Args.Handled=true;
             var Back=this.OpenBar>=0?this.BarMenus[this.OpenBar].Title:
-                this.TargetMenu.Visibility==Visibility.Visible?this.TargetButton:
-                this.SceneAddMenu.Visibility==Visibility.Visible?this.SceneAddButton:
-                this.SceneMoreMenu.Visibility==Visibility.Visible?this.SceneMoreButton:
-                this.CodeMenu.Visibility==Visibility.Visible?this.CodeMenuButton:
-                this.ViewMoreButton;
+                this.ButtonMenus.First(Item=>Item.Menu.Visibility==Visibility.Visible).Opener;
             this.CloseMenus();
             Back.Focus(FocusState.Keyboard);
         }else if(Args.Key is VirtualKey.Down or VirtualKey.Up){
@@ -155,7 +150,9 @@ public sealed partial class StudioPage{
 
     // ---- 重ねて出す画面 ----
 
-    private bool SheetOpen=>new[]{this.StartSheet,this.FindSheet,this.HelpSheet,this.ProfileSheet,this.MapSheet,this.DccSheet,this.ReviewLayer,this.MapAskLayer}.Any(Sheet=>Sheet.Visibility==Visibility.Visible);
+    /// <summary>レベルやホームの上に重ねて出している画面。</summary>
+    private Grid? OpenSheet=>new[]{this.FindSheet,this.HelpSheet,this.ProfileSheet,this.MapSheet,this.DccSheet,this.ReviewLayer,this.MapAskLayer}.FirstOrDefault(Sheet=>Sheet.Visibility==Visibility.Visible);
+    private bool SheetOpen=>this.OpenSheet!=null;
     private void ShowSheet(Grid Sheet){
         this.CloseMenus();
         this.CloseSheets();
@@ -168,35 +165,27 @@ public sealed partial class StudioPage{
         });
     }
     private void CloseSheets(){
-        foreach(var Sheet in new[]{this.StartSheet,this.FindSheet,this.HelpSheet,this.ProfileSheet,this.MapSheet,this.DccSheet}){Sheet.Visibility=Visibility.Collapsed;}
+        foreach(var Sheet in new[]{this.FindSheet,this.HelpSheet,this.ProfileSheet,this.MapSheet,this.DccSheet}){Sheet.Visibility=Visibility.Collapsed;}
     }
     private void CloseSheets(object Sender,RoutedEventArgs Args)=>this.CloseSheets();
     private void SheetKeyDown(object Sender,KeyRoutedEventArgs Args){
         if(Args.Key==VirtualKey.Escape){Args.Handled=true;this.CloseSheets();}
     }
     private void OpenStart(object Sender,RoutedEventArgs Args){
-        this.ShowSheet(this.StartSheet);
-        this.FocusStart();
-    }
-    /// <summary>ゲームが 1 つもなければ、次にある一覧から始める。</summary>
-    private void FocusStart(){
-        if(this.StartSheet.Visibility==Visibility.Visible&&!this.GamesBox.Focus(FocusState.Programmatic)){
-            (FocusManager.FindFirstFocusableElement(this.StartSheet) as Control)?.Focus(FocusState.Programmatic);
-        }
+        this.CloseSheets();
+        this.ShowHome(true);
+        this.Home.FocusFirst();
     }
     private void OpenHelp(object Sender,RoutedEventArgs Args){
         this.ShowSheet(this.HelpSheet);
         this.HelpClose.Focus(FocusState.Programmatic);
     }
-    private void GameClicked(object Sender,ItemClickEventArgs Args){
-        this.CloseSheets();
-        // 開いた後は、シーンの物をすぐ選べるようにする。
-        this.DispatcherQueue.TryEnqueue(()=>{if(!this.SheetOpen){this.FocusNodes();}});
-    }
     private void ShowGameName(){
         Ui.SetLabel(this.GameButton,this.Game??"ゲームを開く・作る");
-        Ui.SetLabel(this.LevelName,Path.GetFileNameWithoutExtension(this.OpenScenePath??""));
-        this.LevelName.Visibility=this.OpenScenePath==null?Visibility.Collapsed:Visibility.Visible;
+        this.LevelTab.Visibility=this.Game==null?Visibility.Collapsed:Visibility.Visible;
+        var Level=Path.GetFileNameWithoutExtension(this.OpenScenePath)??this.Game??"";
+        this.LevelTab.Content=Ui.Line("level",Level,null,Ui.Tint(ContentType.Level.Color));
+        Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(this.LevelTab,"レベル "+Level);
         this.ShowWindowTitle();
     }
 
@@ -214,11 +203,11 @@ public sealed partial class StudioPage{
         foreach(var Target in new[]{this.SaveButton,this.RunGameButton,this.AddFloorButton}){
             yield return Press(Ui.GetIcon(Target)!,Ui.GetLabel(Target)!,Target);
         }
-        yield return new("cube","シーンを表示","操作",()=>this.ShowViewport(this.ViewportTab,new RoutedEventArgs()));
-        yield return new("timeline","タイムラインを表示","操作",()=>this.ShowTimeline(this.TimelineTab,new RoutedEventArgs()));
-        yield return new("code","コード・グラフを表示","操作",()=>this.ShowSource(this.SourceTab,new RoutedEventArgs()));
+        yield return new("cube","シーンを表示","操作",()=>this.ShowViewport(this.ViewportDock,new RoutedEventArgs()));
+        yield return new("timeline","タイムラインを表示","操作",()=>this.ShowTimeline(this.TimelineDock,new RoutedEventArgs()));
+        yield return new("code","コード・グラフを表示","操作",()=>this.ShowSource(this.SourceDock,new RoutedEventArgs()));
         if(this.GraphTab.Visibility==Visibility.Visible){yield return new("flow","行動のグラフを表示","操作",()=>this.ShowGraph(this.GraphTab,new RoutedEventArgs()));}
-        if(this.CanAnalyze){yield return new("flow","行動のグラフを足す","操作",()=>this.AddGraph(this.SourceTab,new RoutedEventArgs()));}
+        if(this.CanAnalyze){yield return new("flow","行動のグラフを足す","操作",()=>this.AddGraph(this.SourceDock,new RoutedEventArgs()));}
         if(this.GameHasScreens()){yield return new("panel","画面の見た目を直す","操作",()=>this.ShowLook(this.LookTab,new RoutedEventArgs()));}
         yield return new("move","移動","操作",()=>this.SelectTool("Position"));
         yield return new("rotate","回転","操作",()=>this.SelectTool("Rotation"));
@@ -227,9 +216,12 @@ public sealed partial class StudioPage{
         yield return new("cube","軽い表示","操作",()=>this.ChooseView(false));
         if(OperatingSystem.IsWindows()){yield return new("game","ゲームと同じ表示","操作",()=>this.ChooseView(true));}
         if(OperatingSystem.IsWindows()){yield return new("log","速さを調べる","操作",()=>this.OpenProfile(this.ProfileButton,new RoutedEventArgs()));}
-        yield return new("ai","AI に相談","操作",()=>this.ChatTab.IsChecked=true);
-        yield return new("log","ログを開く","操作",()=>this.LogTab.IsChecked=true);
-        yield return new("asset","アセットの一覧","操作",()=>this.AssetLibraryToggle.IsChecked=true);
+        yield return new("ai","AI に相談","操作",()=>this.ShowPane(ChatPane));
+        yield return new("log","出力ログを開く","操作",()=>this.ShowPane(LogPane));
+        yield return new("folder","コンテンツブラウザを開く","操作",()=>this.ShowPane(ContentPane));
+        yield return new("layers","アウトライナーを開く","操作",()=>this.ShowPane(OutlinerPane));
+        yield return new("sliders","詳細を開く","操作",()=>this.ShowPane(DetailPane));
+        yield return new("home","ホームを開く","操作",()=>this.ShowHome(true));
         foreach(var Tool in this.DccShell.GetVisibleTools()){
             if(Tool.Id.StartsWith("scene.",StringComparison.Ordinal)){continue;}
             yield return new(DccToolIcon(Tool.Id),Tool.Label,"DCC",()=>this.RunDccCommand(Tool));
@@ -257,13 +249,13 @@ public sealed partial class StudioPage{
             }
         }
         foreach(var Name in this.LibraryFiles){
-            yield return new(UiNameRow.FileIcon(Name),Name,"ファイル",()=>{
-                this.FileSearch.Text="";
-                this.SelectFilePath(Name);
-            });
+            yield return new(UiNameRow.FileIcon(Name),Name,"ファイル",()=>this.OpenFile(Name));
         }
         foreach(var Row in this.NodeRows){
-            yield return new(Row.Icon,Row.Entry.Name,"シーンの物",()=>this.SelectNode(Row.Entry.Id));
+            yield return new(Row.Icon,Row.Entry.Name,"シーンの物",()=>{
+                this.ShowHome(false);
+                this.SelectNode(Row.Entry.Id);
+            });
         }
     }
     private void ShowFound(){
@@ -313,12 +305,13 @@ public sealed partial class StudioPage{
         Ui.SetLabel(this.ScaleButton,UiScale.Percent+"%");
         Ui.SetLabel(this.ZoomStatus,UiScale.Percent+"%");
         this.ScaleButton.MinWidth=UiScale.Size(56);
-        foreach(var Tab in new[]{this.ViewportTab,this.TimelineTab,this.SourceTab}){Tab.MinWidth=UiScale.Size(96);}
         this.RunGameButton.MinWidth=UiScale.Size(88);
         this.ApplyTitleScale();
         this.Prompt.MinHeight=UiScale.Row*3+UiScale.Gap;
-        this.Inspector.Height=UiScale.ListRow*7;
-        this.ApplyPanels();
+        this.Docks.Refresh();
+        this.Browser.Rebuild();
+        this.Home.Rebuild();
+        this.ApplyWidth();
         // 一覧の字下げや色見本は、行を作るときの大きさで決まるため作り直す。
         if(this.Current is {} Doc&&IsScenePath(Doc.Path)&&this.NodeRows.Count>0){
             var InDetail=Contains(this.ComponentView,this.FocusedElement());
@@ -332,25 +325,9 @@ public sealed partial class StudioPage{
         }
     }
 
-    // ---- 左右のパネル ----
-
-    private void TogglePanels(object Sender,RoutedEventArgs Args)=>this.TogglePanels();
-    private void TogglePanels(){
-        this.PanelsHidden=!this.PanelsHidden;
-        Ui.SetLabel(this.PanelsButton,this.PanelsHidden?"左右のパネルを出す":"左右のパネルを隠す");
-        this.ApplyPanels();
-    }
-    private void ApplyPanels(){
-        var Shown=this.PanelsHidden?Visibility.Collapsed:Visibility.Visible;
-        this.LeftArea.Visibility=Shown;
-        this.RightArea.Visibility=Shown;
-        // 幅の狭い画面では、中央の 3D 画面やコード欄を残すために左右を詰める。
-        var Width=this.ActualWidth<=0?double.PositiveInfinity:this.ActualWidth;
-        var LeftRatio=Width<1100?.22:.26;
-        var RightRatio=Width<1100?.28:.32;
-        this.LeftColumn.Width=new GridLength(this.PanelsHidden?0:Math.Min(UiScale.Size(260),Width*LeftRatio));
-        this.RightColumn.Width=new GridLength(this.PanelsHidden?0:Math.Min(UiScale.Size(320),Width*RightRatio));
-    }
+    /// <summary>幅の狭い画面では、下段の入力欄をしまい、状態の文字を残す。</summary>
+    private void ApplyWidth()=>
+        this.CommandArea.Visibility=this.ActualWidth>0&&this.ActualWidth<UiScale.Size(1100)?Visibility.Collapsed:Visibility.Visible;
 
     // ---- キー操作 ----
 
@@ -363,7 +340,7 @@ public sealed partial class StudioPage{
     private static extern short GetAsyncKeyState(int VirtualKey);
 
     private static bool KeyHeld(VirtualKey Key){
-        if(OperatingSystem.IsWindows()){
+        if(OperatingSystem.IsWindows()&&!KeySource.IsSent){
             var Code=Key switch{
                 VirtualKey.Shift or VirtualKey.LeftShift or VirtualKey.RightShift=>VkShift,
                 VirtualKey.Control or VirtualKey.LeftControl or VirtualKey.RightControl=>VkControl,
@@ -393,7 +370,7 @@ public sealed partial class StudioPage{
         this.ChangeText(()=>UiScale.Move(Math.Sign(Delta)));
     }
     private bool PointIn(FrameworkElement Area,PointerRoutedEventArgs Args){
-        if(this.ViewportDock.Visibility!=Visibility.Visible||this.SheetOpen){return false;}
+        if(!this.ViewportVisible||this.SheetOpen){return false;}
         var At=Args.GetCurrentPoint(Area).Position;
         return At.X>=0&&At.Y>=0&&At.X<Area.ActualWidth&&At.Y<Area.ActualHeight;
     }
@@ -433,6 +410,8 @@ public sealed partial class StudioPage{
             case VirtualKey.Tab when Control:this.MoveArea(Shift?-1:1);return true;
             case VirtualKey.S when Control:this.SaveFile(this.SaveButton,new RoutedEventArgs());return true;
             case VirtualKey.B when Control:this.TogglePanels();return true;
+            // コードの中では、補完に使う。
+            case VirtualKey.Space when Control&&!Contains(this.Code,this.FocusedElement()):this.ToggleContentByKey();return true;
             case VirtualKey.Z when Control&&this.CanHandleSceneHistoryKey():
                 if(Shift){this.RedoSceneEdit();}else{this.UndoSceneEdit();}
                 return true;
@@ -446,7 +425,7 @@ public sealed partial class StudioPage{
     }
 
     private bool CanHandleViewportFocusKey(DependencyObject? Source=null){
-        if(this.ViewportDock.Visibility!=Visibility.Visible||this.MenuLayer.Visibility==Visibility.Visible||this.EndRename!=null){return false;}
+        if(!this.ViewportVisible||this.MenuLayer.Visibility==Visibility.Visible||this.EndRename!=null){return false;}
         if(this.ViewportDocument is null||this.NavigationPreview.IsRightLooking){return false;}
         if(IsEditableElement(this.FocusedElement())||IsEditableElement(Source)){return false;}
         return true;
@@ -454,8 +433,7 @@ public sealed partial class StudioPage{
 
     private void MoveArea(int Direction){
         this.CloseMenus();
-        var Areas=new FrameworkElement[]{this.TopArea,this.LeftArea,this.CenterArea,this.SceneDock,this.LowerArea,this.StatusArea}
-            .Where(Area=>Area.Visibility==Visibility.Visible&&(!this.PanelsHidden||Area!=this.SceneDock&&Area!=this.LowerArea)).ToArray();
+        FrameworkElement[] Areas=this.AtHome?[this.TopArea,this.Home,this.StatusArea]:[this.TopArea,this.LevelBar,..this.Docks.ShownContents,this.StatusArea];
         var Focused=this.FocusedElement();
         var Index=Array.FindIndex(Areas,Area=>Contains(Area,Focused));
         // 入力先がどの区画にもないときは、F6 で最初、Shift+F6 で最後の区画から始める。
@@ -479,19 +457,19 @@ public sealed partial class StudioPage{
         return false;
     }
     private bool FocusArea(FrameworkElement Area){
-        if(Area==this.CenterArea){
-            if(this.TimelineDock.Visibility==Visibility.Visible){
-                return this.TimelineScrubber.Focus(FocusState.Keyboard);
-            }
+        if(Area==this.TimelineDock){return this.TimelineScrubber.Focus(FocusState.Keyboard);}
+        if(Area==this.ViewportDock){return this.NavigationPreview.InputHost.Focus(FocusState.Keyboard);}
+        if(Area==this.SourceDock){
             if(this.GraphDock.Visibility==Visibility.Visible){
                 this.GraphPane.Select(this.GraphPane.Selected??BehaviorGraphView.RootName,Focus:true);
                 return true;
             }
-            return this.ViewportDock.Visibility==Visibility.Visible
-                ?this.NavigationPreview.InputHost.Focus(FocusState.Keyboard):this.Code.Focus(FocusState.Keyboard);
+            if(this.CodeEditorHost.Visibility==Visibility.Visible&&this.Code.Focus(FocusState.Keyboard)){return true;}
         }
         if(Area==this.SceneDock){return this.FocusNodes();}
-        if(Area==this.LowerArea&&this.ComponentView.Visibility==Visibility.Visible&&this.FocusDetail()){return true;}
+        if(Area==this.ComponentView&&this.FocusDetail()){return true;}
+        if(Area==this.ContentDock&&this.Browser.FocusItems()){return true;}
+        if(Area is Control Own&&Own.Focus(FocusState.Keyboard)){return true;}
         return (FocusManager.FindFirstFocusableElement(Area) as Control)?.Focus(FocusState.Keyboard)==true;
     }
     /// <summary>移った先の区画の枠を一瞬光らせる。</summary>

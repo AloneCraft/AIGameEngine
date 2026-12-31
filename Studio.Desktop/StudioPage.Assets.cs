@@ -14,7 +14,6 @@ public sealed partial class StudioPage{
     private readonly SemaphoreSlim ImportGate=new(1,1);
     private AssetSourceWatcher? SourceWatcher;
     private readonly Dictionary<string,string> SourceStates=new(StringComparer.OrdinalIgnoreCase);
-    private readonly Dictionary<string,Expander> SourceHeaders=new(StringComparer.OrdinalIgnoreCase);
     private HashSet<string> UnwatchedSources=new(StringComparer.OrdinalIgnoreCase);
     private (AssetSource Source,ImportedAsset Asset)? SelectedEntityBlenderObject;
     private static bool CanPlace(ImportedAsset Asset)=>Asset.AssetPath!=null||Asset.Box!=null;
@@ -60,7 +59,7 @@ public sealed partial class StudioPage{
 
     private void SetSourceState(string PathName,string State){
         this.SourceStates[PathName]=State;
-        if(this.SourceHeaders.TryGetValue(PathName,out var Header)){Header.Header=this.SourceHeader(PathName);}
+        this.ShowContent();
     }
 
     private string SourceHeader(string PathName){
@@ -70,107 +69,15 @@ public sealed partial class StudioPage{
         return Header;
     }
 
-    private void ToggleAssetLibrary(object Sender,RoutedEventArgs Args)=>this.Command(Sender,()=>{
-        if(this.AssetLibrary==null){return;}
-        var Show=this.AssetLibraryToggle.IsChecked==true;
-        this.AssetLibrary.Visibility=Show?Visibility.Visible:Visibility.Collapsed;
-        if(Show){
-            if(this.LogTab!=null){this.LogTab.IsChecked=false;}
-            this.RefreshAssetLibrary();
-        }
-    });
-    private void CloseAssetLibrary(object Sender,RoutedEventArgs Args){
-        if(this.AssetLibraryToggle!=null){this.AssetLibraryToggle.IsChecked=false;}
-    }
-
-    private void RefreshAssetLibrary(){
-        var SelectedId=this.SelectedAsset?.Id;
-        var SourceId=this.SelectedAssetSource?.Id;
-        this.AssetTree.Children.Clear();
-        this.SourceHeaders.Clear();
-        this.SelectedAsset=null;
-        this.SelectedAssetSource=null;
-        this.AssetPreviewButton.IsEnabled=false;
-        this.AssetPlaceButton.IsEnabled=false;
-        this.AssetApplyButton.Visibility=Visibility.Collapsed;
-        this.AssetDimensionsButton.Visibility=Visibility.Collapsed;
-        this.AssetBlenderButton.Visibility=Visibility.Collapsed;
-        this.AssetDetail.Text="";
-        this.AssetActions.Visibility=Visibility.Collapsed;
-        if(this.Game is not {} Game){return;}
-        var Sources=this.Workspace.ImportedAssets(Game);
-        if(Sources.Length==0){
-            this.AssetTree.Children.Add(new TextBlock{Text="取り込んだアセットはありません。.blend / .fbx / .glb / .gltf をここへドロップすると取り込めます。",Foreground=Ui.Brush("UiSub"),Margin=new Thickness(8,6,8,6),TextWrapping=TextWrapping.Wrap});
-            return;
-        }
-        foreach(var Source in Sources){
-            var Items=new StackPanel{Spacing=UiScale.Gap};
-            var Reload=Ui.Button("reload","元ファイルから再取り込み");
-            Reload.Tag=Source.Path;
-            Reload.HorizontalAlignment=HorizontalAlignment.Stretch;
-            Reload.Click+=this.ReimportAssetSource;
-            Items.Children.Add(Reload);
-            var Objects=new StackPanel{Spacing=UiScale.Gap};
-            foreach(var Asset in Source.Children){
-                var Label=Asset.BlenderObject is {} Object?Asset.Name+" · "+Object.Type:Asset.Kind+" · "+Asset.Name;
-                var Row=Ui.Button(AssetIcon(Asset),Label);
-                Row.CanDrag=CanPlace(Asset);
-                Row.HorizontalAlignment=HorizontalAlignment.Stretch;
-                Row.Click+=(_,_)=>this.SelectImportedAsset(Source,Asset);
-                Row.DragStarting+=(_,Args)=>{
-                    if(!CanPlace(Asset)){Args.Cancel=true;return;}
-                    if(this.SelectedAsset?.Id!=Asset.Id||this.SelectedAssetSource?.Id!=Source.Id){this.SelectImportedAsset(Source,Asset);}
-                    this.DraggedAsset=Source.Id+"/"+Asset.Id;
-                    Args.Data.SetData(DragAssetFormat,this.DraggedAsset);
-                    Args.Data.RequestedOperation=DataPackageOperation.Copy;
-                };
-                Row.DropCompleted+=(_,_)=>this.DraggedAsset=null;
-                (Asset.BlenderObject==null?Items:Objects).Children.Add(Row);
-                if(Source.Id==SourceId&&Asset.Id==SelectedId){this.SelectImportedAsset(Source,Asset);}
-            }
-            if(Objects.Children.Count>0){
-                Items.Children.Insert(1,new Expander{Header=$"オブジェクト ({Objects.Children.Count})",
-                    Content=Objects,IsExpanded=true,HeaderTemplate=(DataTemplate)this.Theme["UiObjectHeader"]});
-            }
-            if(this.ReferenceReview(Source) is {} Review){Items.Children.Insert(1,Review);}
-            var Header=new Expander{Header=this.SourceHeader(Source.Path),Content=Items,
-                IsExpanded=true,HeaderTemplate=(DataTemplate)this.Theme["UiSourceHeader"]};
-            this.SourceHeaders[Source.Path]=Header;
-            this.AssetTree.Children.Add(Header);
-        }
-        this.ApplyAssetFilter();
-    }
-
-    private void FilterAssets(object Sender,TextChangedEventArgs Args)=>this.ApplyAssetFilter();
-    /// <summary>名前か元ファイルが検索に合うものだけを出す。</summary>
-    private void ApplyAssetFilter(){
-        var Words=this.AssetSearch.Text.Split([' ','　'],StringSplitOptions.RemoveEmptyEntries);
-        bool Match(string Text)=>Words.All(Word=>Text.Contains(Word,StringComparison.OrdinalIgnoreCase));
-        foreach(var Source in this.AssetTree.Children.OfType<Expander>()){
-            var Whole=Match((string)Source.Header);
-            var Found=Whole;
-            foreach(var Item in ((StackPanel)Source.Content).Children){
-                if(Item is Button Row&&Row.Tag==null){Found|=Show(Row,Whole);}
-                if(Item is Expander{Content:StackPanel Objects} Group){
-                    var Any=Whole;
-                    foreach(var Child in Objects.Children.OfType<Button>()){Any|=Show(Child,Whole);}
-                    Group.Visibility=Any?Visibility.Visible:Visibility.Collapsed;
-                    Found|=Any;
-                }
-            }
-            Source.Visibility=Found?Visibility.Visible:Visibility.Collapsed;
-        }
-        bool Show(Button Row,bool Whole){
-            var Shown=Whole||Match(Ui.GetLabel(Row)??"");
-            Row.Visibility=Shown?Visibility.Visible:Visibility.Collapsed;
-            return Shown;
-        }
-    }
-
-    private void SelectImportedAsset(AssetSource Source,ImportedAsset Asset){
+    /// <summary>選んだ素材か、見ている元ファイルを、右側に出す。どちらもなければ、右側をしまう。</summary>
+    private void SelectImportedAsset(AssetSource? Source,ImportedAsset? Asset){
         this.SelectedAsset=Asset;
         this.SelectedAssetSource=Source;
-        this.AssetActions.Visibility=Visibility.Visible;
+        this.AssetSide.Visibility=Source==null?Visibility.Collapsed:Visibility.Visible;
+        this.AssetActions.Visibility=Asset==null?Visibility.Collapsed:Visibility.Visible;
+        this.AssetReloadButton.Tag=Source?.Path;
+        this.AssetReview.Content=Source==null?null:this.ReferenceReview(Source);
+        if(Source==null||Asset==null){return;}
         this.AssetDetail.Text=$"{Asset.Kind} · {Asset.Name}\n{Source.Path}\nID: {Source.Id}/{Asset.Id}\n{Asset.Detail}";
         this.AssetPreviewButton.IsEnabled=CanPlace(Asset)||Asset.PreviewImage!=null;
         this.AssetPlaceButton.IsEnabled=CanPlace(Asset);
@@ -182,16 +89,6 @@ public sealed partial class StudioPage{
         this.AssetBlenderButton.IsEnabled=Asset.BlenderObject is {Editable:true};
         Ui.SetLabel(this.AssetApplyButton,Asset.Kind=="アニメーション"?"選択 Entity の待機に設定":"選択 Entity に適用");
         this.AssetApplyButton.Visibility=Asset.Kind is "アニメーション" or "マテリアル"?Visibility.Visible:Visibility.Collapsed;
-    }
-
-    private static string AssetIcon(ImportedAsset Asset){
-        if(Asset.BlenderObject!=null){return "cube";}
-        return Asset.Kind switch{
-            "アニメーション"=>"film",
-            "マテリアル"=>"material",
-            "画像" or "テクスチャ"=>"panel",
-            _=>"mesh",
-        };
     }
 
     /// <summary>
@@ -273,20 +170,18 @@ public sealed partial class StudioPage{
     private static bool IsImportableAssetPath(string PathName)=>
         Path.GetExtension(PathName).ToLowerInvariant() is ".blend" or ".fbx" or ".glb" or ".gltf";
 
-    private void AssetLibraryDragOver(object Sender,DragEventArgs Args){
+    private void ContentDragOver(object Sender,DragEventArgs Args){
         if(!Args.DataView.Contains(StandardDataFormats.StorageItems)){return;}
         Args.AcceptedOperation=DataPackageOperation.Copy;
         Args.DragUIOverride.Caption="アセットとして取り込む";
-        this.AssetLibrary.BorderBrush=Ui.Brush("UiFocus");
+        this.ContentDock.BorderBrush=Ui.Brush("UiFocus");
         Args.Handled=true;
     }
 
-    private void AssetLibraryDragLeave(object Sender,DragEventArgs Args){
-        this.AssetLibrary.BorderBrush=Ui.Brush("UiViolet");
-    }
+    private void ContentDragLeave(object Sender,DragEventArgs Args)=>this.ContentDock.BorderBrush=Ui.Brush("UiPanel");
 
-    private async void AssetLibraryDrop(object Sender,DragEventArgs Args){
-        this.AssetLibrary.BorderBrush=Ui.Brush("UiViolet");
+    private async void ContentDrop(object Sender,DragEventArgs Args){
+        this.ContentDock.BorderBrush=Ui.Brush("UiPanel");
         if(!Args.DataView.Contains(StandardDataFormats.StorageItems)){return;}
         Args.Handled=true;
         await this.ImportDroppedStorageItems(Args);
@@ -341,11 +236,11 @@ public sealed partial class StudioPage{
             var Before=new Dictionary<string,AssetSource>(StringComparer.OrdinalIgnoreCase);
             if(Previous!=null){Before[Source.Path]=Previous;}
             this.CheckImportedReferences(Game,[Source],Before);
-            this.RefreshAssetLibrary();
+            this.RefreshContent();
             if(this.SelectedEntityBlenderObject is {} Object){this.InspectEntityBlenderObject(Object.Asset.AssetPath);}
             this.Status.Text=$"{Path.GetFileName(Source.Path)} · {Source.Children.Length} 件";
             if(this.PendingReferences.TryGetValue(Source.Path,out var Issues)){
-                this.Status.Text+=$" · 確認が必要な参照が {Issues.Length} 件あります（アセット一覧）";
+                this.Status.Text+=$" · 確認が必要な参照が {Issues.Length} 件あります（コンテンツブラウザ）";
             }
             if(this.ViewportDocument is {} Doc){this.RefreshSceneViewport(Doc,Reload:true);}
             this.RefreshGameView();

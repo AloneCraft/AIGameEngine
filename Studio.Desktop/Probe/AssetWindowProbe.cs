@@ -16,35 +16,21 @@ internal sealed class AssetWindowProbe(WorkspaceOptions Options,string Game,Asse
                 T Find<T>(string Name) where T:FrameworkElement=>(T)Page.FindName(Name);
                 void Click(Button Button)=>((IInvokeProvider)new ButtonAutomationPeer(Button)).Invoke();
                 Find<CheckBox>("Audio").IsChecked=false;
-                var Toggle=Find<ToggleButton>("AssetLibraryToggle");
-                ((IToggleProvider)new ToggleButtonAutomationPeer(Toggle)).Toggle();
-                await Task.Yield();
-                var Tree=Find<StackPanel>("AssetTree");
-                var Source=Tree.Children.OfType<Expander>().Single();
-                Source.IsExpanded=false;
-                Source.IsExpanded=true;
+                var Browser=Find<ContentBrowserPane>("Browser");
+                string PlaceOf(ImportedAsset Asset)=>$"Imported/{Imported.Id}/{Asset.Id.Replace('/','_')}";
                 var Workspace=Options.Open();
                 var Scene=Workspace.Read(Game,"Scenes/Lvl_TopDown.json");
                 var Previous=SceneEditing.Outline(Scene).Select(Node=>Node.Id).ToHashSet();
-                var Items=(StackPanel)Source.Content;
-                var Rows=Items;
-                if(Imported.Children.Any(Asset=>Asset.BlenderObject!=null)){
-                    var Objects=Items.Children.OfType<Expander>().Single();
-                    Rows=(StackPanel)Objects.Content;
-                    if(Rows.Children.OfType<Button>().Count()!=Imported.Children.Count(Asset=>Asset.BlenderObject!=null)){
-                        throw new InvalidDataException("元ファイルの全オブジェクトが表示されていません。");
-                    }
-                    if(Rows.Children.OfType<Button>().FirstOrDefault(Button=>(string)Button.Content=="Marker · EMPTY") is {} Marker){
-                        Click(Marker);
-                        await Task.Yield();
-                        if(!Find<Button>("AssetBlenderButton").IsEnabled||Find<Button>("AssetPlaceButton").IsEnabled){
-                            throw new InvalidDataException("形状を持たないオブジェクトの編集ボタンが不正です。");
-                        }
+                if(Imported.Children.FirstOrDefault(static Asset=>Asset is {Name:"Marker",BlenderObject:{Type:"EMPTY"}}) is {} Marker){
+                    await ContentProbe.Choose(Browser,PlaceOf(Marker));
+                    if(!Find<Button>("AssetBlenderButton").IsEnabled||Find<Button>("AssetPlaceButton").IsEnabled){
+                        throw new InvalidDataException("形状を持たないオブジェクトの編集ボタンが不正です。");
                     }
                 }
-                var Label=Mesh.BlenderObject is {} Reference?Mesh.Name+" · "+Reference.Type:"メッシュ · "+Mesh.Name;
-                Click((Mesh.BlenderObject==null?Items:Rows).Children.OfType<Button>().Single(Button=>(string)Button.Content==Label));
-                await Task.Yield();
+                await ContentProbe.Choose(Browser,PlaceOf(Mesh));
+                if(!Imported.Children.Select(PlaceOf).Order(StringComparer.Ordinal).SequenceEqual(Browser.Items.Select(static Item=>Item.Path).Order(StringComparer.Ordinal))){
+                    throw new InvalidDataException("元ファイルの全項目が表示されていません。");
+                }
                 var Detail=Find<TextBlock>("AssetDetail");
                 if(!Detail.Text.Contains("ID:")||!Find<Button>("AssetPreviewButton").IsEnabled){throw new InvalidDataException("アセットを選択できません。");}
                 Click(Find<Button>("AssetPlaceButton"));

@@ -172,8 +172,7 @@ internal sealed class UiConsistencyExploratoryProbe(WorkspaceOptions Options,str
     private async Task ExploreNarrow(){
         this.Find<CheckBox>("Audio").IsChecked=false;
         await this.Settle(200);
-        var Files=this.Find<ListView>("Files");
-        Files.SelectedItem=ScenePath;
+        this.Page.OpenFile(ScenePath);
         await this.Settle(200);
 
         // 上段 2 段目の主要操作が 960px 内に収まることを確認
@@ -182,7 +181,7 @@ internal sealed class UiConsistencyExploratoryProbe(WorkspaceOptions Options,str
             var Box=Btn.TransformToVisual(this.Page).TransformBounds(new(0,0,Btn.ActualWidth,Btn.ActualHeight));
             Require(Box.Left>=0&&Box.Right<=this.Page.ActualWidth+1,$"[narrow] 上段ボタン {TopBtnName} が見切れています ({Box.Left:0}..{Box.Right:0} / {this.Page.ActualWidth:0})。");
         }
-        var Center=this.Find<FrameworkElement>("CenterArea");
+        var Center=this.Find<FrameworkElement>("ViewportDock");
         Require(Center.ActualWidth>=440,$"[narrow] 中央エリア幅が狭すぎます ({Center.ActualWidth:0}px)。");
         this.AuditErgonomics(this.Page,"narrow-scene");
         await this.Picture(this.Page,"narrow-01-scene");
@@ -201,7 +200,7 @@ internal sealed class UiConsistencyExploratoryProbe(WorkspaceOptions Options,str
         this.AuditErgonomics(this.Page,"narrow-timeline");
         await this.Picture(this.Page,"narrow-03-timeline");
 
-        Files.SelectedItem=GraphFile;
+        this.Page.OpenFile(GraphFile);
         await this.Settle(200);
         var SourceDock=this.Find<Grid>("SourceDock");
         var DepToggle=this.Find<ToggleButton>("DependencyToggle");
@@ -226,8 +225,7 @@ internal sealed class UiConsistencyExploratoryProbe(WorkspaceOptions Options,str
         await this.Settle(200);
 
         // 1. シーン初期状態（ルート未選択→ルート選択→通常ノード選択での選択連動検証）
-        var Files=this.Find<ListView>("Files");
-        Files.SelectedItem=ScenePath;
+        this.Page.OpenFile(ScenePath);
         await this.Settle(200);
         this.AuditErgonomics(this.Page,"scene-default");
         await this.Picture(this.Page,"01-scene-default");
@@ -292,7 +290,7 @@ internal sealed class UiConsistencyExploratoryProbe(WorkspaceOptions Options,str
         await this.Picture(this.Page,"06-timeline");
 
         // 3. コード・グラフ画面（C# ファイル＋操作メニュー＋行動グラフ＋ノード追加メニュー）
-        Files.SelectedItem=GraphFile;
+        this.Page.OpenFile(GraphFile);
         await this.Settle(200);
         Require(this.Find<StackPanel>("CodeTools").Visibility==Visibility.Visible,"C# ファイルで CodeTools が出ません。");
         Require(this.Find<Button>("CodeMenuButton").Visibility==Visibility.Visible,"C# ファイルで操作メニューボタンが出ません。");
@@ -317,7 +315,7 @@ internal sealed class UiConsistencyExploratoryProbe(WorkspaceOptions Options,str
         await this.Settle();
 
         // JSON ファイルでは C# 専用バーと操作ボタンが隠れる
-        Files.SelectedItem=ScenePath;
+        this.Page.OpenFile(ScenePath);
         await this.Settle();
         await this.Click(this.Find<ToggleButton>("SourceTab"));
         Require(this.Find<StackPanel>("CodeTools").Visibility==Visibility.Collapsed,"JSON ファイルで C# 専用 CodeTools が出ています。");

@@ -72,6 +72,9 @@ internal sealed class BehaviorGraphPaneProbe(WorkspaceOptions Options,string Out
                 this.Injector=InputInjector.TryCreate()??throw new InvalidOperationException("試験用の入力を作れません。");
                 this.Folder=Options.Open().GameDirectory(Game);
                 this.Find<CheckBox>("Audio").IsChecked=false;
+                // ノードを全部押せるように、グラフを広く使う。
+                this.Find<DockHost>("Docks").Hide("content");
+                this.Find<DockHost>("Docks").Hide("log");
                 await this.All();
             }catch(Exception Error){
                 this.Failed++;
@@ -271,7 +274,11 @@ internal sealed class BehaviorGraphPaneProbe(WorkspaceOptions Options,string Out
 
     private T Find<T>(string Name) where T:FrameworkElement=>(T)this.Page.FindName(Name);
     private ToggleButton Tab=>this.Find<ToggleButton>("GraphTab");
-    private T Named<T>(string Name) where T:FrameworkElement=>Descendants(this.Page).OfType<T>().Single(Item=>AutomationProperties.GetName(Item)==Name);
+    /// <summary>同じ名前が隠れた窓にもあるときは、見えている方。空のお知らせのように隠れた物しか無いときは、それを返す。</summary>
+    private T Named<T>(string Name) where T:FrameworkElement{
+        var Found=Descendants(this.Page).OfType<T>().Where(Item=>AutomationProperties.GetName(Item)==Name).ToArray();
+        return Found.SingleOrDefault(AssetReferenceProbe.IsShown)??Found.Single();
+    }
     private ContentControl[] Cards=>[..Descendants(this.Page).OfType<ContentControl>().Where(static Item=>AutomationProperties.GetName(Item).StartsWith("ノード ",StringComparison.Ordinal))];
     private static string NameOf(FrameworkElement Card)=>AutomationProperties.GetName(Card).Split(' ')[1];
     private ContentControl Card(string Name)=>this.Cards.Single(Item=>NameOf(Item)==Name);
@@ -330,7 +337,7 @@ internal sealed class BehaviorGraphPaneProbe(WorkspaceOptions Options,string Out
         await Task.Delay(20);
     }
     private async Task Open(string Name){
-        this.Find<ListView>("Files").SelectedItem=Name;
+        this.Page.OpenFile(Name);
         await Until(()=>this.Find<TextBlock>("FileTitle").Text==Name,Name+" が開かない");
         await this.Settle();
     }

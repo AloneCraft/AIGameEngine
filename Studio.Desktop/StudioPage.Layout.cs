@@ -6,7 +6,7 @@ namespace AIGameEngine.Studio;
 
 public sealed partial class StudioPage{
     private readonly CubeViewport NavigationPreview=new(){Animate=false};
-    private string[] LibraryFiles=[];
+    internal string[] LibraryFiles{get;private set;}=[];
     private string? OpenScenePath;
     private Document? ViewportDocument;
     private ScenePreviewGeometry? SceneGeometry;
@@ -23,8 +23,7 @@ public sealed partial class StudioPage{
             var Point=Args.GetCurrentPoint(this.NavigationPreview);
             if(!Point.Properties.IsLeftButtonPressed||this.SceneGeometry==null){return;}
             if(this.BeginSunDrag(Args,Point.Position)||this.BeginGizmoDrag(Args,Point.Position)){return;}
-            var (Origin,Direction)=this.NavigationPreview.PointerRay(Point.Position);
-            var Id=this.SceneGeometry.Pick(Origin,Direction);
+            var Id=this.NavigationPreview.PickNode(Point.Position);
             if(Id!=null){
                 this.SelectNode(Id);
                 this.NavigationPreview.InputHost.Focus(FocusState.Pointer);
@@ -85,14 +84,13 @@ public sealed partial class StudioPage{
             this.UpdateGameView();
         });
         this.InitializeGameView();
-        this.SetViewportMode(true);
     }
 
     /// <summary>選択中のノードへシーンビューのカメラをフォーカスする。</summary>
     private bool FocusSelectedNode(){
-        if(this.ViewportDock.Visibility!=Visibility.Visible||this.NavigationPreview.Visibility!=Visibility.Visible||this.SceneGeometry is not {} Scene){return false;}
+        if(!this.ViewportVisible||this.SceneGeometry is not {} Scene){return false;}
         if(this.ActiveNodeId is not {} Id){
-            this.Status.Text="フォーカスする物をシーン一覧か 3D 画面で選んでください。";
+            this.Status.Text="フォーカスする物をアウトライナーか 3D 画面で選んでください。";
             return false;
         }
         if(Scene.TryNodeBounds(Id,out var Center,out var Radius)){
@@ -156,6 +154,7 @@ public sealed partial class StudioPage{
             this.ExpandedScene=(Doc.Text,Expanded);
             this.SceneGeometry=Geometry;
             this.NavigationPreview.ShowScene(Geometry,Frame);
+            this.HideInViews();
             this.HighlightSceneNode();
             this.SceneNotice.Text=Geometry.MissingAssets>0?$"読み込めないモデル {Geometry.MissingAssets} 件":
                 Geometry.IsPlaceholder?(Geometry.PlaceholderSummary is {Length:>0} Summary
@@ -203,106 +202,22 @@ public sealed partial class StudioPage{
     }
     private void SetViewportMode(bool Show)=>this.SetCenter(Show?Center.Scene:Center.Code);
     private void SetCenter(Center Shown){
-        var ShowScene=Shown==Center.Scene;
-        var ShowTimeline=Shown==Center.Timeline;
-        var ShowSource=Shown is Center.Code or Center.Graph or Center.Look;
-        var ShowLook=Shown==Center.Look;
-        this.LookTab.IsChecked=ShowLook;
-        this.LookDock.Visibility=ShowLook?Visibility.Visible:Visibility.Collapsed;
-        var ShowGraph=Shown==Center.Graph;
-        this.ViewportTab.IsChecked=ShowScene;
-        this.TimelineTab.IsChecked=ShowTimeline;
-        this.SourceTab.IsChecked=ShowSource;
-        this.CodeTextTab.IsChecked=Shown==Center.Code&&this.BlocksToggle.IsChecked!=true;
-        this.GraphTab.IsChecked=ShowGraph;
-        this.ViewportDock.Visibility=ShowScene?Visibility.Visible:Visibility.Collapsed;
-        this.TimelineDock.Visibility=ShowTimeline?Visibility.Visible:Visibility.Collapsed;
-        this.SourceDock.Visibility=ShowSource?Visibility.Visible:Visibility.Collapsed;
-        this.GraphDock.Visibility=ShowGraph?Visibility.Visible:Visibility.Collapsed;
+        this.ShowHome(false);
+        if(Shown==Center.Scene){this.Docks.Show(ViewportPane);return;}
+        if(Shown==Center.Timeline){this.Docks.Show(TimelinePane);return;}
+        this.ShowSourcePart(Shown);
+        this.Docks.Show(SourcePane);
+        UiMotion.Enter(Shown==Center.Graph?this.GraphDock:this.SourceDock,SlideMs,6);
+    }
+    /// <summary>「コード・グラフ」の窓の中を切り替える。窓が隠れていても、開きはしない。</summary>
+    private void ShowSourcePart(Center Shown){
+        var (ShowGraph,ShowLook)=(Shown==Center.Graph,Shown==Center.Look);
         if(ShowGraph&&this.BlocksToggle.IsChecked==true){this.BlocksToggle.IsChecked=false;}
+        this.LookTab.IsChecked=ShowLook;
+        this.GraphTab.IsChecked=ShowGraph;
+        this.CodeTextTab.IsChecked=Shown==Center.Code&&this.BlocksToggle.IsChecked!=true;
+        this.LookDock.Visibility=ShowLook?Visibility.Visible:Visibility.Collapsed;
+        this.GraphDock.Visibility=ShowGraph?Visibility.Visible:Visibility.Collapsed;
         this.CodeEditorHost.Visibility=ShowGraph||ShowLook||this.BlocksPanel.Visibility==Visibility.Visible?Visibility.Collapsed:Visibility.Visible;
-        if(ShowScene&&this.MainViewport.Children.Count==0){this.MainViewport.Children.Add(this.NavigationPreview.InputHost);}
-        if(!ShowScene){
-            this.MainViewport.Children.Clear();
-            UiMotion.Enter(ShowTimeline?this.TimelineDock:ShowGraph?this.GraphDock:this.SourceDock,SlideMs,6);
-        }
-    }
-
-    private void ToggleChat(object Sender,RoutedEventArgs Args){
-        var Show=this.ChatTab.IsChecked==true;
-        this.ChatDock.Visibility=Show?Visibility.Visible:Visibility.Collapsed;
-        this.ComponentView.Visibility=Show?Visibility.Collapsed:Visibility.Visible;
-        this.DetailTab.IsChecked=!Show;
-        UiMotion.Enter(Show?this.ChatDock:this.ComponentView,SlideMs,6);
-        if(Show){this.Prompt.Focus(FocusState.Programmatic);}
-    }
-    private void ShowDetail(object Sender,RoutedEventArgs Args){
-        this.ChatTab.IsChecked=false;
-        this.DetailTab.IsChecked=true;
-    }
-    private HashSet<string> CollapsedFolders=new(StringComparer.OrdinalIgnoreCase);
-
-    private void ShowFileLibrary(object Sender,RoutedEventArgs Args){
-        this.FileSearch.Focus(FocusState.Programmatic);
-    }
-    private void ToggleLog(object Sender,RoutedEventArgs Args){
-        var Show=this.LogTab.IsChecked==true;
-        this.Inspector.Visibility=Show?Visibility.Visible:Visibility.Collapsed;
-        if(Show&&this.AssetLibraryToggle!=null){this.AssetLibraryToggle.IsChecked=false;}
-    }
-    private void FilterFiles(object Sender,TextChangedEventArgs Args){
-        if(this.Files!=null){this.ApplyFileFilter(this.Current?.Path);}
-    }
-    private void SelectFilePath(string? PathName){
-        if(PathName==null){
-            var WasSwitching=this.Switching;
-            this.Switching=true;
-            try{this.Files.SelectedItem=null;}finally{this.Switching=WasSwitching;}
-            return;
-        }
-        var Normalized=PathName.Replace('\\','/');
-        var Changed=false;
-        var Slash=Normalized.LastIndexOf('/');
-        while(Slash>0){
-            var Folder=Normalized[..Slash];
-            if(this.CollapsedFolders.Remove(Folder)){Changed=true;}
-            Slash=Folder.LastIndexOf('/');
-        }
-        if(Changed||this.FindFileRowItem(Normalized)==null){this.ApplyFileFilter(Normalized);return;}
-        this.Files.SelectedItem=this.FindFileRowItem(Normalized);
-    }
-    private ListViewItem? FindFileRowItem(string PathName)=>
-        this.Files.Items.OfType<ListViewItem>().FirstOrDefault(Item=>Item.Tag is FileTreeRow Row&&Row.IsFile&&string.Equals(Row.Path,PathName,StringComparison.OrdinalIgnoreCase));
-    private void ApplyFileFilter(string? Selected){
-        var WasSwitching=this.Switching;
-        this.Switching=true;
-        try{
-            var Rows=FileTreeBuilder.Build(this.LibraryFiles,this.FileSearch.Text,this.CollapsedFolders);
-            var Items=new List<ListViewItem>(Rows.Length);
-            ListViewItem? SelectedItem=null;
-            foreach(var Row in Rows){
-                var Panel=new Grid{ColumnSpacing=4,Margin=new Thickness(Row.Depth*14,0,0,0)};
-                Panel.ColumnDefinitions.Add(new(){Width=new GridLength(1,GridUnitType.Star)});
-                Panel.ColumnDefinitions.Add(new(){Width=GridLength.Auto});
-                if(Row.IsFolder){
-                    var Arrow=Row.Expanded?"▾ ":"▸ ";
-                    var Line=Ui.Line("folder",Arrow+Row.Name);
-                    Panel.Children.Add(Line);
-                    var Count=new TextBlock{Text=Row.FileCount.ToString(),Foreground=Ui.Brush("UiSub"),FontSize=UiScale.Small,VerticalAlignment=VerticalAlignment.Center,Margin=new Thickness(4,0,4,0)};
-                    Grid.SetColumn(Count,1);
-                    Panel.Children.Add(Count);
-                }else{
-                    var Line=Ui.Line(UiNameRow.FileIcon(Row.Path),Row.Name);
-                    Panel.Children.Add(Line);
-                }
-                var Item=new ListViewItem{Content=Panel,Tag=Row,HorizontalContentAlignment=HorizontalAlignment.Stretch};
-                ToolTipService.SetToolTip(Item,Row.Path);
-                Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(Item,Row.IsFolder?Row.Name+" フォルダ":Row.Path);
-                Items.Add(Item);
-                if(Selected!=null&&Row.IsFile&&string.Equals(Row.Path,Selected,StringComparison.OrdinalIgnoreCase)){SelectedItem=Item;}
-            }
-            this.Files.ItemsSource=Items;
-            this.Files.SelectedItem=SelectedItem;
-        }finally{this.Switching=WasSwitching;}
     }
 }

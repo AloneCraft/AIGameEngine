@@ -22,23 +22,24 @@ internal sealed class AssetReferenceProbe(WorkspaceOptions Options,string Game,s
             try{
                 T Find<T>(string Name) where T:FrameworkElement=>(T)Page.FindName(Name);
                 Find<CheckBox>("Audio").IsChecked=false;
-                ((IToggleProvider)new ToggleButtonAutomationPeer(Find<ToggleButton>("AssetLibraryToggle"))).Toggle();
-                await Task.Yield();
                 var Workspace=Options.Open();
-                var Tree=Find<StackPanel>("AssetTree");
+                var Browser=Find<ContentBrowserPane>("Browser");
+                var Side=Find<ScrollViewer>("AssetSide");
+                var Imported=Workspace.ImportedAssets(Game).Single();
+                await ContentProbe.Choose(Browser,$"Imported/{Imported.Id}/{Imported.Children[0].Id.Replace('/','_')}");
                 var Name=Path.GetFileName(SourcePath);
                 string MeshPath()=>(string)SceneEditing.Inspect(Workspace.Read(Game,ScenePath),NodeId)["components"]!.AsArray()
                     .Single(Component=>(string?)Component!["type"]==MeshType)!["members"]!["AssetPath"]!;
                 async Task WaitForHeader(string Expected){
                     using var Timeout=new CancellationTokenSource(TimeSpan.FromSeconds(30));
-                    while((string?)Tree.Children.OfType<Expander>().SingleOrDefault()?.Header!=Expected){
+                    while(ContentProbe.Here(Browser)!=Expected){
                         if(Timeout.IsCancellationRequested){
-                            throw new TimeoutException($"見出しが「{Expected}」になりません。 現在: {Tree.Children.OfType<Expander>().SingleOrDefault()?.Header} 状態: {Find<TextBlock>("Status").Text}");
+                            throw new TimeoutException($"見出しが「{Expected}」になりません。 現在: {ContentProbe.Here(Browser)} 状態: {Find<TextBlock>("Status").Text}");
                         }
                         await Task.Delay(100);
                     }
                 }
-                T Named<T>(string Label) where T:FrameworkElement=>Descendants(Tree).OfType<T>()
+                T Named<T>(string Label) where T:FrameworkElement=>Descendants(Side).OfType<T>()
                     .Single(Item=>AutomationProperties.GetName(Item)==Label);
                 var Original=MeshPath();
 
@@ -55,7 +56,7 @@ internal sealed class AssetReferenceProbe(WorkspaceOptions Options,string Game,s
                 var Renamed=MeshPath();
                 var Expected=Workspace.ImportedAssets(Game).Single().Children.Single(Child=>Child.Name=="CrateRenamed").AssetPath;
                 if(Renamed!=Expected){throw new InvalidDataException($"参照が置き換わりません。 {Renamed} / {Expected}");}
-                if(Descendants(Tree).OfType<ComboBox>().Any()){throw new InvalidDataException("適用後も確認欄が残っています。");}
+                if(Descendants(Side).OfType<ComboBox>().Any()){throw new InvalidDataException("適用後も確認欄が残っています。");}
                 Console.WriteLine("改名したメッシュの参照を確認待ちにし、提案どおりに置き換えました。");
 
                 // 2回目: 「変更しない」を選ぶとシーンは変わらず、同じ参照は再表示しない。
@@ -73,6 +74,13 @@ internal sealed class AssetReferenceProbe(WorkspaceOptions Options,string Game,s
         this.Window.Activate();
     }
 
+    /// <summary>隠れた窓にも同じ名前の部品があるので、見えている物だけを選ぶときに使う。</summary>
+    internal static bool IsShown(DependencyObject? Item){
+        for(;Item!=null;Item=Microsoft.UI.Xaml.Media.VisualTreeHelper.GetParent(Item)){
+            if(Item is UIElement{Visibility:Visibility.Collapsed}){return false;}
+        }
+        return true;
+    }
     internal static IEnumerable<FrameworkElement> Descendants(FrameworkElement Root){
         yield return Root;
         IEnumerable<UIElement> Children=Root switch{

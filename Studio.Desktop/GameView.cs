@@ -253,12 +253,13 @@ internal sealed class GameView:IDisposable{
     }
     private static RenderPreviewCamera CameraOf(GameViewWant Want,(int Width,int Height) Size){
         var (At,Turn)=(Want.Moment.Position,System.Numerics.Quaternion.CreateFromYawPitchRoll(Want.Moment.Yaw,Want.Moment.Pitch,0));
+        var Lens=Want.Moment.Lens??ViewLens.Usual;
         var Camera=new RenderPreviewCamera{
-            Position=[At.X,At.Y,At.Z],Rotation=[Turn.X,Turn.Y,Turn.Z,Turn.W],FovYRadians=2*MathF.Atan(.5f),NearZ=.04f,FarZ=10000,
+            Position=[At.X,At.Y,At.Z],Rotation=[Turn.X,Turn.Y,Turn.Z,Turn.W],FovYRadians=Lens.FovY,NearZ=.04f,FarZ=10000,
         };
-        // ゲームの描画はカメラの場所と向きだけを使う。約束の検査を通すために、射影の形を書いておく。
-        Camera.ViewProjection.Values[0]=2f*Size.Height/Size.Width;
-        Camera.ViewProjection.Values[5]=2;
+        // ゲームの描画はカメラの場所、向き、画角だけを使う。約束の検査を通すために、射影の形を書いておく。
+        Camera.ViewProjection.Values[0]=Lens.Scale*Size.Height/Size.Width;
+        Camera.ViewProjection.Values[5]=Lens.Scale;
         Camera.ViewProjection.Values[11]=1;
         Camera.ViewProjection.Values[15]=0;
         return Camera;

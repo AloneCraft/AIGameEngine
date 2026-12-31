@@ -12,7 +12,7 @@ using GpuBuffer=Silk.NET.WebGPU.Buffer;
 namespace AIGameEngine.Studio;
 
 internal sealed unsafe partial class CubeViewport:WebGpuCanvasElement{
-    private static readonly string Shader=CubeViewportShaders.SceneShader+"\n"+MarkShader+"\n"+ExposureShader+"\n"+PictureShader;
+    internal static readonly string Shader=CubeViewportShaders.SceneShader+"\n"+MarkShader+"\n"+ExposureShader+"\n"+PictureShader;
 
     private readonly Stopwatch Clock=Stopwatch.StartNew();
     private readonly struct MeshBuffer(GpuBuffer* Vertices,ulong VertexBytes,GpuBuffer* Indices,ulong IndexBytes,uint IndexCount){
@@ -45,7 +45,7 @@ internal sealed unsafe partial class CubeViewport:WebGpuCanvasElement{
     private Sampler* ShadowSampler;
     private bool ShadowDirty;
     private const uint ShadowSize=2048;
-    private const uint UniformSize=38*16;
+    private const uint UniformSize=40*16;
     private const uint SceneStride=ScenePreviewGeometry.VertexStride*sizeof(float);
     private const uint InstanceBytes=ScenePreviewGeometry.InstanceStride*sizeof(float);
     private ScenePreviewGeometry? SceneLighting,UploadedScene;
@@ -92,21 +92,17 @@ internal sealed unsafe partial class CubeViewport:WebGpuCanvasElement{
         this.Moved=null;
         this.DraggedLight=null;
         this.ShadowDirty=true;
-        if(Frame&&Scene is {HasGeometry:true}){
-            this.Yaw=0;
-            this.Pitch=.53f;
-            this.Position=Scene.Center+new Vector3(0,Scene.Radius*1.25f,-Scene.Radius*2.12f);
-        }
+        if(Frame){this.FrameScene();}
+        foreach(var Other in this.Followers){Other.ShowScene(Scene,Frame);}
         this.Invalidate();
         this.ViewChanged?.Invoke();
     }
     /// <summary>現在の視線方向を維持したまま、指定した中心と半径の球が画面に収まる距離へ移動する。</summary>
     internal void FramePoint(Vector3 Center,float Radius){
         if(!float.IsFinite(Center.X)||!float.IsFinite(Center.Y)||!float.IsFinite(Center.Z)||!float.IsFinite(Radius)){return;}
-        var (_,_,Forward)=this.ViewAxes();
         var SafeRadius=MathF.Max(.5f,Radius);
-        var Distance=MathF.Max(1.5f,SafeRadius*this.ActiveFovScale*1.35f);
-        this.Position=Center-Forward*Distance;
+        if(this.Lens.IsFlat){this.LookFlat(Center,SafeRadius*2.7f);}
+        else{this.Position=Center-this.ViewAxes().Forward*MathF.Max(1.5f,SafeRadius*this.Lens.Scale*1.35f);}
         this.Invalidate();
         this.ViewChanged?.Invoke();
     }
@@ -116,11 +112,11 @@ internal sealed unsafe partial class CubeViewport:WebGpuCanvasElement{
             this.RestartCue();
         }
         this.SelectedNode=Index;
+        foreach(var Other in this.Followers){Other.HighlightNode(Index);}
         this.Invalidate();
     }
     private float TimelineFovScale;
     private float TimelineSunScale=1f;
-    private float ActiveFovScale=>this.TimelineFovScale>0f?this.TimelineFovScale:2f;
 
     internal void ApplyTimelinePreview(float? FovDegrees,float? SunScale){
         if(FovDegrees is { } Fov){
@@ -144,10 +140,8 @@ internal sealed unsafe partial class CubeViewport:WebGpuCanvasElement{
 
     internal (Vector3 Origin,Vector3 Direction) PointerRay(Point Point){
         var (Right,Up,Forward)=this.ViewAxes();
-        var HalfFov=this.ActiveFovScale*.5f;
-        var Height=(float)Math.Max(1,this.ActualHeight)*HalfFov;
-        return (this.Position,Vector3.Normalize(Forward+
-            Right*((float)(Point.X-this.ActualWidth*.5)/Height)+Up*((float)(this.ActualHeight*.5-Point.Y)/Height)));
+        var Height=Math.Max(1,this.ActualHeight);
+        return this.Lens.Ray(this.Position,Right,Up,Forward,new((float)((Point.X-this.ActualWidth*.5)/Height),(float)((this.ActualHeight*.5-Point.Y)/Height)));
     }
 
     internal Point? ProjectStagePoint(double R,double U,double F){
@@ -156,9 +150,9 @@ internal sealed unsafe partial class CubeViewport:WebGpuCanvasElement{
         var Offset=new Vector3((float)(R-this.Position.X),(float)(U-this.Position.Y),(float)(F-this.Position.Z));
         var Depth=Vector3.Dot(Offset,Forward);
         if(!float.IsFinite(Depth)||Depth<.08f){return null;}
-        var HalfFov=this.ActiveFovScale*.5;
-        var X=this.ActualWidth*.5+Vector3.Dot(Offset,Right)/Depth*this.ActualHeight*HalfFov;
-        var Y=this.ActualHeight*.5-Vector3.Dot(Offset,Up)/Depth*this.ActualHeight*HalfFov;
+        var PerMetre=this.ActualHeight/this.Lens.SpanAt(Depth);
+        var X=this.ActualWidth*.5+Vector3.Dot(Offset,Right)*PerMetre;
+        var Y=this.ActualHeight*.5-Vector3.Dot(Offset,Up)*PerMetre;
         return X>=0&&X<=this.ActualWidth&&Y>=0&&Y<=this.ActualHeight?new Point(X,Y):null;
     }
 
@@ -185,8 +179,9 @@ internal sealed unsafe partial class CubeViewport:WebGpuCanvasElement{
             var Right=Point.Properties.IsRightButtonPressed;
             if(Middle||Right){
                 this.InputHost.CapturePointer(Args.Pointer);
-                this.Panning=Middle&&!Right;
-                this.RightLooking=Right;
+                // 平行投影は向きを変えないので、右ドラッグでも平行に動かす。
+                this.Panning=(Middle&&!Right)||this.Lens.IsFlat;
+                this.RightLooking=Right&&!this.Lens.IsFlat;
                 if(this.Panning){this.BeginPan(Point.Position);}
                 this.Pointer=Point.Position;
                 this.BeginCursorLock(this);
@@ -219,14 +214,16 @@ internal sealed unsafe partial class CubeViewport:WebGpuCanvasElement{
         this.InputHost.PointerWheelChanged+=(_,Args)=>{
             var Point=Args.GetCurrentPoint(this);
             if(Point.Properties.MouseWheelDelta==0){return;}
-            this.Approach(Point.Position,Point.Properties.MouseWheelDelta/120f);
+            // 右ドラッグで動き回っている間は、ホイールで速さを変える。
+            if(this.RightLooking){this.SpeedTurned?.Invoke(Math.Sign(Point.Properties.MouseWheelDelta));}
+            else{this.Approach(Point.Position,Point.Properties.MouseWheelDelta/120f);}
             Args.Handled=true;
         };
         this.InputHost.PointerCaptureLost+=(_,_)=>{this.Pointer=null;this.Panning=false;this.EndRightLook();this.EndCursorLock(this);};
         this.InputHost.PointerReleased+=(_,Args)=>{
             var Current=Args.GetCurrentPoint(this);
             if(!Current.Properties.IsRightButtonPressed){this.EndRightLook();}
-            this.Panning=Current.Properties.IsMiddleButtonPressed&&!this.RightLooking;
+            this.Panning=(Current.Properties.IsMiddleButtonPressed||(this.Lens.IsFlat&&Current.Properties.IsRightButtonPressed))&&!this.RightLooking;
             if(!this.RightLooking&&!this.Panning&&this.Pointer!=null){
                 this.Pointer=null;
                 this.EndCursorLock(this);
@@ -305,6 +302,7 @@ internal sealed unsafe partial class CubeViewport:WebGpuCanvasElement{
     };
 
     internal void Orbit(float Yaw,float Pitch){
+        if(this.Lens.IsFlat){return;}
         this.Yaw+=Yaw;
         this.Pitch=Math.Clamp(this.Pitch+Pitch,-1.5f,1.5f);
         this.Invalidate();
@@ -315,7 +313,7 @@ internal sealed unsafe partial class CubeViewport:WebGpuCanvasElement{
     private float DepthAt(Point At){
         var Forward=this.ViewAxes().Forward;
         var (Origin,Direction)=this.PointerRay(At);
-        var Target=this.SceneLighting?.PickPosition(Origin,Direction)??this.SceneLighting?.Center??Vector3.Zero;
+        var Target=this.SceneLighting?.PickPosition(Origin,Direction,this.HiddenNodes)??this.SceneLighting?.Center??Vector3.Zero;
         var Depth=Vector3.Dot(Target-this.Position,Forward);
         if(!float.IsFinite(Depth)){return 1;}
         return MathF.Max(Depth,1);
@@ -324,11 +322,20 @@ internal sealed unsafe partial class CubeViewport:WebGpuCanvasElement{
     /// <summary>視点を画面と平行に動かす。向きは変えない。</summary>
     internal void Pan(float X,float Y){
         var (Right,Up,_)=this.ViewAxes();
-        this.MoveView((Up*Y-Right*X)*(this.PanDepth/(float)Math.Max(1,this.ActualHeight)));
+        this.MoveView((Up*Y-Right*X)*(this.Lens.SpanAt(this.PanDepth)/(float)Math.Max(1,this.ActualHeight)));
     }
     /// <summary>ポインターの指す方向へ、奥行きに比例して近づく。負の値では離れる。</summary>
-    internal void Approach(Point At,float Steps)=>
-        this.MoveView(this.PointerRay(At).Direction*(this.DepthAt(At)*(1-MathF.Pow(.88f,Steps))));
+    internal void Approach(Point At,float Steps){
+        var Part=MathF.Pow(.88f,Steps);
+        if(!this.Lens.IsFlat){
+            this.MoveView(this.PointerRay(At).Direction*(this.DepthAt(At)*(1-Part)));
+            return;
+        }
+        // 平行投影では、写す高さを変える。ポインターの下の場所は動かさない。
+        var Before=this.PointerRay(At).Origin;
+        this.FlatHeight=Math.Clamp(this.FlatHeight*Part,.05f,20000);
+        this.MoveView(Before-this.PointerRay(At).Origin);
+    }
     private void MoveView(Vector3 Offset){
         this.Position+=Offset;
         this.Invalidate();
@@ -392,6 +399,7 @@ internal sealed unsafe partial class CubeViewport:WebGpuCanvasElement{
             this.SkyGroup=this.CreateGroup(Context,this.SkyPipeline);
             if(this.Uniforms==null||this.Group==null||this.SkyGroup==null){throw new InvalidOperationException("WebGPU の定数バッファーを作成できません。");}
             this.InitShadow(Context,Module,&VertexLayout);
+            this.InitWire(Context,Module,&VertexLayout);
             this.InitMarks(Context,Module,&VertexLayout);
             this.InitExposure(Context,Module);
         }catch{
@@ -430,6 +438,7 @@ internal sealed unsafe partial class CubeViewport:WebGpuCanvasElement{
         if(this.SceneGroup!=null){Api.BindGroupRelease(this.SceneGroup);this.SceneGroup=null;}
         if(this.ShadowGroup!=null){Api.BindGroupRelease(this.ShadowGroup);this.ShadowGroup=null;}
         if(this.ChosenGroup!=null){Api.BindGroupRelease(this.ChosenGroup);this.ChosenGroup=null;}
+        if(this.WireGroup!=null){Api.BindGroupRelease(this.WireGroup);this.WireGroup=null;}
     }
 
     private void ReleaseMeshBuffers(WebGPU Api){
@@ -438,6 +447,7 @@ internal sealed unsafe partial class CubeViewport:WebGpuCanvasElement{
             if(Mesh.Indices!=null){Api.BufferRelease(Mesh.Indices);}
         }
         this.MeshBuffers=[];
+        this.ReleaseWireBuffers(Api);
     }
 
     private void InitShadow(WebGpuCanvasContext Context,ShaderModule* Module,VertexBufferLayout* VertexLayout){
@@ -506,7 +516,10 @@ internal sealed unsafe partial class CubeViewport:WebGpuCanvasElement{
     }
 
     private void UploadScene(WebGpuCanvasContext Context){
-        if(ReferenceEquals(this.SceneLighting,this.UploadedScene)){return;}
+        if(ReferenceEquals(this.SceneLighting,this.UploadedScene)){
+            this.UploadInstances(Context);
+            return;
+        }
         var Api=Context.Api;
         this.ReleaseInstanceGroups(Api);
         this.ReleaseMeshBuffers(Api);
@@ -536,22 +549,28 @@ internal sealed unsafe partial class CubeViewport:WebGpuCanvasElement{
             this.InstanceBuffer=Api.DeviceCreateBuffer(Context.Device,&InstanceSpec);
             if(this.InstanceBuffer==null){throw new InvalidOperationException("シーンのインスタンスバッファーを作成できません。");}
             this.InstanceBufferSize=Size;
-            fixed(float* Data=Scene.InstanceBuffer){Api.QueueWriteBuffer(Context.Queue,this.InstanceBuffer,0,Data,(nuint)((ulong)Scene.InstanceBuffer.Length*sizeof(float)));}
+            this.InstancesChanged=true;
             this.SceneGroup=this.CreateInstanceGroup(Context,this.ScenePipeline);
             this.ShadowGroup=this.CreateInstanceGroup(Context,this.ShadowPipeline);
             this.ChosenGroup=this.CreateInstanceGroup(Context,this.ChosenPipeline);
-            if(this.SceneGroup==null||this.ShadowGroup==null||this.ChosenGroup==null){
+            this.WireGroup=this.CreateInstanceGroup(Context,this.WirePipeline);
+            if(this.SceneGroup==null||this.ShadowGroup==null||this.ChosenGroup==null||this.WireGroup==null){
                 throw new InvalidOperationException("シーンのインスタンスバインドグループを作成できません。");
             }
         }
         this.UploadedScene=this.SceneLighting;
         this.InvalidateChosenBatches();
+        this.UploadInstances(Context);
     }
 
     protected override void RenderOverride(WebGpuCanvasContext Context){
-        var Width=(uint)Context.PixelWidth;
-        var Height=(uint)Context.PixelHeight;
-        if(Width==0||Height==0){return;}
+        var (FullWidth,FullHeight)=((uint)Context.PixelWidth,(uint)Context.PixelHeight);
+        if(FullWidth==0||FullHeight==0){return;}
+        // ゲームの絵は届いた細かさのまま出すので、細かさの設定は、この画面が描くときだけに使う。
+        var Detail=this.ShowsPicture?1:this.Detail;
+        var Width=Math.Max(1,(uint)MathF.Round(FullWidth*Detail));
+        var Height=Math.Max(1,(uint)MathF.Round(FullHeight*Detail));
+        var Started=Stopwatch.GetTimestamp();
         var Api=Context.Api;
         this.UploadScene(Context);
         if(this.DepthWidth!=Width||this.DepthHeight!=Height){
@@ -575,11 +594,12 @@ internal sealed unsafe partial class CubeViewport:WebGpuCanvasElement{
             (this.DepthWidth,this.DepthHeight)=(Width,Height);
         }
         var Now=this.Clock.Elapsed.TotalSeconds;
-        var Move=this.Flight.Step(this.Held,this.Yaw,this.RightLooking?this.Pitch:0,(float)(Now-this.PreviousFrame),3.2f);
+        var Move=this.Flight.Step(this.Held,this.Yaw,this.RightLooking?this.Pitch:0,(float)(Now-this.PreviousFrame),3.2f*this.Speed);
+        if(this.Lens.IsFlat){Move=Vector3.Zero;}
         this.Position+=Move;
         this.PreviousFrame=Now;
         var Live=this.Moment;
-        this.Drawing?.Invoke(Live,(int)Width,(int)Height);
+        this.Drawing?.Invoke(Live,(int)FullWidth,(int)FullHeight);
         this.UploadPicture(Context);
         if(this.DisplayGroup==null){
             this.DisplayGroup=this.BindViews(Context,this.DisplayPipeline,true,true,
@@ -592,8 +612,10 @@ internal sealed unsafe partial class CubeViewport:WebGpuCanvasElement{
             finally{
                 (this.Position,this.Yaw,this.Pitch)=(Live.Position,Live.Yaw,Live.Pitch);
                 (this.Moved,this.DraggedLight)=(Live.Moved,Live.DraggedLight);
+                this.PictureLens=null;
             }
         }
+        this.Count(Started,Width,Height);
         if(this.Animate||(this.Held&~FlightKeys.Fast)!=FlightKeys.None||this.Flight.IsMoving){this.Invalidate();}
         if(Move!=Vector3.Zero){this.ViewChanged?.Invoke();}
     }
@@ -604,17 +626,19 @@ internal sealed unsafe partial class CubeViewport:WebGpuCanvasElement{
         var Toward=this.TowardLight;
         var SkyShade=Lighting?.SkyShade(Toward)??Vector3.One;
         var Projection=Lighting?.ShadowProjection(Toward)??Matrix4x4.Identity;
-        var HasShadow=Lighting?.ShadowBiasMeters is not null;
+        var HasShadow=this.ShowsShadows&&Lighting?.ShadowBiasMeters is not null;
+        var Mode=this.ShowsPicture?ViewShading.Lit:this.Shading;
+        var ShowsSky=this.ShowsSky&&Lighting?.AtmosphereRadiance is not null&&Mode is ViewShading.Lit or ViewShading.Unlit or ViewShading.LightOnly;
         var Bias=HasShadow?Lighting!.ShadowBiasMeters!.Value/(2.1f*Lighting.Radius):0;
         var Moving=this.Moving;
         var Motion=UiMotion.Now;
         // 止めている間は、白い線をその場に残す。
         if(Moving){this.OutlineFlow=(float)(Motion%1);}
         var Turn=(Motion-this.CueFrom)/UiMotion.CueSeconds%1;
-        this.Marks.Begin(this.Position,this.ViewAxes(),new(Width,Height),(float)(Height/Math.Max(1,this.ActualHeight)),Moving?Turn:null);
+        this.Marks.Begin(this.Position,this.ViewAxes(),this.Lens,new(Width,Height),(float)(Height/Math.Max(1,this.ActualHeight)),Moving?Turn:null);
         this.DrawMarks?.Invoke(this.Marks);
         this.UploadMarks(Context);
-        var Chosen=this.Outlined();
+        PreviewBatch[] Chosen=this.ShowsOutline?this.Outlined():[];
         var Dragged=this.Moved is not null&&this.ChosenSpan is {} Branch?new Vector2(this.SelectedNode,Branch.LastNode):new(-2,-1);
         var Moved=this.Moved??Matrix4x4.Identity;
         var Scale=this.Marks.Scale;
@@ -647,14 +671,14 @@ internal sealed unsafe partial class CubeViewport:WebGpuCanvasElement{
         }
         // System.Numerics の行ベクトル行列を WGSL の列順にそのまま渡す。
         var Camera=stackalloc Vector4[]{
-            new(this.Yaw,this.Pitch,(float)Width/Height,this.Animate?(float)Now*.55f:.42f),new(this.Position,this.ActiveFovScale),
+            new(this.Yaw,this.Pitch,(float)Width/Height,this.Animate?(float)Now*.55f:.42f),new(this.Position,this.Lens.Scale),
             new(Projection.M11,Projection.M12,Projection.M13,Projection.M14),
             new(Projection.M21,Projection.M22,Projection.M23,Projection.M24),
             new(Projection.M31,Projection.M32,Projection.M33,Projection.M34),
             new(Projection.M41,Projection.M42,Projection.M43,Projection.M44),
             new((Lighting?.SunRadiance??new Vector3(.64f))*this.TimelineSunScale,Bias),new((Lighting?.SkyRadiance??new Vector3(.36f))*SkyShade,HasShadow?1:0),
             new((Lighting?.AtmosphereRadiance??Vector3.Zero)*SkyShade,DisplayMode),
-            new(Toward,Lighting?.AtmosphereRadiance==null?0:1),
+            new(Toward,ShowsSky?1:0),
             Chosen.Length>0?new(this.SelectedNode,this.ChosenLastNode,Dragged.X,Dragged.Y):new(-2,-1,Dragged.X,Dragged.Y),
             new(CueAxis,this.Marks.CueMode=="Scale"?2:this.Marks.CueMode=="Rotation"?1:0),
             new(CueSide,this.Marks.Cue?.Part??0),new(CueCenter,CueReach),
@@ -665,6 +689,8 @@ internal sealed unsafe partial class CubeViewport:WebGpuCanvasElement{
             new(UiMotion.Enabled?0:1,Landing,0,0),
             default,default,default,default,default,default,default,default,default,default,default,default,default,default,default,default,
             Lighting?.Metering is {} Metering?new(Metering,1):default,
+            new((float)Mode,this.Lens.Height,Height/(float)Context.PixelHeight,0),
+            new(this.ShownDepths(),0,0),
         };
         fixed(float* Lengths=this.Arc){System.Buffer.MemoryCopy(Lengths,Camera+21,ArcParts*sizeof(float),ArcParts*sizeof(float));}
         Api.QueueWriteBuffer(Context.Queue,this.Uniforms,0,Camera,UniformSize);
@@ -690,6 +716,8 @@ internal sealed unsafe partial class CubeViewport:WebGpuCanvasElement{
                         Api.RenderPassEncoderSetBindGroup(Pass,0,this.Group,0,(uint*)null);
                         Api.RenderPassEncoderDraw(Pass,36,1,0,0);
                         Api.RenderPassEncoderDraw(Pass,6,1,36,0);
+                    }else if(Mode==ViewShading.Wire){
+                        this.DrawWire(Context,Pass);
                     }else if(this.InstanceBuffer!=null&&this.SceneGroup!=null&&this.SceneLighting.HasGeometry){
                         Api.RenderPassEncoderSetPipeline(Pass,this.ScenePipeline);
                         Api.RenderPassEncoderSetBindGroup(Pass,0,this.SceneGroup,0,(uint*)null);
@@ -701,7 +729,7 @@ internal sealed unsafe partial class CubeViewport:WebGpuCanvasElement{
                             Api.RenderPassEncoderDrawIndexed(Pass,Mesh.IndexCount,(uint)Batch.InstanceCount,0,0,(uint)Batch.FirstInstance);
                         }
                     }
-                    if(Lighting?.AtmosphereRadiance is not null&&!this.ShowsPicture){
+                    if(ShowsSky&&!this.ShowsPicture){
                         Api.RenderPassEncoderSetPipeline(Pass,this.SkyPipeline);
                         Api.RenderPassEncoderSetBindGroup(Pass,0,this.SkyGroup,0,(uint*)null);
                         Api.RenderPassEncoderDraw(Pass,3,1,0,0);
@@ -754,6 +782,7 @@ internal sealed unsafe partial class CubeViewport:WebGpuCanvasElement{
         if(this.ShadowSampler!=null){Api.SamplerRelease(this.ShadowSampler);this.ShadowSampler=null;}
         if(this.ShadowPipeline!=null){Api.RenderPipelineRelease(this.ShadowPipeline);this.ShadowPipeline=null;}
         this.ReleaseMeshBuffers(Api);
+        if(this.WirePipeline!=null){Api.RenderPipelineRelease(this.WirePipeline);this.WirePipeline=null;}
         if(this.InstanceBuffer!=null){Api.BufferRelease(this.InstanceBuffer);this.InstanceBuffer=null;this.InstanceBufferSize=0;}
         this.UploadedScene=null;
         this.InvalidateChosenBatches();

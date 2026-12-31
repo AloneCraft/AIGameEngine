@@ -47,7 +47,7 @@ public sealed partial class StudioPage{
     }
     private void ShowBuildErrors(string Output,LogSource From=LogSource.Build){
         this.ShowLogProblem(WithErrorsFirst(Output),From);
-        this.LogTab.IsChecked=true;
+        this.Docks.Show(LogPane);
         // 直前に成功したときの型を使い続けるので、最新のコードとは違うことがあると知らせる。
         this.CatalogStale=this.Catalog!=null;
         this.RefreshDetail();

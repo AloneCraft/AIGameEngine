@@ -112,6 +112,12 @@
         <Setter Property="Background" Value="{StaticResource UiHover}"/>
         <Setter Property="Margin" Value="4,2"/>
     </Style>
+    <!-- 道具の列の中を区切る縦の線。 -->
+    <Style x:Key="UiBarDivider" TargetType="Border">
+        <Setter Property="Width" Value="1"/>
+        <Setter Property="Background" Value="{StaticResource UiHover}"/>
+        <Setter Property="Margin" Value="4,6"/>
+    </Style>
     <!-- ポップアップのフラット枠。 -->
     <Style x:Key="UiFlyoutPresenter" TargetType="FlyoutPresenter">
         <Setter Property="Background" Value="{StaticResource UiVoid}"/>
@@ -135,7 +141,7 @@
     </Style>
     <!-- 上段の 1 段目に並べるもの。左右を広げて押しやすくする。 -->
     <Style x:Key="UiBarItem" TargetType="Button" BasedOn="{StaticResource UiButton}">
-        <Setter Property="Background" Value="{StaticResource UiPanel}"/>
+        <Setter Property="Background" Value="{StaticResource UiVoid}"/>
         <Setter Property="Padding" Value="10,4"/>
     </Style>
     <Style x:Key="UiMenuItem" TargetType="Button" BasedOn="{StaticResource UiButton}">
@@ -190,6 +196,52 @@
         </Setter>
     </Style>
     <Style TargetType="ToggleButton" BasedOn="{StaticResource UiTab}"/>
+    <!-- 窓のタブ。手前の窓は、窓の地と同じ色にして上端に線を引く。 -->
+    <Style x:Key="UiDockTab" TargetType="ToggleButton" BasedOn="{StaticResource UiTab}">
+        <Setter Property="Background" Value="{StaticResource UiVoid}"/>
+        <Setter Property="MinHeight" Value="{ThemeResource UiListRow}"/>
+        <Setter Property="Padding" Value="10,0,4,0"/>
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="ToggleButton">
+                    <Grid Background="{TemplateBinding Background}">
+                        <VisualStateManager.VisualStateGroups>
+                            <VisualStateGroup x:Name="CommonStates">
+                                <VisualState x:Name="Normal"/>
+                                <VisualState x:Name="PointerOver"><VisualState.Setters><Setter Target="Over.Opacity" Value="1"/></VisualState.Setters></VisualState>
+                                <VisualState x:Name="Pressed"><VisualState.Setters><Setter Target="Over.Opacity" Value="1"/></VisualState.Setters></VisualState>
+                                <VisualState x:Name="Disabled"><VisualState.Setters><Setter Target="Body.Opacity" Value=".4"/></VisualState.Setters></VisualState>
+                                <VisualState x:Name="Checked"><VisualState.Setters><Setter Target="On.Opacity" Value="1"/><Setter Target="Body.Foreground" Value="#FFFFFF"/></VisualState.Setters></VisualState>
+                                <VisualState x:Name="CheckedPointerOver"><VisualState.Setters><Setter Target="On.Opacity" Value="1"/><Setter Target="Over.Opacity" Value="1"/><Setter Target="Body.Foreground" Value="#FFFFFF"/></VisualState.Setters></VisualState>
+                                <VisualState x:Name="CheckedPressed"><VisualState.Setters><Setter Target="On.Opacity" Value="1"/><Setter Target="Body.Foreground" Value="#FFFFFF"/></VisualState.Setters></VisualState>
+                                <VisualState x:Name="CheckedDisabled"><VisualState.Setters><Setter Target="On.Opacity" Value=".5"/><Setter Target="Body.Opacity" Value=".4"/></VisualState.Setters></VisualState>
+                            </VisualStateGroup>
+                        </VisualStateManager.VisualStateGroups>
+                        <Border x:Name="On" Background="{StaticResource UiPanel}" BorderBrush="{StaticResource UiViolet}" BorderThickness="0,2,0,0" Opacity="0"/>
+                        <Border x:Name="Over" Background="{StaticResource UiOver}" Opacity="0"/>
+                        <ContentPresenter x:Name="Body" Content="{TemplateBinding Content}" ContentTemplate="{TemplateBinding ContentTemplate}"
+                                          Foreground="{TemplateBinding Foreground}" FontSize="{TemplateBinding FontSize}" FontFamily="{TemplateBinding FontFamily}"
+                                          Margin="{TemplateBinding Padding}" HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
+                                          VerticalAlignment="{TemplateBinding VerticalContentAlignment}"/>
+                    </Grid>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+    <Style x:Key="UiTabClose" TargetType="Button" BasedOn="{StaticResource UiButton}">
+        <Setter Property="Background" Value="{StaticResource UiClear}"/>
+        <Setter Property="Foreground" Value="{StaticResource UiSub}"/>
+        <Setter Property="MinHeight" Value="{ThemeResource UiListRow}"/>
+        <Setter Property="Padding" Value="3,2"/>
+    </Style>
+    <!-- 地のないボタン。カード、タイル、木の行に使う。 -->
+    <Style x:Key="UiBare" TargetType="Button" BasedOn="{StaticResource UiButton}">
+        <Setter Property="Background" Value="{StaticResource UiClear}"/>
+        <Setter Property="MinHeight" Value="0"/>
+        <Setter Property="Padding" Value="0"/>
+        <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+        <Setter Property="VerticalContentAlignment" Value="Stretch"/>
+    </Style>
 
     <Style x:Key="UiCheck" TargetType="CheckBox">
         <Setter Property="Background" Value="{StaticResource UiCell}"/>
@@ -419,8 +471,6 @@
     <!-- 名前を文字列で持つ見出しや行に、種類のアイコンを付ける。 -->
     <DataTemplate x:Key="UiComponentHeader"><ui:UiNameRow Set="component" Value="{Binding}"/></DataTemplate>
     <DataTemplate x:Key="UiGroupHeader"><ui:UiNameRow Set="group" Value="{Binding}"/></DataTemplate>
-    <DataTemplate x:Key="UiSourceHeader"><ui:UiNameRow Set="source" Value="{Binding}"/></DataTemplate>
-    <DataTemplate x:Key="UiObjectHeader"><ui:UiNameRow Set="object" Value="{Binding}"/></DataTemplate>
     <DataTemplate x:Key="UiFileRow"><ui:UiNameRow Set="file" Value="{Binding}"/></DataTemplate>
 
     <!-- 折りたためる見出し。 -->

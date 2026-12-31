@@ -42,8 +42,8 @@ internal sealed class TopDownReviewProbe(WorkspaceOptions Options,bool Live,stri
         var Old=Workspace.Read(Game,Character);
         var OldCode=Workspace.Read(Game,Code);
         if(Live){
-            Find<ListView>("Files").SelectedItem=Character;
-            ((IToggleProvider)new ToggleButtonAutomationPeer(Find<ToggleButton>("ChatTab"))).Toggle();
+            Page.OpenFile(Character);
+            ((IToggleProvider)new ToggleButtonAutomationPeer(Find<ToggleButton>("ChatToggle"))).Toggle();
             Find<TextBox>("Prompt").Text="TopDown のキャラクターの WalkSpeed を 6 から 7 に変更して。";
             Click(Find<Button>("SendPromptButton"));
             await WaitForReview(TimeSpan.FromMinutes(3));

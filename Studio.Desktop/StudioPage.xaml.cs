@@ -20,30 +20,33 @@ public sealed partial class StudioPage:Page{
     private Border? SelectedOutline;
     private bool IsWorking;
 
-    private bool Switching;
     private bool Reviewing;
 
-    public StudioPage(WorkspaceOptions Options,string? InitialGame=null,string? InitialScene=null){
+    /// <param name="AtHome">レベルではなく、ホームを先に見せる。</param>
+    public StudioPage(WorkspaceOptions Options,string? InitialGame=null,string? InitialScene=null,bool AtHome=false){
         this.Options=Options;
         this.Workspace=Options.Open();
         this.InitializeComponent();
+        this.InitializeDocks();
         this.InitializeShell();
         this.InitializeViewport();
+        this.InitializeViewportBar();
+        this.SizeNodeHead();
+        this.NodeHead.SizeChanged+=(_,_)=>this.SizeNodeHead();
         this.InitializeCodeView();
         this.InitializeLive();
         this.InitializeGraph();
         this.InitializeLook();
         this.InitializeDcc();
-        this.TemplatesBox.ItemsSource=this.Workspace.Templates;
-        this.TemplatesBox.SelectedIndex=0;
-        this.ShowDemos();
-        this.GamesBox.ItemsSource=this.Workspace.Games();
-        //開けないゲームを自動で選ぶと、何も操作していないのにエラーが出るので、開ける最初のゲームを選ぶ。
+        this.InitializeContent();
+        this.InitializeHome();
+        this.ShowDocks();
+        //開けないゲームを自動で選ぶと、何も操作していないのにエラーが出るので、前に開いたゲームか、開ける最初のゲームを選ぶ。
         if(InitialGame is null){
-            this.GamesBox.SelectedItem=this.Workspace.Games().FirstOrDefault(this.CanOpenGame);
+            if(this.FirstGame() is {} First){this.SwitchGame(First);}
         }else if(this.SwitchGame(InitialGame)&&InitialScene is not null){
             if(this.LibraryFiles.Contains(InitialScene)&&IsScenePath(InitialScene)){
-                this.SelectFilePath(InitialScene);
+                this.OpenFile(InitialScene);
                 this.WantsGameView=true;
                 this.ShowViewChoice();
                 this.Loaded+=(_,_)=>this.UpdateGameView();
@@ -56,9 +59,9 @@ public sealed partial class StudioPage:Page{
         this.PreviewButton.IsEnabled=OperatingSystem.IsWindows();
         this.PhysicsDiagnosticsButton.IsEnabled=OperatingSystem.IsWindows();
         this.ProfileButton.IsEnabled=OperatingSystem.IsWindows();
-        if(this.Game==null){
-            this.StartSheet.Visibility=Visibility.Visible;
-            this.Loaded+=(_,_)=>this.FocusStart();
+        if(AtHome||this.Game==null){
+            this.ShowHome(true);
+            this.Loaded+=(_,_)=>this.Home.FocusFirst();
         }
     }
 
@@ -78,7 +81,12 @@ public sealed partial class StudioPage:Page{
             this.StatusIcon.Foreground=Ui.Brush("UiWarn");
         }
     }
-    private void ShowUnsaved()=>this.UnsavedMark.Visibility=this.HasChanges?Visibility.Visible:Visibility.Collapsed;
+    private void ShowUnsaved(){
+        var Unsaved=this.HasChanges;
+        this.UnsavedMark.Visibility=Unsaved?Visibility.Visible:Visibility.Collapsed;
+        Ui.SetIcon(this.SavedStatus,Unsaved?"save":"check");
+        Ui.SetLabel(this.SavedStatus,Unsaved?"未保存":"すべて保存済み");
+    }
 
     public void Stop(){
         this.Lifetime.Cancel();
@@ -125,16 +133,7 @@ public sealed partial class StudioPage:Page{
         this.StatusIcon.Foreground=Ui.Brush("UiError");
         this.Feedback("error",this.StatusPanel);
     }
-    private void CreateGame(object Sender,RoutedEventArgs Args)=>this.Command(Sender,()=>{
-        this.SavePending();
-        var Created=this.Workspace.Create(this.GameName.Text,(string)this.TemplatesBox.SelectedItem);
-        this.GamesBox.ItemsSource=this.Workspace.Games();
-        this.GamesBox.SelectedItem=Created.Name;
-        this.GameName.Text="";
-        this.CloseSheets();
-    });
-
-    private async void ImportGameArchive(object Sender,RoutedEventArgs Args){
+    private async void ImportGameArchive(){
         var Input=new TextBox{Header="プロジェクト ZIP のパス"};
         var Dialog=new UiDialog{XamlRoot=this.XamlRoot,Title="ZIP を開く",
             Content=Input,PrimaryButtonText="取り込む",CloseButtonText="戻る",IsPrimaryButtonEnabled=false};
@@ -151,50 +150,14 @@ public sealed partial class StudioPage:Page{
                 using var Archive=File.OpenRead(PathName);
                 return this.Workspace.ImportArchive(Archive,Token,Progress);
             },Token);
-            this.GamesBox.ItemsSource=this.Workspace.Games();
-            this.GamesBox.SelectedItem=Imported.Name;
-            this.CloseSheets();
+            this.Home.ShowGames(this.Workspace,this.Game);
+            this.ChooseGame(Imported.Name);
             this.Status.Text=Imported.Name+" を取り込みました。";
             this.Feedback("saved",this.StatusPanel);
         }catch(global::System.Exception Error)when(!global::AIGameEngine.Contracts.ExceptionGuard.IsFatal(Error)){this.ShowError(Error);}
         finally{this.WorkArea.IsEnabled=true;}
     }
 
-    private bool CanOpenGame(string Name){
-        try{
-            this.Workspace.Inspect(Name);
-            return true;
-        }catch(Exception Error)when(Error is IOException or UnauthorizedAccessException or InvalidOperationException or ArgumentException or System.Text.Json.JsonException or KeyNotFoundException){
-            return false;
-        }
-    }
-    private void ShowDemos(){
-        foreach(var Demo in this.Workspace.Demos()){
-            var Row=new ListViewItem{Content=Ui.Line("game",Demo.Title,Demo.Name),Tag=Demo.Name,HorizontalContentAlignment=HorizontalAlignment.Stretch};
-            Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(Row,Demo.Title);
-            this.DemosBox.Items.Add(Row);
-        }
-        if(this.DemosBox.Items.Count==0){return;}
-        this.DemosTitle.Visibility=Visibility.Visible;
-        this.DemosBox.Visibility=Visibility.Visible;
-    }
-    /// <summary>ゲームとデモの 2 つの一覧のうち、開いているものがある方だけに印を付ける。</summary>
-    private void MarkOpenGame(){
-        this.Switching=true;
-        this.GamesBox.SelectedItem=this.GamesBox.Items.FirstOrDefault(Item=>Item is string Name&&Name==this.Game);
-        this.DemosBox.SelectedItem=this.DemosBox.Items.FirstOrDefault(Item=>Item is ListViewItem Row&&(string)Row.Tag==this.Game);
-        this.Switching=false;
-    }
-    private void GameSelected(object Sender,SelectionChangedEventArgs Args){
-        var Chosen=((ListView)Sender).SelectedItem;
-        if(this.Switching||(Chosen as string??(Chosen as ListViewItem)?.Tag as string) is not {} Name||Name==this.Game){return;}
-        if(this.AskBeforeSwitch(Name)){
-            // マウスで押したときは、この処理の後に一覧が選択を決め直すので、それが済んでから印を戻す。
-            this.DispatcherQueue.TryEnqueue(this.MarkOpenGame);
-            return;
-        }
-        this.SwitchGame(Name);
-    }
     /// <summary>切り替えられたときは真。失敗したときは元のゲームのまま、理由を下段に出す。</summary>
     private bool SwitchGame(string Name){
         try{
@@ -214,77 +177,42 @@ public sealed partial class StudioPage:Page{
             this.ReadCatalog();
             // 前のゲームの文書を閉じてから、新しいゲームのシーンで参照を確かめる。
             this.WatchAssetSources(CheckStale:true);
-            if(this.AssetLibraryToggle.IsChecked==true){this.RefreshAssetLibrary();}
+            this.SelectImportedAsset(null,null);
+            this.RefreshContent();
             this.History.Text="";
-            this.FileSearch.Text="";
-            this.CollapsedFolders=FileTreeBuilder.InitialCollapsed(this.LibraryFiles);
-            this.ApplyFileFilter(null);
             var Initial=this.LibraryFiles.FirstOrDefault(P=>IsScenePath(P)&&Path.GetFileName(P).StartsWith("Lvl_",StringComparison.OrdinalIgnoreCase))
                 ??this.LibraryFiles.FirstOrDefault(P=>IsScenePath(P)&&Path.GetFileName(P).Equals("ExampleProjectWelcome.json",StringComparison.OrdinalIgnoreCase))
                 ??this.LibraryFiles.FirstOrDefault(P=>P.StartsWith("Scenes/Maps/",StringComparison.OrdinalIgnoreCase)&&P.EndsWith(".json",StringComparison.OrdinalIgnoreCase))
                 ??this.LibraryFiles.FirstOrDefault(P=>P.StartsWith("Scenes/場面/",StringComparison.OrdinalIgnoreCase)&&P.EndsWith(".json",StringComparison.OrdinalIgnoreCase))
                 ??this.LibraryFiles.FirstOrDefault(IsScenePath)??this.LibraryFiles.FirstOrDefault();
-            this.SelectFilePath(Initial);
+            if(Initial!=null){this.OpenFile(Initial);}
             this.SetViewportMode(true);
             this.ShowGameName();
-            this.MarkOpenGame();
+            this.SaveView(()=>StudioSettings.LastGame=Name);
             this.Status.Text=Name+" · "+Info.Template;
             this.TidyLater(this.Workspace,Name);
             return true;
         }catch(global::System.Exception Error)when(!global::AIGameEngine.Contracts.ExceptionGuard.IsFatal(Error)){
-            this.MarkOpenGame();
             this.ShowError(Error);
             return false;
         }
     }
-    internal Action<string> RevealInFileManager=FileReveal.Reveal;
-
-    private void FileRightTapped(object Sender,Microsoft.UI.Xaml.Input.RightTappedRoutedEventArgs Args){
-        if(this.Game is null){return;}
-        string? Target=null;
-        for(DependencyObject? Node=Args.OriginalSource as DependencyObject;Node!=null&&Node!=this.Files;Node=VisualTreeHelper.GetParent(Node)){
-            if(Node is ListViewItem Item&&Item.Tag is FileTreeRow Row){Target=Row.Path;break;}
-            if(Node is UiNameRow OldRow&&OldRow.Value.Length>0){Target=OldRow.Value;break;}
-        }
-        Target??=this.Current?.Path;
-        var Menu=new MenuFlyout();
-        var RevealItem=new MenuFlyoutItem{Text="エクスプローラーで開く"};
-        RevealItem.Click+=(_,_)=>this.RevealFile(Target);
-        Menu.Items.Add(RevealItem);
-        if(Target is {Length:>0}){
-            var Folder=Path.GetDirectoryName(Target)?.Replace('\\','/');
-            if(!string.IsNullOrEmpty(Folder)){
-                var FolderItem=new MenuFlyoutItem{Text="親フォルダを開く"};
-                FolderItem.Click+=(_,_)=>this.RevealFile(Folder);
-                Menu.Items.Add(FolderItem);
-            }
-        }
-        Args.Handled=true;
-        Menu.ShowAt(this.Files,Args.GetPosition(this.Files));
-    }
-
-    private void RevealFile(string? RelativePath)=>this.Command(this.Files,()=>{
-        if(this.Game is not {} Name){throw new InvalidOperationException("ゲームを開いてください。");}
-        var FullPath=FileReveal.ResolveTargetPath(this.Workspace.GameDirectory(Name),RelativePath);
-        this.RevealInFileManager(FullPath);
-    });
-
-    private void FileSelected(object Sender,SelectionChangedEventArgs Args){
-        if(this.Switching||this.Game==null||this.Files.SelectedItem is not ListViewItem Item||Item.Tag is not FileTreeRow Row){return;}
-        if(Row.IsFolder){
-            if(!this.CollapsedFolders.Add(Row.Path)){this.CollapsedFolders.Remove(Row.Path);}
-            this.ApplyFileFilter(this.Current?.Path);
-            return;
-        }
-        var PathName=Row.Path;
+    /// <summary>ファイルを開き、レベルなら 3D 画面、ほかはコードの窓を手前に出す。開けなければ、前のファイルのまま理由を出す。</summary>
+    internal bool OpenFile(string PathName){
+        if(this.Game is not {} Name){return false;}
+        PathName=this.LibraryFiles.FirstOrDefault(Item=>string.Equals(Item,PathName,StringComparison.OrdinalIgnoreCase))??PathName;
         try{
-            this.SavePending();
-            this.Display(this.Workspace.Read(this.Game,PathName));
+            if(this.Current?.Path!=PathName){
+                this.SavePending();
+                this.Display(this.Workspace.Read(Name,PathName));
+            }
             this.SetViewportMode(IsScenePath(PathName));
+            this.Browser.Follow(ContentLibrary.PathOf(PathName));
             this.Feedback("select",this.FileTitle);
+            return true;
         }catch(global::System.Exception Error)when(!global::AIGameEngine.Contracts.ExceptionGuard.IsFatal(Error)){
-            this.SelectFilePath(this.Current?.Path);
             this.ShowError(Error);
+            return false;
         }
     }
 
@@ -366,14 +294,14 @@ public sealed partial class StudioPage:Page{
         this.Feedback("saved",this.StatusPanel);
     }
     private void SaveFile(object Sender,RoutedEventArgs Args)=>this.Command(Sender,this.Save);
-    private void UpgradeGameSdk(object Sender,RoutedEventArgs Args)=>this.Command(Sender,()=>{
+    private void UseEngineSource(object Sender,RoutedEventArgs Args)=>this.Command(Sender,()=>{
         if(this.Game==null){throw new InvalidOperationException("ゲームを開いてください。");}
         this.SavePending();
         this.CloseLanguage();
         this.CloseLive();
-        var Version=this.Workspace.UpgradeGameSdk(this.Game);
+        this.Workspace.UseEngineSource(this.Game);
         this.RestartGameView();
-        this.Status.Text="ゲーム SDK を更新しました · "+Version;
+        this.Status.Text="エンジンのソースを使う形にしました";
         this.Feedback("saved",this.StatusPanel);
     });
     private async void BindAssets(object Sender,RoutedEventArgs Args){
@@ -463,13 +391,10 @@ public sealed partial class StudioPage:Page{
                 Review.Apply(Selected);
             }finally{this.Reviewing=false;this.WorkArea.IsEnabled=false;}
             var Previous=this.Current?.Path;
-            this.Switching=true;
-            try{
-                var Info=this.Workspace.Inspect(Name);
-                this.LibraryFiles=Info.Files.ToArray();
-                this.ApplyFileFilter(Previous);
-                this.Display(Previous!=null&&Info.Files.Contains(Previous)?this.Workspace.Read(Name,Previous):null);
-            }finally{this.Switching=false;}
+            var Info=this.Workspace.Inspect(Name);
+            this.LibraryFiles=Info.Files.ToArray();
+            this.RefreshContent();
+            this.Display(Previous!=null&&Info.Files.Contains(Previous)?this.Workspace.Read(Name,Previous):null);
             this.Status.Text="承認した AI の変更を適用しました";
             this.Feedback("saved",this.StatusPanel);
         });

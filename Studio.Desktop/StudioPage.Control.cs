@@ -130,13 +130,10 @@ public sealed partial class StudioPage{
                 if(this.Game is not {} Game){throw new InvalidOperationException("ゲームを開いてください。");}
                 if(!this.LibraryFiles.Contains(PathName,StringComparer.Ordinal)){throw new ArgumentException($"ファイル「{PathName}」が見つかりません。");}
                 this.SavePending();
-                this.Switching=true;
-                try{
-                    this.SelectFilePath(PathName);
-                    this.Display(this.Workspace.Read(Game,PathName));
-                    this.SetViewportMode(IsScenePath(PathName));
-                    if(IsScenePath(PathName)&&this.Current!=null){this.RefreshSceneViewport(this.Current);}
-                }finally{this.Switching=false;}
+                this.Display(this.Workspace.Read(Game,PathName));
+                this.SetViewportMode(IsScenePath(PathName));
+                this.Browser.Follow(ContentLibrary.PathOf(PathName));
+                if(IsScenePath(PathName)&&this.Current!=null){this.RefreshSceneViewport(this.Current);}
                 // ビューポートの非同期読み込み完了を最大 15 秒待つ。
                 if(IsScenePath(PathName)){
                     var Deadline=DateTime.UtcNow.AddSeconds(15);
@@ -155,8 +152,7 @@ public sealed partial class StudioPage{
             case ["prompt",..var Parts] when Parts.Length>0:{
                 if(this.Game is null){throw new InvalidOperationException("ゲームを開いてください。");}
                 if(this.Reviewing){throw new InvalidOperationException("先にレビュー待ちの変更を ai-apply / ai-reject で処理してください。");}
-                this.ChatTab.IsChecked=true;
-                this.ToggleChat(this.ChatTab,new RoutedEventArgs());
+                this.ShowPane(ChatPane);
                 this.Prompt.Text=string.Join(' ',Parts);
                 this.SendPrompt(this.SendPromptButton,new RoutedEventArgs());
                 return "AI への送信を開始しました。ai-state で進捗を確認できます。";
@@ -223,7 +219,7 @@ public sealed partial class StudioPage{
 
     /// <summary>利用者が触れる部品。シートを開いている間は、その中だけ。</summary>
     private List<ControlItem> ControlItems(bool WithText){
-        DependencyObject Scope=new FrameworkElement[]{this.MapAskLayer,this.StartSheet,this.FindSheet,this.HelpSheet,this.ProfileSheet,this.MapSheet}.FirstOrDefault(static Sheet=>Sheet.Visibility==Visibility.Visible)??(DependencyObject)this;
+        DependencyObject Scope=new FrameworkElement[]{this.MapAskLayer,this.FindSheet,this.HelpSheet,this.ProfileSheet,this.MapSheet}.FirstOrDefault(static Sheet=>Sheet.Visibility==Visibility.Visible)??(DependencyObject)this;
         var Items=new List<ControlItem>();
         Visit(Scope);
         return Items;

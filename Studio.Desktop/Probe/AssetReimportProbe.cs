@@ -48,20 +48,18 @@ internal sealed class AssetReimportProbe(WorkspaceOptions Options,string SourceP
             try{
                 T Find<T>(string Name) where T:FrameworkElement=>(T)Page.FindName(Name);
                 Find<CheckBox>("Audio").IsChecked=false;
-                ((IToggleProvider)new ToggleButtonAutomationPeer(Find<ToggleButton>("AssetLibraryToggle"))).Toggle();
-                await Task.Yield();
-                var Tree=Find<StackPanel>("AssetTree");
+                var Browser=Find<ContentBrowserPane>("Browser");
+                var Imported=Options.Open().ImportedAssets(GameName).Single();
+                await ContentProbe.Choose(Browser,$"Imported/{Imported.Id}/{Imported.Children[0].Id.Replace('/','_')}");
                 var Name=Path.GetFileName(SourcePath);
                 async Task<byte[]> WaitForMesh(byte[] Before,string Step){
                     using var Timeout=new CancellationTokenSource(TimeSpan.FromSeconds(30));
                     while(true){
                         if(Timeout.IsCancellationRequested){
-                            var Header=Tree.Children.OfType<Expander>().FirstOrDefault()?.Header;
-                            throw new TimeoutException(Step+"が反映されません。 見出し: "+Header+" 状態: "+Find<TextBlock>("Status").Text);
+                            throw new TimeoutException(Step+"が反映されません。 見出し: "+ContentProbe.Here(Browser)+" 状態: "+Find<TextBlock>("Status").Text);
                         }
                         var Current=File.Exists(MeshFile)?File.ReadAllBytes(MeshFile):[];
-                        var Source=Tree.Children.OfType<Expander>().SingleOrDefault();
-                        if(Current.Length>0&&!Current.SequenceEqual(Before)&&(string?)Source?.Header==Name+" · 最新"){
+                        if(Current.Length>0&&!Current.SequenceEqual(Before)&&ContentProbe.Here(Browser)==Name+" · 最新"){
                             return Current;
                         }
                         await Task.Delay(100);

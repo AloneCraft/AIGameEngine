@@ -29,6 +29,7 @@ public sealed partial class StudioPage{
         this.StopParticlePreview();
         this.EndRename=null;
         this.ActiveNodeId=null;
+        this.ShowNodeCount();
         this.InspectorPreviewed=false;
         this.Fields.Clear();
         this.ShowUnsaved();
@@ -62,9 +63,6 @@ public sealed partial class StudioPage{
         this.RecordPrePlayScene(Scene.Path,BeforeText);
         var BeforeNodeId=this.ActiveNodeId;
         var Saved=this.Current is {} Current&&Current.Path==Scene.Path?Current:Scene;
-        var WasSwitching=this.Switching;
-        this.Switching=true;
-        try{this.SelectFilePath(Scene.Path);}finally{this.Switching=WasSwitching;}
         // 編集後の文字から一覧を作り直す。保存済みの版と、未保存の印は残す。
         this.Display(Scene with{Text=Text});
         this.Current=Saved;
@@ -94,9 +92,6 @@ public sealed partial class StudioPage{
             if(!IsScenePath(this.Current.Path)&&this.OpenScenePath is {} ScenePath){
                 this.SavePending();
                 var Scene=this.Workspace.Read(this.Game!,ScenePath);
-                var WasSwitching=this.Switching;
-                this.Switching=true;
-                try{this.SelectFilePath(ScenePath);}finally{this.Switching=WasSwitching;}
                 this.Display(Scene);
                 this.SetViewportMode(true);
                 this.SelectNode(Node.Id);
@@ -121,6 +116,7 @@ public sealed partial class StudioPage{
         if(this.SelectedOutline!=null){this.SelectedOutline.Visibility=Visibility.Collapsed;}
         this.ClearInspector();
         this.ActiveNodeId=Id;
+        this.ShowNodeCount();
         this.SelectedOutline=(Border)Node.Row.Children[0];
         this.SelectedOutline.Visibility=Visibility.Visible;
         this.SelectedOutline.Opacity=1;
@@ -177,7 +173,7 @@ public sealed partial class StudioPage{
         if(!this.InspectorDirty&&!this.InspectorPreviewed){return;}
         this.InspectorPreviewed=true;
         var Version=++this.InspectorPreviewVersion;
-        if(this.ViewportDock.Visibility!=Visibility.Visible){return;}
+        if(!this.ViewportVisible){return;}
         try{
             await Task.Delay(220,this.Lifetime.Token);
             if(Version==this.InspectorPreviewVersion&&this.Current is {} Doc&&this.ActiveNodeId is {} Id){
@@ -222,6 +218,6 @@ public sealed partial class StudioPage{
             this.SyncSceneDiffToGame(BeforeText,AfterText);
         }
         // 待っていた描き直しは、欄を作り直すと取り消される。書いた値を、ここで 3D 画面に出す。
-        if(this.ViewportDock.Visibility==Visibility.Visible){this.RefreshSceneViewport(Doc with{Text=this.Code.Text});}
+        if(this.ViewportVisible){this.RefreshSceneViewport(Doc with{Text=this.Code.Text});}
     }
 }

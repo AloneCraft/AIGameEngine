@@ -456,11 +456,6 @@ public sealed partial class StudioPage{
         this.ComponentSources[Type]=Found;
         return Found;
     }
-    private void OpenFile(string Name){
-        this.FileSearch.Text="";
-        this.SelectFilePath(Name);
-    }
-
     // ---- キー操作 ----
 
     private static Control? SectionHead(Expander Section)=>Find(Section);
@@ -491,7 +486,7 @@ public sealed partial class StudioPage{
     /// <summary>前にいた欄へ移る。今の物に同じ欄がなければ、同じ部品の見出しか、最初の部品へ移る。</summary>
     private bool FocusDetail(){
         if(this.ActiveNodeId==null){return false;}
-        this.ChatTab.IsChecked=false;
+        this.Docks.Show(DetailPane);
         this.UpdateLayout();
         var Shown=this.ShownLines();
         var Part=this.Spot.Key.Split('/')[0];

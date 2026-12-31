@@ -50,8 +50,7 @@ public sealed partial class StudioPage{
         };
         this.RowLight.Fill=this.RowBrush;
         this.BusyLight.Fill=this.BusyBrush;
-        foreach(var Group in new ToggleButton[][]{[this.ViewportTab,this.TimelineTab,this.SourceTab],[this.CodeTextTab,this.GraphTab],
-            [this.DetailTab,this.ChatTab],[this.MoveTool,this.RotateTool,this.ScaleTool]}){
+        foreach(var Group in new ToggleButton[][]{[this.CodeTextTab,this.GraphTab],[this.MoveTool,this.RotateTool,this.ScaleTool]}){
             var Last=Group.First(Tab=>Tab.IsChecked==true);
             foreach(var Tab in Group){
                 this.TabGroups[Tab]=Group;
@@ -62,7 +61,7 @@ public sealed partial class StudioPage{
                 };
             }
         }
-        foreach(var List in new[]{this.Files,this.Nodes,this.FindResults,this.GamesBox,this.DemosBox,this.TemplatesBox}){this.SlideRows(List);}
+        foreach(var List in new[]{this.Nodes,this.FindResults}){this.SlideRows(List);}
         this.Root.AddHandler(UIElement.PointerMovedEvent,new PointerEventHandler((_,Args)=>this.PointIcon(Args.OriginalSource)),true);
         this.Root.AddHandler(UIElement.PointerExitedEvent,new PointerEventHandler((_,Args)=>{
             if(Args.OriginalSource==this.Root){this.PointIcon(null);}
@@ -251,13 +250,12 @@ public sealed partial class StudioPage{
         Put(this.FocusRing,At);
     }
 
-    /// <summary>選んでいる物の行に光を通す。物を選んでいなければ、開いているファイルの行に通す。</summary>
+    /// <summary>選んでいる物の行に光を通す。</summary>
     private void AnimateSelection(double Now){
         FrameworkElement? Row=null;
-        if(this.MenuLayer.Visibility==Visibility.Collapsed&&!this.SheetOpen&&UiMotion.Enabled){
-            var List=this.Nodes;
-            if(this.ActiveNodeId==null||this.Nodes.SelectedItem==null){List=this.Files;}
-            if(List.SelectedItem is {} Chosen){Row=List.ContainerFromItem(Chosen) as FrameworkElement;}
+        if(this.MenuLayer.Visibility==Visibility.Collapsed&&!this.SheetOpen&&UiMotion.Enabled&&this.PaneShown(OutlinerPane)
+            &&this.ActiveNodeId!=null&&this.Nodes.SelectedItem is {} Chosen){
+            Row=this.Nodes.ContainerFromItem(Chosen) as FrameworkElement;
         }
         this.ShownRowIcon=IconIn(Row);
         if(this.Place(Row) is not {} At){
@@ -306,7 +304,7 @@ public sealed partial class StudioPage{
     /// <summary>道具のアイコンに、面を通る光と同じ意味の動きをさせる。</summary>
     private void AnimateTool(double Now){
         UiIcon? Picture=null;
-        if(UiMotion.Enabled&&!this.EditingByDrag&&this.ActiveNodeId!=null&&this.ViewportDock.Visibility==Visibility.Visible){
+        if(UiMotion.Enabled&&!this.EditingByDrag&&this.ActiveNodeId!=null&&this.ViewportVisible){
             Picture=IconIn(new[]{this.MoveTool,this.RotateTool,this.ScaleTool}.First(Tool=>(string)Tool.Tag==this.GizmoMode));
         }
         if(Picture!=this.ShownTool){

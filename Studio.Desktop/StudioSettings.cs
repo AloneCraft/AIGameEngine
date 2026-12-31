@@ -6,7 +6,8 @@ namespace AIGameEngine.Studio;
 
 /// <summary>この PC だけの画面の設定。ゲームのフォルダーには書かない。</summary>
 internal static class StudioSettings{
-    private const string TextPercentKey="textPercent",MotionKey="motion",GameViewKey="gameView",EffectsKey="viewEffects";
+    private const string TextPercentKey="textPercent",MotionKey="motion",GameViewKey="gameView",EffectsKey="viewEffects",
+        DocksKey="docks",HomeKey="startAtHome",GameKey="lastGame",SpeedKey="cameraSpeed",TileKey="contentTile",FavoritesKey="contentFavorites",CollectionsKey="contentCollections";
     /// <summary>試験では <c>AIGE_STUDIO_SETTINGS</c> で保存先を分ける。</summary>
     private static string FileName=>Environment.GetEnvironmentVariable("AIGE_STUDIO_SETTINGS") is {Length:>0} Named?Named:
         Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"AIGameEngine","studio-settings.json");
@@ -38,6 +39,55 @@ internal static class StudioSettings{
         get=>Read()[EffectsKey] is JsonValue Value&&Value.TryGetValue<int>(out var Shown)?(RenderPreviewEffects)Shown&RenderPreviewEffects.All:RenderPreviewEffects.All;
         set=>Save(EffectsKey,(int)value);
     }
+
+    /// <summary>窓の並び。まだ変えていないか、読めなければ null。</summary>
+    internal static DockLayout? Docks{
+        get=>Read()[DocksKey] is JsonValue Value&&Value.TryGetValue<string>(out var Text)?DockLayout.Parse(Text):null;
+        set=>Save(DocksKey,value?.ToJson()??"");
+    }
+    /// <summary>起動したときに、レベルではなくホームを出すか。</summary>
+    internal static bool StartAtHome{
+        get=>Read()[HomeKey] is not JsonValue Value||!Value.TryGetValue<bool>(out var On)||On;
+        set=>Save(HomeKey,value);
+    }
+    internal static string? LastGame{
+        get=>Read()[GameKey] is JsonValue Value&&Value.TryGetValue<string>(out var Name)?Name:null;
+        set=>Save(GameKey,value??"");
+    }
+    /// <summary>3D 画面で視点を動かす速さの倍率。</summary>
+    internal static float CameraSpeed{
+        get=>Read()[SpeedKey] is JsonValue Value&&Value.TryGetValue<float>(out var Speed)&&Speed>0&&float.IsFinite(Speed)?Speed:1;
+        set=>Save(SpeedKey,value);
+    }
+    /// <summary>コンテンツブラウザのタイルの大きさ。0 が小、1 が中、2 が大。</summary>
+    internal static int ContentTile{
+        get=>Read()[TileKey] is JsonValue Value&&Value.TryGetValue<int>(out var Size)?Math.Clamp(Size,0,2):1;
+        set=>Save(TileKey,value);
+    }
+    /// <summary>コンテンツブラウザのお気に入り。ゲームごとに持つ。</summary>
+    internal static string[] Favorites(string Game)=>Texts((Read()[FavoritesKey] as JsonObject)?[Game]);
+    internal static void SaveFavorites(string Game,IEnumerable<string> Paths){
+        var All=Read()[FavoritesKey]?.DeepClone() as JsonObject??[];
+        All[Game]=new JsonArray([..Paths.Select(static Item=>(JsonNode)Item)]);
+        Save(FavoritesKey,All);
+    }
+    /// <summary>コンテンツブラウザのコレクション。ゲームごとに、名前と中身の場所を持つ。</summary>
+    internal static Dictionary<string,string[]> Collections(string Game){
+        var Found=new Dictionary<string,string[]>(StringComparer.Ordinal);
+        if((Read()[CollectionsKey] as JsonObject)?[Game] is JsonObject Sets){
+            foreach(var (Name,Paths) in Sets){Found[Name]=Texts(Paths);}
+        }
+        return Found;
+    }
+    internal static void SaveCollections(string Game,IReadOnlyDictionary<string,string[]> Sets){
+        var All=Read()[CollectionsKey]?.DeepClone() as JsonObject??[];
+        var Mine=new JsonObject();
+        foreach(var (Name,Paths) in Sets){Mine[Name]=new JsonArray([..Paths.Select(static Item=>(JsonNode)Item)]);}
+        All[Game]=Mine;
+        Save(CollectionsKey,All);
+    }
+    private static string[] Texts(JsonNode? Items)=>Items is JsonArray Found
+        ?[..Found.Select(static Item=>Item is JsonValue Value&&Value.TryGetValue<string>(out var Text)?Text:null).OfType<string>()]:[];
 
     internal static void SaveTextPercent(int Percent)=>Save(TextPercentKey,Percent);
     private static void Save(string Key,JsonNode Value){

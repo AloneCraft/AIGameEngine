@@ -140,7 +140,7 @@ internal sealed class SceneAuthoringProbe(WorkspaceOptions Options,string Output
                     Console.WriteLine(File.ReadAllText(Path.Combine(Output,"scene-authoring.txt")));
                     Environment.Exit(Missing.Count==0?0:1);
                 }
-                Find<ListView>("Files").SelectedItem="Scenes/空.json";
+                Page.OpenFile("Scenes/空.json");
                 await Task.Delay(300);
                 Invoke(Tool("新しい場面"));
                 await Task.Delay(200);
