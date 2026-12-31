@@ -235,6 +235,14 @@ public sealed partial class StudioPage{
         }
         Args.Handled=true;
     }
+    /// <summary>行をダブルクリックしたら、その物へ視点を寄せる。折りたたみや目のボタンの上では何もしない。</summary>
+    private void NodesDoubleTapped(object Sender,DoubleTappedRoutedEventArgs Args){
+        if(this.EndRename!=null){return;}
+        for(var Element=Args.OriginalSource as DependencyObject;Element!=null&&Element!=this.Nodes;Element=Microsoft.UI.Xaml.Media.VisualTreeHelper.GetParent(Element)){
+            if(Element is Microsoft.UI.Xaml.Controls.Primitives.ButtonBase or TextBox){return;}
+        }
+        if(this.FocusSelectedNode()){Args.Handled=true;}
+    }
     private void NodeSearchKeyDown(object Sender,KeyRoutedEventArgs Args){
         if(Args.Key is not (VirtualKey.Down or VirtualKey.Enter)||this.Nodes.Items.Count==0){return;}
         Args.Handled=true;
