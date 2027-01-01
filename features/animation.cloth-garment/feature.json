@@ -9,7 +9,8 @@
   "invariants": [
     "留めた点は体に付いたまま",
     "離れてよい距離を超えない",
-    "体の内側へ入らない"
+    "体の内側へ入らない",
+    "同じ体に重ねた布は、内側の布の表より外側を通る"
   ],
   "oracle": [
     "片側を留めた布は、伸びずに垂れ下がる",
@@ -62,6 +63,27 @@
       ],
       "timeoutSeconds": 600,
       "minTests": 4
+    },
+    {
+      "id": "layers",
+      "stage": 2,
+      "purpose": "重ねた布が、内側の布を突き抜けない",
+      "needs": [
+        "build-tests"
+      ],
+      "run": [
+        "dotnet",
+        "test",
+        "tests/Engine.Tests/Engine.Tests.csproj",
+        "--no-build",
+        "--nologo",
+        "--filter",
+        "FullyQualifiedName~GarmentLayersTests",
+        "--logger",
+        "trx;LogFileName={trx}"
+      ],
+      "timeoutSeconds": 600,
+      "minTests": 6
     }
   ]
 }
