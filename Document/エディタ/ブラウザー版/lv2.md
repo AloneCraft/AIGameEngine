@@ -35,6 +35,16 @@
 
 **ローカルエディタとの同期**　同じプロジェクトを Web 版とローカル版の間で同期できる。同期のタイミングと、双方で同じ箇所を編集した場合の扱いは未決。
 
+## Web サイトへの公開
+
+`https://alonecraft.com/AIGameEngine/` は、サイトのリポジトリ `AloneCraft/AloneCraft.github.io` が Cloudflare で配る。そのリポジトリの `.github/workflows/deploy.yml` が、このリポジトリの決まったコミット（`ref`）からブラウザー版 Studio を発行する。新しい版を公開するときは、このリポジトリを push してから、`ref` をそのコミットに替える。このリポジトリの GitHub Pages は使わない。
+
+ブラウザー版はエンジン本体も参照する。ASP.NET の実行部品がないので、`StudioBrowser=true` のときは、その参照と MCP の起動部分を外す。デスクトップ専用の画面のファイルを足したら、[プロジェクト](../../../Studio.Desktop/Studio.Desktop.csproj)のブラウザー版の除外にも足す。配信先は 1 ファイル 25 MB までなので、`PublishTrimmed=false` は付けない（付けると超える）。手元では次で、サイトと同じ指定の物を作れる。
+
+```powershell
+dotnet publish Studio.Desktop/Studio.Desktop.csproj -c Release -p:StudioBrowser=true -f net10.0-browserwasm -p:WasmShellWebAppBasePath=/AIGameEngine/ -o .artifacts/studio-browser
+```
+
 ## 現行版との関係
 
 現行の [ブラウザー内の保存処理](../../../Studio.Desktop/wwwroot/studio-storage.js) にはフォルダーの取り込みとソースの ZIP 書き出しがある。[シーン編集画面](../../../Studio.Desktop/BrowserFilesPane.Scene.cs) では 3D 表示やギズモ操作を扱う。保存していない編集があると、ファイル名の横に「未保存」と出し、タブを閉じる前にブラウザーが確かめる。[Web 向けゲームの発行と起動](../../../Studio.Desktop/StudioPage.LiveBrowser.cs) はデスクトップ版に処理がある。

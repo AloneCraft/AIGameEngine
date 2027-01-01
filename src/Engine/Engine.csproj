@@ -13,6 +13,8 @@
   </PropertyGroup>
   <ItemGroup>
     <Compile Remove="Entities\Generated\**\*.cs" />
+    <!-- MCP の起動部分は ASP.NET の部品で動く。ブラウザー版では使わない。 -->
+    <Compile Remove="Tools\Mcp\Program.cs" Condition="'$(StudioBrowser)' == 'true'" />
     <Using Include="AIGameEngine.Numerics" />
     <Using Include="AIGameEngine.Runtime.Animation" />
     <Using Include="AIGameEngine.Runtime.Character" />
@@ -37,11 +39,13 @@
     <PackageReference Include="System.Drawing.Common" />
     <PackageReference Include="System.IO.Hashing" />
     <PackageReference Include="ModelContextProtocol" />
-    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+    <!-- ブラウザー版には ASP.NET の実行部品がない。 -->
+    <FrameworkReference Include="Microsoft.AspNetCore.App" Condition="'$(StudioBrowser)' != 'true'" />
     <ProjectReference Include="..\CodeAnalysis\CodeAnalysis.csproj" />
     <CgeKernelSource Include="Effects\*.cs;Plugins\Liquid.Runtime\Liquid.cs;Plugins\Liquid.Runtime\LiquidSource.cs;Plugins\Smoke.Runtime\Smoke.cs;Plugins\Smoke.Runtime\SmokeSource.cs;UnrealParticles\UnrealGlow.cs" Exclude="Effects\EffectsAssembly.cs" />
   </ItemGroup>
-  <ItemGroup>
+  <!-- Windows の部品。ブラウザー版では動かないので配らない。 -->
+  <ItemGroup Condition="'$(StudioBrowser)' != 'true'">
     <Content Include="$(NuGetPackageRoot)assimpnet\4.1.0\runtimes\win-x64\native\assimp.dll" Link="assimp.dll" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" Visible="false" />
     <Content Condition="$([MSBuild]::IsOSPlatform('Windows'))" Include="$(PkgMicrosoft_Direct3D_DXC)\build\native\bin\x64\dxcompiler.dll;$(PkgMicrosoft_Direct3D_DXC)\build\native\bin\x64\dxil.dll" Link="%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" Visible="false" />
   </ItemGroup>

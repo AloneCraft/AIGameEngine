@@ -143,7 +143,7 @@ try{
         const opened=new Promise(done=>chooser=done);
         await until("作業フォルダー",60,()=>shown("ブラウザーの作業フォルダーを開きました"));
         // メニューの中は、読み上げ用の部品に出ない。ファイルを選ぶ窓も、本物の操作でないと開かない。左上の「…」と、その 2 番目を押す。
-        for(const [x,y] of [[261,91],[254,166]]){
+        for(const [x,y] of [[269,64],[248,118]]){
             for(const type of ["mouseMoved","mousePressed","mouseReleased"]){
                 await send("Input.dispatchMouseEvent",{type,x,y,button:type==="mouseMoved"?"none":"left",buttons:type==="mousePressed"?1:0,clickCount:1});
                 await delay(200);
