@@ -174,16 +174,19 @@ public static class DccOutfitShapes{
             var Wide=float.Lerp(1.06f,1.9f,Down);
             return new(Hips.X+Sin*Body.Waist.X*Wide,Top-Down*Long,Hips.Z+Cos*Body.Waist.Y*Wide*1.08f);
         },static (Across,_)=>new(MathF.Sin(Across*MathF.Tau),0f,MathF.Cos(Across*MathF.Tau)),
-            // 走ると、前の布が脚の間を抜けて後ろへ回る。体の真ん中までの半分より内側へは入れない。
-            Place=>new Vector2(Place.X-Hips.X,Place.Z-Hips.Z).Length()*0.5f,
+            // 走ると、前の布が脚の間を抜けて後ろへ回る。体の真ん中までの 1 割より内側へは入れない。
+            Place=>new Vector2(Place.X-Hips.X,Place.Z-Hips.Z).Length()*0.1f,
             // 1 か所へ寄り集まって折れ重なると表が 2 つになり、上に重ねた布が外側を通れない。
-            SelfThickness:0.012f*Body.Height,Swing:0.5f);
+            SelfThickness:0.012f*Body.Height,Swing:0.3f,
+            // 腰だけに付けると、動いてよい範囲が腰に残り、上がったひざが布を突き抜ける。下ほど、近い側のももに付ける。
+            OnLegs:Place=>(MathF.Pow((Top-Place.Y)/Long,0.35f),Math.Clamp(0.5f+(Place.X-Hips.X)/(2f*(Body.JointAt("LeftUpperLeg").X-Hips.X)),0f,1f)));
     }
 
     /// <param name="Inward">点の場所から、体の内側へ入ってよい深さ。無ければ限らない。</param>
     /// <param name="SelfThickness">この布どうしが近づける距離。0 なら当たらない。</param>
     /// <param name="Swing">元の場所から、留めた端までの長さの何倍まで離れてよいか。</param>
-    private static ClothGarment Weave(DccSpringBoneChain Chain,DccBodyMeasure Body,int Columns,int Rows,string Anchor,bool Closed,Func<float,float,Vector3> Place,Func<float,float,Vector3> Outward,Func<Vector3,float>? Inward=null,float SelfThickness=0f,float Swing=1000f){
+    /// <param name="OnLegs">点の場所から、ももに付いて動く割合と、そのうち左の割合。無ければ、脚には付かない。</param>
+    private static ClothGarment Weave(DccSpringBoneChain Chain,DccBodyMeasure Body,int Columns,int Rows,string Anchor,bool Closed,Func<float,float,Vector3> Place,Func<float,float,Vector3> Outward,Func<Vector3,float>? Inward=null,float SelfThickness=0f,float Swing=1000f,Func<Vector3,(float Share,float Left)>? OnLegs=null){
         var Skeleton=Body.Skeleton;
         var Wide=Closed?Columns:Columns+1;
         var Places=new Vector3[Wide*(Rows+1)];
@@ -220,7 +223,12 @@ public static class DccOutfitShapes{
             if(Index<Wide||Anchor=="Hips"){Held=Pinned;}
             var (Room,Guard)=(0f,0f);
             if(Inward!=null){(Room,Guard)=(Inward(Places[Index]),Body.Height*0.3f);}
-            Points[Index]=new(Places[Index],Smooth[Index],(Held,0,0,0),Vector4.UnitX,Index<Wide?0f:0.4f/Places.Length,Math.Min(10f,Vector3.Distance(Places[Index],Places[Index%Wide])*Swing),Room,Guard,0f);
+            var (Joints,Weights)=((Held,0,0,0),Vector4.UnitX);
+            if(OnLegs!=null&&Index>=Wide){
+                var (Share,Left)=OnLegs(Places[Index]);
+                (Joints,Weights)=((Held,Skeleton.IndexOf("LeftUpperLeg"),Skeleton.IndexOf("RightUpperLeg"),0),new(1f-Share,Share*Left,Share*(1f-Left),0f));
+            }
+            Points[Index]=new(Places[Index],Smooth[Index],Joints,Weights,Index<Wide?0f:0.4f/Places.Length,Math.Min(10f,Vector3.Distance(Places[Index],Places[Index%Wide])*Swing),Room,Guard,0f);
         }
         var Owner=new int[Places.Length];
         Array.Fill(Owner,-1);
