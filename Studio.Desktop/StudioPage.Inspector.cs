@@ -100,6 +100,7 @@ public sealed partial class StudioPage{
             this.FlushInspector();
             this.ShowNode(Node.Id);
             if(this.SelectedOutline!=null){this.Feedback("select",this.SelectedOutline);}
+            this.OpenChosenSequence(Node.Id);
         }catch(global::System.Exception Error)when(!global::AIGameEngine.Contracts.ExceptionGuard.IsFatal(Error)){
             this.ChangingNode=true;
             try{this.Nodes.SelectedItem=this.FindNode(this.ActiveNodeId)?.Row;}

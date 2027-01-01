@@ -118,11 +118,12 @@ internal sealed partial class UiConsistencyExploratoryProbe(WorkspaceOptions Opt
         await this.Settle();
         await this.Picture(this.Page,"06b-timeline-key");
         await this.Click(this.InPopup<Button>("今の値を登録"));
-        Require(Tracks.Children.Count==3,$"位置のキーが 3 つの軸に入りません: {Tracks.Children.Count}");
+        Require(Tracks.Children.Count==2,$"役の行と、位置の行が出ません: {Tracks.Children.Count}");
+        Require(Descendants(Editor).OfType<NumberBox>().Count(static Box=>AutomationProperties.GetName(Box).StartsWith("値 ",StringComparison.Ordinal))==3,"位置のキーが 3 つの軸に入りません。");
         Require(Editor.Visibility==Visibility.Visible,"登録したキーを直す欄が出ません。");
-        Descendants(Editor).OfType<NumberBox>().Single(static Box=>AutomationProperties.GetName(Box)=="値").Value=2.5;
+        Descendants(Editor).OfType<NumberBox>().Single(static Box=>AutomationProperties.GetName(Box)=="値 U").Value=2.5;
         await this.Settle();
-        Require(Descendants(Tracks).OfType<TextBlock>().Any(static Text=>Text.Text=="2.5"),"直したキーの値が、一覧に出ません。");
+        Require(Descendants(Tracks).OfType<TextBlock>().Any(static Text=>Text.Text.Split(" / ").ElementAtOrDefault(1)=="2.5"),"直したキーの値が、一覧に出ません。");
         await this.Click(this.Find<Button>("TimelineAddNotifyButton"));
         this.InPopup<TextBox>("字幕（日本語）").Text="門が開く。";
         await this.Click(this.InPopup<Button>("字幕を足す"));

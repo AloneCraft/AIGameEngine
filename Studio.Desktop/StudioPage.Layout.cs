@@ -168,6 +168,7 @@ public sealed partial class StudioPage{
             this.ApplyLook();
             this.HideInViews();
             this.HighlightSceneNode();
+            this.ShowTimelineAfterEdit();
             this.SceneNotice.Text=Geometry.MissingAssets>0?$"読み込めないモデル {Geometry.MissingAssets} 件":
                 Geometry.IsPlaceholder?(Geometry.PlaceholderSummary is {Length:>0} Summary
                     ?$"メッシュなし · 仮マーカー表示（{Summary}）"

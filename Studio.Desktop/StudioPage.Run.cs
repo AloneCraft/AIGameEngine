@@ -118,6 +118,7 @@ public sealed partial class StudioPage{
         if(this.Game is not {} Name){this.Status.Text="ゲームを開いてください。";return;}
         using var Stop=CancellationTokenSource.CreateLinkedTokenSource(this.Lifetime.Token);
         try{
+            if(!this.SavePlacedTimeline()){throw new InvalidOperationException("演出を保存できないため、始めませんでした。"+this.Status.Text);}
             this.SavePending();
             this.Feedback("click",(FrameworkElement)Sender);
             this.RunStop=Stop;
