@@ -24,8 +24,6 @@ jobs:
           global-json-file: global.json
       - name: wasm-tools を入れる
         run: dotnet workload install wasm-tools
-      - name: SDK をパックする
-        run: dotnet pack ${{ github.workspace }}/packaging/Sdk/Sdk.csproj -c Release -p:EnableWindowsTargeting=true
       - name: ブラウザー版 Studio を発行する
         run: dotnet publish ${{ github.workspace }}/Studio.Desktop/Studio.Desktop.csproj -c Release -p:EnableWindowsTargeting=true -p:StudioBrowser=true -f net10.0-browserwasm -o ${{ github.workspace }}/.artifacts/studio-browser
       - name: 公開フォルダーを整える
