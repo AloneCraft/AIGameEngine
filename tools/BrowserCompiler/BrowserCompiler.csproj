@@ -19,6 +19,8 @@
   </PropertyGroup>
   <ItemGroup>
     <PackageReference Include="Microsoft.CodeAnalysis.CSharp" />
+    <!-- エンジンが参照するが、ここでは呼ばない。丸ごと配ると 27 MB になり、配信先の 1 ファイルの上限を超える。 -->
+    <PackageReference Include="TerraFX.Interop.Windows" ExcludeAssets="runtime" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="../../src/Engine/Engine.csproj" />

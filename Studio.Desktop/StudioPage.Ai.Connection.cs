@@ -6,7 +6,9 @@ namespace AIGameEngine.Studio;
 
 /// <summary>「送信」の横に並べる、AI の接続先、モデル、考える深さ。</summary>
 public sealed partial class StudioPage{
-    private const string DefaultTitle="既定",DefaultModelTitle="既定モデル";
+    private const string DefaultModelTitle="既定モデル";
+    /// <summary>考える深さの欄は、値だけでは何の欄か分からないので、名前を前に付ける。</summary>
+    private const string EffortPrefix="エフォート：";
     private AiConnection Ai=new(AiService.Codex);
     private (string Id,string Title,string[] Efforts)[] AiModels=[];
     private string[] AiEfforts=[];
@@ -21,7 +23,7 @@ public sealed partial class StudioPage{
 
     /// <summary>窓が狭いときは、設定を「送信」の下の段へ移す。</summary>
     private void ArrangeSendRow(object Sender,SizeChangedEventArgs Args){
-        var Narrow=Args.NewSize.Width<UiScale.Size(260);
+        var Narrow=Args.NewSize.Width<UiScale.Size(340);
         Grid.SetColumnSpan(this.SendPromptButton,Narrow?4:1);
         foreach(var Part in new FrameworkElement[]{this.AiServiceButton,this.AiModelChoice,this.AiEffortChoice}){Grid.SetRow(Part,Narrow?1:0);}
         this.SendRow.ColumnDefinitions[0].MinWidth=Narrow?0:UiScale.Size(64);
@@ -68,7 +70,7 @@ public sealed partial class StudioPage{
             Ui.SetLabel(this.AiServiceButton,this.Ai.Service.Title);
             this.AiModelChoice.ItemsSource=this.AiModels.Select(static Item=>Item.Title).Prepend(DefaultModelTitle).ToArray();
             this.AiModelChoice.SelectedIndex=Array.FindIndex(this.AiModels,Item=>Item.Id==this.Ai.Model)+1;
-            this.AiEffortChoice.ItemsSource=this.AiEfforts.Select(AiConnection.EffortTitle).Prepend(DefaultTitle).ToArray();
+            this.AiEffortChoice.ItemsSource=this.AiEfforts.Select(AiConnection.EffortTitle).Prepend("既定").Select(static Title=>EffortPrefix+Title).ToArray();
             this.AiEffortChoice.SelectedIndex=Array.IndexOf(this.AiEfforts,this.Ai.Effort)+1;
             this.AiEffortChoice.IsEnabled=this.Ai.Service.HasEffort;
             ToolTipService.SetToolTip(this.AiModelChoice,"AI のモデル　"+(this.AiModelChoice.SelectedItem as string));
