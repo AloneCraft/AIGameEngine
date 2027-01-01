@@ -24,7 +24,10 @@ internal sealed partial class DccMaterialPane:UserControl{
     private readonly Button BackdropButton,ApplyButton;
     private readonly Grid PreviewHost=new();
     private readonly Image SphereImage=new(){Stretch=Stretch.Fill};
-    private readonly Image NodeGraphImage=new(){Stretch=Stretch.Uniform};
+    private readonly Image NodeGraphImage=new(){Stretch=Stretch.Fill};
+    private readonly Border NodeGraphHost=new();
+    private readonly GraphView NodeView=new();
+    private Windows.Foundation.Point?NodeDrag;
     private readonly TextBox CodeBox=new(){IsReadOnly=true,AcceptsReturn=true,TextWrapping=TextWrapping.NoWrap};
     private readonly StackPanel Side=new(){Spacing=UiScale.Gap};
     private readonly TextBlock SummaryText=new(){Foreground=Ui.Brush("UiSub"),TextWrapping=TextWrapping.Wrap};
@@ -67,7 +70,9 @@ internal sealed partial class DccMaterialPane:UserControl{
         this.PreviewHost.Background=Ui.Brush("UiVoid");
         this.PreviewHost.RowDefinitions.Add(new());
         this.PreviewHost.RowDefinitions.Add(new());
-        this.PreviewHost.Children.Add(this.NodeGraphImage);
+        this.NodeGraphHost.Child=this.NodeGraphImage;
+        this.PreviewHost.Children.Add(this.NodeGraphHost);
+        this.WatchNodeGraph();
         this.PreviewHost.Children.Add(this.SphereImage);
         this.PreviewHost.Children.Add(this.CodeBox);
         Grid.SetRow(this.SphereImage,1);
@@ -78,7 +83,6 @@ internal sealed partial class DccMaterialPane:UserControl{
         this.Settled.IsRepeating=false;
         this.Settled.Tick+=(_,_)=>DccRecipeBar.Attempt(Notify,()=>this.RenderSphere(MostPixels));
         this.PreviewHost.SizeChanged+=(_,_)=>this.RenderSoon();
-        DccPaneParts.RedrawWhenResized(this.NodeGraphImage,this.RenderSoon);
         this.Content=DccPaneParts.Layout([
             this.LayerTab,this.NodeTab,this.PostTab,this.CodeTab,this.FinishTab,this.BackdropButton,
             Ui.PrimaryButton("save","Assets保存",()=>this.Save(Apply:false)),this.ApplyButton
@@ -114,7 +118,7 @@ internal sealed partial class DccMaterialPane:UserControl{
         this.FinishTab.Visibility=Shown(this.Current!=Subject.Post);
         this.ApplyButton.Visibility=Shown(this.Current!=Subject.Post);
         var HasGraph=!this.ShowsCode&&this.Current==Subject.Nodes;
-        this.NodeGraphImage.Visibility=Shown(HasGraph);
+        this.NodeGraphHost.Visibility=Shown(HasGraph);
         this.SphereImage.Visibility=Shown(!this.ShowsCode);
         this.CodeBox.Visibility=Shown(this.ShowsCode);
         this.PreviewHost.RowDefinitions[0].Height=new GridLength(0);
@@ -131,6 +135,7 @@ internal sealed partial class DccMaterialPane:UserControl{
     /// <summary>編集データを取り替えて、画面を作り直す。読めなければ、元のデータが残る。</summary>
     private void Replace(Action Change){
         Change();
+        this.NodeView.Reset();
         this.RebuildSide();
         this.Render();
     }

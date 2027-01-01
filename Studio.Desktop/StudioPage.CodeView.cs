@@ -13,7 +13,7 @@ public sealed partial class StudioPage{
     private static readonly Dictionary<CodeKind,SolidColorBrush>CodeBrushes=new[]{
         (CodeKind.Text,0xD7DCE8),(CodeKind.Keyword,0x569CD6),(CodeKind.Control,0xD8A0DF),(CodeKind.Class,0x4EC9B0),(CodeKind.Struct,0x86C691),
         (CodeKind.Interface,0xB8D7A3),(CodeKind.Method,0xDCDCAA),(CodeKind.Variable,0x9CDCFE),(CodeKind.Field,0xE8C3F0),(CodeKind.Property,0xD7DCE8),
-        (CodeKind.Constant,0x4FC1FF),(CodeKind.String,0xD69D85),(CodeKind.Number,0xB5CEA8),(CodeKind.Comment,0x57A64A),(CodeKind.Punctuation,0xB4B0C0),
+        (CodeKind.Constant,0x4FC1FF),(CodeKind.String,0xD69D85),(CodeKind.Number,0xB5CEA8),(CodeKind.Comment,0x57A64A),(CodeKind.Punctuation,0xB4B0C0),(CodeKind.Error,0xFF5A5A),
     }.ToDictionary(Item=>Item.Item1,Item=>new SolidColorBrush(Color.FromArgb(255,(byte)(Item.Item2>>16),(byte)(Item.Item2>>8),(byte)Item.Item2)));
     private TextBlock?CodeDisplay;
     private CancellationTokenSource?SemanticPending;
@@ -46,9 +46,17 @@ public sealed partial class StudioPage{
         this.DispatcherQueue.TryEnqueue(()=>{this.SwallowingKey=false;Then();});
     }
 
-    private bool ColorsCode=>this.Current?.Path.EndsWith(".cs",StringComparison.OrdinalIgnoreCase)==true;
+    private static readonly string[]JsonExtensions=[".json",".cgemap",".cgetileset",".cgeui",".cgeuitheme",".cgeasset",".cgeplaces"];
+    private bool IsJson=>JsonExtensions.Contains(Path.GetExtension(this.Current?.Path??""),StringComparer.OrdinalIgnoreCase);
+    private bool ColorsCode=>this.IsJson||this.Current?.Path.EndsWith(".cs",StringComparison.OrdinalIgnoreCase)==true;
+    /// <summary>これより行が多いときは、見えている行の前後だけを色付きの部品に分ける。</summary>
+    private const int WholeLines=600,SpareLines=100;
+    private string PaintedText="";
+    private CodeKind[]PaintedKinds=[];
+    private int PaintedFirst,PaintedLast,PaintedLines;
+    private string?JsonNotice;
 
-    /// <summary>開いている C# に色を付ける。構文の色はすぐに付け、型の区別は言語サーバーの結果が届いたら上書きする。</summary>
+    /// <summary>開いている C# と JSON に色を付ける。構文の色はすぐに付け、型の区別は言語サーバーの結果が届いたら上書きする。</summary>
     private void ColorCode(){
         this.SemanticPending?.Cancel();
         this.HideHover();
@@ -59,12 +67,29 @@ public sealed partial class StudioPage{
             this.Code.Foreground=this.PlainCodeBrush;
             return;
         }
-        var Kinds=CodeColoring.FromSyntax(Text);
+        CodeKind[]Kinds;
+        if(this.IsJson){
+            var Problem=JsonText.Check(Text);
+            Kinds=CodeColoring.FromJson(Text,Problem);
+            this.TellProblem(Problem);
+        }else{
+            Kinds=CodeColoring.FromSyntax(Text);
+        }
         this.Paint(Text,Kinds);
         this.CodeColors.Visibility=Visibility.Visible;
         // カーソルは文字色の色だけを使うので、透明でも明るい色を指定する。黒にするとカーソルが見えない。
         this.Code.Foreground=new SolidColorBrush(Color.FromArgb(0,237,234,244));
-        this.ColorBySymbols(Text,Kinds);
+        if(!this.IsJson){this.ColorBySymbols(Text,Kinds);}
+    }
+
+    private void TellProblem(JsonProblem?Problem){
+        if(Problem!=null){
+            this.JsonNotice=$"JSON の構文エラー · {Problem.Line} 行 {Problem.Column} 文字目 · {Problem.Message}";
+            this.Status.Text=this.JsonNotice;
+        }else if(this.JsonNotice!=null){
+            if(this.Status.Text==this.JsonNotice){this.Status.Text="JSON の構文エラーはなくなりました。";}
+            this.JsonNotice=null;
+        }
     }
 
     private async void ColorBySymbols(string Text,CodeKind[]Kinds){
@@ -86,15 +111,57 @@ public sealed partial class StudioPage{
     }
 
     private void Paint(string Text,CodeKind[]Kinds){
+        this.PaintedText=Text;
+        this.PaintedKinds=Kinds;
+        this.PaintedLines=1+Text.AsSpan().Count('\n');
+        if(this.PaintedLines==1){this.PaintedLines=1+Text.AsSpan().Count('\r');}
+        var (First,Last)=this.VisibleLines();
+        this.PaintLines(First-SpareLines,Last+SpareLines);
+    }
+
+    /// <summary>画面に見えている行の範囲。まだ分からなければ、先頭を返す。</summary>
+    private (int First,int Last)VisibleLines(){
+        if(this.CodeDisplay==null||this.CodeDisplay.ActualHeight<=0){return (0,SpareLines);}
+        var Height=this.CodeDisplay.ActualHeight/Math.Max(1,this.PaintedLines);
+        var Top=this.CodeDisplay.TransformToVisual(this.CodeLayer).TransformPoint(default).Y;
+        var First=(int)Math.Max(0,-Top/Height);
+        return (First,First+(int)(this.CodeLayer.ActualHeight/Height)+1);
+    }
+
+    private void PaintLines(int First,int Last){
+        var Text=this.PaintedText;
+        var Kinds=this.PaintedKinds;
         this.CodeColors.Inlines.Clear();
-        for(var Start=0;Start<Text.Length;){
+        var (From,To)=(0,Text.Length);
+        (this.PaintedFirst,this.PaintedLast)=(0,int.MaxValue);
+        if(this.PaintedLines>WholeLines){
+            (this.PaintedFirst,this.PaintedLast)=(Math.Max(0,First),Last);
+            From=LineStart(Text,this.PaintedFirst);
+            To=LineStart(Text,Last);
+        }
+        // 見えていない前後は、位置を保つためだけに、色を分けずに置く。
+        if(From>0){this.Append(Text[..From],CodeKind.Text);}
+        for(var Start=From;Start<To;){
             var End=Start+1;
             // 空白と改行は色が見えないので、直前の色にまとめて部品の数を減らす。
-            while(End<Text.Length&&(Kinds[End]==Kinds[Start]||char.IsWhiteSpace(Text[End]))){End++;}
-            var Part=Text[Start..End].Replace("\r\n","\n").Replace('\r','\n');
-            this.CodeColors.Inlines.Add(new Run{Text=Part,Foreground=CodeBrushes[Kinds[Start]]});
+            while(End<To&&(Kinds[End]==Kinds[Start]||char.IsWhiteSpace(Text[End]))){End++;}
+            this.Append(Text[Start..End],Kinds[Start]);
             Start=End;
         }
+        if(To<Text.Length){this.Append(Text[To..],CodeKind.Text);}
+    }
+
+    private void Append(string Part,CodeKind Kind)=>this.CodeColors.Inlines.Add(new Run{Text=Part.Replace("\r\n","\n").Replace('\r','\n'),Foreground=CodeBrushes[Kind]});
+
+    private static int LineStart(string Text,int Line){
+        var At=0;
+        for(var Seen=0;Seen<Line&&At<Text.Length;Seen++){
+            var Next=Text.AsSpan(At).IndexOfAny('\r','\n');
+            if(Next<0){return Text.Length;}
+            At+=Next+1;
+            if(Text[At-1]=='\r'&&At<Text.Length&&Text[At]=='\n'){At++;}
+        }
+        return At;
     }
 
     /// <summary>TextBox の中の文字の位置を調べ、色付きの文字をそこへ重ねる。スクロールもこれで追従する。</summary>
@@ -111,6 +178,8 @@ public sealed partial class StudioPage{
         if(Math.Abs(Canvas.GetLeft(this.CodeColors)-Point.X)>.1){Canvas.SetLeft(this.CodeColors,Point.X);this.HideHover();}
         if(Math.Abs(Canvas.GetTop(this.CodeColors)-Point.Y)>.1){Canvas.SetTop(this.CodeColors,Point.Y);this.HideHover();}
         if(this.CodeColors.FontSize!=this.Code.FontSize){this.CodeColors.FontSize=this.Code.FontSize;}
+        var (First,Last)=this.VisibleLines();
+        if(First<this.PaintedFirst||Last>this.PaintedLast&&this.PaintedLast<this.PaintedLines){this.PaintLines(First-SpareLines,Last+SpareLines);}
         var Size=new Rect(0,0,this.CodeLayer.ActualWidth,this.CodeLayer.ActualHeight);
         if(this.CodeLayer.Clip is not RectangleGeometry Clip||Clip.Rect!=Size){this.CodeLayer.Clip=new RectangleGeometry{Rect=Size};}
     }

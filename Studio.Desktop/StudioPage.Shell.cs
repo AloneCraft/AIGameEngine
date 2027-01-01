@@ -366,8 +366,8 @@ public sealed partial class StudioPage{
     }
 
     private void ShellWheel(object Sender,PointerRoutedEventArgs Args){
-        // シーンの上のホイールは視点の移動に使う。
-        if(!this.WorkArea.IsEnabled||!KeyHeld(VirtualKey.Control)||this.PointIn(this.MainViewport,Args)){return;}
+        // シーンや図の上のホイールは、中身の拡大と視点の移動に使う。
+        if(!this.WorkArea.IsEnabled||!KeyHeld(VirtualKey.Control)||OwnWheel.Holds(Args.OriginalSource)||this.PointIn(this.MainViewport,Args)){return;}
         var Delta=Args.GetCurrentPoint(this).Properties.MouseWheelDelta;
         if(Delta==0){return;}
         Args.Handled=true;

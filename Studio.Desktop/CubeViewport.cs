@@ -252,6 +252,7 @@ internal sealed unsafe partial class CubeViewport:WebGpuCanvasElement{
             }
             if(this.Panning){this.Pan(X,Y);}else{this.Orbit(X*.006f,Y*.006f);}
         };
+        OwnWheel.Mark(this.InputHost);
         this.InputHost.PointerWheelChanged+=(_,Args)=>{
             var Point=Args.GetCurrentPoint(this);
             if(Point.Properties.MouseWheelDelta==0){return;}
