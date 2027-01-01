@@ -1,0 +1,14 @@
+<Project>
+  <!-- tests/ の下でも、ゲームとして ECS のコードを生成する。 -->
+  <PropertyGroup>
+    <CgeTestProject>false</CgeTestProject>
+  </PropertyGroup>
+  <Import Project="Sdk.props" Sdk="Microsoft.NET.Sdk" />
+  <!-- カメラが飛んだ後に、前の場所の絵が残らないかを測る小さなゲーム。tests/Engine.Tests/EngineProbe が窓を出さずに動かす。 -->
+  <Import Project="..\..\build\AIGameEngine.Game.props" />
+  <PropertyGroup>
+    <RootNamespace>CameraCutProbe</RootNamespace>
+    <AssemblyName>CameraCutProbe</AssemblyName>
+  </PropertyGroup>
+  <Import Project="Sdk.targets" Sdk="Microsoft.NET.Sdk" />
+</Project>

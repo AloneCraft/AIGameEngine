@@ -264,6 +264,7 @@ public struct LevelLoad:ISystem{
                 $"The active camera hierarchy cannot be resolved in fixed precision: {InitialCameraResolveStatus}.");
         }
 
+        ApplyAutomationCamera(Host,this.PendingCameraEntity,State.World,ref InitialCameraWorld);
         FixedTransformStatus InitialCameraStatus=CameraTransform.TryApplyWorldOrientation(
             InitialCameraWorld,ref Camera);
         LevelRuntime.LastCameraTransformStatus=InitialCameraStatus;
