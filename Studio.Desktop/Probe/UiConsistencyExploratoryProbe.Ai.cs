@@ -14,6 +14,9 @@ internal sealed partial class UiConsistencyExploratoryProbe{
         Require(Left.X>=Service.ActualWidth&&Left.Y==0,$"モデルが、接続先の右に並んでいません。 {Left}");
         Require(Model.ActualWidth>=UiScale.Size(60),$"モデルの名前を読める幅がありません。 {Model.ActualWidth}");
         Require(Send.ActualWidth>=UiScale.Size(60),$"「送信」の幅が足りません。 {Send.ActualWidth}");
+        var Row=this.Find<Grid>("SendRow");
+        var Right=Effort.TransformToVisual(Row).TransformPoint(default).X+Effort.ActualWidth;
+        Require(Effort.SelectedItem is string Shown0&&Shown0.StartsWith("エフォート：",StringComparison.Ordinal)&&Right<=Row.ActualWidth+0.5,$"エフォートの欄が、名前付きで窓の中に収まっていません。 {Effort.SelectedItem} {Right}/{Row.ActualWidth}");
         var Before=Ui.GetLabel(Service);
         await this.Click(Service);
         await this.Settle(200);
@@ -34,14 +37,14 @@ internal sealed partial class UiConsistencyExploratoryProbe{
         await this.Settle(150);
         Model.SelectedItem="Haiku";
         await this.Settle(80);
-        Effort.SelectedItem="低";
+        Effort.SelectedItem="エフォート：低";
         await this.Settle(80);
         Picker.SelectedIndex=Array.IndexOf(AiService.All,AiService.Anthropic);
         await this.Settle(150);
         Require(Model.SelectedIndex==0&&Effort.SelectedIndex==0,"ほかの接続先の設定が混ざりました。");
         Picker.SelectedIndex=Array.IndexOf(AiService.All,AiService.Claude);
         await this.Settle(150);
-        Require((string)Model.SelectedItem=="Haiku"&&(string)Effort.SelectedItem=="低","選んだモデルと深さを覚えていません。");
+        Require((string)Model.SelectedItem=="Haiku"&&(string)Effort.SelectedItem=="エフォート：低","選んだモデルと深さを覚えていません。");
         Picker.SelectedIndex=Array.FindIndex(AiService.All,Item=>Item.Title==Before);
         await this.Settle(80);
         Shown.IsOpen=false;
