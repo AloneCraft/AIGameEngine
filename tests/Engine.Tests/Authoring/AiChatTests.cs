@@ -138,3 +138,29 @@ public sealed class McpEntryTests{
         Assert.Equal(6,Given.GetProperty("value").GetProperty("type").GetArrayLength());
     }
 }
+
+public sealed class AiGuardTests{
+    [Fact,Trait("Category","Unit")]public void NeedsAuthor(){
+        //消す、捨てる、閉じる操作は、絵か言葉で見分ける
+        foreach(var (Icon,Label) in new[]{("trash","何かの操作"),("bin","ごみ箱へ"),("close","案を捨てる"),("close","終了"),("","今の並びで上書き"),("close","声を外す"),("mic","マイクで録音する"),("forward","破棄して切り替える")}){
+            Assert.True(AiGuard.NeedsAuthor(Icon,Label),Label);
+        }
+        //何度でもやり直せる操作は、止めない
+        foreach(var (Icon,Label) in new[]{("undo","元に戻す"),("save","保存"),("run","実行"),("cube","軽い表示"),("plus","空の物を追加")}){
+            Assert.False(AiGuard.NeedsAuthor(Icon,Label),Label);
+        }
+        Assert.False(AiGuard.NeedsAuthor(null,"次へ"));
+    }
+}
+
+public sealed class AiGuideStepTests{
+    [Fact,Trait("Category","Unit")]public void Parse(){
+        var (Title,Steps)=AiGuideStep.Parse(["保存のしかた","保存","ここを押す","","3D 画面で右ドラッグする"]);
+        Assert.Equal("保存のしかた",Title);
+        Assert.Equal([new("保存","ここを押す"),new("","3D 画面で右ドラッグする")],Steps);
+        //手順がない、組になっていない、説明がない
+        Assert.Throws<ArgumentException>(static()=>AiGuideStep.Parse(["題"]));
+        Assert.Throws<ArgumentException>(static()=>AiGuideStep.Parse(["題","保存"]));
+        Assert.Throws<ArgumentException>(static()=>AiGuideStep.Parse(["題","保存"," "]));
+    }
+}

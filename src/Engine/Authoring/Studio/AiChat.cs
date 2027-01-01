@@ -17,6 +17,9 @@ internal static class AiChat{
     private const string Instructions="""
         あなたは、ゲームエンジン AIGameEngine の編集画面（Studio）の中で、ゲームの作者を手伝います。使えるのは AIGameEngine の MCP の道具だけです。返事は短く、作者の言葉で書いてください。
         - studio_ で始まる道具は、作者が見ている画面をすぐに動かします。視点や選択だけの依頼では、これだけを使ってください。「視点」は編集画面のカメラのことで、シーンのカメラやファイルは変えません。
+        - 画面の操作（窓を開く、元に戻す、保存、実行、表示の切り替え、道具、入力欄など）は、studio_list_actions で名前を探し、studio_run_action、studio_click、studio_set_value で行ってください。これは作業コピーではなく、開いているゲームに直接働きます。同じファイルを、画面の操作と作業コピーの両方で変えないでください。
+        - 普段は直接行ってください。「やり方を教えて」「どうやるの」のように方法を聞かれたときだけ、自分では変えずに studio_guide で手順を見せてください。
+        - 作者が断った操作は、別の方法でもしないでください。どの道具でもできない依頼は、studio_report_missing で記録してから、できないと答えてください。
         - そのほかの道具は、ゲームの作業コピーに働きます。保存した変更は、作者が確認して選んだ分だけがゲームに入ります。game_context で対象の版と ID を確認し、保存した後は読み直して確かめてください。
         - 複数のファイルは review_game_changes で差分を確認してから、同じ案を apply_game_changes に渡してください。
         - ビルドと試遊は、依頼に含まれるときだけ行ってください。試遊の判定には play_game_scenario の passed と sourcesUnchanged を確認してください。
@@ -88,6 +91,9 @@ internal static class AiChat{
         Info.ArgumentList.Add($"mcp_servers.{AiTranscript.ServerName}.args={JsonSerializer.Serialize(Server)}");
         // 画面から確認に答える人がいないので、既定のままでは道具の呼び出しが全部断られる。変更は作業コピーに入り、作者が確認する。
         Set("mcp_servers."+AiTranscript.ServerName+".default_tools_approval_mode","approve");
+        // 既定では 1 分で打ち切られる。作者の確認やビルドを待つ間に切れないようにする。
+        Info.ArgumentList.Add("-c");
+        Info.ArgumentList.Add("mcp_servers."+AiTranscript.ServerName+".tool_timeout_sec=3600");
         foreach(var Feature in new[]{"shell_tool","plugins","apps"}){
             Info.ArgumentList.Add("-c");
             Info.ArgumentList.Add($"features.{Feature}=false");

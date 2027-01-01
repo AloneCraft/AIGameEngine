@@ -32,11 +32,14 @@ public sealed partial class StudioPage{
     private async void SendPrompt(object Sender,RoutedEventArgs Args){
         var Request=this.Prompt.Text.Trim();
         if(Request.Length==0||this.Reviewing||this.AiRunning){return;}
-        if(this.TryHandleDccAiPrompt(Request)){return;}
-        await this.Run(Sender,Name=>this.AskAi(Name,Request));
+        var Teach=this.Teaching;
+        if(!Teach&&this.TryHandleDccAiPrompt(Request)){return;}
+        await this.Run(Sender,Name=>this.AskAi(Name,Request,Teach));
+        this.StartNextGuide();
     }
 
-    private async Task AskAi(string Name,string Request){
+    private async Task AskAi(string Name,string Request,bool Teach){
+        this.StopGuide();
         using var Stop=CancellationTokenSource.CreateLinkedTokenSource(this.Lifetime.Token);
         this.AiStop=Stop;
         this.AiStopButton.Visibility=Visibility.Visible;
@@ -50,25 +53,27 @@ public sealed partial class StudioPage{
             Directory.CreateDirectory(Stage);
             var Pipe="aigameengine-ai-"+Guid.NewGuid().ToString("N");
             async Task<string> Answer(string[] Command){
-                if(Command is not [Mcp.StudioTools.PrepareCommand]){return this.RunAiCommand(Command);}
+                if(Command is not [Mcp.StudioTools.PrepareCommand]){return await this.DriveStudio(Command,Teach,Stop.Token);}
                 // 素材を写して調べるのに時間がかかるので、画面を止めない。
                 var Review=await (Copying??=Task.Run(()=>new GameChangeReview(this.Options,this.Workspace,Name,Stage)));
                 return Review.UncopiedAssets.Count==0?"":"大きいため作業コピーに入れていない素材（同じ名前で作らないこと） "+string.Join("、",Review.UncopiedAssets.Take(20));
             }
             _=this.ServePipe(Pipe,Answer,Stop.Token);
-            var Reply=await AiChat.Send(new(Connection,AiKeyStore.Read(Connection.Service),this.Options with{Games=Stage},Name,this.DescribeRequest(Request),Pipe),this.ShowAiStep,Stop.Token);
+            var Reply=await AiChat.Send(new(Connection,AiKeyStore.Read(Connection.Service),this.Options with{Games=Stage},Name,this.DescribeRequest(Request,Teach),Pipe),this.ShowAiStep,Stop.Token);
             this.AiTalk+=$"作者: {Request}\nAI: {Reply.Text}\n";
             if(this.AiTalk.Length>KeptTalk){this.AiTalk=this.AiTalk[^KeptTalk..];}
             this.AiTotal+=Reply.Usage;
             this.AddTalk($"トークン　{Reply.Usage}\n\n");
             this.ShowAiTotal();
             this.Prompt.Text="";
-            if(Copying==null){this.Status.Text="AI の応答を受信しました";}
+            if(Copying==null||Teach){this.Status.Text="AI の応答を受信しました";}
             else{await this.TakeAiChanges(Name,Request,await Copying);}
         }catch(OperationCanceledException)when(Stop.IsCancellationRequested){
+            this.NextGuide=null;
             this.AddTalk("中止しました。\n\n");
             this.Status.Text="AI を中止しました";
         }catch(global::System.Exception Error)when(!global::AIGameEngine.Contracts.ExceptionGuard.IsFatal(Error)){
+            this.NextGuide=null;
             this.AddTalk($"エラー　{Error.Message}\n\n");
             throw;
         }finally{
@@ -93,6 +98,8 @@ public sealed partial class StudioPage{
             if(Selected.Documents.Length+Selected.Assets.Length==0){this.Status.Text="AI の変更を適用せずに終了しました";return;}
             this.ApplyAiReview(Review,Selected.Documents,Selected.Assets,Request);
         }finally{this.Reviewing=false;this.WorkArea.IsEnabled=false;}
+        // AI が別のゲームへ切り替えていたら、その画面を前のゲームの物で塗り替えない。
+        if(this.Game!=Name){this.Status.Text=$"承認した AI の変更を「{Name}」に適用しました";return;}
         var Previous=this.Current?.Path;
         var Info=this.Workspace.Inspect(Name);
         this.LibraryFiles=Info.Files.ToArray();
@@ -108,12 +115,13 @@ public sealed partial class StudioPage{
         catch(Exception Error)when(Error is IOException or UnauthorizedAccessException){Trace.WriteLine(Error.Message);}
     }
 
-    private string DescribeRequest(string Request){
+    private string DescribeRequest(string Request,bool Teach){
         var Context=new List<string>();
         if(this.AiTalk.Length>0){Context.Add("これまでの会話\n"+this.AiTalk);}
         if(this.Current is {} Doc){Context.Add("開いているファイル "+Doc.Path);}
         if(this.OpenScenePath is {} Scene){Context.Add("シーン "+Scene);}
         if(this.ActiveNodeId is {} Id){Context.Add("選択中のノード "+this.EntityTitle.Text+" · ID "+Id);}
+        if(Teach){Context.Add("作者は「やり方を教える」を選んでいます。自分では何も変えず、studio_guide で手順を見せてください。");}
         Context.Add("今回の依頼\n"+Request);
         return string.Join("\n",Context);
     }

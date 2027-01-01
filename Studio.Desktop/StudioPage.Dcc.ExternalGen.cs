@@ -9,6 +9,8 @@ namespace AIGameEngine.Studio;
 /// 外のサービスに素材を作ってもらう画面。送る内容と金額を見せてから実行し、受け取った素材をゲームに保存する。鍵は環境変数の名前だけを扱う。
 /// </summary>
 internal sealed class DccExternalGenPane:UserControl{
+    /// <summary>料金のかかる送信を、作者が承認するボタン。AI には押させない。</summary>
+    internal const string ApproveLabel="この内容で実行";
     private readonly Action<string> Notify;
     private readonly Func<string> GameDirectory;
     private readonly Action Refresh;
@@ -94,7 +96,7 @@ internal sealed class DccExternalGenPane:UserControl{
         var Panel=new StackPanel{Spacing=UiScale.Gap,MaxWidth=UiScale.Size(420)};
         var Popup=Ui.Flyout(Panel);
         foreach(var Line in new[]{"送り先："+Where,"モデル："+Model,"指示："+Request.Prompt,$"およその金額：{Price.ToString("0.####",CultureInfo.InvariantCulture)} ドル"}){Panel.Children.Add(Ui.Text(Line));}
-        Panel.Children.Add(Ui.PrimaryButton("run","この内容で実行",()=>{
+        Panel.Children.Add(Ui.PrimaryButton("run",ApproveLabel,()=>{
             Popup.Hide();
             _=this.Generate(Generator,Request,Name);
         }));

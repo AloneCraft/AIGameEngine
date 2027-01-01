@@ -14,6 +14,14 @@ internal static class StudioSettings{
     private static string FileName=>Environment.GetEnvironmentVariable("AIGE_STUDIO_SETTINGS") is {Length:>0} Named?Named:
         Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"AIGameEngine","studio-settings.json");
 
+    private static string AiMissingFile=>Path.Combine(Path.GetDirectoryName(Path.GetFullPath(FileName))!,"studio-ai-missing.txt");
+    /// <summary>AI ができなかった依頼。1 行に 1 件。足りない操作を後から足すために残す。</summary>
+    internal static string AiMissing=>File.Exists(AiMissingFile)?File.ReadAllText(AiMissingFile):"";
+    internal static void AddAiMissing(string Game,string Request,string Reason){
+        Directory.CreateDirectory(Path.GetDirectoryName(AiMissingFile)!);
+        File.AppendAllText(AiMissingFile,string.Join('\t',new[]{DateTime.Now.ToString("yyyy-MM-dd HH:mm",System.Globalization.CultureInfo.InvariantCulture),Game,Request,Reason}.Select(static Part=>Part.ReplaceLineEndings(" ").Replace('\t',' ')))+"\n");
+    }
+
     private static JsonObject Read(){
         if(!File.Exists(FileName)){return [];}
         try{return JsonNode.Parse(File.ReadAllText(FileName)) as JsonObject??[];}

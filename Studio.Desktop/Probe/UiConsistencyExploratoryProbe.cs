@@ -516,6 +516,8 @@ internal sealed partial class UiConsistencyExploratoryProbe(WorkspaceOptions Opt
         var SendText=((Grid)SendButton.Content).Children.OfType<TextBlock>().Single();
         Require(SendText.FontSize==UiScale.Title&&SendButton.ActualHeight==UiScale.Size(22)+2,$"「送信」の文字と高さが、見出しの大きさになっていません。 {SendText.FontSize} {SendButton.ActualHeight}");
         await this.CheckAiSettings();
+        await this.CheckAiGuide();
+        await this.CheckAiHands();
         var PromptBox=this.Find<TextBox>("Prompt");
         PromptBox.Text="「ai_stone_pillar」の石柱と材質とBGMをセットで作って";
         await this.Click(this.Find<Button>("SendPromptButton"));
