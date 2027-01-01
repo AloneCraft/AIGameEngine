@@ -94,7 +94,7 @@ internal sealed partial class StudioUiProbe{
             Require(Button.Left>=Area.Left&&Button.Right<=Area.Right+1,"3D 画面を細くすると、道具が切れます。 "+Name);
         }
         await this.Picture("dock-viewport");
-        Host.Reset();
+        this.Page.UsePreset("standard");
         await Task.Delay(60);
         Require(this.Place("SceneDock").Left>this.Place("ViewportDock").Right-1,"窓の並びを初めに戻せません。");
     }

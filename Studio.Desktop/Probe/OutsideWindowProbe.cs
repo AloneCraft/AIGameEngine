@@ -171,7 +171,7 @@ internal sealed class OutsideWindowProbe(WorkspaceOptions Options,string Output,
             Require(this.Docks.OutsideRoots.Count()==3,$"次の起動で、外の窓が戻りません。 {this.Docks.OutsideRoots.Count()}");
             Require(((ContentControl)this.Docks.ContentOf("tool.geo")).Content is UserControl or Grid or Panel or ContentControl,"次の起動で、道具の窓が空です。");
             await this.Picture(this.Docks.WindowOf(this.Docks.ContentOf("tool.geo"))!.Root,"outside-restored");
-            this.Docks.Reset();
+            this.Page.UsePreset("standard");
             await this.Settle(300);
             Require(!this.Docks.OutsideRoots.Any()&&this.Docks.ContentOf("details").XamlRoot==this.Page.XamlRoot,"初めの並びに戻しても、外の窓が残ります。");
             this.Page.Stop();
@@ -209,7 +209,7 @@ internal sealed class OutsideWindowProbe(WorkspaceOptions Options,string Output,
         // 画面なしでは、窓が増えた後はマウスが元の窓へ届かないので、外で離すのは最後に 1 度だけ試す。
         await Drag("OutlinerTab",-60,200);
         Require(this.Docks.IsOutside("outliner"),"タブを Studio の外で離しても、独立した窓になりません。");
-        this.Docks.Reset();
+        this.Page.UsePreset("standard");
         await this.Settle(300);
     }
 

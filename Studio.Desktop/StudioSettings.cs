@@ -7,7 +7,7 @@ namespace AIGameEngine.Studio;
 /// <summary>この PC だけの画面の設定。ゲームのフォルダーには書かない。</summary>
 internal static class StudioSettings{
     private const string TextPercentKey="textPercent",MotionKey="motion",GameViewKey="gameView",EffectsKey="viewEffects",
-        DocksKey="docks",HomeKey="startAtHome",GameKey="lastGame",SpeedKey="cameraSpeed",TileKey="contentTile",FavoritesKey="contentFavorites",CollectionsKey="contentCollections";
+        DocksKey="docks",PresetKey="dockPreset",MyPresetsKey="dockPresets",HomeKey="startAtHome",GameKey="lastGame",SpeedKey="cameraSpeed",TileKey="contentTile",FavoritesKey="contentFavorites",CollectionsKey="contentCollections";
     /// <summary>試験では <c>AIGE_STUDIO_SETTINGS</c> で保存先を分ける。</summary>
     private static string FileName=>Environment.GetEnvironmentVariable("AIGE_STUDIO_SETTINGS") is {Length:>0} Named?Named:
         Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"AIGameEngine","studio-settings.json");
@@ -44,6 +44,22 @@ internal static class StudioSettings{
     internal static DockLayout? Docks{
         get=>Read()[DocksKey] is JsonValue Value&&Value.TryGetValue<string>(out var Text)?DockLayout.Parse(Text):null;
         set=>Save(DocksKey,value?.ToJson()??"");
+    }
+    /// <summary>選んでいる窓の並びの番号。</summary>
+    internal static string DockPreset{
+        get=>Read()[PresetKey] is JsonValue Value&&Value.TryGetValue<string>(out var Id)?Id:DockPresets.Standard.Id;
+        set=>Save(PresetKey,value);
+    }
+    /// <summary>作者が名前を付けて保存した窓の並び。保存した順。読めない物は除く。</summary>
+    internal static DockPreset[] MyDockPresets{
+        get=>Read()[MyPresetsKey] is JsonObject Sets
+            ?[..Sets.Select(static Item=>Item.Value is JsonValue Value&&Value.TryGetValue<string>(out var Text)&&DockLayout.Parse(Text) is {} Layout
+                ?new DockPreset(DockPresets.MineId(Item.Key),Item.Key,"user",Layout):null).OfType<DockPreset>()]:[];
+        set{
+            var Sets=new JsonObject();
+            foreach(var Item in value){Sets[Item.Title]=Item.Layout.ToJson();}
+            Save(MyPresetsKey,Sets);
+        }
     }
     /// <summary>起動したときに、レベルではなくホームを出すか。</summary>
     internal static bool StartAtHome{

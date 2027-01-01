@@ -29,7 +29,7 @@ public sealed partial class DockHost:Panel{
     private readonly List<Border?> Frames=[];
     private readonly List<DockBar?> Grips=[];
     private readonly List<DockBar> Bars=[];
-    private DockLayout Home=new(null,[]),Guide=new(null,[]);
+    private DockLayout Full=new(null,[]),Guide=new(null,[]);
     /// <summary>窓を閉じる前の配置。開き直すときに、同じ場所へ戻すために使う。</summary>
     private DockLayout Before=new(null,[]);
     private DockArrangement Arrangement=new([],[]);
@@ -74,13 +74,14 @@ public sealed partial class DockHost:Panel{
     internal FrameworkElement ContentOf(string Pane)=>this.Contents[Pane];
 
     /// <summary>XAML で置いた子を窓として並べる。<paramref name="Saved"/> の知らない窓は除く。</summary>
-    /// <param name="Guide">初めの並びにない窓も含めて、どの窓の仲間として開くかを決める並び。</param>
-    internal void Begin(DockLayout Home,DockLayout? Saved,DockLayout? Guide=null){
+    /// <param name="Full">すべての窓の場所がある並び。ほかの並びにない窓は、これに合わせて開く。</param>
+    /// <param name="Guide">選んでいる並びで、閉じている窓をどこに開くか。</param>
+    internal void Begin(DockLayout First,DockLayout? Saved,DockLayout Full,DockLayout Guide){
         foreach(var Child in this.Children.OfType<FrameworkElement>()){this.Contents.Add(GetPane(Child)!,Child);}
-        this.Home=Home;
-        this.Guide=Guide??Home;
-        this.Before=this.Guide;
-        this.Apply(Saved?.Keep(this.Contents.Keys.ToHashSet(StringComparer.Ordinal)) is {Root:not null} Kept?Kept:Home);
+        this.Full=Full;
+        this.Guide=Guide;
+        this.Before=Guide;
+        this.Apply(Saved?.Keep(this.Contents.Keys.ToHashSet(StringComparer.Ordinal)) is {Root:not null} Kept?Kept:First);
     }
 
     /// <summary>窓が開いていて、手前に見えている。</summary>
@@ -92,10 +93,12 @@ public sealed partial class DockHost:Panel{
             this.Raise(this.Windows.FirstOrDefault(Window=>Window.Panes.Contains(Pane)));
             return;
         }
-        var Next=this.Layout.Contains(Pane)?this.Layout.Activate(Pane):this.Layout.Open(Pane,this.Before.Contains(Pane)?this.Before:this.Guide);
+        var Next=this.Layout.Contains(Pane)?this.Layout.Activate(Pane):this.Layout.Open(Pane,this.PlanFor(Pane));
         if(this.Alone!=null&&Next.GroupOf(Pane)?.Panes.Contains(this.Alone)!=true){this.Alone=null;}
         this.Change(Next);
     }
+    /// <summary>閉じている窓を、どの並びに合わせて開くか。閉じる前の場所、選んだ並び、すべての窓がある並びの順に探す。</summary>
+    private DockLayout PlanFor(string Pane)=>new[]{this.Before,this.Guide}.FirstOrDefault(Plan=>Plan.Contains(Pane))??this.Full;
     internal void Hide(string Pane){
         if(!this.Layout.Contains(Pane)){return;}
         this.Before=this.Layout;
@@ -114,11 +117,21 @@ public sealed partial class DockHost:Panel{
         foreach(var Window in this.Windows){Window.ApplyScale();}
         this.Apply(this.Layout);
     }
-    internal void Reset(){
+    /// <summary>並びをまとめて替える。窓の中身は、見えなくなっても残す。</summary>
+    /// <param name="Guide">この並びにない窓を、どこに開くか。</param>
+    internal void Use(DockLayout Next,DockLayout Guide){
         this.Alone=null;
-        this.Before=this.Guide;
-        this.Change(this.Home);
+        this.Guide=Guide;
+        this.Before=Guide;
+        this.Change(Next.Keep(this.Contents.Keys.ToHashSet(StringComparer.Ordinal)));
+        // 前から外に出ていた窓は作り直さないので、場所だけを合わせる。
+        foreach(var Float in this.Layout.Floats.Where(static Float=>Float.Outside)){
+            this.Windows.FirstOrDefault(Window=>Window.Panes.Contains(Float.Tabs.Active))?.MoveTo(Float);
+        }
     }
+    internal bool HasOutside=>this.Layout.Floats.Any(static Float=>Float.Outside);
+    /// <summary>外へ出した窓を、すべて Studio の中へ戻す。</summary>
+    internal void BringIn()=>this.Change(this.Layout.BringIn(this.Guide,this.Full));
     private void Change(DockLayout Next){
         this.Apply(Next);
         this.Settled?.Invoke();

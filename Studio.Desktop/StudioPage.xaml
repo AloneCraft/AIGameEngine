@@ -413,11 +413,27 @@
             <Button Style="{StaticResource UiMenuItem}" ui:Ui.Icon="trash" ui:Ui.Label="選んだ物を削除" Click="RemoveSelectedNode"/>
         </StackPanel>
         <!-- 窓ごとの切り替えは StudioPage.Docks.cs で足す。 -->
-        <StackPanel x:Name="WindowMenu" Spacing="2" Background="{StaticResource UiVoid}" Padding="1" HorizontalAlignment="Left" VerticalAlignment="Top" Visibility="Collapsed">
-            <StackPanel x:Name="PaneChecks" Spacing="2"/>
-            <Border Style="{StaticResource UiMenuDivider}"/>
-            <Button x:Name="PanelsButton" Style="{StaticResource UiMenuItem}" ui:Ui.Icon="panel" ui:Ui.Label="中央だけを広げる" ui:Ui.Note="Ctrl+B" Click="TogglePanels"/>
-            <Button Style="{StaticResource UiMenuItem}" ui:Ui.Icon="reload" ui:Ui.Label="窓の並びを初めに戻す" Click="ResetDocks"/>
+        <StackPanel x:Name="WindowMenu" HorizontalAlignment="Left" VerticalAlignment="Top" Visibility="Collapsed">
+            <!-- 左に窓の一覧、「並び」に重ねると右に名前の付いた並び。並びの一覧は StudioPage.Presets.cs で作る。右の上の空きは塗らない。 -->
+            <Grid>
+                <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                <StackPanel Spacing="2" VerticalAlignment="Top" Background="{StaticResource UiVoid}" Padding="1">
+                    <StackPanel x:Name="PaneChecks" Spacing="2"/>
+                    <Border Style="{StaticResource UiMenuDivider}"/>
+                    <Button x:Name="PanelsButton" Style="{StaticResource UiMenuItem}" ui:Ui.Icon="maximize" ui:Ui.Label="中央だけを広げる" ui:Ui.Note="Ctrl+B" Click="TogglePanels"/>
+                    <Border Style="{StaticResource UiMenuDivider}"/>
+                    <Button x:Name="PresetsButton" Style="{StaticResource UiMenuItem}" ui:Ui.Icon="panel" ui:Ui.Label="並び" ui:Ui.Note="›" Click="OpenPresets" PointerEntered="OpenPresets"/>
+                    <Button x:Name="ResetPresetButton" Style="{StaticResource UiMenuItem}" ui:Ui.Icon="reload" ui:Ui.Label="この並びを初めの形に戻す" Click="ResetPreset"/>
+                    <Button x:Name="PreviousDocksButton" Style="{StaticResource UiMenuItem}" ui:Ui.Icon="undo" ui:Ui.Label="ひとつ前の並びに戻す" IsEnabled="False" Click="RestoreDocks"/>
+                    <Button x:Name="BringInButton" Style="{StaticResource UiMenuItem}" ui:Ui.Icon="window" ui:Ui.Label="外に出した窓をすべて中へ戻す" IsEnabled="False" Click="BringInDocks"/>
+                </StackPanel>
+                <StackPanel x:Name="PresetPage" Grid.Column="1" Spacing="2" Background="{StaticResource UiVoid}" Padding="1" MinWidth="200" VerticalAlignment="Bottom" Visibility="Collapsed">
+                    <StackPanel x:Name="PresetList" Spacing="2"/>
+                    <Border Style="{StaticResource UiMenuDivider}"/>
+                    <Button x:Name="SavePresetButton" Style="{StaticResource UiMenuItem}" ui:Ui.Icon="save" ui:Ui.Label="今の並びに名前を付けて保存…" Click="SavePreset"/>
+                    <Button x:Name="EditPresetsButton" Style="{StaticResource UiMenuItem}" ui:Ui.Icon="edit" ui:Ui.Label="自分の並びを整理…" Click="EditPresets"/>
+                </StackPanel>
+            </Grid>
         </StackPanel>
         <StackPanel x:Name="DisplayMenu" Spacing="2" Background="{StaticResource UiVoid}" Padding="1" HorizontalAlignment="Left" VerticalAlignment="Top" Visibility="Collapsed">
             <Grid ColumnSpacing="2">

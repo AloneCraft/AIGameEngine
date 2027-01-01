@@ -39,7 +39,7 @@ internal sealed partial class DockWindow{
         Grid.SetRow(this.Area,1);
         this.Frame.Children.Add(this.Area);
         this.Window=new Window{Content=this.Root};
-        this.Place(OnScreen(new((int)Float.X,(int)Float.Y,(int)Float.Width,(int)Float.Height)));
+        this.MoveTo(Float);
         this.Rest=this.Frame.DispatcherQueue.CreateTimer();
         this.Rest.Interval=TimeSpan.FromMilliseconds(300);
         this.Rest.IsRepeating=false;
@@ -103,6 +103,7 @@ internal sealed partial class DockWindow{
         this.Window.AppWindow.Move(new(Area.X,Area.Y));
         this.Window.AppWindow.Resize(new(Area.Width,Area.Height));
     }
+    internal void MoveTo(DockFloat Float)=>this.Place(OnScreen(new((int)Float.X,(int)Float.Y,(int)Float.Width,(int)Float.Height)));
     internal void MoveTo(int X,int Y)=>this.Window.AppWindow.Move(new(X,Y));
     private void Report(){
         // 最小化や最大化の間の大きさは、次に開くときに使わない。
