@@ -1,3 +1,4 @@
+using AIGameEngine.Rendering;
 using AIGameEngine.Lighting;
 using System.Numerics;
 using System.Text.Json;
@@ -96,7 +97,7 @@ public static partial class GltfImporter{
 
         // ここからメッシュローカルのジオメトリをglTF空間からエンジン空間へ移す（ADR-0027）。単一軸の
         // ミラーとなるため、表面の向きを保つには三角形の巻き順を反転する必要がある。
-        //（GltfAxisConversion.FlipTriangleWinding）。これはComputeTangentsの出力にも影響しない。
+        //（GltfAxisConversion.FlipTriangleWinding）。これは接線を生成する式の結果にも影響しない。
         //（各三角形の最後の2つのインデックスを入れ替えても、接線／従接線の式は変わらない。
         // ADR-0027で代数的に検証済み）。
         for(var I=0;I<Positions.Length;I++){
@@ -119,9 +120,8 @@ public static partial class GltfImporter{
             }
         }else{
             // 上記で既に変換済みのエンジン空間の位置／法線／UV／インデックスから
-            // 直接生成するため、ComputeTangentsがエンジン空間で自然に正しい接線基底の
-            // 向きの符号を導出でき、別途反転する必要はない。
-            Tangents=ComputeTangents(Positions,Normals,Uvs,Indices);
+            // 直接生成するため、接線基底の向きの符号を別途反転する必要はない。
+            Tangents=StageMeshGeometry.TangentsFor(Positions,Normals,Uvs,Indices);
         }
 
         return new ImportedMeshData{
@@ -308,59 +308,4 @@ public static partial class GltfImporter{
 
     private static GltfSceneImportResult SceneFailed(string Message)=>
         GltfSceneImportResult.Failed([new GltfImportDiagnostic(GltfImportDiagnosticSeverity.Error,Message)]);
-
-    /// <summary>
-    /// TANGENTアクセサーがないプリミティブ向けに、頂点ごとの接線を生成する（Lengyelの手法：
-    /// 「Computing Tangent Space Basis Vectors for an Arbitrary Mesh」）。各三角形のUV空間接線／従接線を3頂点へ累積し、
-    /// 頂点法線（共有の場合もある）に対してグラム・シュミット直交化した後、従接線から基底の向きの符号（w）を求める。
-    /// </summary>
-    private static Vector4[]ComputeTangents(IReadOnlyList<Vector3>Positions,IReadOnlyList<Vector3>Normals,IReadOnlyList<Vector2>Uvs,IReadOnlyList<uint>Indices){
-        var VertexCount=Positions.Count;
-        Vector3[]Tan=new Vector3[VertexCount];
-        Vector3[]Bitan=new Vector3[VertexCount];
-
-        for(var I=0;I+2<Indices.Count;I+=3){
-            var I0=Indices[I];
-            var I1=Indices[I+1];
-            var I2=Indices[I+2];
-
-            Vector3 Edge1=Positions[(int)I1]-Positions[(int)I0];
-            Vector3 Edge2=Positions[(int)I2]-Positions[(int)I0];
-            Vector2 DeltaUv1=Uvs[(int)I1]-Uvs[(int)I0];
-            Vector2 DeltaUv2=Uvs[(int)I2]-Uvs[(int)I0];
-
-            var Denominator=(DeltaUv1.X*DeltaUv2.Y)-(DeltaUv2.X*DeltaUv1.Y);
-            if(MathF.Abs(Denominator)<1e-12f){
-                continue;
-            }
-
-            var F=1f/Denominator;
-            Vector3 Tangent=F*((DeltaUv2.Y*Edge1)-(DeltaUv1.Y*Edge2));
-            Vector3 Bitangent=F*((DeltaUv1.X*Edge2)-(DeltaUv2.X*Edge1));
-
-            Tan[I0]+=Tangent;Tan[I1]+=Tangent;Tan[I2]+=Tangent;
-            Bitan[I0]+=Bitangent;Bitan[I1]+=Bitangent;Bitan[I2]+=Bitangent;
-        }
-
-        Vector4[]Result=new Vector4[VertexCount];
-        for(var I=0;I<VertexCount;I++){
-            Vector3 N=Normals[I];
-            Vector3 T=Tan[I];
-
-            Vector3 Orthogonalized=T-(N*Vector3.Dot(N,T));
-            Vector3 SafeTangent=Orthogonalized.LengthSquared()>1e-12f
-                ?Vector3.Normalize(Orthogonalized)
-                :ArbitraryTangentFor(N);
-
-            var Handedness=Vector3.Dot(Vector3.Cross(N,SafeTangent),Bitan[I])<0f?-1f:1f;
-            Result[I]=new Vector4(SafeTangent,Handedness);
-        }
-
-        return Result;
-    }
-
-    private static Vector3 ArbitraryTangentFor(Vector3 Normal){
-        Vector3 Reference=MathF.Abs(Normal.Y)<0.99f?Vector3.UnitY:Vector3.UnitX;
-        return Vector3.Normalize(Vector3.Cross(Reference,Normal));
-    }
 }

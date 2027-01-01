@@ -131,6 +131,7 @@ internal sealed partial class RenderRoster{
             ||World.TryGetComponent(Source,out BentMesh _)
             ||World.TryGetComponent(Source,out Hair _)
             ||World.TryGetComponent(Source,out Cloth _)
+            ||World.TryGetComponent(Source,out SkinnedCloth _)
             ||World.TryGetComponent(Source,out WaterSurface _)
             ||World.TryGetComponent(Source,out WaterFlow _)
             ||World.TryGetComponent(Source,out Trail _)
