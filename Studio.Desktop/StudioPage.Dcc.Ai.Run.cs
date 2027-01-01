@@ -79,7 +79,7 @@ public sealed partial class StudioPage{
     }
 
     private void ShowDccAiReply(string Request,string Reply,string StatusText){
-        this.History.Text+=$"あなた　{Request}\n\nAI（道具）　{Reply}\n\n";
+        this.AddTalk($"あなた　{Request}\n\nAI（道具）　{Reply}\n\n");
         this.Prompt.Text="";
         this.Status.Text=StatusText;
         this.Feedback("saved",this.StatusPanel);
@@ -87,7 +87,7 @@ public sealed partial class StudioPage{
 
     /// <summary>直してもう一度送れるように、書いた文は残す。</summary>
     private void ShowDccAiFailure(string Request,string Reason){
-        this.History.Text+=$"あなた　{Request}\n\nAI（道具のエラー）　{Reason}\n\n";
+        this.AddTalk($"あなた　{Request}\n\nAI（道具のエラー）　{Reason}\n\n");
         this.ShowError(new InvalidOperationException(Reason));
     }
 }

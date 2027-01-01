@@ -59,6 +59,10 @@
         <Setter Property="LineStackingStrategy" Value="BlockLineHeight"/>
         <Setter Property="FontWeight" Value="SemiBold"/>
     </Style>
+    <!-- 「送信」のように、窓の中でいちばん押すボタンの文字。見出しと同じ大きさで、太くしない。 -->
+    <Style x:Key="UiLargeLabel" TargetType="TextBlock" BasedOn="{StaticResource UiTitleText}">
+        <Setter Property="FontWeight" Value="Normal"/>
+    </Style>
 
     <Style x:Key="UiButton" TargetType="Button">
         <Setter Property="Background" Value="{StaticResource UiCell}"/>
@@ -147,7 +151,7 @@
     </Style>
     <!-- 上段の 1 段目に並べるもの。左右を広げて押しやすくする。 -->
     <Style x:Key="UiBarItem" TargetType="Button" BasedOn="{StaticResource UiButton}">
-        <Setter Property="ui:Ui.Prominent" Value="True"/>
+        <Setter Property="ui:Ui.LabelStyle" Value="{StaticResource UiTabLabel}"/>
         <Setter Property="Background" Value="{StaticResource UiVoid}"/>
         <Setter Property="Padding" Value="1"/>
         <Setter Property="FontSize" Value="{ThemeResource UiTabText}"/>
@@ -206,7 +210,7 @@
     <Style TargetType="ToggleButton" BasedOn="{StaticResource UiTab}"/>
     <!-- 窓のタブ。手前の窓は、窓の地と同じ色にして上端に線を引く。 -->
     <Style x:Key="UiDockTab" TargetType="ToggleButton" BasedOn="{StaticResource UiTab}">
-        <Setter Property="ui:Ui.Prominent" Value="True"/>
+        <Setter Property="ui:Ui.LabelStyle" Value="{StaticResource UiTabLabel}"/>
         <Setter Property="Background" Value="{StaticResource UiVoid}"/>
         <Setter Property="FontSize" Value="{ThemeResource UiTabText}"/>
         <Setter Property="MinHeight" Value="{ThemeResource UiTabHeight}"/>

@@ -512,6 +512,10 @@ internal sealed partial class UiConsistencyExploratoryProbe(WorkspaceOptions Opt
         // 5e. 右パネル AI チャットからの DCC 自然言語操作（複数アセット一括生成＋Undo/Redo＋履歴永続化）を確認
         await this.Click(this.Find<ToggleButton>("ChatTab"));
         await this.Settle(100);
+        var SendButton=this.Find<Button>("SendPromptButton");
+        var SendText=((Grid)SendButton.Content).Children.OfType<TextBlock>().Single();
+        Require(SendText.FontSize==UiScale.Title&&SendButton.ActualHeight==UiScale.Size(22)+2,$"「送信」の文字と高さが、見出しの大きさになっていません。 {SendText.FontSize} {SendButton.ActualHeight}");
+        await this.CheckAiSettings();
         var PromptBox=this.Find<TextBox>("Prompt");
         PromptBox.Text="「ai_stone_pillar」の石柱と材質とBGMをセットで作って";
         await this.Click(this.Find<Button>("SendPromptButton"));

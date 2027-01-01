@@ -106,6 +106,26 @@ internal sealed unsafe partial class CubeViewport:WebGpuCanvasElement{
         this.Invalidate();
         this.ViewChanged?.Invoke();
     }
+    /// <summary>今の向きを基準に、右・上・前へ動かす（m）。上は世界の上で、前は水平に進む。角度は度で、右と上を向くほうが正。</summary>
+    internal void MoveView(Vector3 Step,float TurnRight,float TurnUp){
+        var (Sin,Cos)=MathF.SinCos(this.Yaw);
+        this.Position+=new Vector3(Cos,0,-Sin)*Step.X+Vector3.UnitY*Step.Y+new Vector3(Sin,0,Cos)*Step.Z;
+        this.Orbit(TurnRight*MathF.PI/180,-TurnUp*MathF.PI/180);
+        this.Invalidate();
+        this.ViewChanged?.Invoke();
+    }
+    /// <summary>カメラを置き、指定した点へ向ける。</summary>
+    internal void PlaceView(Vector3 At,Vector3 Target){
+        if(this.Lens.IsFlat){throw new InvalidOperationException("今は平行投影の表示です。パースペクティブにすると、向きを決められます。");}
+        var Way=Target-At;
+        if(!(Way.Length()>1e-4f)){throw new ArgumentException("カメラの場所と、向ける先が同じです。");}
+        Way=Vector3.Normalize(Way);
+        this.Position=At;
+        this.Yaw=MathF.Atan2(Way.X,Way.Z);
+        this.Pitch=Math.Clamp(MathF.Asin(Math.Clamp(-Way.Y,-1,1)),-1.5f,1.5f);
+        this.Invalidate();
+        this.ViewChanged?.Invoke();
+    }
     internal void HighlightNode(int Index){
         if(Index!=this.SelectedNode){
             this.ChosenAt=UiMotion.Now;

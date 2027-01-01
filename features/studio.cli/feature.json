@@ -7,7 +7,7 @@
     "別の PC からの接続"
   ],
   "invariants": [
-    "--control を付けずに起動した Studio は、受け口を開かない",
+    "--control を付けずに起動した Studio は、操作コマンドの受け口を開かない。AI に頼んでいる間だけ開く AI 用の受け口では、視点と選択と作業コピー以外を動かせない",
     "受け口に接続できるのは、この PC の同じ利用者だけ",
     "マウスとキーボードの入力を奪わない",
     "編集の結果は、画面から操作した場合と同じになる",
@@ -34,7 +34,8 @@
     "Studio.Desktop/StudioPage.Home.cs",
     "Studio.Desktop/App.xaml.cs",
     "Studio.Desktop/Platforms/Desktop/Program.cs",
-    "Studio.Core/CodexChat.cs",
+    "Studio.Desktop/StudioPage.Ai.cs",
+    "src/Engine/Authoring/Studio/AiChat.cs",
     "src/Engine/Authoring/ChildProcess.cs",
     "src/Engine/Authoring/GameChangeReview.cs"
   ],

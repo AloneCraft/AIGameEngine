@@ -49,8 +49,8 @@
 | 順番 | 今の状態 | 直し方 |
 | --- | --- | --- |
 | 1 | 実装済み。[読み書きできる文書](../../../Authoring/GameWorkspace.cs)に、ゲームの `企画` フォルダーの Markdown を加えた（[機能票](../../../features/authoring.planning-docs/feature.json)） | C# やシーンと同じ差分の確認と版の照合を通す。[書き方](../開発ハーネス/lv2.md#変更案を作って反映する) |
-| 2 | [Studio](../../../Studio.Desktop/StudioPage.xaml.cs) は依頼ごとに新しい会話を作り、前の相談が残らない | 企画書を読ませるか、会話を続ける |
-| 3 | [Codex の起動処理](../../../Studio.Core/CodexChat.cs)に、作者の PC の個人設定を切り離す指定がない。無関係な道具や手順が混ざるかは未確認 | 混ざるかを調べ、ゲーム制作に要るものだけを渡す |
+| 2 | 一部実装済み。[Studio](../../../Studio.Desktop/StudioPage.Ai.cs) は、これまでの会話の終わりの部分を次の依頼に付ける。ゲームを切り替えるか Studio を閉じると残らない | 長い相談は企画書に残して読ませる |
+| 3 | 実装済み。[AI の起動処理](../../../src/Engine/Authoring/Studio/AiChat.cs)は、作者の PC の設定のファイルを読ませず、道具は AIGameEngine の物だけを渡す | 関係のない道具を足さない |
 | 4 | Studio の依頼文に[自律レベル](../自律レベル/lv2.md)が入っていない | 選んだレベルを依頼と一緒に渡す |
 
 ## 確認方法（案）

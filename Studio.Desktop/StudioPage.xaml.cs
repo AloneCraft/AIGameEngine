@@ -13,7 +13,6 @@ public sealed partial class StudioPage:Page{
     private WorkspaceOptions Options;
     private GameWorkspace Workspace;
     private readonly CancellationTokenSource Lifetime=new();
-    private GameChangeReview? LastReview;
     private string? Game;
     private Document? Current;
     private string DisplayedText="";
@@ -94,8 +93,7 @@ public sealed partial class StudioPage:Page{
         this.Lifetime.Cancel();
         this.StopDcc();
         // この後は SendPrompt の続きが動かないことがあるので、AI の作業コピーをここで消す。
-        try{this.LastReview?.Dispose();}
-        catch(Exception Error)when(Error is IOException or UnauthorizedAccessException){Trace.WriteLine(Error.Message);}
+        this.DropAiStage();
         this.StopGameView();
         this.CloseLive();
         this.StopGraphWatch(this.GraphWatched);
@@ -183,7 +181,7 @@ public sealed partial class StudioPage:Page{
             this.WatchAssetSources(CheckStale:true);
             this.SelectImportedAsset(null,null);
             this.RefreshContent();
-            this.History.Text="";
+            this.ForgetAiTalk();
             var Initial=GameWorkspace.MainScene(this.LibraryFiles)??this.LibraryFiles.FirstOrDefault(IsScenePath)??this.LibraryFiles.FirstOrDefault();
             if(Initial!=null){this.OpenFile(Initial);}
             this.SetViewportMode(true);
@@ -386,48 +384,6 @@ public sealed partial class StudioPage:Page{
         }
         this.Feedback("saved",this.StatusPanel);
     });
-    private void PromptKeyDown(object Sender,Microsoft.UI.Xaml.Input.KeyRoutedEventArgs Args){
-        if(Args.Key!=Windows.System.VirtualKey.Enter||!KeyHeld(Windows.System.VirtualKey.Control)){return;}
-        Args.Handled=true;
-        if(this.SendPromptButton.IsEnabled){this.SendPrompt(this.SendPromptButton,new RoutedEventArgs());}
-    }
-    private async void SendPrompt(object Sender,RoutedEventArgs Args){
-        var Request=this.Prompt.Text.Trim();
-        if(Request.Length==0||this.Reviewing){return;}
-        if(this.TryHandleDccAiPrompt(Request)){return;}
-        await this.Run(Sender,async Name=>{
-            this.Status.Text="AI が作業中…";
-            // 素材を写して調べるのに時間がかかるので、画面を止めない。
-            using var Review=await Task.Run(()=>new GameChangeReview(this.Options,this.Workspace,Name));
-            this.LastReview=Review;
-            var Context=new List<string>();
-            if(this.Current is {} Doc){Context.Add("開いているファイル "+Doc.Path);}
-            if(this.OpenScenePath is {} Scene){Context.Add("シーン "+Scene);}
-            if(this.ActiveNodeId is {} Id){Context.Add("選択中のノード "+this.EntityTitle.Text+" · ID "+Id);}
-            if(Review.UncopiedAssets.Count>0){Context.Add("大きいため作業コピーに入れていない素材（同じ名前で作らないこと） "+string.Join("、",Review.UncopiedAssets.Take(20)));}
-            var Reply=await new CodexChat().Send(Review.Options,Name,string.Join("\n",Context.Append(Request)),this.Lifetime.Token,
-                new Progress<string>(Message=>this.Status.Text=Message),ReviewOnly:true);
-            this.History.Text+=$"あなた　{Request}\n\nAI　{Reply}\n\n";
-            this.Prompt.Text="";
-            var Changes=Review.Changes();
-            var Assets=await Task.Run(Review.AssetChanges);
-            if(Changes.Length+Assets.Length==0){this.Status.Text="AI の応答を受信しました";return;}
-            this.Reviewing=true;
-            this.WorkArea.IsEnabled=true;
-            try{
-                var Selected=await this.ReviewChanges(Changes,Assets);
-                if(Selected.Documents.Length+Selected.Assets.Length==0){this.Status.Text="AI の変更を適用せずに終了しました";return;}
-                this.ApplyAiReview(Review,Selected.Documents,Selected.Assets,Request);
-            }finally{this.Reviewing=false;this.WorkArea.IsEnabled=false;}
-            var Previous=this.Current?.Path;
-            var Info=this.Workspace.Inspect(Name);
-            this.LibraryFiles=Info.Files.ToArray();
-            this.RefreshContent();
-            this.Display(Previous!=null&&Info.Files.Contains(Previous)?this.Workspace.Read(Name,Previous):null);
-            this.Status.Text="承認した AI の変更を適用しました";
-            this.Feedback("saved",this.StatusPanel);
-        });
-    }
     private void OpenPreview(object Sender,RoutedEventArgs Args)=>this.Command(Sender,()=>{
         this.SavePending();
         if(this.Game==null){throw new InvalidOperationException("ゲームを開いてください。");}

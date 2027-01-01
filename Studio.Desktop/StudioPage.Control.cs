@@ -34,10 +34,9 @@ public sealed partial class StudioPage{
         this.HostWindow?.Close();
     }
 
-    internal void StartControl()=>_=this.ServeControl(this.Lifetime.Token);
+    internal void StartControl()=>_=this.ServePipe(ControlPipePrefix+Environment.ProcessId,this.RunControl,this.Lifetime.Token);
 
-    private async Task ServeControl(CancellationToken Token){
-        var Name=ControlPipePrefix+Environment.ProcessId;
+    private async Task ServePipe(string Name,Func<string[],Task<string>> Answer,CancellationToken Token){
         while(!Token.IsCancellationRequested){
             try{
                 await using var Pipe=new NamedPipeServerStream(Name,PipeDirection.InOut,1,PipeTransmissionMode.Byte,PipeOptions.Asynchronous|PipeOptions.CurrentUserOnly);
@@ -46,7 +45,7 @@ public sealed partial class StudioPage{
                 var Line=await Reader.ReadLineAsync(Token);
                 if(Line is null){continue;}
                 var Args=JsonSerializer.Deserialize<string[]>(Line)??[];
-                var Reply=await this.OnInterface(Args);
+                var Reply=await this.OnInterface(()=>Answer(Args));
                 try{
                     await Pipe.WriteAsync(Encoding.UTF8.GetBytes(JsonSerializer.Serialize(new{ok=Reply.Ok,text=Reply.Text})+"\n"),Token);
                     await Pipe.FlushAsync(Token);
@@ -64,13 +63,13 @@ public sealed partial class StudioPage{
         }
     }
 
-    private Task<(bool Ok,string Text)> OnInterface(string[] Args){
+    private Task<(bool Ok,string Text)> OnInterface(Func<Task<string>> Answer){
         var Done=new TaskCompletionSource<(bool,string)>(TaskCreationOptions.RunContinuationsAsynchronously);
         if(!this.DispatcherQueue.TryEnqueue(async()=>{
             (bool,string) Reply;
             this.Answering=true;
             try{
-                Reply=(true,await this.RunControl(Args));
+                Reply=(true,await Answer());
             }catch(global::System.Exception Error)when(!global::AIGameEngine.Contracts.ExceptionGuard.IsFatal(Error)){
                 Reply=(false,Error.Message);
             }
@@ -155,6 +154,7 @@ public sealed partial class StudioPage{
                 if(this.Reviewing){throw new InvalidOperationException("先にレビュー待ちの変更を ai-apply / ai-reject で処理してください。");}
                 this.ShowPane(ChatPane);
                 this.Prompt.Text=string.Join(' ',Parts);
+                if(this.AiRunning){throw new InvalidOperationException("前の依頼がまだ終わっていません。");}
                 this.SendPrompt(this.SendPromptButton,new RoutedEventArgs());
                 return "AI への送信を開始しました。ai-state で進捗を確認できます。";
             }

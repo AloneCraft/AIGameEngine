@@ -1,4 +1,5 @@
 using AIGameEngine.Contracts;
+using AIGameEngine.Editor;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 
@@ -7,7 +8,8 @@ namespace AIGameEngine.Studio;
 /// <summary>この PC だけの画面の設定。ゲームのフォルダーには書かない。</summary>
 internal static class StudioSettings{
     private const string TextPercentKey="textPercent",MotionKey="motion",GameViewKey="gameView",EffectsKey="viewEffects",
-        DocksKey="docks",PresetKey="dockPreset",MyPresetsKey="dockPresets",HomeKey="startAtHome",GameKey="lastGame",SpeedKey="cameraSpeed",TileKey="contentTile",FavoritesKey="contentFavorites",CollectionsKey="contentCollections";
+        DocksKey="docks",PresetKey="dockPreset",MyPresetsKey="dockPresets",HomeKey="startAtHome",GameKey="lastGame",SpeedKey="cameraSpeed",TileKey="contentTile",FavoritesKey="contentFavorites",CollectionsKey="contentCollections",
+        AiServiceKey="aiService",AiChoicesKey="aiConnections";
     /// <summary>試験では <c>AIGE_STUDIO_SETTINGS</c> で保存先を分ける。</summary>
     private static string FileName=>Environment.GetEnvironmentVariable("AIGE_STUDIO_SETTINGS") is {Length:>0} Named?Named:
         Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"AIGameEngine","studio-settings.json");
@@ -80,6 +82,20 @@ internal static class StudioSettings{
         get=>Read()[TileKey] is JsonValue Value&&Value.TryGetValue<int>(out var Size)?Math.Clamp(Size,0,2):1;
         set=>Save(TileKey,value);
     }
+    /// <summary>選んでいる AI の接続先の番号。</summary>
+    internal static string? AiService=>Text(Read()[AiServiceKey]);
+    /// <summary>接続先ごとに覚えた、モデルと考える深さとつなぐ先。API キーはここに書かない。</summary>
+    internal static AiConnection ReadAi(AiService Service){
+        var Saved=(Read()[AiChoicesKey] as JsonObject)?[Service.Id] as JsonObject;
+        return new(Service,Text(Saved?["model"])??"",Text(Saved?["effort"])??"",Text(Saved?["address"])??"");
+    }
+    internal static void SaveAi(AiConnection Chosen){
+        var All=Read()[AiChoicesKey]?.DeepClone() as JsonObject??[];
+        All[Chosen.Service.Id]=new JsonObject{["model"]=Chosen.Model,["effort"]=Chosen.Effort,["address"]=Chosen.Address};
+        Save(AiChoicesKey,All);
+        Save(AiServiceKey,Chosen.Service.Id);
+    }
+    private static string? Text(JsonNode? Item)=>Item is JsonValue Value&&Value.TryGetValue<string>(out var Found)?Found:null;
     /// <summary>コンテンツブラウザのお気に入り。ゲームごとに持つ。</summary>
     internal static string[] Favorites(string Game)=>Texts((Read()[FavoritesKey] as JsonObject)?[Game]);
     internal static void SaveFavorites(string Game,IEnumerable<string> Paths){

@@ -316,11 +316,23 @@
                         </StackPanel>
                     </ScrollViewer>
                     <Grid ui:DockHost.Pane="ai" ui:DockHost.Title="AI" ui:DockHost.Icon="ai" ui:DockHost.Tab="ChatTab" x:Name="ChatDock" RowSpacing="2">
-                        <Grid.RowDefinitions><RowDefinition Height="*"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+                        <Grid.RowDefinitions><RowDefinition Height="*"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
                         <TextBox x:Name="History" Style="{StaticResource UiArea}" IsReadOnly="True" TextWrapping="Wrap" AutomationProperties.Name="AI との会話"
                                  PlaceholderText="選択中の物と開いているファイルを、AI に自動で伝えます。変更は確認してから適用します。"/>
-                        <TextBox x:Name="Prompt" Grid.Row="1" Style="{StaticResource UiArea}" Background="{StaticResource UiCell}" PlaceholderText="例：石柱と材質とBGMをセットで作って（Ctrl+Enter で送信）" ToolTipService.ToolTip="通常のゲーム編集に加え、「石柱と材質とBGMをセットで作って」「元に戻して」「やり直して」「AI案を取り消して」や /dcc model|material|sprite|music|timeline|style|optimize|undo|redo|undo-ai をそのまま実行できます。" AutomationProperties.Name="AI への指示" TextWrapping="Wrap" MaxHeight="160" PreviewKeyDown="PromptKeyDown"/>
-                        <Button x:Name="SendPromptButton" Grid.Row="2" Style="{StaticResource UiPrimary}" ui:Ui.Icon="send" ui:Ui.Label="送信" ToolTipService.ToolTip="送信（Ctrl+Enter）" Click="SendPrompt"/>
+                        <Grid x:Name="AiLogRow" Grid.Row="1" ColumnSpacing="2" Visibility="Collapsed">
+                            <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                            <TextBlock x:Name="AiTotalText" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" Foreground="{StaticResource UiSub}"/>
+                            <Button x:Name="AiLogButton" Grid.Column="1" ui:Ui.Icon="log" ui:Ui.Label="記録" ToolTipService.ToolTip="AI と道具（MCP）のやり取りを、縮めずに出力ログへ出す" Click="ShowAiLog"/>
+                        </Grid>
+                        <TextBox x:Name="Prompt" Grid.Row="2" Style="{StaticResource UiArea}" Background="{StaticResource UiCell}" PlaceholderText="例：石柱と材質とBGMをセットで作って（Ctrl+Enter で送信）" ToolTipService.ToolTip="通常のゲーム編集に加え、「石柱と材質とBGMをセットで作って」「元に戻して」「やり直して」「AI案を取り消して」や /dcc model|material|sprite|music|timeline|style|optimize|undo|redo|undo-ai をそのまま実行できます。" AutomationProperties.Name="AI への指示" TextWrapping="Wrap" MaxHeight="160" PreviewKeyDown="PromptKeyDown"/>
+                        <Grid x:Name="SendRow" Grid.Row="3" ColumnSpacing="2" SizeChanged="ArrangeSendRow">
+                            <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+                            <Grid.ColumnDefinitions><ColumnDefinition Width="*" MinWidth="64"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                            <Button x:Name="SendPromptButton" Style="{StaticResource UiPrimary}" ui:Ui.LabelStyle="{StaticResource UiLargeLabel}" ui:Ui.Icon="send" ui:Ui.Label="送信" ToolTipService.ToolTip="送信（Ctrl+Enter）" Click="SendPrompt"/>
+                            <Button x:Name="AiServiceButton" Grid.Column="1" VerticalAlignment="Stretch" ui:Ui.Icon="gear" ui:Ui.Label="Codex" ToolTipService.ToolTip="AI の接続先と API キー" Click="OpenAiSettings"/>
+                            <ComboBox x:Name="AiModelChoice" Grid.Column="2" VerticalAlignment="Stretch" AutomationProperties.Name="AI のモデル" DropDownOpened="AiModelsOpened" SelectionChanged="AiModelChanged"/>
+                            <ComboBox x:Name="AiEffortChoice" Grid.Column="3" VerticalAlignment="Stretch" AutomationProperties.Name="AI の考える深さ" ToolTipService.ToolTip="AI の考える深さ。深いほど、時間とトークンを使う" SelectionChanged="AiEffortChanged"/>
+                        </Grid>
                     </Grid>
                     <Grid ui:DockHost.Pane="content" ui:DockHost.Title="コンテンツブラウザ" ui:DockHost.Icon="folder" ui:DockHost.Tab="ContentTab" x:Name="ContentDock" Background="{StaticResource UiPanel}" ColumnSpacing="2"
                           BorderBrush="{StaticResource UiPanel}" BorderThickness="1" AllowDrop="True" DragOver="ContentDragOver" DragLeave="ContentDragLeave" Drop="ContentDrop">
@@ -661,6 +673,8 @@
     </Grid>
     </Grid>
     </ContentControl>
+    <!-- AI の作業中は画面の操作を受けないので、止めるボタンは外に置く。 -->
+    <Button x:Name="AiStopButton" Visibility="Collapsed" HorizontalAlignment="Right" VerticalAlignment="Bottom" Style="{StaticResource UiPrimary}" ui:Ui.Icon="stop" ui:Ui.Label="AI を中止" ToolTipService.ToolTip="AI の作業を止める。ゲームは変わらない" Click="StopAi"/>
     <Grid x:Name="MapAskLayer" Visibility="Collapsed" Background="{StaticResource UiShade}" KeyDown="MapAskKeyDown">
         <StackPanel MaxWidth="660" Margin="16" VerticalAlignment="Center" Spacing="2" Background="{StaticResource UiVoid}" Padding="1">
             <Grid Background="{StaticResource UiPanel}" Padding="1" ColumnSpacing="2">
