@@ -12,17 +12,17 @@ public sealed class FolderSwap(string Place){
     public void Begin(){
         if(Directory.Exists(this.Old)){
             if(Directory.Exists(Place)){Directory.Delete(this.Old,recursive:true);}
-            else{Directory.Move(this.Old,Place);}
+            else{FolderMove.Run(this.Old,Place);}
         }
         if(Directory.Exists(this.Next)){Directory.Delete(this.Next,recursive:true);}
     }
     /// <summary>新しい中身に替える。ほかのプログラムがファイルを使っていて替えられなければ、前の中身のまま失敗する。</summary>
     public void Finish(){
         var Had=Directory.Exists(Place);
-        if(Had){Directory.Move(Place,this.Old);}
-        try{Directory.Move(this.Next,Place);}
+        if(Had){FolderMove.Run(Place,this.Old);}
+        try{FolderMove.Run(this.Next,Place);}
         catch(Exception Error)when(Error is IOException or UnauthorizedAccessException){
-            if(Had){Directory.Move(this.Old,Place);}
+            if(Had){FolderMove.Run(this.Old,Place);}
             throw new IOException("新しい中身に入れ替えられません。前の版を残しました。ほかのプログラムが使っていないか確かめて、もう一度行ってください。\n"+this.Next,Error);
         }
         // 替わった後なので、前の中身を消せなくても失敗ではない。次の Begin が消す。

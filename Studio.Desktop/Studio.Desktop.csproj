@@ -61,6 +61,10 @@
     <ItemGroup><BrowserCompilerFile Include="$(BrowserCompilerOutput)wwwroot/**/*" /></ItemGroup>
     <Copy SourceFiles="@(BrowserCompilerFile)" DestinationFolder="$(BrowserCompilerTo)%(RecursiveDir)" SkipUnchangedFiles="true" />
   </Target>
+  <ItemGroup>
+    <!-- 道具の名前空間にも File がある（書く前の中身を履歴に控える物）。ここでは .NET の物を使う。 -->
+    <Using Include="System.IO.File" Alias="File" />
+  </ItemGroup>
   <!-- GLB を読む部品は、実行中に型を調べて JSON を読む。使っていないと見なされた型を削ると、読めない GLB が出るので、丸ごと残す。 -->
   <Target Name="KeepGltfReader" BeforeTargets="PrepareForILLink" Condition="$(TargetFramework.EndsWith('-browserwasm'))">
     <ItemGroup>

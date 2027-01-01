@@ -27,44 +27,55 @@ public sealed class DccHttpExternalGenerator:IExternalGenerator {
     public DccHttpExternalGenerator(DccHttpGeneratorConfig Config,HttpClient? Client=null,Func<string,string?>? ReadEnv=null){
         ArgumentNullException.ThrowIfNull(Config);
         if(string.IsNullOrWhiteSpace(Config.ProviderName)){
-            throw new ArgumentException("ProviderName is required.",nameof(Config));
+            throw new ArgumentException("送り先の名前がありません。");
         }
-        if(!Uri.TryCreate(Config.EndpointUrl,UriKind.Absolute,out var Parsed)||Parsed.Scheme is not ("http" or "https")){
-            throw new ArgumentException("EndpointUrl must be an absolute http/https URL.",nameof(Config));
+        // 鍵を送るので、暗号にしない http は、この PC の中だけに限る。
+        if(!Uri.TryCreate(Config.EndpointUrl,UriKind.Absolute,out var Parsed)||!(Parsed.Scheme=="https"||Parsed.Scheme=="http"&&Parsed.IsLoopback)){
+            throw new ArgumentException("送り先は https:// で始まる URL を書いてください。");
+        }
+        // 鍵そのものを書いた人がいても、画面や記録に出さない。
+        if(string.IsNullOrWhiteSpace(Config.ApiKeyEnvVar)||Config.ApiKeyEnvVar.Length>64||!Config.ApiKeyEnvVar.All(static Letter=>char.IsAsciiLetterOrDigit(Letter)||Letter=='_')){
+            throw new ArgumentException("鍵の環境変数は、英字、数字、「_」の名前で書いてください。鍵そのものは書かないでください。");
         }
         this.Config=Config;
-        this.Client=Client??new HttpClient{Timeout=TimeSpan.FromSeconds(30)};
+        this.Client=Client??new HttpClient{Timeout=TimeSpan.FromMinutes(5)};
         this.ReadEnv=ReadEnv??Environment.GetEnvironmentVariable;
     }
 
-    public byte[] Generate(DccExternalGenerationRequest Request){
+    public byte[] Generate(DccExternalGenerationRequest Request)=>this.GenerateAsync(Request,CancellationToken.None).GetAwaiter().GetResult();
+
+    /// <returns>受け取った応答。画像の場所だけが返ったときは、そこから受け取った中身。</returns>
+    public async Task<byte[]> GenerateAsync(DccExternalGenerationRequest Request,CancellationToken Token){
         ArgumentNullException.ThrowIfNull(Request);
         if(!Request.AuthorApproved){
-            throw new UnauthorizedAccessException("Author approval is required before calling an external HTTP generator.");
+            throw new UnauthorizedAccessException("送る内容と金額を確かめて、承認してから実行してください。");
         }
-        var ApiKey=string.IsNullOrWhiteSpace(this.Config.ApiKeyEnvVar)?null:this.ReadEnv(this.Config.ApiKeyEnvVar);
+        string? ApiKey=null;
+        if(!string.IsNullOrWhiteSpace(this.Config.ApiKeyEnvVar)){ApiKey=this.ReadEnv(this.Config.ApiKeyEnvVar);}
         if(string.IsNullOrWhiteSpace(ApiKey)){
-            throw new InvalidOperationException($"環境変数 '{this.Config.ApiKeyEnvVar}' に API キーが設定されていません。");
+            throw new InvalidOperationException($"環境変数「{this.Config.ApiKeyEnvVar}」に鍵がありません。Windows の環境変数に入れて、Studio を開き直してください。");
         }
-
-        var BodyJson=JsonSerializer.Serialize(new{
-            model=string.IsNullOrWhiteSpace(Request.ModelName)?this.Config.ModelName:Request.ModelName,
-            prompt=Request.Prompt,
-            license=Request.LicenseTerms,
-            estimatedCostUsd=Request.EstimatedCostUsd
-        });
+        var Model=Request.ModelName;
+        if(string.IsNullOrWhiteSpace(Model)){Model=this.Config.ModelName;}
+        // 許諾や金額はこちらの控えで、相手の知らない項目を送ると断られることがあるため、送らない。
+        var BodyJson=JsonSerializer.Serialize(new{model=Model,prompt=Request.Prompt});
 
         using var HttpReq=new HttpRequestMessage(HttpMethod.Post,this.Config.EndpointUrl){
             Content=new StringContent(BodyJson,Encoding.UTF8,"application/json")
         };
         HttpReq.Headers.Authorization=new AuthenticationHeaderValue("Bearer",ApiKey);
-
-        using var Response=this.Client.SendAsync(HttpReq).GetAwaiter().GetResult();
-        var Bytes=Response.Content.ReadAsByteArrayAsync().GetAwaiter().GetResult();
+        var Bytes=await this.ReceiveAsync(HttpReq,Token).ConfigureAwait(false);
+        if(DccGeneratedMedia.Read(Bytes).Count>0||DccGeneratedMedia.LinkIn(Bytes) is not {} Link){return Bytes;}
+        // 受け取り先は別の会社のこともあるので、鍵は付けない。
+        using var Follow=new HttpRequestMessage(HttpMethod.Get,Link);
+        return await this.ReceiveAsync(Follow,Token).ConfigureAwait(false);
+    }
+    private async Task<byte[]> ReceiveAsync(HttpRequestMessage Message,CancellationToken Token){
+        using var Response=await this.Client.SendAsync(Message,Token).ConfigureAwait(false);
         if(!Response.IsSuccessStatusCode){
-            // レスポンス本文に秘密情報が含まれる可能性があるため、ステータスコードのみ返す。
-            throw new HttpRequestException($"外部生成 API がエラーを返しました: HTTP {(int)Response.StatusCode} ({Response.ReasonPhrase})");
+            // 応答の中身には秘密が入ることがあるため、番号だけを伝える。
+            throw new HttpRequestException($"相手のサービスが断りました（HTTP {(int)Response.StatusCode} {Response.ReasonPhrase}）。");
         }
-        return Bytes;
+        return await Response.Content.ReadAsByteArrayAsync(Token).ConfigureAwait(false);
     }
 }

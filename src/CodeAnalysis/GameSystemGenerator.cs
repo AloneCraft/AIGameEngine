@@ -395,7 +395,7 @@ public sealed class GameSystemGenerator:IIncrementalGenerator{
                 SceneInstantiateEmitter.Emit(Spc,SceneDeclaration,Registry,RuntimeComponents,Source.Gate.HasSceneSpawnContract);
 
                 if(SceneDeclaration.IsStartupScene){
-                    SceneStartupSystemEmitter.EmitHiddenSystem(Spc,SceneDeclaration);
+                    SceneStartupSystemEmitter.EmitHiddenSystem(Spc,SceneDeclaration,ValidSceneDeclarations);
                 }
             }
         });

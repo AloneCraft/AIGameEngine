@@ -84,8 +84,10 @@ public sealed partial class StudioPage:Page{
     private void ShowUnsaved(){
         var Unsaved=this.HasChanges;
         this.UnsavedMark.Visibility=Unsaved?Visibility.Visible:Visibility.Collapsed;
-        Ui.SetIcon(this.SavedStatus,Unsaved?"save":"check");
-        Ui.SetLabel(this.SavedStatus,Unsaved?"未保存":"すべて保存済み");
+        //地図は別の画面で保存する。地図が未保存の間は「すべて保存済み」と出さない。
+        var Map=this.MapEditor is {HasUnsaved:true};
+        Ui.SetIcon(this.SavedStatus,Unsaved||Map?"save":"check");
+        Ui.SetLabel(this.SavedStatus,Unsaved?"未保存":Map?"地図が未保存":"すべて保存済み");
     }
 
     public void Stop(){
@@ -135,7 +137,7 @@ public sealed partial class StudioPage:Page{
     }
     private async void ImportGameArchive(){
         var Input=new TextBox{Header="プロジェクト ZIP のパス"};
-        var Dialog=new UiDialog{XamlRoot=this.XamlRoot,Title="ZIP を開く",
+        var Dialog=new UiDialog{XamlRoot=this.DialogRoot,Title="ZIP を開く",
             Content=Input,PrimaryButtonText="取り込む",CloseButtonText="戻る",IsPrimaryButtonEnabled=false};
         Input.TextChanged+=(_,_)=>Dialog.IsPrimaryButtonEnabled=!string.IsNullOrWhiteSpace(Input.Text);
         try{
@@ -165,9 +167,11 @@ public sealed partial class StudioPage:Page{
             var Info=this.Workspace.Inspect(Name);
             // 前のゲームのビルドと「実行」を止める。次のゲームを待たせない。
             this.RunStop?.Cancel();
+            this.ProfileStop?.Cancel();
             this.CloseLive();
             this.Game=Name;
             this.OpenScenePath=null;
+            this.SwitchDccGame(Name);
             this.CloseLanguage();
             this.FoldedNodes.Clear();
             this.SceneHistories.Clear();
@@ -180,17 +184,14 @@ public sealed partial class StudioPage:Page{
             this.SelectImportedAsset(null,null);
             this.RefreshContent();
             this.History.Text="";
-            var Initial=this.LibraryFiles.FirstOrDefault(P=>IsScenePath(P)&&Path.GetFileName(P).StartsWith("Lvl_",StringComparison.OrdinalIgnoreCase))
-                ??this.LibraryFiles.FirstOrDefault(P=>IsScenePath(P)&&Path.GetFileName(P).Equals("ExampleProjectWelcome.json",StringComparison.OrdinalIgnoreCase))
-                ??this.LibraryFiles.FirstOrDefault(P=>P.StartsWith("Scenes/Maps/",StringComparison.OrdinalIgnoreCase)&&P.EndsWith(".json",StringComparison.OrdinalIgnoreCase))
-                ??this.LibraryFiles.FirstOrDefault(P=>P.StartsWith("Scenes/場面/",StringComparison.OrdinalIgnoreCase)&&P.EndsWith(".json",StringComparison.OrdinalIgnoreCase))
-                ??this.LibraryFiles.FirstOrDefault(IsScenePath)??this.LibraryFiles.FirstOrDefault();
+            var Initial=GameWorkspace.MainScene(this.LibraryFiles)??this.LibraryFiles.FirstOrDefault(IsScenePath)??this.LibraryFiles.FirstOrDefault();
             if(Initial!=null){this.OpenFile(Initial);}
             this.SetViewportMode(true);
             this.ShowGameName();
             this.SaveView(()=>StudioSettings.LastGame=Name);
             this.Status.Text=Name+" · "+Info.Template;
             this.TidyLater(this.Workspace,Name);
+            this.ReloadGamePanes();
             return true;
         }catch(global::System.Exception Error)when(!global::AIGameEngine.Contracts.ExceptionGuard.IsFatal(Error)){
             this.ShowError(Error);
@@ -293,24 +294,47 @@ public sealed partial class StudioPage:Page{
         this.Status.Text="保存しました · "+Saved.Path;
         this.Feedback("saved",this.StatusPanel);
     }
-    private void SaveFile(object Sender,RoutedEventArgs Args)=>this.Command(Sender,this.Save);
-    private void UseEngineSource(object Sender,RoutedEventArgs Args)=>this.Command(Sender,()=>{
-        if(this.Game==null){throw new InvalidOperationException("ゲームを開いてください。");}
-        this.SavePending();
-        this.CloseLanguage();
-        this.CloseLive();
-        this.Workspace.UseEngineSource(this.Game);
-        this.RestartGameView();
-        this.Status.Text="エンジンのソースを使う形にしました";
-        this.Feedback("saved",this.StatusPanel);
+    private void SaveFile(object Sender,RoutedEventArgs Args)=>this.Command(Sender,()=>{
+        //下の「地図が未保存」を押したときは、地図を保存する。
+        if(ReferenceEquals(Sender,this.SavedStatus)&&!this.HasChanges&&this.MapEditor is {HasUnsaved:true} Map){
+            Map.Save();
+            this.Status.Text=Map.Report;
+            return;
+        }
+        this.Save();
     });
+    private async void UseEngineSource(object Sender,RoutedEventArgs Args){
+        try{
+            if(this.Game is not {} Name){throw new InvalidOperationException("ゲームを開いてください。");}
+            if(this.Workspace.IsDemo(Name)){throw new InvalidOperationException("デモは、もともとエンジンのソースを直接使っています。");}
+            var Confirm=new UiDialog{
+                XamlRoot=this.DialogRoot,Title="エンジンのソースを使う形にしますか？",PrimaryButtonText="書き換える",CloseButtonText="やめる",
+                Content=new TextBlock{TextWrapping=TextWrapping.Wrap,
+                    Text=$"「{Name}」のプロジェクト設定（{Name}.csproj、Directory.Build.props、Directory.Build.targets、{Name}.slnx）を書き換えます。書き換える前のファイルは、ゲームの .cge フォルダーに控えます。"},
+            };
+            if(await Confirm.ShowAsync()!=ContentDialogResult.Primary||this.Game!=Name){return;}
+            this.Feedback("click",(FrameworkElement)Sender);
+            this.SavePending();
+            this.CloseLanguage();
+            this.CloseLive();
+            var Backup=this.Workspace.UseEngineSource(Name);
+            this.RestartGameView();
+            this.Status.Text="エンジンのソースを使う形にしました。元の設定ファイルの控え: "+Path.GetRelativePath(this.Workspace.GameDirectory(Name),Backup);
+            this.Feedback("saved",this.StatusPanel);
+        }catch(global::System.Exception Error)when(!global::AIGameEngine.Contracts.ExceptionGuard.IsFatal(Error)){this.ShowError(Error);}
+    }
     private async void BindAssets(object Sender,RoutedEventArgs Args){
         if(this.Game==null){this.Status.Text="素材を接続するゲームを開いてください。";return;}
         var Input=new TextBox{Header="4種類のテンプレートを含むフォルダー",Text=this.Options.Assets??""};
-        var Dialog=new UiDialog{XamlRoot=this.XamlRoot,Title="素材フォルダー",Content=Input,PrimaryButtonText="接続",CloseButtonText="戻る"};
+        var Dialog=new UiDialog{XamlRoot=this.DialogRoot,Title="素材フォルダー",Content=Input,PrimaryButtonText="接続",CloseButtonText="戻る"};
         try{
+            //接続が要らないゲームでは、フォルダーを聞かない。
+            if(this.Workspace.HasOwnAssets(this.Game)){this.Status.Text="このゲームは素材を自分で持つので、素材の接続は要りません。";return;}
             if(await Dialog.ShowAsync()!=ContentDialogResult.Primary){return;}
-            var Next=this.Options with{Assets=Path.GetFullPath(Input.Text)};
+            //エクスプローラーの「パスのコピー」で付く引用符を外す。
+            var Folder=Input.Text.Trim().Trim('"').Trim();
+            if(Folder.Length==0){throw new InvalidOperationException("素材フォルダーを入力してください。テンプレートごとのフォルダーを並べた場所です。");}
+            var Next=this.Options with{Assets=Path.GetFullPath(Folder)};
             var NextWorkspace=Next.Open();
             NextWorkspace.BindAssets(this.Game);
             File.WriteAllText(Path.Combine(Next.Games,".asset-library"),Next.Assets);
@@ -326,7 +350,7 @@ public sealed partial class StudioPage:Page{
         if(this.Current==null||this.Game==null){return;}
         try{
             if(this.HasChanges){
-                var Dialog=new UiDialog{XamlRoot=this.XamlRoot,Title="編集内容を破棄して読み直しますか？",PrimaryButtonText="読み直す",CloseButtonText="編集を続ける"};
+                var Dialog=new UiDialog{XamlRoot=this.DialogRoot,Title="編集内容を破棄して読み直しますか？",PrimaryButtonText="読み直す",CloseButtonText="編集を続ける"};
                 if(await Dialog.ShowAsync()!=ContentDialogResult.Primary){return;}
             }
             this.Display(this.Workspace.Read(this.Game,this.Current.Path));
@@ -351,7 +375,8 @@ public sealed partial class StudioPage:Page{
             if(this.StatusIcon.Kind=="error"){this.IsWorking=false;}else{this.Working=false;}
         }
     }
-    private async void BuildGame(object Sender,RoutedEventArgs Args)=>await this.RunAside(Sender,async(Name,Token)=>{
+    private void BuildGame(object Sender,RoutedEventArgs Args)=>this.AfterMapCheck("ビルドする","ビルド","ビルドしませんでした。",()=>_=this.BuildOnly(Sender));
+    private Task BuildOnly(object Sender)=>this.RunAside(Sender,async(Name,Token)=>{
         this.Status.Text="コンパイル中…";
         var (Target,Aot)=this.SelectedTarget;
         if(Target=="Browser"){this.Status.Text="ビルドに成功しました · "+await this.PublishForBrowser(Name,Aot,Token);}
@@ -372,24 +397,27 @@ public sealed partial class StudioPage:Page{
         if(this.TryHandleDccAiPrompt(Request)){return;}
         await this.Run(Sender,async Name=>{
             this.Status.Text="AI が作業中…";
-            using var Review=new GameChangeReview(this.Options,this.Workspace,Name);
+            // 素材を写して調べるのに時間がかかるので、画面を止めない。
+            using var Review=await Task.Run(()=>new GameChangeReview(this.Options,this.Workspace,Name));
             this.LastReview=Review;
             var Context=new List<string>();
             if(this.Current is {} Doc){Context.Add("開いているファイル "+Doc.Path);}
             if(this.OpenScenePath is {} Scene){Context.Add("シーン "+Scene);}
             if(this.ActiveNodeId is {} Id){Context.Add("選択中のノード "+this.EntityTitle.Text+" · ID "+Id);}
+            if(Review.UncopiedAssets.Count>0){Context.Add("大きいため作業コピーに入れていない素材（同じ名前で作らないこと） "+string.Join("、",Review.UncopiedAssets.Take(20)));}
             var Reply=await new CodexChat().Send(Review.Options,Name,string.Join("\n",Context.Append(Request)),this.Lifetime.Token,
                 new Progress<string>(Message=>this.Status.Text=Message),ReviewOnly:true);
             this.History.Text+=$"あなた　{Request}\n\nAI　{Reply}\n\n";
             this.Prompt.Text="";
             var Changes=Review.Changes();
-            if(Changes.Length==0){this.Status.Text="AI の応答を受信しました";return;}
+            var Assets=await Task.Run(Review.AssetChanges);
+            if(Changes.Length+Assets.Length==0){this.Status.Text="AI の応答を受信しました";return;}
             this.Reviewing=true;
             this.WorkArea.IsEnabled=true;
             try{
-                var Selected=await this.ReviewChanges(Changes);
-                if(Selected.Length==0){this.Status.Text="AI の変更を適用せずに終了しました";return;}
-                Review.Apply(Selected);
+                var Selected=await this.ReviewChanges(Changes,Assets);
+                if(Selected.Documents.Length+Selected.Assets.Length==0){this.Status.Text="AI の変更を適用せずに終了しました";return;}
+                this.ApplyAiReview(Review,Selected.Documents,Selected.Assets,Request);
             }finally{this.Reviewing=false;this.WorkArea.IsEnabled=false;}
             var Previous=this.Current?.Path;
             var Info=this.Workspace.Inspect(Name);

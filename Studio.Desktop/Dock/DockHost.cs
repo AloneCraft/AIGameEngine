@@ -8,7 +8,8 @@ namespace AIGameEngine.Studio;
 
 /// <summary>
 /// 窓を並べる場所。タブをつかむと、ほかの窓の横・タブの中・全体の端へ付けたり、切り離して浮かせたりできる。
-/// 窓は、いつもこの場所の直接の子のまま、位置と表示だけを変える。親を替えると 3D 画面が作り直されるため、入れ替えない。
+/// この中で動かす間は、窓はいつもこの場所の直接の子のまま、位置と表示だけを変える。親を替えると 3D 画面が作り直されるため、入れ替えない。
+/// 独立した窓にしたときだけ、<see cref="DockWindow"/> へ移す。
 /// </summary>
 public sealed partial class DockHost:Panel{
     /// <summary>窓を区別する名前。配置の保存に使うので、後から変えない。</summary>
@@ -28,7 +29,7 @@ public sealed partial class DockHost:Panel{
     private readonly List<Border?> Frames=[];
     private readonly List<DockBar?> Grips=[];
     private readonly List<DockBar> Bars=[];
-    private DockLayout Home=new(null,[]);
+    private DockLayout Home=new(null,[]),Guide=new(null,[]);
     /// <summary>窓を閉じる前の配置。開き直すときに、同じ場所へ戻すために使う。</summary>
     private DockLayout Before=new(null,[]);
     private DockArrangement Arrangement=new([],[]);
@@ -43,12 +44,18 @@ public sealed partial class DockHost:Panel{
     internal bool IsAlone=>this.Alone!=null;
     internal IEnumerable<string> PaneNames=>this.Contents.Keys;
 
-    public DockHost()=>this.PreviewKeyDown+=(_,Args)=>{
-        if(Args.Key==VirtualKey.Escape&&this.Dragged!=null){
-            this.EndTabDrag();
-            Args.Handled=true;
-        }
-    };
+    public DockHost(){
+        this.PreviewKeyDown+=this.StopDrag;
+        // 外に出しておいた窓は、Studio の窓が画面に載ってから作る。
+        this.Loaded+=(_,_)=>{
+            if(this.Windows.Count==0&&this.Layout.Floats.Any(static Float=>Float.Outside)){this.Apply(this.Layout);}
+        };
+    }
+    internal void StopDrag(object Sender,KeyRoutedEventArgs Args){
+        if(Args.Key!=VirtualKey.Escape||this.Dragged==null){return;}
+        this.EndTabDrag();
+        Args.Handled=true;
+    }
 
     private static DependencyProperty Register(string Name)=>DependencyProperty.RegisterAttached(Name,typeof(string),typeof(DockHost),new PropertyMetadata(null));
     public static string? GetPane(DependencyObject Target)=>(string?)Target.GetValue(PaneProperty);
@@ -67,10 +74,12 @@ public sealed partial class DockHost:Panel{
     internal FrameworkElement ContentOf(string Pane)=>this.Contents[Pane];
 
     /// <summary>XAML で置いた子を窓として並べる。<paramref name="Saved"/> の知らない窓は除く。</summary>
-    internal void Begin(DockLayout Home,DockLayout? Saved){
-        foreach(var Child in this.Children.OfType<FrameworkElement>()){this.Contents[GetPane(Child)!]=Child;}
+    /// <param name="Guide">初めの並びにない窓も含めて、どの窓の仲間として開くかを決める並び。</param>
+    internal void Begin(DockLayout Home,DockLayout? Saved,DockLayout? Guide=null){
+        foreach(var Child in this.Children.OfType<FrameworkElement>()){this.Contents.Add(GetPane(Child)!,Child);}
         this.Home=Home;
-        this.Before=Home;
+        this.Guide=Guide??Home;
+        this.Before=this.Guide;
         this.Apply(Saved?.Keep(this.Contents.Keys.ToHashSet(StringComparer.Ordinal)) is {Root:not null} Kept?Kept:Home);
     }
 
@@ -79,8 +88,11 @@ public sealed partial class DockHost:Panel{
         &&(this.Alone==null||this.Layout.FloatOf(Pane)!=null||this.Layout.GroupOf(Pane)==this.Layout.GroupOf(this.Alone));
     /// <summary>窓を開いて手前に出す。別の窓だけを広げている間なら、元の並びに戻す。</summary>
     internal void Show(string Pane){
-        if(this.IsShown(Pane)){return;}
-        var Next=this.Layout.Contains(Pane)?this.Layout.Activate(Pane):this.Layout.Open(Pane,this.Before.Contains(Pane)?this.Before:this.Home);
+        if(this.IsShown(Pane)){
+            this.Raise(this.Windows.FirstOrDefault(Window=>Window.Panes.Contains(Pane)));
+            return;
+        }
+        var Next=this.Layout.Contains(Pane)?this.Layout.Activate(Pane):this.Layout.Open(Pane,this.Before.Contains(Pane)?this.Before:this.Guide);
         if(this.Alone!=null&&Next.GroupOf(Pane)?.Panes.Contains(this.Alone)!=true){this.Alone=null;}
         this.Change(Next);
     }
@@ -98,10 +110,13 @@ public sealed partial class DockHost:Panel{
         this.Apply(this.Layout.Activate(Pane));
     }
     /// <summary>文字の大きさが変わったときに、タブを作り直す。</summary>
-    internal void Refresh()=>this.Apply(this.Layout);
+    internal void Refresh(){
+        foreach(var Window in this.Windows){Window.ApplyScale();}
+        this.Apply(this.Layout);
+    }
     internal void Reset(){
         this.Alone=null;
-        this.Before=this.Home;
+        this.Before=this.Guide;
         this.Change(this.Home);
     }
     private void Change(DockLayout Next){
@@ -122,7 +137,7 @@ public sealed partial class DockHost:Panel{
         this.Arrangement=this.Arrange(this.ActualWidth,this.ActualHeight);
         var Layer=FloatLayer;
         foreach(var Place in this.Arrangement.Places){
-            var Strip=this.BuildStrip(Place);
+            var Strip=this.BuildStrip(Place.Tabs,Place.Floating);
             this.Strips.Add(Strip);
             var Frame=Place.Floating?new Border{Background=Ui.Brush("UiPanel"),BorderBrush=Ui.Brush("UiHover"),BorderThickness=new Thickness(1)}:null;
             var Grip=Place.Floating?this.BuildGrip(Place.Tabs.Active):null;
@@ -143,7 +158,11 @@ public sealed partial class DockHost:Panel{
             this.Bars.Add(Bar);
             this.Children.Add(Bar);
         }
-        foreach(var (Pane,Content) in this.Contents){Content.Visibility=this.IsShown(Pane)?Visibility.Visible:Visibility.Collapsed;}
+        this.SyncWindows();
+        foreach(var (Pane,Content) in this.Contents){
+            if(this.IsParked(Pane)){continue;}
+            Content.Visibility=this.IsShown(Pane)?Visibility.Visible:Visibility.Collapsed;
+        }
         this.InvalidateMeasure();
         if(Focused!=null){
             // 閉じた窓のタブにいたときは、残っている先頭のタブへ移る。

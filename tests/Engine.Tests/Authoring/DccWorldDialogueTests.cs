@@ -35,11 +35,11 @@ public sealed class DccWorldDialogueTests{
         var TempDir=Path.Combine(Path.GetTempPath(),"aige_dcc_world_"+Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(TempDir);
         try{
-            var Saved=DccAssetBridge.SaveWorldTerrainAsset(TempDir,Recipe,Mesh);
+            var Saved=DccAssetBridge.SaveWorldTerrainAsset(TempDir,Recipe,Out1);
             Assert.Equal("Assets/Worlds/TestValley.terrain.json",Saved.RelativePath);
             Assert.True(File.Exists(Path.Combine(TempDir,Saved.RelativePath)));
-            Assert.Single(Saved.SidecarRelativePaths);
-            Assert.True(File.Exists(Path.Combine(TempDir,Saved.SidecarRelativePaths[0])));
+            Assert.Equal("Assets/Models/TestValley_terrain.glb",Saved.SidecarRelativePaths[0]);
+            Assert.All(Saved.SidecarRelativePaths,Sidecar=>Assert.True(File.Exists(Path.Combine(TempDir,Sidecar))));
         }finally{
             if(Directory.Exists(TempDir)){Directory.Delete(TempDir,recursive:true);}
         }
@@ -55,15 +55,14 @@ public sealed class DccWorldDialogueTests{
         Assert.Equal(3,Cutscene.Subtitles.Count);
         Assert.Contains(Cutscene.CameraCuts,static C=>C.CameraName.StartsWith("Shot_L_",StringComparison.Ordinal));
         Assert.Contains(Cutscene.CameraCuts,static C=>C.CameraName.StartsWith("Shot_R_",StringComparison.Ordinal));
-        Assert.Contains(Cutscene.Sequence.ScalarTracks,static T=>T.TargetPath=="Performance.MouthOpen"&&T.Keys.Count>=10);
-        Assert.Contains(Cutscene.Sequence.ScalarTracks,static T=>T.TargetPath=="Camera.Fov");
+        foreach(var Speaker in Script.Lines.Select(static Line=>Line.Speaker).Distinct()){
+            Assert.Contains(Cutscene.Sequence.ScalarTracks,T=>T.TargetPath==Speaker+".MouthOpen"&&T.Keys.Count>=6);
+        }
         Assert.Contains(Cutscene.Sequence.Notifies,static N=>N.Name.StartsWith("Sub:",StringComparison.Ordinal));
 
-        // BGM + Voice 3 本で DccMultiTrackAudioMixer の自動ダッキングが作動すること
-        Assert.Equal(4,Cutscene.AudioTracks.Count);
-        var Mixed=DccMultiTrackAudioMixer.Mix(Cutscene.AudioTracks,Cutscene.Sequence.LengthTicks/60.0,DccAudioSynthEngine.DefaultSampleRate);
-        Assert.True(Mixed.DuckingApplied);
-        Assert.True(Mixed.AiEarReport.Passed);
+        // 曲を選ばなければ、声だけになる。
+        Assert.Equal(3,Cutscene.AudioTracks.Count);
+        Assert.DoesNotContain(Cutscene.AudioTracks,static Track=>Track.Kind==DccAudioTrackKind.Bgm);
 
         // 簡易テキスト台本パーサーと Assets 保存
         var Parsed=DccDialogueCutsceneBuilder.ParseSimpleScript("Intro","勇者: 行こう！ | Let's go! [喜]\n賢者: 気をつけて。 | Be careful.");
@@ -76,8 +75,7 @@ public sealed class DccWorldDialogueTests{
             var Saved=DccAssetBridge.SaveDialogueCutsceneAsset(TempDir,Script,Cutscene);
             Assert.EndsWith(".dialogue.json",Saved.RelativePath,StringComparison.Ordinal);
             Assert.True(File.Exists(Path.Combine(TempDir,Saved.RelativePath)));
-            Assert.Single(Saved.SidecarRelativePaths);
-            Assert.True(File.Exists(Path.Combine(TempDir,Saved.SidecarRelativePaths[0])));
+            Assert.All(Saved.SidecarRelativePaths,Sidecar=>Assert.True(File.Exists(Path.Combine(TempDir,Sidecar))));
         }finally{
             if(Directory.Exists(TempDir)){Directory.Delete(TempDir,recursive:true);}
         }

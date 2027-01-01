@@ -25,6 +25,7 @@ internal static class UiIcons{
         ["phone"]="M4.5 1.5h7v13h-7zM7.2 12.3h1.6",
         ["globe"]="M8 1.5a6.5 6.5 0 1 0 0 13 6.5 6.5 0 1 0 0-13zM1.5 8h13M8 1.5c-4 4-4 9 0 13M8 1.5c4 4 4 9 0 13",
         ["down"]="M4 6l4 4 4-4",
+        ["up"]="M4 10l4-4 4 4",
         ["right"]="M6 4l4 4-4 4",
         ["asset"]="M2 5.5h12v8H2zM2 5.5l1.5-3h9l1.5 3M6.5 8.5h3",
         ["file"]="M3.5 1.5h6l3 3v10h-9zM9.5 1.5v3h3",

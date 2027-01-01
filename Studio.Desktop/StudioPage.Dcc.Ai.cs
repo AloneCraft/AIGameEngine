@@ -3,286 +3,62 @@ using AIGameEngine.Authoring.Dcc;
 namespace AIGameEngine.Studio;
 
 /// <summary>
-/// Studio 右パネル AI チャットからの DCC 自然言語／<c>/dcc</c> コマンド実行ブリッジ。
-/// <see cref="DccAiCommandService"/> を MCP と共有し、単発・複数アセット一括生成および Undo/Redo/AI 案取消を即時反映する。
+/// AI の会話に書かれた、道具への指示を実行する。読み取りと作成は <see cref="DccAiCommandService"/> が行い、MCP と同じ結果になる。
 /// </summary>
 public sealed partial class StudioPage{
+    /// <returns>道具への指示として扱ったか。普通の依頼なら false で、AI に渡す。</returns>
     private bool TryHandleDccAiPrompt(string Request){
         var Commands=DccAiCommandService.TryParseNaturalCommands(Request);
         if(Commands.Count==0){return false;}
-        if(this.Game is not { } GameName){
-            this.Status.Text="DCC AI 操作を行うには先にゲームを開いてください";
+        if(Commands[0].Kind==DccAiCommandKind.Help){
+            this.ShowDccAiReply(Request,Commands[0].Problem.Length>0?Commands[0].Problem:"使える指示の一覧です。\n"+DccAiCommandService.DescribeCommands(),"道具への指示の説明を出しました");
             return true;
         }
+        if(this.Game is not {} GameName){
+            this.Status.Text="道具に頼む前に、ゲームを開いてください";
+            return true;
+        }
+        if(Commands[0].Kind is DccAiCommandKind.Undo or DccAiCommandKind.Redo or DccAiCommandKind.UndoAi){return this.TryMoveDccHistory(Request,Commands[0].Kind);}
 
         var Replies=new List<string>(Commands.Count);
+        var Failures=new List<string>();
+        this.OpenDccHistory().Settle();
         var PromptId=this.NextAiPromptHistoryId();
-        try{
-            foreach(var Parsed in Commands){
+        foreach(var Parsed in Commands){
+            try{
+                if(Parsed.Problem.Length>0){throw new InvalidOperationException(Parsed.Problem);}
                 switch(Parsed.Kind){
-                    case DccAiCommandKind.Undo:{
-                        var Tree=this.EnsureDccHistory();
-                        if(Tree.Undo()){
-                            var Active=Tree.Nodes[Tree.CurrentNodeId];
-                            this.ApplyHistoryStateToStudio(Tree.CurrentState,Active.NodeId,Active.Label);
-                            this.HistoryWorkspace?.RefreshFromHost();
-                            Replies.Add($"履歴を 1 つ元に戻しました → {Active.NodeId}（{Active.Label}）");
-                        }else{
-                            Replies.Add("これ以上元に戻せる履歴がありません。");
-                        }
-                        break;
-                    }
-                    case DccAiCommandKind.Redo:{
-                        var Tree=this.EnsureDccHistory();
-                        if(Tree.Redo()){
-                            var Active=Tree.Nodes[Tree.CurrentNodeId];
-                            this.ApplyHistoryStateToStudio(Tree.CurrentState,Active.NodeId,Active.Label);
-                            this.HistoryWorkspace?.RefreshFromHost();
-                            Replies.Add($"履歴を 1 つやり直しました → {Active.NodeId}（{Active.Label}）");
-                        }else{
-                            Replies.Add("やり直せる履歴がありません。");
-                        }
-                        break;
-                    }
-                    case DccAiCommandKind.UndoAi:{
-                        var Tree=this.EnsureDccHistory();
-                        var ActiveBefore=Tree.Nodes[Tree.CurrentNodeId];
-                        if(ActiveBefore.AiPromptId is { } TargetPid&&Tree.UndoAiPrompt(TargetPid)){
-                            var Active=Tree.Nodes[Tree.CurrentNodeId];
-                            this.ApplyHistoryStateToStudio(Tree.CurrentState,Active.NodeId,Active.Label);
-                            this.HistoryWorkspace?.RefreshFromHost();
-                            Replies.Add($"AI 変更（{TargetPid}）を一括で取り消しました → {Active.NodeId}（{Active.Label}）");
-                        }else{
-                            Replies.Add("現在の履歴ノードは AI 変更ではありません。");
-                        }
-                        break;
-                    }
-                    case DccAiCommandKind.Geometry:{
-                        var ScenePath=this.OpenScenePath??this.LibraryFiles.FirstOrDefault(IsScenePath);
-                        var Result=DccAiCommandService.GenerateGeometry(
-                            this.Workspace,GameName,Parsed.AssetName,Parsed.Variant,
-                            Scale:1.0f,Blend:0.22f,PlaceInScene:Parsed.PlaceInScene,ScenePath:ScenePath);
-                        this.RefreshFilesIfOpen();
-                        if(Result.ScenePath!=null&&Result.PlacedNodeId!=null){
-                            var UpdatedDoc=this.Workspace.Read(GameName,Result.ScenePath);
-                            if(this.Current?.Path==Result.ScenePath){
-                                this.Display(UpdatedDoc);
-                            }
-                            this.RefreshSceneViewport(UpdatedDoc,Reload:true);
-                        }
-                        this.RecordDccHistory("AI",$"AI: Geometry ({Parsed.AssetName})","AI",
-                            new Dictionary<string,string>{["Kind"]="Geometry",["AssetName"]=Parsed.AssetName,["LastAsset"]=Result.RelativePath,["Prompt"]=Request},
-                            AiPromptId:PromptId);
-                        Replies.Add(Result.Summary);
-                        break;
-                    }
-                    case DccAiCommandKind.Material:{
-                        var (R,G,B)=DccAiCommandService.ParseHexColor(Parsed.ColorHex);
-                        var IsMetal=string.Equals(Parsed.Variant,"Metal",StringComparison.OrdinalIgnoreCase);
-                        var Result=DccAiCommandService.GenerateMaterial(
-                            this.Workspace,GameName,Parsed.AssetName,
-                            Red:R/255f,Green:G/255f,Blue:B/255f,
-                            Roughness:IsMetal?0.25f:0.68f,Metallic:IsMetal?0.90f:0.05f,
-                            PhysicsTag:IsMetal?"Metal":"Stone",AudioTag:IsMetal?"Metal":"Stone");
-                        this.RefreshFilesIfOpen();
-                        this.RecordDccHistory("AI",$"AI: Material ({Parsed.AssetName})","AI",
-                            new Dictionary<string,string>{["Kind"]="Material",["AssetName"]=Parsed.AssetName,["LastAsset"]=Result.RelativePath,["Prompt"]=Request},
-                            AiPromptId:PromptId);
-                        Replies.Add(Result.Summary);
-                        break;
-                    }
-                    case DccAiCommandKind.Sprite:{
-                        var Result=DccAiCommandService.GenerateSprite(
-                            this.Workspace,GameName,Parsed.AssetName,Parsed.Variant,Parsed.ColorHex??"#9A6CFF",Size:16);
-                        this.RefreshFilesIfOpen();
-                        this.RecordDccHistory("AI",$"AI: Sprite ({Parsed.AssetName})","AI",
-                            new Dictionary<string,string>{["Kind"]="Sprite",["AssetName"]=Parsed.AssetName,["LastAsset"]=Result.RelativePath,["Prompt"]=Request},
-                            AiPromptId:PromptId);
-                        Replies.Add(Result.Summary);
-                        break;
-                    }
-                    case DccAiCommandKind.Music:{
-                        var Bpm=Parsed.NumberValue>0?Parsed.NumberValue:120;
-                        var Result=DccAiCommandService.GenerateMusic(
-                            this.Workspace,GameName,Parsed.AssetName,Bpm,Parsed.Variant,Seconds:2.0f);
-                        this.RefreshFilesIfOpen();
-                        this.RecordDccHistory("AI",$"AI: Music ({Parsed.AssetName})","AI",
-                            new Dictionary<string,string>{["Kind"]="Music",["AssetName"]=Parsed.AssetName,["LastAsset"]=Result.RelativePath,["Prompt"]=Request},
-                            AiPromptId:PromptId);
-                        Replies.Add(Result.Summary);
-                        break;
-                    }
-                    case DccAiCommandKind.Vfx:{
-                        var Result=DccAiCommandService.GenerateVfx(
-                            this.Workspace,GameName,Parsed.AssetName,Parsed.Variant,Parsed.ColorHex,Intensity:2.2f);
-                        this.RefreshFilesIfOpen();
-                        this.RecordDccHistory("AI",$"AI: Vfx ({Parsed.AssetName})","AI",
-                            new Dictionary<string,string>{["Kind"]="Vfx",["AssetName"]=Parsed.AssetName,["LastAsset"]=Result.RelativePath,["Prompt"]=Request},
-                            AiPromptId:PromptId);
-                        Replies.Add(Result.Summary);
-                        break;
-                    }
-                    case DccAiCommandKind.WorldTerrain:{
-                        var ScenePath=this.OpenScenePath??this.LibraryFiles.FirstOrDefault(IsScenePath);
-                        var Result=DccAiCommandService.GenerateWorldTerrain(
-                            this.Workspace,GameName,Parsed.AssetName,GridSize:20,PlaceInScene:Parsed.PlaceInScene,ScenePath:ScenePath);
-                        this.RefreshFilesIfOpen();
-                        if(ScenePath!=null&&Parsed.PlaceInScene){
-                            var UpdatedDoc=this.Workspace.Read(GameName,ScenePath);
-                            if(this.Current?.Path==ScenePath){
-                                this.Display(UpdatedDoc);
-                            }
-                            this.RefreshSceneViewport(UpdatedDoc,Reload:true);
-                        }
-                        this.RecordDccHistory("AI",$"AI: WorldTerrain ({Parsed.AssetName})","AI",
-                            new Dictionary<string,string>{["Kind"]="WorldTerrain",["AssetName"]=Parsed.AssetName,["LastAsset"]=Result.RelativePath,["Prompt"]=Request},
-                            AiPromptId:PromptId);
-                        Replies.Add(Result.Summary);
-                        break;
-                    }
-                    case DccAiCommandKind.DialogueCutscene:{
-                        var Result=DccAiCommandService.GenerateDialogueCutscene(
-                            this.Workspace,GameName,Parsed.AssetName,Parsed.Variant);
-                        this.RefreshFilesIfOpen();
-                        this.RecordDccHistory("AI",$"AI: Dialogue ({Parsed.AssetName})","AI",
-                            new Dictionary<string,string>{["Kind"]="DialogueCutscene",["AssetName"]=Parsed.AssetName,["LastAsset"]=Result.SequenceRelativePath,["Prompt"]=Request},
-                            AiPromptId:PromptId);
-                        Replies.Add(Result.Summary);
-                        break;
-                    }
-                    case DccAiCommandKind.LocomotionGraph:{
-                        var Result=DccAiCommandService.GenerateLocomotionGraph(
-                            this.Workspace,GameName,Parsed.AssetName,Parsed.Variant);
-                        this.RefreshFilesIfOpen();
-                        this.RecordDccHistory("AI",$"AI: Locomotion ({Parsed.AssetName})","AI",
-                            new Dictionary<string,string>{["Kind"]="LocomotionGraph",["AssetName"]=Parsed.AssetName,["LastAsset"]=Result.RelativePath,["Prompt"]=Request},
-                            AiPromptId:PromptId);
-                        Replies.Add(Result.Summary);
-                        break;
-                    }
-                    case DccAiCommandKind.LookdevPreset:{
-                        var Result=DccAiCommandService.GenerateLookdevPreset(
-                            this.Workspace,GameName,Parsed.AssetName,Parsed.Variant);
-                        this.RefreshFilesIfOpen();
-                        this.NavigationPreview?.ApplyLookdevPreview(Result.SunIntensity);
-                        this.RecordDccHistory("AI",$"AI: Lookdev ({Parsed.AssetName})","AI",
-                            new Dictionary<string,string>{["Kind"]="LookdevPreset",["AssetName"]=Parsed.AssetName,["LastAsset"]=Result.RelativePath,["Prompt"]=Request},
-                            AiPromptId:PromptId);
-                        Replies.Add(Result.Summary);
-                        break;
-                    }
                     case DccAiCommandKind.InspirationStyle:{
-                        var Result=DccAiCommandService.ExtractInspirationStyle(
-                            this.Workspace,GameName,Parsed.Variant);
+                        var Result=this.ExtractStyleByAi(GameName,Request);
                         this.RefreshFilesIfOpen();
-                        this.RecordDccHistory("AI",$"AI: Inspiration ({Parsed.Variant})","AI",
-                            new Dictionary<string,string>{["Kind"]="InspirationStyle",["AssetName"]=Parsed.AssetName,["LastAsset"]=Result.StyleRelativePath,["Prompt"]=Request},
+                        this.RecordDccHistory("AI",$"AI: 世界観の取り出し ({Result.SourceImage})","AI",
+                            new Dictionary<string,string>{["Kind"]="InspirationStyle",["AssetName"]=Result.AssetName,["LastAsset"]=Result.StyleRelativePath,["Prompt"]=Request},
                             AiPromptId:PromptId);
-                        Replies.Add(Result.Summary);
-                        break;
-                    }
-                    case DccAiCommandKind.UiHud:{
-                        var Result=DccAiCommandService.GenerateUiHud(this.Workspace,GameName,Parsed.AssetName,Parsed.Variant);
-                        this.RefreshFilesIfOpen();
-                        this.RecordDccHistory("AI",$"AI: UiHud ({Parsed.AssetName})","AI",
-                            new Dictionary<string,string>{["Kind"]="UiHud",["LastAsset"]=Result.UiRelativePath,["Prompt"]=Request},AiPromptId:PromptId);
-                        Replies.Add(Result.Summary);
-                        break;
-                    }
-                    case DccAiCommandKind.CharacterLook:{
-                        var Result=DccAiCommandService.GenerateCharacterLook(this.Workspace,GameName,Parsed.AssetName,Parsed.Variant);
-                        this.RefreshFilesIfOpen();
-                        this.RecordDccHistory("AI",$"AI: CharacterLook ({Parsed.AssetName})","AI",
-                            new Dictionary<string,string>{["Kind"]="CharacterLook",["LastAsset"]=Result.RelativePath,["Prompt"]=Request},AiPromptId:PromptId);
-                        Replies.Add(Result.Summary);
-                        break;
-                    }
-                    case DccAiCommandKind.GameFeel:{
-                        var Result=DccAiCommandService.GenerateGameFeel(this.Workspace,GameName,Parsed.AssetName,Parsed.Variant);
-                        this.RefreshFilesIfOpen();
-                        this.RecordDccHistory("AI",$"AI: GameFeel ({Parsed.AssetName})","AI",
-                            new Dictionary<string,string>{["Kind"]="GameFeel",["LastAsset"]=Result.RelativePath,["Prompt"]=Request},AiPromptId:PromptId);
-                        Replies.Add(Result.Summary);
-                        break;
-                    }
-                    case DccAiCommandKind.DungeonLayout:{
-                        var ScenePath=this.OpenScenePath??this.LibraryFiles.FirstOrDefault(IsScenePath);
-                        var Result=DccAiCommandService.GenerateDungeonLayout(this.Workspace,GameName,Parsed.AssetName,Parsed.Variant,4,Parsed.PlaceInScene,ScenePath);
-                        this.RefreshFilesIfOpen();
-                        if(ScenePath!=null&&Parsed.PlaceInScene){
-                            var UpdatedDoc=this.Workspace.Read(GameName,ScenePath);
-                            if(this.Current?.Path==ScenePath){this.Display(UpdatedDoc);}
-                            this.RefreshSceneViewport(UpdatedDoc,Reload:true);
-                        }
-                        this.RecordDccHistory("AI",$"AI: Dungeon ({Parsed.AssetName})","AI",
-                            new Dictionary<string,string>{["Kind"]="DungeonLayout",["LastAsset"]=Result.RelativePath,["Prompt"]=Request},AiPromptId:PromptId);
-                        Replies.Add(Result.Summary);
-                        break;
-                    }
-                    case DccAiCommandKind.AdaptiveAudio:{
-                        var Result=DccAiCommandService.GenerateAdaptiveAudio(this.Workspace,GameName,Parsed.AssetName,Parsed.Variant);
-                        this.RefreshFilesIfOpen();
-                        this.RecordDccHistory("AI",$"AI: AdaptiveAudio ({Parsed.AssetName})","AI",
-                            new Dictionary<string,string>{["Kind"]="AdaptiveAudio",["LastAsset"]=Result.RelativePath,["Prompt"]=Request},AiPromptId:PromptId);
                         Replies.Add(Result.Summary);
                         break;
                     }
                     case DccAiCommandKind.ReleasePackage:{
-                        var Result=DccAiCommandService.GenerateReleasePackage(this.Workspace,GameName,Parsed.AssetName,Parsed.Variant);
+                        var Result=this.AuditReleaseByAi(GameName,Request);
                         this.RefreshFilesIfOpen();
-                        this.RecordDccHistory("AI",$"AI: ReleasePackage ({Parsed.AssetName})","AI",
-                            new Dictionary<string,string>{["Kind"]="ReleasePackage",["OutputDir"]=Result.OutputDirectory,["Prompt"]=Request},AiPromptId:PromptId);
-                        Replies.Add(Result.Summary);
-                        break;
-                    }
-                    case DccAiCommandKind.ShaderGraph:{
-                        var Result=DccAiCommandService.GenerateShaderGraph(this.Workspace,GameName,Parsed.AssetName,Parsed.Variant);
-                        this.RefreshFilesIfOpen();
-                        this.RecordDccHistory("AI",$"AI: ShaderGraph ({Parsed.AssetName})","AI",
-                            new Dictionary<string,string>{["Kind"]="ShaderGraph",["LastAsset"]=Result.RelativePath,["Prompt"]=Request},AiPromptId:PromptId);
-                        Replies.Add(Result.Summary);
-                        break;
-                    }
-                    case DccAiCommandKind.PostProcess:{
-                        var Result=DccAiCommandService.GeneratePostProcess(this.Workspace,GameName,Parsed.AssetName,Parsed.Variant);
-                        this.RefreshFilesIfOpen();
-                        this.RecordDccHistory("AI",$"AI: PostProcess ({Parsed.AssetName})","AI",
-                            new Dictionary<string,string>{["Kind"]="PostProcess",["LastAsset"]=Result.RelativePath,["Prompt"]=Request},AiPromptId:PromptId);
-                        Replies.Add(Result.Summary);
-                        break;
-                    }
-                    case DccAiCommandKind.Localization:{
-                        var Result=DccAiCommandService.GenerateLocalization(this.Workspace,GameName,Parsed.AssetName,AutoFixOverflow:true);
-                        this.RefreshFilesIfOpen();
-                        this.RecordDccHistory("AI",$"AI: Localization ({Parsed.AssetName})","AI",
-                            new Dictionary<string,string>{["Kind"]="Localization",["LastAsset"]=Result.RelativePath,["Prompt"]=Request},AiPromptId:PromptId);
-                        Replies.Add(Result.Summary);
-                        break;
-                    }
-                    case DccAiCommandKind.SeamlessTexture:{
-                        var Result=DccAiCommandService.GenerateSeamlessTexture(this.Workspace,GameName,Parsed.AssetName,Parsed.Variant);
-                        this.RefreshFilesIfOpen();
-                        this.RecordDccHistory("AI",$"AI: SeamlessTexture ({Parsed.AssetName})","AI",
-                            new Dictionary<string,string>{["Kind"]="SeamlessTexture",["LastAsset"]=Result.RelativePath,["Prompt"]=Request},AiPromptId:PromptId);
+                        this.RecordDccHistory("AI","AI: 公開の前の検査","AI",
+                            new Dictionary<string,string>{["Kind"]="ReleasePackage",["LastAsset"]=Result.AuditReportPath,["Prompt"]=Request},AiPromptId:PromptId);
                         Replies.Add(Result.Summary);
                         break;
                     }
                     case DccAiCommandKind.AssetDependencies:{
-                        var Result=DccAiCommandService.AuditAssetDependencies(this.Workspace,GameName,RepairBroken:true);
-                        this.RefreshFilesIfOpen();
-                        Replies.Add(Result.Summary);
+                        Replies.Add(this.AuditAssetsByAi(GameName,Request));
                         break;
                     }
                     case DccAiCommandKind.GameBalance:{
-                        var Result=DccAiCommandService.SimulateGameBalance(this.Workspace,GameName,Parsed.AssetName,Parsed.Variant);
+                        var Result=this.SimulateBalanceByAi(GameName,Request,Parsed.Variant);
                         this.RefreshFilesIfOpen();
-                        this.RecordDccHistory("AI",$"AI: GameBalance ({Parsed.AssetName})","AI",
+                        this.RecordDccHistory("AI",$"AI: バランスの計算 ({Result.AssetName})","AI",
                             new Dictionary<string,string>{["Kind"]="GameBalance",["LastAsset"]=Result.RelativePath,["Prompt"]=Request},AiPromptId:PromptId);
                         Replies.Add(Result.Summary);
                         break;
                     }
                     case DccAiCommandKind.QuestGraph:{
-                        var Result=DccAiCommandService.GenerateQuestGraph(this.Workspace,GameName,Parsed.AssetName,Parsed.Variant);
+                        var Result=DccAiCommandService.GenerateQuestGraph(this.Workspace,GameName,Parsed.AssetName,Parsed.Variant,Parsed.PlaceInScene,OpenScene:this.OpenSceneFor(Parsed.AssetName));
                         this.RefreshFilesIfOpen();
                         this.RecordDccHistory("AI",$"AI: QuestGraph ({Parsed.AssetName})","AI",
                             new Dictionary<string,string>{["Kind"]="QuestGraph",["LastAsset"]=Result.RelativePath,["Prompt"]=Request},AiPromptId:PromptId);
@@ -290,7 +66,7 @@ public sealed partial class StudioPage{
                         break;
                     }
                     case DccAiCommandKind.BossPattern:{
-                        var Result=DccAiCommandService.GenerateBossPattern(this.Workspace,GameName,Parsed.AssetName,Parsed.Variant);
+                        var Result=DccAiCommandService.GenerateBossPattern(this.Workspace,GameName,Parsed.AssetName,Parsed.Variant,PlaceInScene:Parsed.PlaceInScene,OpenScene:this.OpenSceneFor(Parsed.AssetName));
                         this.RefreshFilesIfOpen();
                         this.RecordDccHistory("AI",$"AI: BossPattern ({Parsed.AssetName})","AI",
                             new Dictionary<string,string>{["Kind"]="BossPattern",["LastAsset"]=Result.RelativePath,["Prompt"]=Request},AiPromptId:PromptId);
@@ -298,76 +74,52 @@ public sealed partial class StudioPage{
                         break;
                     }
                     case DccAiCommandKind.LevelFlow:{
-                        var Result=DccAiCommandService.AnalyzeLevelFlow(this.Workspace,GameName,Parsed.AssetName);
+                        var Result=DccAiCommandService.AnalyzeLevelFlow(this.Workspace,GameName,Parsed.AssetName,GoalName:FlowGoalOf(Parsed.Variant),SceneText:this.ReadOpenScene());
                         this.RefreshFilesIfOpen();
-                        Replies.Add(Result.Summary);
-                        break;
-                    }
-                    case DccAiCommandKind.CinematicCamera:{
-                        var Result=DccAiCommandService.GenerateCinematicCamera(this.Workspace,GameName,Parsed.AssetName,Parsed.Variant);
-                        this.RefreshFilesIfOpen();
-                        this.RecordDccHistory("AI",$"AI: CinematicCamera ({Parsed.AssetName})","AI",
-                            new Dictionary<string,string>{["Kind"]="CinematicCamera",["LastAsset"]=Result.RelativePath,["Prompt"]=Request},AiPromptId:PromptId);
                         Replies.Add(Result.Summary);
                         break;
                     }
                     case DccAiCommandKind.FoliageStudio:{
-                        var ScenePath=this.OpenScenePath??this.LibraryFiles.FirstOrDefault(IsScenePath);
-                        var Result=DccAiCommandService.GenerateFoliage(this.Workspace,GameName,Parsed.AssetName,Parsed.Variant,Parsed.PlaceInScene,ScenePath);
+                        var Result=DccAiCommandService.GenerateFoliage(this.Workspace,GameName,Parsed.AssetName,Parsed.Variant,Parsed.PlaceInScene,OpenScene:this.OpenSceneFor(Parsed.AssetName));
                         this.RefreshFilesIfOpen();
-                        if(ScenePath!=null&&Parsed.PlaceInScene){
-                            var UpdatedDoc=this.Workspace.Read(GameName,ScenePath);
-                            if(this.Current?.Path==ScenePath){this.Display(UpdatedDoc);}
-                            this.RefreshSceneViewport(UpdatedDoc,Reload:true);
-                        }
                         this.RecordDccHistory("AI",$"AI: Foliage ({Parsed.AssetName})","AI",
                             new Dictionary<string,string>{["Kind"]="FoliageStudio",["LastAsset"]=Result.RelativePath,["Prompt"]=Request},AiPromptId:PromptId);
                         Replies.Add(Result.Summary);
                         break;
                     }
                     case DccAiCommandKind.AccessibilityAudit:{
-                        var Result=DccAiCommandService.AuditAccessibility(this.Workspace,GameName,Parsed.AssetName);
+                        var Result=DccAiCommandService.AuditAccessibility(this.Workspace,GameName,AutoRemediate:Parsed.Variant=="autofix");
                         this.RefreshFilesIfOpen();
-                        Replies.Add(Result.Summary);
-                        break;
-                    }
-                    case DccAiCommandKind.TimelineExport:{
-                        var Result=DccAiCommandService.ExportTimelineSequence(
-                            this.Workspace,GameName,Parsed.AssetName,LengthTicks:90,Fps:15,RenderMode:Parsed.Variant);
-                        this.RefreshFilesIfOpen();
-                        this.SetCenter(Center.Timeline);
-                        this.TimelineSummary.Text=Result.Summary;
-                        this.RecordDccHistory("AI",$"AI: TimelineExport ({Parsed.AssetName})","AI",
-                            new Dictionary<string,string>{["Kind"]="TimelineExport",["AssetName"]=Parsed.AssetName,["LastAsset"]=Result.SequenceRelativePath,["Prompt"]=Request},
-                            AiPromptId:PromptId);
                         Replies.Add(Result.Summary);
                         break;
                     }
                     case DccAiCommandKind.StyleAudit:{
-                        var Result=DccAiCommandService.AuditStyle(Parsed.AssetName,Parsed.Variant);
-                        Replies.Add(Result.Summary);
+                        Replies.Add(DccAiCommandService.AuditStyle(this.Workspace,GameName,this.StyleNameIn(Request)).Summary);
                         break;
                     }
                     case DccAiCommandKind.OptimizeReport:{
-                        var Result=DccAiCommandService.OptimizeGeometryReport(Parsed.Variant);
+                        var Result=this.OptimizeModelByAi(GameName,Request);
+                        if(Result.ModelPath.Length>0){
+                            this.RefreshFilesIfOpen();
+                            this.RecordDccHistory("AI",$"AI: モデルを軽くした ({Result.SourcePath})","AI",
+                                new Dictionary<string,string>{["Kind"]="OptimizeReport",["LastAsset"]=Result.ModelPath,["Prompt"]=Request},AiPromptId:PromptId);
+                        }
                         Replies.Add(Result.Summary);
                         break;
                     }
+                    default:{
+                        Replies.Add(this.RunDccAiCreate(GameName,Parsed,Request,PromptId));
+                        break;
+                    }
                 }
+            }catch(global::System.Exception Error)when(!global::AIGameEngine.Contracts.ExceptionGuard.IsFatal(Error)){
+                // 1 件の失敗で、残りをやめない。失敗した物が途中まで書いたファイルは残さない。
+                var Left=this.OpenDccHistory().RevertPending();
+                this.RefreshFilesIfOpen();
+                Failures.Add($"{DccAiCommandService.LabelOf(Parsed.Kind)}: {Error.Message}"+(Left.Length>0?$"（途中まで作った {string.Join("、",Left)} を片付けられませんでした）":""));
             }
-
-            if(Replies.Count==0){return false;}
-            var CombinedReply=Replies.Count==1
-                ?Replies[0]
-                :$"一括実行完了（{Replies.Count} 件 · 履歴 ID {PromptId}）:\n- "+string.Join("\n- ",Replies);
-            this.History.Text+=$"あなた　{Request}\n\nAI（DCC）　{CombinedReply}\n\n";
-            this.Prompt.Text="";
-            this.Status.Text=Replies.Count==1?Replies[0]:$"AI 一括処理完了（{Replies.Count} 件）";
-            this.Feedback("saved",this.StatusPanel);
-        }catch(global::System.Exception Error)when(!global::AIGameEngine.Contracts.ExceptionGuard.IsFatal(Error)){
-            this.History.Text+=$"あなた　{Request}\n\nAI（DCC エラー）　{Error.Message}\n\n";
-            this.ShowError(Error);
         }
+        this.ShowDccAiResults(Request,Replies,Failures,PromptId);
         return true;
     }
 }

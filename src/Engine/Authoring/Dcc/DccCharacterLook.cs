@@ -19,6 +19,8 @@ public sealed class DccSpringBoneChain{
     public float GravityScale{get;set;}=1.0f;
     public float ColliderRadiusMeters{get;set;}=0.18f;
     public int SegmentCount{get;set;}=4;
+    /// <summary>付けるか。</summary>
+    public bool Enabled{get;set;}=true;
 }
 
 public sealed class DccOutfitPreset{
@@ -29,6 +31,9 @@ public sealed class DccOutfitPreset{
     public string Weapon{get;set;}="IronSword";
     public string PrimaryHex{get;set;}="#5A6CE0";
     public string AccentHex{get;set;}="#E8C268";
+    /// <summary>頭の飾りと武器に使うモデル（<c>Assets/…/名前.glb</c>）。空なら、上の名前の形を道具が作る。</summary>
+    public string HeadgearModel{get;set;}="";
+    public string WeaponModel{get;set;}="";
 }
 
 /// <summary>
@@ -40,15 +45,61 @@ public sealed class DccCharacterLookRecipe{
     public List<DccSpringBoneChain> SpringChains{get;set;}=[];
     public string ActiveOutfit{get;set;}="Knight";
     public List<DccOutfitPreset> Outfits{get;set;}=[];
+    /// <summary>着せるキャラクター（「自動リグ」で骨を付けた <c>Assets/…/名前.glb</c>）。空なら、見本の体。</summary>
+    public string Model{get;set;}="";
+    public string HairHex{get;set;}="#5A3A22";
+    /// <summary>衣装の色を塗る、体の材質の名前。空なら塗らない。</summary>
+    public string ClothesMaterial{get;set;}="";
+    /// <summary>ときどき、まばたきする。</summary>
+    public bool AutoBlink{get;set;}=true;
+    /// <summary>差分の名前が決まりと違うモデルのための、表情と差分の名前の組。</summary>
+    public Dictionary<string,string> MorphNames{get;set;}=[];
+
+    [System.Text.Json.Serialization.JsonIgnore]public DccOutfitPreset Outfit=>this.Outfits.FirstOrDefault(Entry=>Entry.PresetName==this.ActiveOutfit)
+        ??throw new InvalidDataException($"衣装「{this.ActiveOutfit}」は、この設定にありません。");
+
+    /// <summary>付ける揺れ物。付けないときは null。</summary>
+    public DccSpringBoneChain? Chain(string Name)=>this.SpringChains.FirstOrDefault(Entry=>Entry.ChainName==Name&&Entry.Enabled);
+
+    /// <summary>表情 1 つに使う、モデルの差分の名前。無ければ null。</summary>
+    public string? MorphOf(string Expression,IReadOnlyList<string> Names){
+        if(this.MorphNames.TryGetValue(Expression,out var Chosen)&&Chosen.Length>0){return Names.Contains(Chosen)?Chosen:null;}
+        return Names.FirstOrDefault(Name=>Name.Equals(Expression,StringComparison.OrdinalIgnoreCase));
+    }
 
     public string ToJson()=>JsonSerializer.Serialize(this,DccRecipeJsonContext.Default.DccCharacterLookRecipe);
 
     public static DccCharacterLookRecipe ReadJson(string Json){
         var Recipe=JsonSerializer.Deserialize(Json,DccRecipeJsonContext.Default.DccCharacterLookRecipe);
         if(Recipe is null||string.IsNullOrWhiteSpace(Recipe.Name)){
-            throw new InvalidDataException("Character look recipe JSON is invalid.");
+            throw new InvalidDataException("見た目の設定に名前がありません。");
         }
+        Recipe.Check();
         return Recipe;
+    }
+
+    private void Check(){
+        this.Model??="";
+        this.ClothesMaterial??="";
+        this.MorphNames??=[];
+        this.Expression??=new();
+        this.SpringChains??=[];
+        this.Outfits??=[];
+        DccOutfitShapes.ReadColor(this.HairHex);
+        foreach(var Entry in this.Outfits){
+            Entry.HeadgearModel??="";
+            Entry.WeaponModel??="";
+            if(!DccOutfitShapes.Headgears.Contains(Entry.Headgear)){throw new InvalidDataException($"頭の飾り「{Entry.Headgear}」は使えません。");}
+            if(Entry.Weapon!="IronSword"&&!DccOutfitShapes.Weapons.Contains(Entry.Weapon)){throw new InvalidDataException($"武器「{Entry.Weapon}」は使えません。");}
+            DccOutfitShapes.ReadColor(Entry.PrimaryHex);
+            DccOutfitShapes.ReadColor(Entry.AccentHex);
+        }
+        _=this.Outfit;
+        foreach(var Entry in this.SpringChains){
+            if(Entry.ChainName is not ("Hair" or "Cape" or "Skirt")||Entry.SegmentCount is <2 or >8||!(Entry.Stiffness is >=0f and <=100f)||!(Entry.Damping is >=0f and <=1f)||!(Entry.GravityScale is >=0f and <=5f)||!(Entry.ColliderRadiusMeters is >=0f and <=1f)){
+                throw new InvalidDataException($"揺れ物「{Entry.ChainName}」の値が、使える範囲の外です。");
+            }
+        }
     }
 
     public static DccCharacterLookRecipe CreateDefault(string Name="HeroLook")=>new(){

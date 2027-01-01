@@ -20,7 +20,7 @@ public enum DccDungeonCellKind{
 }
 
 /// <summary>
-/// #4 プロシージャル建築・ダンジョン・室内レイアウトの非破壊レシピ。
+/// 建築・ダンジョン・室内の間取りを作る元のデータ。
 /// </summary>
 public sealed class DccDungeonRecipe{
     public required string Name{get;set;}
@@ -65,7 +65,14 @@ public sealed record DccDungeonBuildResult(
     int ShortestPathLength,
     IReadOnlyList<DccFixedBoxCollider> Colliders,
     IReadOnlyList<DccFixedHingeJoint> DoorJoints,
-    DccMeshData Mesh);
+    DccMeshData Mesh,
+    IReadOnlyList<DccMeshPart> Parts,
+    IReadOnlyList<DccDungeonDoor> Doors,
+    float CellSize,
+    float WallHeight);
+
+/// <param name="AlongX">通路が X 方向に通り、扉の板が Z 方向に広がるか。</param>
+public sealed record DccDungeonDoor(int X,int Y,bool AlongX);
 
 public static class DccDungeonGenerator{
     public static DccDungeonBuildResult Build(DccDungeonRecipe Recipe){
@@ -96,9 +103,8 @@ public static class DccDungeonGenerator{
             for(var Y=1;Y<5;Y++){for(var X=1;X<5;X++){Cells[Y*W+X]=DccDungeonCellKind.Floor;}}
         }
 
-        // 部屋同士を L 字廊下で接続し、接続部に扉を配置
-        var DoorJoints=new List<DccFixedHingeJoint>();
-        var DoorCount=0;
+        // 部屋同士を L 字廊下で接続する
+        var Corridors=new List<List<(int X,int Y)>>();
         for(var I=0;I<Rooms.Count-1;I++){
             var A=Rooms[I];
             var B=Rooms[I+1];
@@ -107,26 +113,34 @@ public static class DccDungeonGenerator{
             var Bx=B.X+B.Rw/2;
             var By=B.Y+B.Rh/2;
 
+            var Corridor=new List<(int X,int Y)>();
+            Corridors.Add(Corridor);
             var Cx=Ax;
             while(Cx!=Bx){
                 if(Cells[Ay*W+Cx]==DccDungeonCellKind.Void){Cells[Ay*W+Cx]=DccDungeonCellKind.Floor;}
+                Corridor.Add((Cx,Ay));
                 Cx+=Cx<Bx?1:-1;
             }
             var Cy=Ay;
             while(Cy!=By){
                 if(Cells[Cy*W+Bx]==DccDungeonCellKind.Void){Cells[Cy*W+Bx]=DccDungeonCellKind.Floor;}
+                Corridor.Add((Bx,Cy));
                 Cy+=Cy<By?1:-1;
             }
-            // 廊下の中間点へ開閉扉＋固定小数点ヒンジを設置
-            var DoorX=(Ax+Bx)/2;
-            var DoorY=Ay;
-            if(Cells[DoorY*W+DoorX]==DccDungeonCellKind.Floor){
-                Cells[DoorY*W+DoorX]=DccDungeonCellKind.Door;
-                DoorCount++;
-                var Anchor=DccFixedMillimeters3.FromMeters(new Vector3((DoorX-W*0.5f)*Cell,0f,(DoorY-H*0.5f)*Cell));
-                DoorJoints.Add(new DccFixedHingeJoint($"Door_{DoorCount}",Anchor,new DccFixedMillimeters3(0,1000,0),-90000,90000));
-            }
         }
+
+        // 両側が壁になる所だけに扉を付ける。部屋の中に扉だけが立つのを避ける。
+        var Doors=new List<DccDungeonDoor>();
+        foreach(var Corridor in Corridors){
+            var Found=Corridor.Select((Cell_,Index)=>(Door:DoorAt(Cells,W,H,Cell_.X,Cell_.Y),Far:Math.Abs(Index-Corridor.Count/2)))
+                .Where(static Entry=>Entry.Door!=null).OrderBy(static Entry=>Entry.Far).FirstOrDefault().Door;
+            if(Found==null){continue;}
+            Doors.Add(Found);
+            Cells[Found.Y*W+Found.X]=DccDungeonCellKind.Door;
+        }
+        var DoorCount=Doors.Count;
+        var DoorJoints=Doors.Select((Door,Index)=>new DccFixedHingeJoint($"Door_{Index+1}",
+            DccFixedMillimeters3.FromMeters(DccDungeonMesh.HingePoint(Door,W,H,Cell)),new DccFixedMillimeters3(0,1000,0),-90000,90000)).ToList();
 
         // 入口・ゴール階段・松明を配置
         var StartRoom=Rooms[0];
@@ -165,39 +179,29 @@ public static class DccDungeonGenerator{
         // BFS で入口→ゴール到達性を検証
         var (Reachable,PathLen)=CheckPathReachability(W,H,Cells,Start,Goal);
 
-        // 固定小数点コライダー＆簡易 3D メッシュ構築
         var Colliders=new List<DccFixedBoxCollider>();
-        var Positions=new List<Vector3>();
-        var Normals=new List<Vector3>();
-        var Uvs=new List<Vector2>();
-        var Indices=new List<int>();
-
         for(var Y=0;Y<H;Y++){
             for(var X=0;X<W;X++){
-                var Kind=Cells[Y*W+X];
-                var Wx=(X-W*0.5f)*Cell;
-                var Wz=(Y-H*0.5f)*Cell;
-                if(Kind==DccDungeonCellKind.Wall){
-                    Colliders.Add(new DccFixedBoxCollider(
-                        DccFixedMillimeters3.FromMeters(new Vector3(Wx,0f,Wz)),
-                        DccFixedMillimeters3.FromMeters(new Vector3(Wx+Cell,WallH,Wz+Cell))));
-                    AppendBox(Positions,Normals,Uvs,Indices,Wx,0f,Wz,Cell,WallH,Cell);
-                }else if(IsWalkable(Kind)){
-                    AppendBox(Positions,Normals,Uvs,Indices,Wx,-0.2f,Wz,Cell,0.2f,Cell);
-                }
+                if(Cells[Y*W+X]!=DccDungeonCellKind.Wall){continue;}
+                var Corner=new Vector3((X-W*0.5f)*Cell,0f,(Y-H*0.5f)*Cell);
+                Colliders.Add(new DccFixedBoxCollider(DccFixedMillimeters3.FromMeters(Corner),DccFixedMillimeters3.FromMeters(Corner+new Vector3(Cell,WallH,Cell))));
             }
         }
-
-        var Mesh=new DccMeshData{
-            Positions=[..Positions],
-            Normals=[..Normals],
-            Uvs=[..Uvs],
-            Indices=[..Indices]
-        };
-        return new DccDungeonBuildResult(W,H,Cells,Rooms.Count,DoorCount,TorchCount,Start,Goal,Reachable,PathLen,Colliders,DoorJoints,Mesh);
+        var Parts=DccDungeonMesh.Build(Cells,W,H,Cell,WallH,Recipe.Theme,Doors);
+        return new DccDungeonBuildResult(W,H,Cells,Rooms.Count,DoorCount,TorchCount,Start,Goal,Reachable,PathLen,Colliders,DoorJoints,
+            DccDungeonMesh.Merge(Parts),Parts,Doors,Cell,WallH);
     }
 
-    private static bool IsWalkable(DccDungeonCellKind Kind)=>Kind is DccDungeonCellKind.Floor or DccDungeonCellKind.Door or DccDungeonCellKind.Stairs or DccDungeonCellKind.Torch;
+    /// <summary>片方向にだけ通れる、両側がふさがったマスなら扉を返す。</summary>
+    private static DccDungeonDoor? DoorAt(DccDungeonCellKind[] Cells,int W,int H,int X,int Y){
+        if(X<1||Y<1||X>=W-1||Y>=H-1||Cells[Y*W+X]!=DccDungeonCellKind.Floor){return null;}
+        var (Left,Right,Up,Down)=(IsWalkable(Cells[Y*W+X-1]),IsWalkable(Cells[Y*W+X+1]),IsWalkable(Cells[(Y-1)*W+X]),IsWalkable(Cells[(Y+1)*W+X]));
+        if(Left&&Right&&!Up&&!Down){return new(X,Y,AlongX:true);}
+        if(Up&&Down&&!Left&&!Right){return new(X,Y,AlongX:false);}
+        return null;
+    }
+
+    internal static bool IsWalkable(DccDungeonCellKind Kind)=>Kind is DccDungeonCellKind.Floor or DccDungeonCellKind.Door or DccDungeonCellKind.Stairs or DccDungeonCellKind.Torch;
 
     private static (bool Reachable,int Distance) CheckPathReachability(int W,int H,DccDungeonCellKind[] Cells,DccDungeonCellCoord Start,DccDungeonCellCoord Goal){
         var Dist=new int[W*H];
@@ -222,18 +226,5 @@ public static class DccDungeonGenerator{
             }
         }
         return (false,-1);
-    }
-
-    private static void AppendBox(List<Vector3> Pos,List<Vector3> Norm,List<Vector2> Uv,List<int> Idx,float X,float Y,float Z,float Sx,float Sy,float Sz){
-        // 上面クワッド（軽量プレビュー＋GLB 出力向け）
-        var Base=Pos.Count;
-        Pos.Add(new(X,Y+Sy,Z));
-        Pos.Add(new(X+Sx,Y+Sy,Z));
-        Pos.Add(new(X+Sx,Y+Sy,Z+Sz));
-        Pos.Add(new(X,Y+Sy,Z+Sz));
-        for(var I=0;I<4;I++){Norm.Add(Vector3.UnitY);}
-        Uv.Add(new(0,0));Uv.Add(new(1,0));Uv.Add(new(1,1));Uv.Add(new(0,1));
-        Idx.Add(Base);Idx.Add(Base+2);Idx.Add(Base+1);
-        Idx.Add(Base);Idx.Add(Base+3);Idx.Add(Base+2);
     }
 }

@@ -11,8 +11,9 @@ internal abstract record DockNode(double Weight);
 internal sealed record DockTabs(double Weight,string[] Panes,string Active):DockNode(Weight);
 /// <summary>横または縦に並べる枠。</summary>
 internal sealed record DockSplit(double Weight,bool Columns,DockNode[] Children):DockNode(Weight);
-/// <summary>切り離して、ほかの窓の上に浮かせた窓。</summary>
-internal sealed record DockFloat(DockTabs Tabs,double X,double Y,double Width,double Height);
+/// <summary>切り離した窓。</summary>
+/// <param name="Outside">独立した窓にして、Studio の外へ出す。場所と大きさは、画面の点の単位。false なら、ほかの窓の上に浮かせる。</param>
+internal sealed record DockFloat(DockTabs Tabs,double X,double Y,double Width,double Height,bool Outside=false);
 
 /// <summary>
 /// Studio の窓の並び。値は変えられず、動かすたびに新しい並びを返す。画面の部品には触れない。
@@ -79,9 +80,9 @@ internal sealed record DockLayout(DockNode? Root,DockFloat[] Floats){
         return Rest with{Root=Tidy(Pair(Root,Added,Side,Share))};
     }
 
-    internal DockLayout Float(string Pane,double X,double Y,double Width,double Height){
+    internal DockLayout Float(string Pane,double X,double Y,double Width,double Height,bool Outside=false){
         var Rest=this.Close(Pane);
-        return Rest with{Floats=[..Rest.Floats,new(new(1,[Pane],Pane),X,Y,Width,Height)]};
+        return Rest with{Floats=[..Rest.Floats,new(new(1,[Pane],Pane),X,Y,Width,Height,Outside)]};
     }
     /// <summary>浮いた窓を動かすか、大きさを変える。いちばん手前にする。</summary>
     internal DockLayout MoveFloat(string Pane,double X,double Y,double Width,double Height){
@@ -96,9 +97,11 @@ internal sealed record DockLayout(DockNode? Root,DockFloat[] Floats){
     /// </summary>
     internal DockLayout Open(string Pane,DockLayout Home){
         if(this.Contains(Pane)){return this.Activate(Pane);}
-        if(Home.FloatOf(Pane) is {} Floated&&Floated.Tabs.Panes.Length==1){return this.Float(Pane,Floated.X,Floated.Y,Floated.Width,Floated.Height);}
         var Path=PathTo(Home.Root,Pane);
-        var Mates=(Home.GroupOf(Pane)?.Panes??[]).Where(this.Contains).ToArray();
+        // 前は並べてあった窓を、仲間が外にいるからといって、外へは出さない。逆も同じ。
+        var Floating=Home.FloatOf(Pane)!=null;
+        var Mates=(Home.GroupOf(Pane)?.Panes??[]).Where(Mate=>this.Contains(Mate)&&(this.FloatOf(Mate)!=null)==Floating).ToArray();
+        if(Mates.Length==0&&Home.FloatOf(Pane) is {} Floated){return this.Float(Pane,Floated.X,Floated.Y,Floated.Width,Floated.Height,Floated.Outside);}
         if(Mates.Length>0){
             return this.Change(Tabs=>{
                 if(!Tabs.Panes.Contains(Mates[0],StringComparer.Ordinal)){return Tabs;}
@@ -226,7 +229,7 @@ internal sealed record DockLayout(DockNode? Root,DockFloat[] Floats){
     internal string ToJson()=>new JsonObject{
         ["root"]=Write(this.Root),
         ["floats"]=new JsonArray(this.Floats.Select(Float=>(JsonNode)new JsonObject{
-            ["x"]=Float.X,["y"]=Float.Y,["width"]=Float.Width,["height"]=Float.Height,["tabs"]=Write(Float.Tabs),
+            ["x"]=Float.X,["y"]=Float.Y,["width"]=Float.Width,["height"]=Float.Height,["outside"]=Float.Outside,["tabs"]=Write(Float.Tabs),
         }).ToArray()),
     }.ToJsonString();
     private static JsonNode? Write(DockNode? Node)=>Node switch{
@@ -240,7 +243,7 @@ internal sealed record DockLayout(DockNode? Root,DockFloat[] Floats){
         try{
             var Data=JsonNode.Parse(Text)!;
             var Floats=(Data["floats"] as JsonArray??[]).Select(Item=>new DockFloat((DockTabs)Read(Item!["tabs"]!),
-                Size(Item["x"]),Size(Item["y"]),Size(Item["width"]),Size(Item["height"]))).ToArray();
+                Size(Item["x"]),Size(Item["y"]),Size(Item["width"]),Size(Item["height"]),Item["outside"]?.GetValue<bool>()==true)).ToArray();
             return new(Data["root"] is {} Root?Tidy(Read(Root)):null,Floats);
         }catch(Exception Error)when(Error is System.Text.Json.JsonException or InvalidOperationException or FormatException or NullReferenceException or InvalidCastException){return null;}
     }

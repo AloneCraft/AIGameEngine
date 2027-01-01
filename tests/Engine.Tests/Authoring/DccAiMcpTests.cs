@@ -26,10 +26,11 @@ public sealed class DccAiMcpTests{
             Assert.NotNull(Geo.PlacedNodeId);
             Assert.Contains("stone_pillar",Workspace.Read(GameName,ScenePath).Text);
 
-            // 2. 材質レシピ＋WGSL/HLSL/GLSL 出力
+            // 2. ゲームが読む材質と、層を重ねる計算
             var Mat=DccAiCommandService.GenerateMaterial(Workspace,GameName,"moss_stone",0.4f,0.45f,0.42f,0.7f,0.05f,"Stone","Stone",ToonSteps:3);
             Assert.Equal("Assets/Materials/moss_stone.material.json",Mat.RelativePath);
-            Assert.Equal(3,Mat.ShaderRelativePaths.Count);
+            Assert.Equal(["Assets/Materials/moss_stone.cgesurface"],Mat.ShaderRelativePaths);
+            Assert.Throws<ArgumentException>(()=>DccAiCommandService.GenerateMaterial(Workspace,GameName,"toon",ToonSteps:5));
             Assert.True(File.Exists(Path.Combine(GameDir,Mat.RelativePath)));
 
             // 3. ドット絵 PNG 生成
@@ -37,31 +38,47 @@ public sealed class DccAiMcpTests{
             Assert.Equal("Assets/Sprites/ruby_gem.png",Sprite.RelativePath);
             Assert.True(File.Exists(Path.Combine(GameDir,Sprite.RelativePath)));
 
+            // 3b. 同じ名前で 2 回作っても、前の物を上書きしない。知らない値は、別の物で代用せずに断る
+            var First=File.ReadAllBytes(Path.Combine(GameDir,Sprite.RelativePath));
+            var Second=DccAiCommandService.GenerateSprite(Workspace,GameName,"ruby_gem","sword","#00FF88",Size:16);
+            Assert.NotEqual(Sprite.RelativePath,Second.RelativePath);
+            Assert.Equal(First,File.ReadAllBytes(Path.Combine(GameDir,Sprite.RelativePath)));
+            Assert.NotEqual(Mat.RelativePath,DccAiCommandService.GenerateMaterial(Workspace,GameName,"moss_stone").RelativePath);
+            Assert.Throws<ArgumentException>(()=>DccAiCommandService.GenerateSprite(Workspace,GameName,"x","ない柄"));
+            Assert.Throws<ArgumentException>(()=>DccAiCommandService.GenerateSprite(Workspace,GameName,"x","gem",Size:4));
+            Assert.Throws<ArgumentException>(()=>DccAiCommandService.GenerateShaderGraph(Workspace,GameName,"x","ない見本"));
+            Assert.Throws<ArgumentException>(()=>DccAiCommandService.GeneratePostProcess(Workspace,GameName,"x","ない見本"));
+            Assert.Throws<ArgumentException>(()=>DccAiCommandService.GenerateSeamlessTexture(Workspace,GameName,"x","ない見本"));
+
+            // 3c. 画面で開いているシーンがあれば、そちらに置き、ファイルには触らない
+            var OnDisk=Workspace.Read(GameName,ScenePath);
+            var Opened=OnDisk with{Text=OnDisk.Text};
+            var InScreen=DccAiCommandService.GenerateSprite(Workspace,GameName,"screen_gem",OpenScene:Place=>{
+                Opened=Opened with{Text=Place(Opened).Text};
+                return "開いているシーン";
+            });
+            Assert.Contains("screen_gem",Opened.Text);
+            Assert.Equal(OnDisk.Text,Workspace.Read(GameName,ScenePath).Text);
+            Assert.Contains("開いているシーン に置きました",InScreen.Summary);
+
             // 4. 音楽 JSON＋WAV 生成＋AI 耳検査
             var Music=DccAiCommandService.GenerateMusic(Workspace,GameName,"hero_theme",Bpm:132,Mood:"bright",Seconds:1.5f);
             Assert.Equal("Assets/Audio/hero_theme.music.json",Music.RelativePath);
             Assert.True(Music.AiEarPassed);
             Assert.True(File.Exists(Path.Combine(GameDir,Music.WavRelativePath)));
 
-            // 5. タイムライン書き出し（高品質 PT＋ステレオマルチトラック WAV）
-            var Export=DccAiCommandService.ExportTimelineSequence(Workspace,GameName,"intro_cut",LengthTicks:30,Fps:10,RenderMode:"PathTracingHighQuality");
+            // 5. 保存した演出の書き出し直し。保存した物がなければ、見本を作らずに断る
+            Assert.Throws<InvalidOperationException>(()=>DccAiCommandService.ExportTimelineSequence(Workspace,GameName,"intro_cut"));
+            DccAiCommandService.GenerateDialogueCutscene(Workspace,GameName,"intro_cut","hero_sage");
+            var Export=DccAiCommandService.ExportTimelineSequence(Workspace,GameName,"intro_cut");
             Assert.Equal("Assets/Sequences/intro_cut.sequence.json",Export.SequenceRelativePath);
             Assert.Equal(3,Export.AudioTrackCount);
-            Assert.True(Export.DuckingApplied);
-            Assert.True(Export.AiEarPassed);
-            Assert.True(File.Exists(Export.ManifestPath));
-            Assert.True(File.Exists(Export.AudioWavPath));
+            Assert.Equal(3,Export.SubtitleCount);
+            Assert.True(File.Exists(Path.Combine(GameDir,Export.AudioRelativePath)));
 
-            // 6. 世界観監査＆自動最適化レポート
-            var StyleOk=DccAiCommandService.AuditStyle("hero_asset","ToonFantasy",Saturation:0.5,Luminance:0.5,OutlineWidthMm:2.0,LoudnessLufs:-16.0);
-            Assert.True(StyleOk.Passed);
-            var StyleWarn=DccAiCommandService.AuditStyle("bad_asset","ToonFantasy",Saturation:0.99,Luminance:0.5,OutlineWidthMm:2.0,LoudnessLufs:-16.0);
-            Assert.False(StyleWarn.Passed);
-            Assert.NotEmpty(StyleWarn.Violations);
-            Assert.Equal(0.78,StyleWarn.Harmonized.Saturation!.Value,3);
-
-            var Opt=DccAiCommandService.OptimizeGeometryReport("arch",Scale:1.0f);
-            Assert.True(Opt.TriangleCount>0&&Opt.ClusterCount>0);
+            // 6. 世界観の検査と軽量化は、ゲームにある物を測る
+            Assert.True(DccAiCommandService.AuditStyle(Workspace,GameName).Measured>0);
+            Assert.Empty(DccAiCommandService.OptimizeModel(Workspace,GameName).ModelPath);
         }finally{
             try{Directory.Delete(TempRoot,recursive:true);}catch{}
         }

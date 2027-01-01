@@ -30,6 +30,7 @@ public sealed partial class StudioPage{
             this.Status.Text="閉じます。";
             return;
         }
+        this.CloseOutside();
         this.HostWindow?.Close();
     }
 
@@ -190,7 +191,7 @@ public sealed partial class StudioPage{
 
     private string ControlStatus(){
         if(this.WaitingAsk is not null){return this.MapAskText.Text;}
-        if(this.MapSheet.Visibility==Visibility.Visible&&this.MapEditor is {} Map){return Map.Report;}
+        if(this.PaneShown(MapTabPane)&&this.MapEditor is {} Map){return Map.Report;}
         return this.Status.Text;
     }
 
@@ -215,13 +216,17 @@ public sealed partial class StudioPage{
         });
     }
 
-    private MapPane OpenMap()=>this.MapSheet.Visibility==Visibility.Visible&&this.MapEditor is {} Map?Map:throw new InvalidOperationException("地図エディタを開いてください（run 地図を編集）。");
+    private MapPane OpenMap()=>this.PaneShown(MapTabPane)&&this.MapEditor is {} Map?Map:throw new InvalidOperationException("地図エディタを開いてください（run 地図を編集）。");
 
-    /// <summary>利用者が触れる部品。シートを開いている間は、その中だけ。</summary>
+    /// <summary>利用者が触れる部品。確認や「探す」を出している間は、その中だけ。外へ出した窓の中も含む。</summary>
     private List<ControlItem> ControlItems(bool WithText){
-        DependencyObject Scope=new FrameworkElement[]{this.MapAskLayer,this.FindSheet,this.HelpSheet,this.ProfileSheet,this.MapSheet}.FirstOrDefault(static Sheet=>Sheet.Visibility==Visibility.Visible)??(DependencyObject)this;
         var Items=new List<ControlItem>();
-        Visit(Scope);
+        if(new FrameworkElement[]{this.MapAskLayer,this.FindSheet}.FirstOrDefault(static Sheet=>Sheet.Visibility==Visibility.Visible) is {} Sheet){
+            Visit(Sheet);
+            return Items;
+        }
+        Visit(this);
+        foreach(var Outside in this.Docks.OutsideRoots){Visit(Outside);}
         return Items;
         void Visit(DependencyObject Node){
             if(Node is UIElement{Visibility:Visibility.Collapsed}){return;}
@@ -238,10 +243,20 @@ public sealed partial class StudioPage{
             };
             if(Found is not null){
                 Items.Add(Found);
+                //窓のタブの中には、閉じるボタンがある。
+                if(Node is ToggleButton&&ButtonIn(Node) is {} Close){Items.Add(new("押す",NameOf(Close),"",Close));}
                 return;
             }
             var Count=VisualTreeHelper.GetChildrenCount(Node);
             for(var Index=0;Index<Count;Index++){Visit(VisualTreeHelper.GetChild(Node,Index));}
+        }
+        static Button? ButtonIn(DependencyObject Node){
+            var Count=VisualTreeHelper.GetChildrenCount(Node);
+            for(var Index=0;Index<Count;Index++){
+                var Child=VisualTreeHelper.GetChild(Node,Index);
+                if((Child as Button??ButtonIn(Child)) is {} Found){return Found;}
+            }
+            return null;
         }
         static string NameOf(FrameworkElement Element){
             var Name=AutomationProperties.GetName(Element);
@@ -272,6 +287,11 @@ public sealed partial class StudioPage{
             return Number>=0&&Number<Items.Count?Items[Number].Element:throw new ArgumentException("その番号の部品はありません。");
         }
         var Matches=Items.Where(Item=>Item.Name==Target&&Fits(Item)).ToArray();
+        if(Matches.Length>1&&this.LatestPane is {} Latest&&this.PaneShown(Latest)){
+            // 同じ名前の部品がほかの窓にもあるときは、最後に開いた窓の物を指す。
+            var Near=Matches.Where(Item=>Contains(this.Docks.ContentOf(Latest),Item.Element)).ToArray();
+            if(Near.Length>0){Matches=Near;}
+        }
         return Matches.Length switch{
             1=>Matches[0].Element,
             0=>throw new ArgumentException($"「{Target}」という部品はありません。list で一覧を見られます。"),

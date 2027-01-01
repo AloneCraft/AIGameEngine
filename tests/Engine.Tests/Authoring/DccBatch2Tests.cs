@@ -13,10 +13,9 @@ public sealed class DccBatch2Tests {
         var Dir=Path.Combine(Path.GetTempPath(),"aige-dcc-bridge-"+Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(Dir);
         try{
-            var Mesh=DccSdfMesher.ToMesh(DccSdfNode.Sphere(Vector3.Zero,0.5f),new(-1,-1,-1),new(1,1,1),Resolution:8);
-            var Glb=DccAssetBridge.SaveGeometryAsGlb(Dir,"Hero Ball",Mesh);
-            Assert.Equal("Assets/Models/Hero_Ball.glb",Glb.RelativePath);
-            var Bytes=File.ReadAllBytes(Glb.FullPath);
+            var Shape=DccAssetBridge.SaveShapeAsset(Dir,new DccShapeRecipe{Name="Hero Ball"});
+            Assert.Equal("Assets/Models/Hero_Ball.glb",Shape.SidecarRelativePaths[0]);
+            var Bytes=File.ReadAllBytes(Path.Combine(Dir,Shape.SidecarRelativePaths[0]));
             Assert.Equal(0x46546C67u,BinaryPrimitives.ReadUInt32LittleEndian(Bytes.AsSpan(0,4))); // glTF
             Assert.Equal(2u,BinaryPrimitives.ReadUInt32LittleEndian(Bytes.AsSpan(4,4)));
             Assert.Equal((uint)Bytes.Length,BinaryPrimitives.ReadUInt32LittleEndian(Bytes.AsSpan(8,4)));
@@ -32,15 +31,13 @@ public sealed class DccBatch2Tests {
                 Layers=[new("Base",new Vector3(0.4f,0.4f,0.4f),0.7f,0.0f,Vector3.Zero,DccMaskSource.Uniform,1f)]
             });
             Assert.True(File.Exists(Mat.FullPath));
-            Assert.Equal(3,Mat.SidecarRelativePaths.Count);
+            // 層が 1 枚だけなら、計算は要らず、編集データだけが付く
+            Assert.Equal(["Assets/Materials/MossyRock.matlayers.json"],Mat.SidecarRelativePaths);
 
             var Seq=DccAssetBridge.SaveSequenceAsset(Dir,new DccSequenceAsset{SequenceId="intro-cut",LengthTicks=120},[new DccCameraCut(0,120,"Main",50f)]);
             Assert.True(File.Exists(Seq.FullPath));
 
-            var Canvas=new DccPixelCanvas{Width=4,Height=4,Layers=[new DccPixelLayer{Name="L0",Width=4,Height=4,Indices=new byte[16]}]};
-            Canvas.Palette.Colors.Add(new DccRgba8(255,0,128,255));
-            Canvas.Layers[0].SetPixel(1,1,1);
-            var Sprite=DccAssetBridge.SaveSpriteAsPng(Dir,"HeroIcon",Canvas);
+            var Sprite=DccAssetBridge.SavePixelAsset(Dir,DccPixelRecipe.Create("HeroIcon",4,4,[new(0,0,0,0),new(255,0,128,255)]));
             Assert.True(File.Exists(Sprite.FullPath));
 
             var Music=DccAssetBridge.SaveMusicAsset(Dir,new DccMusicMap{Title="FieldTheme",Bpm=120},new float[480],48000);
@@ -61,9 +58,7 @@ public sealed class DccBatch2Tests {
         string? SeenAuth=null;
         using var Client=new HttpClient(new StubHandler(Req=>{
             SeenAuth=Req.Headers.Authorization?.ToString();
-            return new HttpResponseMessage(HttpStatusCode.OK){
-                Content=new ByteArrayContent(Encoding.UTF8.GetBytes("""{"data":[{"url":"https://example.invalid/out.png"}]}"""))
-            };
+            return new HttpResponseMessage(HttpStatusCode.OK){Content=new ByteArrayContent(Encoding.UTF8.GetBytes("""{"data":[]}"""))};
         }));
         var Config=new DccHttpGeneratorConfig("HttpExternalAI","https://example.invalid/v1/generate","demo-model","MY_KEY");
         var Gen=new DccHttpExternalGenerator(Config,Client,Key=>Key=="MY_KEY"?"sk-secret-123":null);

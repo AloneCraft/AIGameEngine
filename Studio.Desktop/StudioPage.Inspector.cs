@@ -68,7 +68,7 @@ public sealed partial class StudioPage{
         this.Current=Saved;
         this.DisplayedText=Saved.Text;
         this.ShowUnsaved();
-        this.SetViewportMode(true);
+        this.ShowEditedScene();
         this.SelectNode(Id);
         var EntryTitle=Title??(this.NodeDisplayName(Id)+" を編集");
         var EntryDetail=Detail??Scene.Path;
@@ -93,7 +93,7 @@ public sealed partial class StudioPage{
                 this.SavePending();
                 var Scene=this.Workspace.Read(this.Game!,ScenePath);
                 this.Display(Scene);
-                this.SetViewportMode(true);
+                this.ShowEditedScene();
                 this.SelectNode(Node.Id);
                 return;
             }
@@ -198,7 +198,7 @@ public sealed partial class StudioPage{
         finally{this.RefreshingDetail=false;}
     }
     /// <summary>詳細の欄か名前に文字を入れているか、数値をドラッグしているか、色などを選ぶ小窓が開いている。マウスの下に出る説明の吹き出しは、入力ではないので数えない。</summary>
-    private bool TypingDetail=>NumberCell.AnyDragging||this.EndRename!=null||Microsoft.UI.Xaml.Media.VisualTreeHelper.GetOpenPopupsForXamlRoot(this.XamlRoot).Any(static Popup=>Popup.Child is not ToolTip)||(this.FocusedElement() is TextBox{IsReadOnly:false} Box&&Contains(this.ComponentView,Box));
+    private bool TypingDetail=>NumberCell.AnyDragging||this.EndRename!=null||Microsoft.UI.Xaml.Media.VisualTreeHelper.GetOpenPopupsForXamlRoot(this.DialogRoot).Any(static Popup=>Popup.Child is not ToolTip)||(this.FocusedElement() is TextBox{IsReadOnly:false} Box&&Contains(this.ComponentView,Box));
     private string InspectorText(Document Doc,string Id){
         var Edits=this.Fields.Select(Field=>Field.Edit()).OfType<SceneMemberEdit>().ToArray();
         return Edits.Length>0?SceneEditing.EditMembers(Doc with{Text=this.Code.Text},Id,Edits):this.Code.Text;

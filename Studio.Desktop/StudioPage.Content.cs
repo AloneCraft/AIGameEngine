@@ -131,7 +131,7 @@ public sealed partial class StudioPage{
             Data.Seek(0);
             var Picture=new BitmapImage();
             await Picture.SetSourceAsync(Data);
-            await new UiDialog{Title=Name,XamlRoot=this.XamlRoot,Content=new Image{Source=Picture,MaxWidth=420,MaxHeight=280},CloseButtonText="閉じる"}.ShowAsync();
+            await new UiDialog{Title=Name,XamlRoot=this.DialogRoot,Content=new Image{Source=Picture,MaxWidth=420,MaxHeight=280},CloseButtonText="閉じる"}.ShowAsync();
         }catch(Exception Error)when(!AIGameEngine.Contracts.ExceptionGuard.IsFatal(Error)){this.ShowError(Error);}
     }
     private Stream? OpenPicture(ContentItem Item){
@@ -166,19 +166,24 @@ public sealed partial class StudioPage{
         var Done=this.Workspace.RenameFile(Game,Relative,NewName);
         this.LibraryFiles=this.Workspace.Inspect(Game).Files.ToArray();
         if(this.Current is {} Open){
-            var Moved=string.Equals(Open.Path,Relative,StringComparison.OrdinalIgnoreCase);
-            if(Moved||Done.Updated.Contains(Open.Path,StringComparer.OrdinalIgnoreCase)){
-                this.Display(this.Workspace.Read(Game,Moved?Done.Path:Open.Path));
-            }
+            var Now=NameNow(Open.Path);
+            if(Now!=Open.Path||Done.Updated.Contains(Open.Path,StringComparer.OrdinalIgnoreCase)){this.Display(this.Workspace.Read(Game,Now));}
         }
-        this.ContentFiles=this.ContentFiles.Select(File=>File==Relative?Done.Path:File).ToArray();
+        this.ContentFiles=this.ContentFiles.Select(NameNow).ToArray();
         this.ShowContent();
         this.Browser.Follow(ContentLibrary.PathOf(Done.Path));
         this.RefreshContent();
         var Report="名前を "+Path.GetFileName(Done.Path)+" に変えました";
+        if(Done.Moved.Length>1){Report+="。一緒に使うファイルも変えました: "+string.Join("、",Done.Moved.Skip(1).Select(static Pair=>Path.GetFileName(Pair.To)));}
         if(Done.Updated.Length>0){Report+=$"。参照を {Done.Updated.Length} ファイル直しました";}
         if(Done.Mentions.Length>0){Report+="。古い名前が残っています（確かめてください）: "+string.Join("、",Done.Mentions.Take(3));}
         this.Status.Text=Report;
+        string NameNow(string File){
+            foreach(var (From,To) in Done.Moved){
+                if(string.Equals(From,File,StringComparison.OrdinalIgnoreCase)){return To;}
+            }
+            return File;
+        }
     }
 
     // ---- メニュー ----
@@ -266,7 +271,7 @@ public sealed partial class StudioPage{
                 Paths=await FileChooser.Pick(this.HostWindow,"取り込むアセット","*.blend;*.fbx;*.glb;*.gltf");
             }else{
                 var Box=new TextBox{Header="取り込むファイルのパス（.blend / .fbx / .glb / .gltf）"};
-                var Dialog=new UiDialog{XamlRoot=this.XamlRoot,Title="アセットを取り込む",Content=Box,PrimaryButtonText="取り込む",CloseButtonText="戻る"};
+                var Dialog=new UiDialog{XamlRoot=this.DialogRoot,Title="アセットを取り込む",Content=Box,PrimaryButtonText="取り込む",CloseButtonText="戻る"};
                 if(await Dialog.ShowAsync()!=ContentDialogResult.Primary){return;}
                 Paths=[Box.Text.Trim().Trim('"')];
             }

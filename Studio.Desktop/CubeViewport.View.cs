@@ -74,6 +74,16 @@ internal sealed unsafe partial class CubeViewport{
         this.Invalidate();
         this.ViewChanged?.Invoke();
     }
+    /// <summary>決まった場所と向きから見る。向きの傾き（ロール）は無い物として扱う。平行投影のときは何もしない。</summary>
+    /// <returns>替わる前の視点。</returns>
+    internal (Vector3 Position,float Yaw,float Pitch) LookFrom(Vector3 Position,float Yaw,float Pitch){
+        var Before=(this.Position,this.Yaw,this.Pitch);
+        if(this.Kind!=ViewKind.Perspective){return Before;}
+        (this.Position,this.Yaw,this.Pitch)=(Position,Yaw,Pitch);
+        this.Invalidate();
+        this.ViewChanged?.Invoke();
+        return Before;
+    }
     /// <summary>平行投影で、中心と写す高さを決める。シーン全体が前に来るように、十分に下がる。</summary>
     private void LookFlat(Vector3 Center,float Height){
         this.FlatHeight=Math.Clamp(Height,.05f,20000);

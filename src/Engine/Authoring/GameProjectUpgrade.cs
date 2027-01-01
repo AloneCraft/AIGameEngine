@@ -25,6 +25,35 @@ internal static class GameProjectUpgrade{
         return Targets+Environment.NewLine;
     }
 
+    /// <summary>書き換える可能性のある設定ファイル。</summary>
+    private static string[] SettingFiles(string Name)=>[Name+".csproj","Directory.Build.props","Directory.Build.targets",Name+".slnx",TemplateAssets.LocalFile];
+
+    /// <summary>今ある設定ファイルを <c>.cge/backup</c> に控え、そのフォルダーを返す。</summary>
+    internal static string Backup(string Game,string Name){
+        var Stem=Path.Combine(Game,".cge","backup","engine-source-"+DateTime.Now.ToString("yyyyMMdd-HHmmss",System.Globalization.CultureInfo.InvariantCulture));
+        var Folder=Stem;
+        for(var Number=2;Directory.Exists(Folder);Number++){Folder=Stem+"-"+Number;}
+        Directory.CreateDirectory(Folder);
+        foreach(var File_ in SettingFiles(Name)){
+            var Source=Path.Combine(Game,File_);
+            if(File.Exists(Source)){File.Copy(Source,Path.Combine(Folder,File_));}
+        }
+        return Folder;
+    }
+
+    /// <summary>控えた後で、設定ファイルが 1 つも変わっていないか。</summary>
+    internal static bool Unchanged(string Game,string Folder){
+        var Name=Directory.EnumerateFiles(Folder,"*.csproj").Select(Path.GetFileNameWithoutExtension).FirstOrDefault();
+        if(Name==null){return false;}
+        foreach(var File_ in SettingFiles(Name)){
+            var Before=Path.Combine(Folder,File_);
+            var After=Path.Combine(Game,File_);
+            if(File.Exists(Before)!=File.Exists(After)){return false;}
+            if(File.Exists(Before)&&!File.ReadAllBytes(Before).AsSpan().SequenceEqual(File.ReadAllBytes(After))){return false;}
+        }
+        return true;
+    }
+
     internal static void Apply(string Directory,string Name){
         var ProjectPath=Path.Combine(Directory,Name+".csproj");
         var PropsPath=Path.Combine(Directory,"Directory.Build.props");

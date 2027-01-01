@@ -12,19 +12,29 @@ public enum DccCameraRailKind{
 
 /// <summary>
 /// #4 シネマティック・カメラワーク＆構図ディレクターのレシピ。
-/// 三分割構図・被写界深度（焦点距離・F値）・カメラレール・壁めり込み防止を統合管理する。
+/// 焦点距離、F 値、ピント、軌道、画面の中での被写体の位置を持つ。
 /// </summary>
 public sealed class DccCinematicCameraRecipe{
+    public const string Folder="Assets/Cameras";
+    public const string Suffix=".camrail.json";
     public required string Name{get;set;}
     public DccCameraRailKind RailKind{get;set;}=DccCameraRailKind.HeroRevealOrbit;
     public float FocalLengthMm{get;set;}=50f;
     public float ApertureFStop{get;set;}=2.8f;
     public float FocusDistanceMeters{get;set;}=4.2f;
     public float DurationSeconds{get;set;}=4.0f;
+    /// <summary>カメラを、被写体の足元からこの高さより下げない。</summary>
     public float CollisionGuardRadiusMeters{get;set;}=0.35f;
-    public float SubjectScreenX{get;set;}=0.333f; // 三分割ライン
+    /// <summary>被写体を写す場所。画面の左端が 0、右端が 1。</summary>
+    public float SubjectScreenX{get;set;}=0.333f;
+    /// <summary>被写体を写す場所。画面の上端が 0、下端が 1。</summary>
     public float SubjectScreenY{get;set;}=0.38f;
+    /// <summary>手ぶれの大きさ（度）。</summary>
     public float HandheldShakeAmount{get;set;}=0.08f;
+    /// <summary>写す物の、シーンでの名前。空なら原点を写す。</summary>
+    public string SubjectName{get;set;}="";
+    /// <summary>軌道の大きさ。大きな物を写すときに広げる。</summary>
+    public float RailScale{get;set;}=1f;
 
     public string ToJson()=>JsonSerializer.Serialize(this,DccRecipeJsonContext.Default.DccCinematicCameraRecipe);
 
@@ -55,77 +65,183 @@ public sealed class DccCinematicCameraRecipe{
                 FocalLengthMm=35f,ApertureFStop=5.6f,FocusDistanceMeters=12.0f,DurationSeconds=5.0f,
                 SubjectScreenX=0.333f,SubjectScreenY=0.333f,HandheldShakeAmount=0.02f
             },
-            _=>new DccCinematicCameraRecipe{
+            "orbit" or "hero" or "回り込み" or ""=>new DccCinematicCameraRecipe{
                 Name=string.IsNullOrWhiteSpace(Name)?"HeroRevealOrbit":Name,
                 RailKind=DccCameraRailKind.HeroRevealOrbit,
                 FocalLengthMm=50f,ApertureFStop=2.8f,FocusDistanceMeters=4.2f,DurationSeconds=4.0f,
                 SubjectScreenX=0.333f,SubjectScreenY=0.36f,HandheldShakeAmount=0.06f
-            }
+            },
+            _=>throw new ArgumentException($"カメラワークの見本「{Preset}」はありません。orbit、crane、dialogue、dolly から選んでください。",nameof(Preset))
         };
     }
 }
 
-public sealed record DccCameraRailPoint(float TimeSeconds,Vector3 Position,Vector3 LookAt,float VerticalFovDegrees,float BokehBlurStrength);
+/// <param name="Position">被写体の足元から見た位置（R、U、F。m）。</param>
+/// <param name="LookAt">被写体の見る点。</param>
+/// <param name="TurnDegrees">カメラの向き（R、U、F。度）。</param>
+/// <param name="BokehBlurStrength">とても遠い物のぼけの大きさ。画面の高さに対する割合。</param>
+/// <param name="Screen">被写体が実際に写る場所。画面の左上が 0、右下が 1。</param>
+public sealed record DccCameraRailPoint(float TimeSeconds,Vector3 Position,Vector3 LookAt,Vector3 TurnDegrees,float VerticalFovDegrees,float BokehBlurStrength,Vector2 Screen,float DistanceMeters);
 
+/// <param name="RuleOfThirdsScore">被写体が写る場所の、三分割の交点への近さ（0～1）。全部の時刻の平均。</param>
+/// <param name="FramingPassed">どの時刻も被写体が画面に入り、ピントも合うか。</param>
+/// <param name="InFocus">どの時刻も、被写体がピントの合う範囲に入るか。</param>
 public sealed record DccCinematicCameraEvaluation(
     IReadOnlyList<DccCameraRailPoint> RailPoints,
     float VerticalFovDegrees,
     float BokehBlurStrength,
     float RuleOfThirdsScore,
     bool FramingPassed,
+    bool InFocus,
+    (float Near,float Far) FocusRange,
     string Summary);
 
-/// <summary>
-/// カメラレール軌道補間・焦点距離→画角変換・被写界深度ボケ量・三分割構図スコア算出エンジン。
-/// </summary>
+/// <summary>軌道、画角、ピントの範囲、被写体が写る場所を計算する。遮る物や壁は調べない。</summary>
 public static class DccCinematicCameraEngine{
+    private const float Aspect=16f/9f;
+    /// <summary>36×24 mm の撮像面で、ぼけて見え始める点の大きさ（mm）。</summary>
+    private const float BlurLimitMm=0.03f;
+
     public static DccCinematicCameraEvaluation Evaluate(DccCinematicCameraRecipe Recipe,int Samples=16){
         ArgumentNullException.ThrowIfNull(Recipe);
-        var Count=Math.Clamp(Samples,4,64);
-        var Focal=Math.Clamp(Recipe.FocalLengthMm,16f,200f);
-        var FStop=Math.Clamp(Recipe.ApertureFStop,1.2f,16f);
-        // 35mm フルサイズセンサー縦 24mm 基準の垂直画角
-        var FovDeg=2f*MathF.Atan(12f/Focal)*(180f/MathF.PI);
-        var Bokeh=Math.Clamp((Focal/50f)*(2.8f/FStop)*(3.5f/Math.Max(0.8f,Recipe.FocusDistanceMeters)),0.05f,1.0f);
-
+        var Count=Math.Clamp(Samples,2,1200);
+        var Fov=FovOf(Recipe);
+        var (Near,Far)=FocusRange(Recipe);
+        var FocusMm=Math.Max(Recipe.FocusDistanceMeters*1000f,Recipe.FocalLengthMm+1f);
+        var Blur=Recipe.FocalLengthMm*Recipe.FocalLengthMm/(Recipe.ApertureFStop*(FocusMm-Recipe.FocalLengthMm))/24f;
         var Points=new List<DccCameraRailPoint>(Count);
-        for(var I=0;I<Count;I++){
-            var T=Count==1?0f:I/(float)(Count-1);
-            var Time=T*Recipe.DurationSeconds;
-            Vector3 Pos;
-            Vector3 Target;
-            switch(Recipe.RailKind){
-                case DccCameraRailKind.BossLowAngleCrane:
-                    Pos=new Vector3(float.Lerp(-1.5f,1.5f,T),float.Lerp(0.65f,3.4f,T),float.Lerp(6.2f,4.8f,T));
-                    Target=new Vector3(0f,2.2f,0f);
-                    break;
-                case DccCameraRailKind.DialogueOverShoulder:
-                    Pos=new Vector3(float.Lerp(-1.1f,-0.8f,T),1.55f,float.Lerp(2.3f,1.95f,T));
-                    Target=new Vector3(0.25f,1.50f,0f);
-                    break;
-                case DccCameraRailKind.PanoramicDolly:
-                    Pos=new Vector3(float.Lerp(-6.0f,6.0f,T),2.8f,8.0f);
-                    Target=new Vector3(float.Lerp(-2.0f,2.0f,T),1.2f,0f);
-                    break;
-                default: // HeroRevealOrbit
-                    var Ang=float.Lerp(-0.9f,0.9f,T);
-                    Pos=new Vector3(MathF.Sin(Ang)*4.2f,1.65f+MathF.Sin(T*MathF.PI)*0.35f,MathF.Cos(Ang)*4.2f);
-                    Target=new Vector3(0f,1.25f,0f);
-                    break;
-            }
-            // 壁・地面めり込み防止ガード
-            if(Pos.Y<Recipe.CollisionGuardRadiusMeters){
-                Pos=Pos with{Y=Recipe.CollisionGuardRadiusMeters};
-            }
-            Points.Add(new(Time,Pos,Target,FovDeg,Bokeh));
+        for(var Index=0;Index<Count;Index++){
+            var Along=Index/(float)(Count-1);
+            var Time=Along*Recipe.DurationSeconds;
+            var (Position,Target)=RailAt(Recipe.RailKind,Along);
+            Position*=Recipe.RailScale;
+            Target*=Recipe.RailScale;
+            Position.Y=MathF.Max(Position.Y,Recipe.CollisionGuardRadiusMeters);
+            var Turn=Aim(Position,Target,Recipe,Fov)+Shake(Recipe,Time);
+            Points.Add(new(Time,Position,Target,Turn,Fov,Blur,Project(Position,Turn,Target,Fov),Vector3.Distance(Position,Target)));
         }
-
-        // 三分割構図（1/3 または 2/3 交点への近さ）スコア 0..1
-        var DistX=Math.Min(MathF.Abs(Recipe.SubjectScreenX-1f/3f),MathF.Abs(Recipe.SubjectScreenX-2f/3f));
-        var DistY=Math.Min(MathF.Abs(Recipe.SubjectScreenY-1f/3f),MathF.Abs(Recipe.SubjectScreenY-2f/3f));
-        var Score=Math.Clamp(1f-(DistX+DistY)*2.2f,0f,1f);
-        var Passed=Score>=0.65f;
-        var Summary=$"シネマカメラ「{Recipe.Name}」({Recipe.RailKind}) · {Focal:0}mm (FOV {FovDeg:0.0}°) / F{FStop:0.0} (ボケ {Bokeh*100f:0}%) / 三分割スコア {Score*100f:0}% ({(Passed?"好構図":"構図調整推奨")})";
-        return new DccCinematicCameraEvaluation(Points,FovDeg,Bokeh,Score,Passed,Summary);
+        var Score=Points.Average(static Point=>NearThird(Point.Screen));
+        var Inside=Points.All(static Point=>Point.Screen.X is >=0f and <=1f&&Point.Screen.Y is >=0f and <=1f);
+        var Sharp=Points.All(Point=>Point.DistanceMeters>=Near&&Point.DistanceMeters<=Far);
+        var FarText=$"{Far:0.0}m";
+        if(float.IsPositiveInfinity(Far)){FarText="無限遠";}
+        var InsideText="被写体は画面の中";
+        if(!Inside){InsideText="被写体が画面の外に出る";}
+        var SharpText="ピントが合う";
+        if(!Sharp){SharpText="ピントが外れる時刻がある";}
+        var Summary=$"「{Recipe.Name}」{Recipe.FocalLengthMm:0}mm（画角 {Fov:0.0}°）/ F{Recipe.ApertureFStop:0.0} / ピント {Near:0.0}m～{FarText}、被写体まで {Points.Min(static Point=>Point.DistanceMeters):0.0}～{Points.Max(static Point=>Point.DistanceMeters):0.0}m：{SharpText} / {InsideText}、三分割の交点への近さ {Score*100f:0}% / 遮る物と壁は未測定";
+        return new(Points,Fov,Blur,Score,Inside&&Sharp,Sharp,(Near,Far),Summary);
     }
+
+    /// <summary>軌道を、ゲームで流せる演出にする。</summary>
+    /// <param name="Subject">被写体の足元の場所。</param>
+    /// <param name="SubjectTurn">被写体の向き（+U のまわり。度）。</param>
+    public static DccTimelineDocument BuildTimeline(DccCinematicCameraRecipe Recipe,Vector3 Subject=default,float SubjectTurn=0f){
+        ArgumentNullException.ThrowIfNull(Recipe);
+        var Ticks=Math.Max(1L,(long)Math.Round(Recipe.DurationSeconds*DccTimelineDocument.TickRate));
+        // キーの間は直線で結ばれるので、1 秒に 12 個打つ。
+        var Eval=Evaluate(Recipe,Math.Max(2,(int)Math.Ceiling(Recipe.DurationSeconds*12f)+1));
+        var Document=new DccTimelineDocument{Sequence=new(){SequenceId=Recipe.Name,LengthTicks=Ticks}};
+        var Camera=CameraName(Recipe);
+        var Around=Quaternion.CreateFromYawPitchRoll(SubjectTurn*MathF.PI/180f,0f,0f);
+        double Last=0;
+        for(var Index=0;Index<Eval.RailPoints.Count;Index++){
+            var Point=Eval.RailPoints[Index];
+            var Tick=(long)Math.Round(Index*(double)Ticks/(Eval.RailPoints.Count-1));
+            var Place=Subject+Vector3.Transform(Point.Position,Around);
+            // -180 度と 180 度の間を飛ぶと、途中で 1 周まわってしまう。
+            double Yaw=Point.TurnDegrees.Y+SubjectTurn;
+            if(Index>0){Yaw+=Math.Round((Last-Yaw)/360)*360;}
+            Last=Yaw;
+            DccTimelineScene.SetKey(Document,Camera,"Position",Tick,[Round(Place.X),Round(Place.Y),Round(Place.Z)]);
+            DccTimelineScene.SetKey(Document,Camera,"Rotation",Tick,[Round(Point.TurnDegrees.X),Round(Yaw),Round(Point.TurnDegrees.Z)]);
+        }
+        DccTimelineEdits.InsertCut(Document.CameraCuts,new(0,Ticks,Camera,Eval.VerticalFovDegrees));
+        return Document;
+    }
+
+    /// <summary>シーンに置くカメラの名前。</summary>
+    public static string CameraName(DccCinematicCameraRecipe Recipe)=>"Cam_"+Recipe.Name;
+
+    /// <summary>使えない値を断る。</summary>
+    public static void Check(DccCinematicCameraRecipe Recipe){
+        ArgumentNullException.ThrowIfNull(Recipe);
+        static void Within(string Label,float Value,float Low,float High){
+            if(!(Value>=Low&&Value<=High)){throw new InvalidOperationException($"{Label}は {Low:0.##}～{High:0.##} にしてください。");}
+        }
+        Within("焦点距離",Recipe.FocalLengthMm,8f,400f);
+        Within("F 値",Recipe.ApertureFStop,0.7f,32f);
+        Within("ピントの距離",Recipe.FocusDistanceMeters,0.1f,10000f);
+        Within("長さ",Recipe.DurationSeconds,0.1f,600f);
+        Within("地面からの高さ",Recipe.CollisionGuardRadiusMeters,0f,100f);
+        Within("画面の横の位置",Recipe.SubjectScreenX,0f,1f);
+        Within("画面の縦の位置",Recipe.SubjectScreenY,0f,1f);
+        Within("手ぶれ",Recipe.HandheldShakeAmount,0f,10f);
+        Within("軌道の大きさ",Recipe.RailScale,0.05f,100f);
+    }
+
+    /// <summary>縦 24 mm の撮像面での、縦の画角。</summary>
+    private static float FovOf(DccCinematicCameraRecipe Recipe)=>2f*MathF.Atan(12f/Recipe.FocalLengthMm)*(180f/MathF.PI);
+
+    private static (float Near,float Far) FocusRange(DccCinematicCameraRecipe Recipe){
+        var Focal=Recipe.FocalLengthMm;
+        var Focus=Recipe.FocusDistanceMeters*1000f;
+        var Hyper=Focal*Focal/(Recipe.ApertureFStop*BlurLimitMm)+Focal;
+        var Near=Focus*(Hyper-Focal)/(Hyper+Focus-2f*Focal)/1000f;
+        if(Focus>=Hyper){return (Near,float.PositiveInfinity);}
+        return (Near,Focus*(Hyper-Focal)/(Hyper-Focus)/1000f);
+    }
+
+    private static (Vector3 Position,Vector3 Target) RailAt(DccCameraRailKind Kind,float Along){
+        switch(Kind){
+            case DccCameraRailKind.BossLowAngleCrane:
+                return (new(float.Lerp(-1.5f,1.5f,Along),float.Lerp(0.65f,3.4f,Along),float.Lerp(6.2f,4.8f,Along)),new(0f,2.2f,0f));
+            case DccCameraRailKind.DialogueOverShoulder:
+                return (new(float.Lerp(-1.1f,-0.8f,Along),1.55f,float.Lerp(2.3f,1.95f,Along)),new(0f,1.5f,0f));
+            case DccCameraRailKind.PanoramicDolly:
+                return (new(float.Lerp(-6f,6f,Along),2.8f,8f),new(0f,1.2f,0f));
+            default:
+                var Angle=float.Lerp(-0.9f,0.9f,Along);
+                return (new(MathF.Sin(Angle)*4.2f,1.65f+MathF.Sin(Along*MathF.PI)*0.35f,MathF.Cos(Angle)*4.2f),new(0f,1.25f,0f));
+        }
+    }
+
+    /// <summary>被写体が、頼んだ場所に写る向き。</summary>
+    private static Vector3 Aim(Vector3 Position,Vector3 Target,DccCinematicCameraRecipe Recipe,float Fov){
+        var Tall=MathF.Tan(Fov*MathF.PI/360f);
+        var Turn=DccTimelineScene.LookTurn(Position,Target);
+        // 横と縦は互いに少し影響するので、写る場所を見ながら直す。
+        for(var Pass=0;Pass<8;Pass++){
+            var Seen=Project(Position,Turn,Target,Fov);
+            Turn.Y+=MathF.Atan((Seen.X-Recipe.SubjectScreenX)*2f*Tall*Aspect)*180f/MathF.PI;
+            Turn.X+=MathF.Atan((Seen.Y-Recipe.SubjectScreenY)*2f*Tall)*180f/MathF.PI;
+        }
+        return Turn;
+    }
+
+    /// <summary>その点が画面のどこに写るか。後ろにあれば画面の外を返す。</summary>
+    internal static Vector2 Project(Vector3 Position,Vector3 TurnDegrees,Vector3 Target,float FovDegrees){
+        var Turn=TurnDegrees*(MathF.PI/180f);
+        var Local=Vector3.Transform(Target-Position,Quaternion.Inverse(Quaternion.CreateFromYawPitchRoll(Turn.Y,Turn.X,Turn.Z)));
+        if(Local.Z<=1e-4f){return new(-1f,-1f);}
+        var Tall=MathF.Tan(FovDegrees*MathF.PI/360f)*Local.Z;
+        return new(0.5f+Local.X/(2f*Tall*Aspect),0.5f-Local.Y/(2f*Tall));
+    }
+
+    /// <summary>決まった波を重ねた手ぶれ。同じ設定なら、いつも同じ動きになる。</summary>
+    private static Vector3 Shake(DccCinematicCameraRecipe Recipe,float Time){
+        var Size=Recipe.HandheldShakeAmount;
+        return new Vector3(
+            MathF.Sin(Time*5.3f)*0.6f+MathF.Sin(Time*11.7f+1.3f)*0.4f,
+            MathF.Sin(Time*4.1f+0.7f)*0.6f+MathF.Sin(Time*9.1f+2.1f)*0.4f,
+            MathF.Sin(Time*3.3f+1.9f)*0.3f)*Size;
+    }
+
+    private static float NearThird(Vector2 Screen){
+        var Across=MathF.Min(MathF.Abs(Screen.X-1f/3f),MathF.Abs(Screen.X-2f/3f));
+        var Down=MathF.Min(MathF.Abs(Screen.Y-1f/3f),MathF.Abs(Screen.Y-2f/3f));
+        return Math.Clamp(1f-(Across+Down)*2.2f,0f,1f);
+    }
+
+    private static double Round(double Value)=>Math.Round(Value,4);
 }

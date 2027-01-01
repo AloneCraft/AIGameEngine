@@ -117,6 +117,12 @@ internal static class Program{
                 .UseHeadless(Host=>Host.WithSize(1280,800)).Build().Run();
             return Environment.ExitCode;
         }
+        if(Args.Contains("--dcc-ui-panes")){
+            DccUiPanesProbe.Prepare(Options.Open());
+            UnoPlatformHostBuilder.Create().App(()=>new DccUiPanesProbe(Options,Output))
+                .UseHeadless(Host=>Host.WithSize(1600,900)).Build().Run();
+            return Environment.ExitCode;
+        }
         if(Args.Contains("--ui-look")){
             UiLookPaneProbe.Prepare(Engine,Options.Games);
             var Measure=Args.SkipWhile(static Arg=>Arg!="--ui-look").Skip(1).FirstOrDefault();
@@ -170,6 +176,34 @@ internal static class Program{
         if(Args.FirstOrDefault(Arg=>Arg.StartsWith(BuiltOption,StringComparison.Ordinal)) is {} Built){
             Options=Options with{Games=Path.GetFullPath(Built[BuiltOption.Length..])};
             UnoPlatformHostBuilder.Create().App(()=>new StudioUiProbe(Options,Output,true))
+                .UseHeadless(Host=>Host.WithSize(1280,800)).Build().Run();
+            return Environment.ExitCode;
+        }
+        // 保存した演出のあるゲームの置き場を渡すと、画面から動画を書き出して絵を調べる。--scene=<シーン> で開くシーンを選ぶ。
+        const string VideoOption="--timeline-video=",SceneOption="--scene=";
+        if(Args.FirstOrDefault(Arg=>Arg.StartsWith(VideoOption,StringComparison.Ordinal)) is {} Video){
+            Options=Options with{Games=Path.GetFullPath(Video[VideoOption.Length..])};
+            var Scene=Args.First(Arg=>Arg.StartsWith(SceneOption,StringComparison.Ordinal))[SceneOption.Length..];
+            UnoPlatformHostBuilder.Create().App(()=>new TimelineVideoProbe(Options,Scene))
+                .UseHeadless(Host=>Host.WithSize(1280,800)).Build().Run();
+            return Environment.ExitCode;
+        }
+        // 独立した窓。--native-webgpu を付けると、本物の窓で調べる。
+        if(Args.Contains("--outside-windows")){
+            UiConsistencyExploratoryProbe.Prepare(Options.Games);
+            if(NativeGpu){Builder.App(()=>new OutsideWindowProbe(Options,Output,Native:true)).Build().Run();}
+            else{
+                UnoPlatformHostBuilder.Create().App(()=>new OutsideWindowProbe(Options,Output,Native:false))
+                    .UseHeadless(Host=>Host.WithSize(1280,800)).Build().Run();
+            }
+            return Environment.ExitCode;
+        }
+        // ビルドできるゲームの置き場を渡すと、画面から広報の看板と予告映像を書き出して絵を調べる。
+        const string PublicityOption="--publicity=";
+        if(Args.FirstOrDefault(Arg=>Arg.StartsWith(PublicityOption,StringComparison.Ordinal)) is {} Publicity){
+            Options=Options with{Games=Path.GetFullPath(Publicity[PublicityOption.Length..])};
+            var Scene=Args.First(Arg=>Arg.StartsWith(SceneOption,StringComparison.Ordinal))[SceneOption.Length..];
+            UnoPlatformHostBuilder.Create().App(()=>new PublicityProbe(Options,Scene))
                 .UseHeadless(Host=>Host.WithSize(1280,800)).Build().Run();
             return Environment.ExitCode;
         }

@@ -148,6 +148,20 @@ public sealed class DockLayoutTests{
             var Home=Sample().Float("log",10,20,300,200);
             Assert.Equal(20,Home.Close("log").Open("log",Home).FloatOf("log")!.Y);
         }
+        {
+            //外へ出した窓は、閉じて開き直すと、同じ場所の外に出る。
+            var Out=new DockLayout(new DockTabs(1,["view","side"],"view"),[]).Float("side",-50,60,400,300,Outside:true);
+            var Again=Out.Close("side").Open("side",Out);
+            Assert.Equal(Out.ToJson(),Again.ToJson());
+            Assert.True(Again.FloatOf("side")!.Outside);
+        }
+        {
+            //並べてあった窓は、仲間が外にいても、並びの中に開く。
+            var Home=new DockLayout(new DockSplit(1,true,[new DockTabs(.7,["view","tool"],"view"),new DockTabs(.3,["tree"],"tree")]),[]);
+            var Made=Home.Close("tool").Float("view",0,0,400,300,Outside:true).Open("tool",Home);
+            Assert.Null(Made.FloatOf("tool"));
+            Assert.Equal(["view"],Made.FloatOf("view")!.Tabs.Panes);
+        }
     }
 
     [Fact,Trait("Category","Unit")]public void Resize(){
@@ -192,6 +206,11 @@ public sealed class DockArrangementTests{
             //浮いた窓は、画面の外へ出ない。
             var Made=DockArrangement.Of(Two.Float("detail",5000,-20,300,200),1000,500,4);
             Assert.Equal(new DockArea(700,0,300,200),Made.Places.Single(Place=>Place.Floating).Area);
+        }
+        {
+            //外へ出した窓は、Studio の中に場所を取らない。
+            var Made=DockArrangement.Of(Two.Float("detail",5000,-20,300,200,Outside:true),1000,500,4);
+            Assert.DoesNotContain(Made.Places,static Place=>Place.Tabs.Panes.Contains("detail"));
         }
         {
             //大きさがまだ決まっていないときも、壊れない。

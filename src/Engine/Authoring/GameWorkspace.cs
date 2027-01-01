@@ -110,7 +110,7 @@ public sealed partial class GameWorkspace{
             string? TemplateSource=null;
             if(this.AssetRoot!=null){TemplateSource=Path.Combine(this.AssetRoot,Template);}
             TemplateAssets.Configure(Stage,this.EngineRoot,TemplateSource);
-            Directory.Move(Stage,Destination);
+            FolderMove.Run(Stage,Destination);
         }finally{
             if(Directory.Exists(Stage)){
                 Directory.Delete(Stage,true);
@@ -118,22 +118,44 @@ public sealed partial class GameWorkspace{
         }
         return this.Inspect(Name);
     }
-    public void UseEngineSource(string Name){
+    /// <returns>書き換える前の設定ファイルを控えたフォルダー（ゲームの <c>.cge</c> の中）。</returns>
+    public string UseEngineSource(string Name){
         if(this.IsDemo(Name)){throw new InvalidOperationException("デモは、もともとエンジンのソースを直接使っています。");}
         var Dir=this.Open(Name);
         var Cache=Directory.CreateDirectory(Path.Combine(Dir,".cge"));
         using var BuildLease=WorkspaceLock.AcquireBuildLock(Path.Combine(Cache.FullName,"build.lock"));
         using var EditLease=WorkspaceLock.AcquireEditLock(Dir);
-        GameProjectUpgrade.Apply(Dir,Name);
-        TemplateAssets.Configure(Dir,this.EngineRoot,TemplateAssets.SourceDirectory(Dir));
+        var Backup=GameProjectUpgrade.Backup(Dir,Name);
+        try{
+            GameProjectUpgrade.Apply(Dir,Name);
+            TemplateAssets.Configure(Dir,this.EngineRoot,TemplateAssets.SourceDirectory(Dir));
+        }catch{
+            // 何も書き換えていない失敗では、控えを残さない。
+            if(GameProjectUpgrade.Unchanged(Dir,Backup)){Directory.Delete(Backup,true);}
+            throw;
+        }
+        return Backup;
     }
     public void BindAssets(string Name){
         if(this.IsDemo(Name)){throw new InvalidOperationException("デモはテンプレートの素材を使いません。");}
         var Dir=this.Open(Name);
-        if(this.AssetRoot==null){throw new InvalidOperationException("--assets にテンプレート素材の親フォルダーを指定してください。");}
-        var Template=Path.Combine(this.AssetRoot,this.TemplateOf(Dir));
-        if(!Directory.Exists(Path.Combine(Template,"Assets"))){throw new DirectoryNotFoundException(Template);}
-        TemplateAssets.Configure(Dir,this.EngineRoot,Template);
+        var Template=this.TemplateOf(Dir);
+        if(Template==OwnAssetsTemplate){throw new InvalidOperationException("このゲームは素材を自分で持つので、素材の接続は要りません。ゲームの Assets フォルダーに入れた素材を、そのまま使います。");}
+        if(this.AssetRoot==null){throw new InvalidOperationException("素材フォルダーが指定されていません。テンプレートの素材を入れたフォルダーを指定してください（コマンドでは --assets）。");}
+        if(!Directory.Exists(this.AssetRoot)){throw new DirectoryNotFoundException($"素材フォルダー「{this.AssetRoot}」はありません。");}
+        var Source=Path.Combine(this.AssetRoot,Template);
+        if(!Directory.Exists(Path.Combine(Source,"Assets"))){throw new DirectoryNotFoundException(this.MissingAssets(Template));}
+        TemplateAssets.Configure(Dir,this.EngineRoot,Source);
+    }
+    /// <summary>素材を自分で持つゲーム。テンプレートの素材を接続しない。</summary>
+    internal bool HasOwnAssets(string Name)=>!this.IsDemo(Name)&&this.TemplateOf(this.Open(Name))==OwnAssetsTemplate;
+    private string MissingAssets(string Template){
+        var Root=Path.TrimEndingDirectorySeparator(this.AssetRoot!);
+        var Reason=$"素材フォルダー「{Root}」に、このゲーム（{Template}）の素材がありません。{Path.Combine(Template,"Assets")} を入れたフォルダーを指定してください。";
+        if(string.Equals(Path.GetFileName(Root),Template,StringComparison.OrdinalIgnoreCase)&&Directory.Exists(Path.Combine(Root,"Assets"))){
+            return Reason+$"指定したのは {Template} のフォルダーです。1 つ上のフォルダーを指定してください。";
+        }
+        return Reason+$"素材フォルダーは、テンプレート（{string.Join("、",GameProjectGenerator.TemplateNames)}）ごとのフォルダーを並べた場所です。";
     }
     public GameInfo ImportArchive(Stream Archive,CancellationToken Token=default,IProgress<int>? Progress=null){
         var Stage=Path.GetFullPath(Path.Combine(this.GamesRoot,".importing-"+Guid.NewGuid().ToString("N")));
@@ -152,7 +174,7 @@ public sealed partial class GameWorkspace{
             }
             TemplateAssets.Configure(Stage,this.EngineRoot,Source);
             Token.ThrowIfCancellationRequested();
-            Directory.Move(Stage,Destination);
+            FolderMove.Run(Stage,Destination);
             return this.Inspect(Name);
         }finally{
             if(Directory.Exists(Stage)){Directory.Delete(Stage,true);}

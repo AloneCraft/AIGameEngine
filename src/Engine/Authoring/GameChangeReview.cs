@@ -1,6 +1,6 @@
 namespace AIGameEngine.Authoring;
 
-public sealed class GameChangeReview:IDisposable{
+public sealed partial class GameChangeReview:IDisposable{
     private readonly GameWorkspace Original;
     private readonly string Name;
     private readonly Dictionary<string,Document> Baseline;
@@ -12,7 +12,7 @@ public sealed class GameChangeReview:IDisposable{
         this.Original=Original;
         this.Name=Name;
         this.Baseline=Original.Inspect(Name).Files.ToDictionary(P=>P,P=>Original.Read(Name,P),StringComparer.Ordinal);
-        var Stage=Path.Combine(Original.GamesRoot,".ai-review-"+Guid.NewGuid().ToString("N"));
+        var Stage=Path.Combine(Original.GamesRoot,StagePrefix+Guid.NewGuid().ToString("N"));
         this.Options=Options with{Games=Stage};
         var Source=Original.GameDirectory(Name);
         var Destination=Path.Combine(Stage,Name);
@@ -27,6 +27,7 @@ public sealed class GameChangeReview:IDisposable{
             foreach(var Doc in this.Baseline.Values){
                 Copy.Save(Name,Doc.Path,Doc.Text,"new");
             }
+            this.CopyAssets(Source);
         }catch{
             this.Dispose();
             throw;

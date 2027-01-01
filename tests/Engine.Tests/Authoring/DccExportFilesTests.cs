@@ -4,31 +4,22 @@ namespace AIGameEngine.AuthoringTests;
 
 public sealed class DccExportFilesTests {
     [Fact]
-    public void VideoFileWriterWritesPngWavAndManifestDeterministically(){
+    public void WrittenPngAndWavReadBackTheSame(){
         var Dir=Path.Combine(Path.GetTempPath(),"aige-dcc-video-"+Guid.NewGuid().ToString("N"));
         try{
-            var Project=new DccLiveVideoProject{
-                ProjectId="TestExport",
-                Sequence=new DccSequenceAsset{
-                    SequenceId="seq-1",
-                    LengthTicks=30,
-                    ScalarTracks=[new DccScalarTrack{TargetPath="Camera.Fov",Keys=[new(0,55),new(30,45)]}]
-                },
-                CameraCuts=[new DccCameraCut(0,30,"MainCam",55f)],
-                BackgroundAudioPatch=new DccAudioPatch(DccWaveKind.Sine,220f,0.01f,0.05f,0.5f,0.05f,4000f,Loop:false,Seed:1u)
-            };
-            var Package=DccVideoExporter.ExportDeterministic(Project,Fps:10,Width:16,Height:9,Language:"ja",Mode:DccVideoRenderMode.RealtimeGame);
-            var Written=DccVideoFileWriter.WritePackageToDirectory(Package,Dir,TryMuxMp4:false);
+            byte[] Pixels=[255,0,0,255,0,255,0,128];
+            var Png=Path.Combine(Dir,"絵.png");
+            DccVideoFileWriter.WritePngRgba8(Png,2,1,Pixels);
+            var Picture=DccPicture.Load(Png);
+            Assert.Equal((2,1),(Picture.Width,Picture.Height));
+            Assert.Equal(Pixels,Picture.Rgba8);
 
-            Assert.True(File.Exists(Written.ManifestPath));
-            Assert.True(File.Exists(Written.AudioWavPath));
-            Assert.Equal(Package.Frames.Count,Written.FramePngPaths.Count);
-            var FirstPng=File.ReadAllBytes(Written.FramePngPaths[0]);
-            Assert.Equal(new byte[]{137,80,78,71,13,10,26,10},FirstPng[..8]);
-
-            var (ReadPcm,SampleRate)=DccVideoFileWriter.ReadWavMono16(Written.AudioWavPath);
-            Assert.Equal(Package.AudioSampleRate,SampleRate);
-            Assert.Equal(Package.MixedAudioPcm.Length,ReadPcm.Length);
+            var Wav=Path.Combine(Dir,"音.wav");
+            DccVideoFileWriter.WriteWavStereo16(Wav,[0.5f,-0.5f,0.25f,0.25f],48000);
+            var (Channels,SampleRate)=DccTimelineAudio.ReadWav(Wav);
+            Assert.Equal(48000,SampleRate);
+            Assert.Equal(2,Channels.Length);
+            Assert.Equal(-0.5f,Channels[1][0],3);
         }finally{
             if(Directory.Exists(Dir)){Directory.Delete(Dir,recursive:true);}
         }

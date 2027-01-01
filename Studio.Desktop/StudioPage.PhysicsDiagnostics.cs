@@ -14,13 +14,16 @@ using Windows.Storage.Streams;
 namespace AIGameEngine.Studio;
 
 public sealed partial class StudioPage{
-    private async void RunPhysicsDiagnostics(object Sender,RoutedEventArgs Args){
+    private void RunPhysicsDiagnostics(object Sender,RoutedEventArgs Args){
         if(this.Game==null){this.Status.Text="ゲームを開いてください。";return;}
+        this.AfterMapCheck("物理を調べる","調べる","調べませんでした。",()=>this.DiagnosePhysics(Sender));
+    }
+    private async void DiagnosePhysics(object Sender){
         try{
             var Frames=new NumberBox{Header="計測フレーム数",Value=120,Minimum=1,Maximum=600,SmallChange=1};
             var Input=new TextBox{Header="入力シーケンス（任意）",PlaceholderText="W@1-8;Space@4-5",MaxLength=2000};
             var Request=new UiDialog{
-                XamlRoot=this.XamlRoot,Title="物理精度のプレイテスト",PrimaryButtonText="計測",CloseButtonText="戻る",
+                XamlRoot=this.DialogRoot,Title="物理精度のプレイテスト",PrimaryButtonText="計測",CloseButtonText="戻る",
                 Content=new StackPanel{Spacing=2,Children={Frames,Input}},
             };
             if(await Request.ShowAsync()!=ContentDialogResult.Primary){return;}
@@ -45,7 +48,7 @@ public sealed partial class StudioPage{
             this.Status.Text="物理精度の計測が完了しました";
             this.Feedback("saved",this.StatusPanel);
             await new UiDialog{
-                XamlRoot=this.XamlRoot,Title="物理精度",Content=Content,CloseButtonText="閉じる",
+                XamlRoot=this.DialogRoot,Title="物理精度",Content=Content,CloseButtonText="閉じる",
             }.ShowAsync();
         }catch(OperationCanceledException)when(this.Lifetime.IsCancellationRequested){}
         catch(global::System.Exception Error)when(!global::AIGameEngine.Contracts.ExceptionGuard.IsFatal(Error)){this.ShowError(Error);}

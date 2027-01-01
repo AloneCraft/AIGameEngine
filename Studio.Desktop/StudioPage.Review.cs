@@ -13,14 +13,18 @@ public sealed partial class StudioPage{
         if(Args.Key==VirtualKey.Escape){Args.Handled=true;this.ReviewDecision?.TrySetResult(false);}
     }
 
-    private async Task<(Document Before,string After)[]> ReviewChanges((Document Before,string After)[] Changes){
+    /// <summary>AI が変えた文書と素材を並べ、取り込む物を選んでもらう。</summary>
+    private async Task<((Document Before,string After)[] Documents,AssetChange[] Assets)> ReviewChanges((Document Before,string After)[] Changes,AssetChange[] Assets){
         var Files=new ListView{SelectionMode=ListViewSelectionMode.Single,MaxHeight=150};
         var Diff=new TextBox{IsReadOnly=true,AcceptsReturn=true,TextWrapping=TextWrapping.Wrap,Height=245,Style=(Style)this.Theme["UiArea"]};
-        var Rows=Changes.Select(Change=>new CheckBox{Content=Change.Before.Path,IsChecked=true}).ToArray();
+        var Rows=Changes.Select(static Change=>Change.Before.Path).Concat(Assets.Select(static Change=>Change.Path)).Select(static PathName=>new CheckBox{Content=PathName,IsChecked=true}).ToArray();
         foreach(var Row in Rows){Files.Items.Add(Row);}
         Files.SelectionChanged+=(_,Args)=>{
             var Index=Files.SelectedIndex;
-            if(Index>=0){
+            if(Index>=Changes.Length){
+                var Asset=Assets[Index-Changes.Length];
+                Diff.Text=(Asset.IsNew?"新しい素材":"中身が変わった素材")+$"（{Math.Max(1,Asset.Bytes/1024):N0} KB）。文書がこの素材を使っているときは、一緒に選んでください。";
+            }else if(Index>=0){
                 var Change=Changes[Index];
                 Diff.Text=ChangeDescription.Describe(Change.Before,Change.After);
             }
@@ -43,8 +47,8 @@ public sealed partial class StudioPage{
             // 閉じる前の確認が上に出ているときは、入力先を奪わない。
             if(this.WaitingAsk is null){this.RejectReviewButton.Focus(FocusState.Programmatic);}
             return await Decision.Task.WaitAsync(this.Lifetime.Token)
-                ?Changes.Where((_,Index)=>Rows[Index].IsChecked==true).ToArray()
-                :[];
+                ?([..Changes.Where((_,Index)=>Rows[Index].IsChecked==true)],[..Assets.Where((_,Index)=>Rows[Changes.Length+Index].IsChecked==true)])
+                :([],[]);
         }finally{
             this.ReviewDecision=null;
             this.ReviewLayer.Visibility=Visibility.Collapsed;

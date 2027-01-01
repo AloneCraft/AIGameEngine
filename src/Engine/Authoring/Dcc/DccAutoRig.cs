@@ -8,7 +8,7 @@ public readonly record struct DccBoneInfluence(int BoneIndex,float Weight);
 
 public sealed record DccVertexSkinWeights(IReadOnlyList<DccBoneInfluence> Influences);
 
-public static class DccAutoRig{
+public static partial class DccAutoRig{
     public static IReadOnlyList<DccRigBone> FitHumanoid(Vector3 BoundsMin,Vector3 BoundsMax){
         var CenterX=(BoundsMin.X+BoundsMax.X)*0.5f;
         var CenterZ=(BoundsMin.Z+BoundsMax.Z)*0.5f;
@@ -37,7 +37,11 @@ public static class DccAutoRig{
         ];
     }
 
-    public static IReadOnlyList<DccVertexSkinWeights> ComputeWeights(IReadOnlyList<DccRigBone> Bones,IReadOnlyList<Vector3> Vertices,int MaxInfluences=4,IReadOnlyDictionary<int,int>? ManualBoneOverrides=null){
+    /// <param name="Sharpness">大きいほど、いちばん近い骨だけに付く。</param>
+    /// <param name="Radii">骨の太さ（m）。胴のように太い所の表面を、近くの腕に取られないようにする。</param>
+    /// <param name="ConnectedOnly">いちばん近い骨と、それにつながる骨だけを使う。左右の脚が互いに引かれない。</param>
+    public static IReadOnlyList<DccVertexSkinWeights> ComputeWeights(IReadOnlyList<DccRigBone> Bones,IReadOnlyList<Vector3> Vertices,int MaxInfluences=4,IReadOnlyDictionary<int,int>? ManualBoneOverrides=null,
+        float Sharpness=1f,IReadOnlyList<float>? Radii=null,bool ConnectedOnly=false){
         ArgumentNullException.ThrowIfNull(Bones);
         ArgumentNullException.ThrowIfNull(Vertices);
         if(Bones.Count==0){
@@ -53,11 +57,15 @@ public static class DccAutoRig{
             var Vertex=Vertices[VertexIndex];
             var Scored=new List<(int BoneIndex,float RawWeight)>(Bones.Count);
             for(var BoneIndex=0;BoneIndex<Bones.Count;BoneIndex++){
-                var Dist=PointToSegmentDistance(Vertex,Bones[BoneIndex].Head,Bones[BoneIndex].Tail);
+                var Dist=Radii==null?PointToSegmentDistance(Vertex,Bones[BoneIndex].Head,Bones[BoneIndex].Tail):PointToCylinderDistance(Vertex,Bones[BoneIndex],Radii[BoneIndex]);
                 var Raw=1f/(Dist*Dist+0.0004f);
-                Scored.Add((BoneIndex,Raw));
+                Scored.Add((BoneIndex,Sharpness==1f?Raw:MathF.Pow(Raw*0.0004f,Sharpness)));
             }
             Scored.Sort(static (Left,Right)=>Right.RawWeight.CompareTo(Left.RawWeight));
+            if(ConnectedOnly){
+                var Near=Scored[0].BoneIndex;
+                Scored.RemoveAll(Item=>Item.BoneIndex!=Near&&Bones[Near].ParentIndex!=Item.BoneIndex&&Bones[Item.BoneIndex].ParentIndex!=Near);
+            }
             var Top=Scored.Take(Limit).ToList();
             var Total=0f;
             foreach(var Item in Top){
@@ -70,6 +78,18 @@ public static class DccAutoRig{
             Results.Add(new DccVertexSkinWeights(Influences));
         }
         return Results;
+    }
+
+    /// <summary>骨を、両端が平らな筒と見たときの、筒の外側までの距離。中なら 0。</summary>
+    private static float PointToCylinderDistance(Vector3 Point,DccRigBone Bone,float Radius){
+        var Line=Bone.Tail-Bone.Head;
+        var Length=Line.Length();
+        if(Length<=1e-4f){return Math.Max(0f,Vector3.Distance(Point,Bone.Head)-Radius);}
+        Line/=Length;
+        var Along=Vector3.Dot(Point-Bone.Head,Line);
+        var Beyond=Math.Max(0f,Math.Max(-Along,Along-Length));
+        var Outside=Math.Max(0f,(Point-Bone.Head-Line*Along).Length()-Radius);
+        return MathF.Sqrt(Beyond*Beyond+Outside*Outside);
     }
 
     private static float PointToSegmentDistance(Vector3 Point,Vector3 Start,Vector3 End){

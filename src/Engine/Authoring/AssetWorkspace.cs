@@ -188,11 +188,11 @@ public sealed partial class GameWorkspace{
                     if(Asset.EndsWith(".meta",StringComparison.OrdinalIgnoreCase)){File.Copy(Asset,Kept,overwrite:true);}
                     else if(!File.Exists(Kept)){File.Copy(Asset,Kept);}
                 }
-                Directory.Move(Destination,Previous);
+                FolderMove.Run(Destination,Previous);
             }
-            try{Directory.Move(Stage,Destination);}
+            try{FolderMove.Run(Stage,Destination);}
             catch{
-                if(Directory.Exists(Previous)){Directory.Move(Previous,Destination);}
+                if(Directory.Exists(Previous)){FolderMove.Run(Previous,Destination);}
                 throw;
             }
             if(Directory.Exists(Previous)){Directory.Delete(Previous,true);}
