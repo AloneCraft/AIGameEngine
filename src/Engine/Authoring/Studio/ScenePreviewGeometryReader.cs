@@ -8,6 +8,7 @@ using AIGameEngine.Authoring;
 using AIGameEngine.Geometry;
 using AIGameEngine.Import.Gltf;
 using AIGameEngine.Rendering;
+using AIGameEngine.Runtime.Windows;
 
 namespace AIGameEngine.Studio;
 
@@ -205,9 +206,14 @@ internal sealed partial record ScenePreviewGeometry{
             var QueryIndex=SlotSpec.IndexOf('?');
             var MaterialPath=(QueryIndex>=0?SlotSpec[..QueryIndex]:SlotSpec).Trim();
             var OverrideValues=QueryIndex>=0?SlotSpec[(QueryIndex+1)..]:null;
-            var Bytes=ResolveBytes(MaterialPath);
+            JsonObject? MaterialJson=null;
+            try{
+                MaterialJson=MeshMaterials.Flatten(MaterialPath,ResolveBytes);
+            }catch(Exception Error) when(Error is InvalidDataException or System.Text.Json.JsonException){
+                // 読めない素材は、色を置き換えない。理由はゲームの実行時に報告する。
+            }
             Vector3? Result=null;
-            if(Bytes!=null&&JsonNode.Parse(Bytes) is JsonObject MaterialJson){
+            if(MaterialJson!=null){
                 float Channel(string Name)=>Math.Clamp((float?)MaterialJson[Name]??.6f,0f,1f);
                 var Color=new Vector3(Channel("ColorR"),Channel("ColorG"),Channel("ColorB"));
                 var HasColorMap=!string.IsNullOrEmpty((string?)MaterialJson["ColorMap"]);
@@ -315,7 +321,12 @@ internal sealed partial record ScenePreviewGeometry{
                         var Shape=(string?)Members?["Type"]??"Plane";
                         var Primitive=GetPrimitiveMesh(Shape);
                         if(Primitive>=0){
-                            AddInstance(Primitive,Index,World,PrimitiveColor(Components),null,ref Smallest,ref Largest);
+                            var Shaded=PrimitiveColor(Components);
+                            // 実行時と同じく、SurfaceMaterial が無ければ部分ごとの材質の 1 つ目を使う。
+                            if(MaterialOverrides!=null&&!Components.Any(C=>(string?)C["type"]=="AIGameEngine.Runtime.Windows.SurfaceMaterial")&&ReadMaterialColor(MaterialOverrides[0]) is {} Slotted){
+                                Shaded=Slotted;
+                            }
+                            AddInstance(Primitive,Index,World,Shaded,null,ref Smallest,ref Largest);
                         }
                         break;
                     case "AIGameEngine.Runtime.Windows.Terrain":

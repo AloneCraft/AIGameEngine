@@ -1,0 +1,18 @@
+{
+  "mode": "new",
+  "files": {
+    "features/rendering.material-parent/feature.json": "c9665e24ba316606a80b42dbfff90cfe50261a7aedd0dadb73f18bd1383927d0",
+    "tests/Engine.Tests/Drawing/SurfaceMaterialParentSpec.cs": "beaedda943da3e60b17b79fe9060a882c0ad1d6ed184f87823512e7f84cf04c5"
+  },
+  "history": [
+    {
+      "utc": "2026-12-31T23:55:49Z",
+      "mode": "new",
+      "reason": "最初の固定",
+      "changedFiles": [
+        "features/rendering.material-parent/feature.json",
+        "tests/Engine.Tests/Drawing/SurfaceMaterialParentSpec.cs"
+      ]
+    }
+  ]
+}
