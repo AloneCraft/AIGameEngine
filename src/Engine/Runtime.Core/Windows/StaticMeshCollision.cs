@@ -233,6 +233,8 @@ internal sealed class StaticMeshCollisionCooker{
         this.Imported[FullPath]=(Positions,Indices);
         return true;
     }
+    /// <summary>1 つ分の形の点 <paramref name="Local"/> を、並べた場所へ移す。</summary>
+    internal static Vector3 PlacePoint(in StageMeshInstance At,Vector3 Local)=>At.Position+Vector3.Transform(Local*At.Scale,At.Rotation);
     /// <summary>1 つ分の三角形を、置き方のファイルのとおりに並べる。</summary>
     private static bool TryPlace(string PlacementsPath,Vector3[]One,int[]Faces,out Vector3[]Positions,out int[]Indices,out string Error){
         Positions=[];
@@ -253,7 +255,7 @@ internal sealed class StaticMeshCollisionCooker{
         Indices=new int[Places.Length*Faces.Length];
         for(var Place=0;Place<Places.Length;Place++){
             var At=Places[Place];
-            for(var Index=0;Index<One.Length;Index++){Positions[Place*One.Length+Index]=At.Position+Vector3.Transform(One[Index]*At.Scale,At.Rotation);}
+            for(var Index=0;Index<One.Length;Index++){Positions[Place*One.Length+Index]=PlacePoint(At,One[Index]);}
             for(var Index=0;Index<Faces.Length;Index++){Indices[Place*Faces.Length+Index]=Place*One.Length+Faces[Index];}
         }
         return true;
