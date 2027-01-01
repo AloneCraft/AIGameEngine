@@ -1,0 +1,12 @@
+{
+  "profiles": {
+    "BrowserCompiler": {
+      "commandName": "Project",
+      "launchBrowser": true,
+      "environmentVariables": {
+        "ASPNETCORE_ENVIRONMENT": "Development"
+      },
+      "applicationUrl": "https://localhost:59763;http://localhost:59764"
+    }
+  }
+}
