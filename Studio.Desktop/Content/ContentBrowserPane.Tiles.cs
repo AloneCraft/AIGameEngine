@@ -38,7 +38,10 @@ public sealed partial class ContentBrowserPane{
         Layers.Children.Add(this.Board);
         Layers.Children.Add(this.Empty);
         this.Scroll.Content=Layers;
-        this.Scroll.ViewChanged+=(_,_)=>this.Realize();
+        this.Scroll.ViewChanged+=(_,_)=>{
+            this.CancelSlowClick();
+            this.Realize();
+        };
         this.Scroll.SizeChanged+=(_,_)=>this.Realize(Again:true);
         Layers.Tapped+=(_,Args)=>{
             if(Args.OriginalSource!=Layers&&Args.OriginalSource!=this.Board){return;}
@@ -48,6 +51,8 @@ public sealed partial class ContentBrowserPane{
     }
 
     private void ShowItems(){
+        this.CancelSlowClick();
+        this.FinishRename(Keep:false);
         ContentItem[] Found;
         if(this.IsCollection(this.Trail.Current,out var Name)){
             var Words=this.Query.Split([' ','　'],StringSplitOptions.RemoveEmptyEntries);
@@ -105,7 +110,7 @@ public sealed partial class ContentBrowserPane{
         SetRow(Line,1);
         Look.Children.Add(Line);
         var Texts=new StackPanel{Padding=new(1)};
-        Texts.Children.Add(new TextBlock{Text=Item.Name,FontSize=UiScale.Small,LineHeight=UiScale.Line,LineStackingStrategy=LineStackingStrategy.BlockLineHeight,TextWrapping=TextWrapping.Wrap,MaxLines=2,TextTrimming=TextTrimming.CharacterEllipsis,
+        Texts.Children.Add(new TextBlock{Name=NameBlock,Text=Item.Name,FontSize=UiScale.Small,LineHeight=UiScale.Line,LineStackingStrategy=LineStackingStrategy.BlockLineHeight,TextWrapping=TextWrapping.Wrap,MaxLines=2,TextTrimming=TextTrimming.CharacterEllipsis,
             TextAlignment=Item.IsFolder?TextAlignment.Center:TextAlignment.Left});
         if(!Item.IsFolder){
             var Kind=new TextBlock{Text=Item.Type.Name,FontSize=UiScale.Small*.88,LineHeight=UiScale.Line,LineStackingStrategy=LineStackingStrategy.BlockLineHeight,Foreground=Ui.Brush("UiSub"),TextTrimming=TextTrimming.CharacterEllipsis,MaxLines=1};
@@ -123,6 +128,7 @@ public sealed partial class ContentBrowserPane{
             this.ShowItemMenu(Tile,Item);
         };
         Tile.DragStarting+=(_,Args)=>{
+            this.CancelSlowClick();
             this.Choose(Item.Path);
             if(!this.DragWanted(Item,Args.Data)){Args.Cancel=true;}
         };
@@ -137,6 +143,9 @@ public sealed partial class ContentBrowserPane{
     private void ClickTile(ContentItem Item,int Index){
         // 続けて 2 回押したら開く。
         var Again=this.LastClick.Path==Item.Path&&Environment.TickCount64-this.LastClick.At<500;
+        // 選んである 1 つをもう一度押して、少し待つと名前を変える。
+        var WasChosen=this.Chosen.Count==1&&this.Chosen.Contains(Item.Path);
+        this.CancelSlowClick();
         this.LastClick=(Item.Path,Environment.TickCount64);
         if(Again){
             this.LastClick=default;
@@ -156,6 +165,7 @@ public sealed partial class ContentBrowserPane{
             return;
         }
         this.Choose(Item.Path);
+        if(WasChosen){this.StartSlowClick(Item);}
     }
     private void Choose(string Path){
         this.Chosen.Clear();

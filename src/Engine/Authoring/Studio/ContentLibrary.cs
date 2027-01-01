@@ -65,7 +65,7 @@ internal sealed class ContentLibrary{
         this.Folders[Root].Folders.Add(Game);
         foreach(var Relative in Files){
             if(Relative.StartsWith(ImportStore,StringComparison.OrdinalIgnoreCase)){continue;}
-            this.Add(new(Game+"/"+Relative,NameOf(Relative),ContentType.Of(Relative)));
+            this.Add(new(Game+"/"+Relative,ShownName(NameOf(Relative)),ContentType.Of(Relative)));
         }
         foreach(var (Id,Name,Items) in Sources){
             var Place=Imported+"/"+Id;
@@ -76,6 +76,11 @@ internal sealed class ContentLibrary{
         foreach(var Item in this.Folders.Values){Item.Files.Sort(static(First,Second)=>StringComparer.OrdinalIgnoreCase.Compare(First.Name,Second.Name));}
     }
     private static string NameOf(string Path)=>Path[(Path.LastIndexOf('/')+1)..];
+    /// <summary>JSON の後ろの部分は出さない。種類はタイルの 3 行目で分かる。</summary>
+    internal static string ShownName(string FileName){
+        if(!FileName.EndsWith(".json",StringComparison.OrdinalIgnoreCase)){return FileName;}
+        return FileName[..^AIGameEngine.Authoring.GameWorkspace.NameSuffix(FileName).Length];
+    }
     private static string ParentOf(string Path)=>Path.LastIndexOf('/') is >0 and var Slash?Path[..Slash]:Root;
     private void Add(ContentItem File){
         var Place=ParentOf(File.Path);

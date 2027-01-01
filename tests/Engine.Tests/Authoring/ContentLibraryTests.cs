@@ -33,14 +33,14 @@ public sealed class ContentLibraryTests{
         {
             //フォルダーを先に出し、数は下の全部を数える。
             var Items=Library.List("Game/Scenes");
-            Assert.Equal(["Blueprints","Maps","起動.json"],Names(Items));
+            Assert.Equal(["Blueprints","Maps","起動"],Names(Items));
             Assert.Equal(2,Items[1].Count);
-            Assert.Equal(["起動.json"],Names(Library.List("Game/Scenes",WithFolders:false)));
+            Assert.Equal(["起動"],Names(Library.List("Game/Scenes",WithFolders:false)));
         }
         {
             //検索では、下のフォルダーの中と、フォルダーの名前からも探す。
-            Assert.Equal(["00_ロビー.json","ロビー.png"],Names(Library.List("Game","ロビー")));
-            Assert.Equal(["00_ロビー.json"],Names(Library.List("Game/Scenes","ロビー")));
+            Assert.Equal(["00_ロビー","ロビー.png"],Names(Library.List("Game","ロビー")));
+            Assert.Equal(["00_ロビー"],Names(Library.List("Game/Scenes","ロビー")));
             Assert.Equal(["Maps"],Names(Library.List("Game","maps")));
         }
         {
@@ -50,8 +50,8 @@ public sealed class ContentLibraryTests{
         }
         {
             //種類の順に並べる。
-            Assert.Equal(["Assets","Gameplay","Scenes","LogicalPrecision.cs","game.json"],Names(Library.List("Game",ByType:true)));
-            Assert.Equal(["Assets","Gameplay","Scenes","game.json","LogicalPrecision.cs"],Names(Library.List("Game")));
+            Assert.Equal(["Assets","Gameplay","Scenes","LogicalPrecision.cs","game"],Names(Library.List("Game",ByType:true)));
+            Assert.Equal(["Assets","Gameplay","Scenes","game","LogicalPrecision.cs"],Names(Library.List("Game")));
         }
         {
             //取り込んだ素材は、元ファイルの名前のフォルダーに入る。

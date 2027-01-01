@@ -29,6 +29,7 @@ internal sealed partial class StudioUiProbe{
         await this.Press(VirtualKey.Space,VirtualKey.Control);
         Require(this.Shows("ContentDock"),"Ctrl+Space でコンテンツブラウザが戻りません。");
         await this.Picture("content");
+        await this.CheckContentRename();
 
         // 窓は、タブの × で閉じ、「ウィンドウ」メニューから戻せる。
         var Close=AssetReferenceProbe.Descendants(this.Find<DockHost>("Docks")).OfType<Button>()
