@@ -84,6 +84,17 @@ public sealed class BuiltInGltfImporterSpec:IDisposable{
         }
     }
 
+    /// <summary>変換の後の接線は、元のファイルに接線があっても無くても、法線の画像の決まりに合う。</summary>
+    [Theory,InlineData(false,false),InlineData(true,false),InlineData(false,true),InlineData(true,true)]
+    public async Task NormalizedTangents(bool Mirrored,bool HasTangents){
+        var Source=Path.Combine(this.Folder,"p.gltf");
+        File.WriteAllText(Source,MeshTangentSpec.Gltf(Mirrored,HasTangents),new UTF8Encoding(false));
+        var Context=new Context{Folder=this.Folder};
+        var Result=await new BuiltInGltfImporter().ImportAsync(new(default,"p.gltf",Source,this.Folder,Context.Options,this.Folder),Context,CancellationToken.None);
+        var Mesh=Assert.Single(ModelImportPipeline.Normalize(Result.Document!).Document!.Meshes);
+        MeshTangentSpec.AssertFrame(Mesh.Vertices.Positions,Mesh.Vertices.Normals,Mesh.Vertices.Tangents,Mesh.Vertices.TexCoords[0],Mesh.Indices);
+    }
+
     [Fact]public void SanitizeGlbIfNeededFixesZeroBufferViewAndLowIor(){
         static byte[] BuildGlb(string Json,byte[] Bin){
             var JsonBytes=Encoding.UTF8.GetBytes(Json);
