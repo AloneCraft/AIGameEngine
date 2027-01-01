@@ -54,8 +54,8 @@ public static class DccCharacterScene{
         }
         Carry("頭の飾り","Head",Files.Headgear);
         Carry("武器","RightHand",Files.Weapon);
-        Cloth("マント","Cape",Files.Cape,Outfit.PrimaryHex);
-        Cloth("腰の布","Skirt",Files.Skirt,Outfit.AccentHex);
+        Cloth("マント","Cape",Files.Cape,Outfit.PrimaryHex,Layer:1);
+        Cloth("腰の布","Skirt",Files.Skirt,Outfit.AccentHex,Layer:0);
         if(Files.Hair!=null&&Recipe.Chain("Hair") is {} Chain){
             var Place=SceneEditing.TransformComponent(0,0,0);
             Place["members"]!["Position"]=Position(Body.HeadCenter);
@@ -85,12 +85,12 @@ public static class DccCharacterScene{
             Place["members"]!["Position"]=Position(Body.JointAt(Joint));
             Children.Add(Attached(Name,Joint,new("形",[Place,SceneEditing.GeneratedComponent("AIGameEngine.Runtime.Windows.StaticMesh",new(){["AssetPath"]=Asset})],[])));
         }
-        void Cloth(string Name,string ChainName,string? Asset,string Hex){
+        void Cloth(string Name,string ChainName,string? Asset,string Hex,int Layer){
             if(Asset==null||Recipe.Chain(ChainName)==null){
                 Gone.Add(Name);
                 return;
             }
-            Children.Add(new(Name,[SceneEditing.TransformComponent(0,0,0),SceneEditing.GeneratedComponent("AIGameEngine.Runtime.Windows.SkinnedCloth",new(){["Asset"]=Asset}),Colored(Hex,0.85f)],[]));
+            Children.Add(new(Name,[SceneEditing.TransformComponent(0,0,0),SceneEditing.GeneratedComponent("AIGameEngine.Runtime.Windows.SkinnedCloth",new(){["Asset"]=Asset,["Layer"]=Layer}),Colored(Hex,0.85f)],[]));
         }
     }
 

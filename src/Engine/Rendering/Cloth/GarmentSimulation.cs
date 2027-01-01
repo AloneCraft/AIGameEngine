@@ -4,7 +4,7 @@ namespace AIGameEngine.Rendering;
 /// <param name="Velocity">動く速さ（m/s）。</param>
 public readonly record struct GarmentBody(Vector3 Start,Vector3 End,float Radius,Vector3 Velocity);
 /// <summary>体に付いた布の動き。座標は体から見た m で、速さは世界に対する速さを体の向きで書いた物。見た目だけに使う。</summary>
-public sealed class GarmentSimulation{
+public sealed partial class GarmentSimulation{
     /// <summary>1 回の刻みの長さの上限（秒）と、1 フレームの刻みの上限。</summary>
     private const float LongestStep=1f/120f;
     private const int MaximumSteps=12;
@@ -46,6 +46,7 @@ public sealed class GarmentSimulation{
     public StageMeshCreateInfo Mesh{get;}
     /// <summary>計算している点の、今の場所。</summary>
     public ReadOnlySpan<Vector3>Points=>this.Place;
+    internal int[]Triangles=>this.Asset.Triangles;
     public GarmentSimulation(ClothGarment Asset){
         ArgumentNullException.ThrowIfNull(Asset);
         this.Asset=Asset;
@@ -67,8 +68,11 @@ public sealed class GarmentSimulation{
             return 0f;
         })];
         this.Last=new Matrix4x4[Asset.Joints.Length];
+        this.Earlier=[..this.Place];
+        (this.RingStarts,this.Rings)=RingsOf(Asset.Triangles,Count);
         (this.Edges,this.Bends,this.Struts)=Links(Asset,this.Place);
         this.Tethers=[..Ropes(this.Place,this.Loose,this.Edges)];
+        this.MeanEdge=this.Edges.Average(static Edge=>Edge.Length);
         this.Facing=ClothGarment.FacingOf(Asset);
         ClothGarment.Smooth(this.Place,Asset.Triangles,this.Facing,this.Normal);
         this.Vertices=new StageDynamicVertex[Asset.Vertices.Length];
@@ -154,22 +158,29 @@ public sealed class GarmentSimulation{
     /// <param name="Palette">素材の関節の順に並べた、バインドの姿勢から今の姿勢への行列。</param>
     /// <param name="Moved">体が世界の中で動いた分。前のフレームの体から見た座標を、今の体から見た座標へ直す。</param>
     /// <param name="Pull">重力（m/s²）と風（m/s）。体から見た向き。</param>
-    public void Advance(ReadOnlySpan<Matrix4x4>Palette,in Matrix4x4 Moved,float Seconds,Vector3 Pull,Vector3 Wind,ReadOnlySpan<GarmentBody>Bodies){
+    /// <param name="Inside">同じ体の、この布より内側の布。このフレームの分を先に進めておく。この布は、その表（点の法線の向き）の外側を通る。</param>
+    public void Advance(ReadOnlySpan<Matrix4x4>Palette,in Matrix4x4 Moved,float Seconds,Vector3 Pull,Vector3 Wind,ReadOnlySpan<GarmentBody>Bodies,ReadOnlySpan<GarmentSimulation>Inside=default){
         if(Palette.Length!=this.Last.Length){throw new ArgumentException("The palette does not have one matrix per joint of the cloth.",nameof(Palette));}
         this.Pose(Palette);
+        this.Wear(Inside);
         if(!this.Started){
             this.Started=true;
             this.Goal.CopyTo(this.Place,0);
             this.Goal.CopyTo(this.GoalLast,0);
             Array.Clear(this.Speed);
             Palette.CopyTo(this.Last);
+            this.StartOutside();
+            this.Rest();
         }else if(Seconds>0f){
             this.Carry(Palette,in Moved);
+            this.Rest();
             var Steps=Math.Clamp((int)MathF.Ceiling(Seconds/LongestStep-1e-3f),1,MaximumSteps);
             this.Collect(Palette,Bodies);
             for(var Step=1;Step<=Steps;Step++){this.Run(Seconds/Steps,Step/(float)Steps,Steps,Pull,Wind);}
             this.Goal.CopyTo(this.GoalLast,0);
             Palette.CopyTo(this.Last);
+        }else{
+            this.Rest();
         }
         ClothGarment.Smooth(this.Place,this.Asset.Triangles,this.Facing,this.Normal);
         this.Write();
@@ -243,6 +254,7 @@ public sealed class GarmentSimulation{
         var Bend=Share(Settings.Bend,Step,Passes);
         var Area=Share(Settings.Area,Step,Passes);
         this.FindNear(Settings.SelfThickness,Step);
+        this.FindUnder(Along);
         for(var Pass=0;Pass<Passes;Pass++){
             foreach(ref readonly var Link in this.Edges.AsSpan()){this.Hold(in Link,Edge);}
             foreach(ref readonly var Link in this.Bends.AsSpan()){this.Hold(in Link,Bend);}
@@ -250,7 +262,10 @@ public sealed class GarmentSimulation{
             this.Limit(Settings,Step,Passes);
             this.Separate(Settings);
             this.Touch(Settings,Step,Steps);
+            this.Cover();
         }
+        // 1 つの組を離すと隣の組が少し戻るので、最後にもう一度そろえる。
+        this.Cover();
         for(var Index=0;Index<this.Next.Length;Index++){
             this.Speed[Index]=(this.Next[Index]-this.Place[Index])/Step;
             this.Place[Index]=this.Next[Index];

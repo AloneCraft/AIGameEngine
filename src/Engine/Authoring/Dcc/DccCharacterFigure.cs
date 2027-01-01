@@ -80,8 +80,9 @@ public sealed class DccCharacterFigure{
         this.Carry("Head",Outfit.HeadgearModel,()=>DccOutfitShapes.Headgear(Outfit,Body),ReadModel);
         this.Carry("RightHand",Outfit.WeaponModel,()=>DccOutfitShapes.Weapon(Outfit,Body),ReadModel);
         var (Primary,Accent)=(DccOutfitShapes.ReadColor(Outfit.PrimaryHex),DccOutfitShapes.ReadColor(Outfit.AccentHex));
-        if(Recipe.Chain("Cape") is {} Cape){this.Wear(DccOutfitShapes.Cape(Cape,Body),Primary);}
+        // 内側の布から順に着せる。
         if(Recipe.Chain("Skirt") is {} Skirt){this.Wear(DccOutfitShapes.Skirt(Skirt,Body),Accent);}
+        if(Recipe.Chain("Cape") is {} Cape){this.Wear(DccOutfitShapes.Cape(Cape,Body),Primary);}
         if(Recipe.Chain("Hair") is {} Hair){
             this.HairSettings=DccHairShape.Settings(Hair,"",Strands:1800);
             this.HairMotion=new(in this.HairSettings,DccHairShape.Build(Hair,Body,DccOutfitShapes.HeadgearShape(Outfit)));
@@ -123,7 +124,8 @@ public sealed class DccCharacterFigure{
             this.Palette=Skeleton.Palette(this.Joints);
         }
         var Moved=Matrix4x4.CreateTranslation(0f,0f,-Speed*Seconds);
-        foreach(var (Cloth,_,_) in this.Cloths){Cloth.Advance(this.Palette,in Moved,Seconds,new(0f,-9.81f,0f),Vector3.Zero,[]);}
+        GarmentSimulation[] Worn=[..this.Garments];
+        for(var Index=0;Index<Worn.Length;Index++){Worn[Index].Advance(this.Palette,in Moved,Seconds,new(0f,-9.81f,0f),Vector3.Zero,[],Worn.AsSpan(0,Index));}
         if(this.HairMotion is {} Strands&&this.Body is {} Body){
             var Place=Matrix4x4.CreateTranslation(Body.HeadCenter)*this.Palette[Skeleton.IndexOf("Head")];
             Matrix4x4.Invert(Place,out var Back);
@@ -208,6 +210,9 @@ public sealed class DccCharacterFigure{
         }
         foreach(var Joint in this.Joints){Canvas.Line(Joint.Translation,Joint.Translation,new(0.2f,0.9f,0.8f),5f*Thick,Front:true);}
     }
+
+    /// <summary>着ている布。内側から順に並ぶ。</summary>
+    internal IEnumerable<GarmentSimulation> Garments=>this.Cloths.Select(static Entry=>Entry.Cloth);
 
     /// <summary>揺れ物の、今の場所の合計。試験で、本当に動いたかを見る。</summary>
     internal float SwingSum=>this.Cloths.Sum(static Entry=>{

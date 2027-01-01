@@ -204,6 +204,11 @@ public sealed class DccCharacterMakingTests{
             Assert.Equal(DccSampleBody.Expressions.Length,Names.Count(static Name=>Name.StartsWith("表情 ",StringComparison.Ordinal)));
             foreach(var Name in new[]{"頭の飾り","武器","マント","腰の布","髪"}){Assert.Contains(Name,Names);}
             {
+                //マントは、腰の布の外側を通る
+                int Layer(string Name)=>(int)Members(Children(Node).Single(Child=>(string?)Child!["name"]==Name)!,"SkinnedCloth")["Layer"]!;
+                Assert.True(Layer("マント")>Layer("腰の布"));
+            }
+            {
                 //帽子は頭の骨の所に置かれる
                 var Head=Children(Children(Node).Single(static Child=>(string?)Child!["name"]=="頭の飾り")!)[0]!;
                 Assert.True((double)Members(Head,"Transform")["Position"]!["U"]!>1.2);

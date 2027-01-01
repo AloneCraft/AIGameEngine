@@ -173,10 +173,17 @@ public static class DccOutfitShapes{
             var (Sin,Cos)=MathF.SinCos(Across*MathF.Tau);
             var Wide=float.Lerp(1.06f,1.9f,Down);
             return new(Hips.X+Sin*Body.Waist.X*Wide,Top-Down*Long,Hips.Z+Cos*Body.Waist.Y*Wide*1.08f);
-        },static (Across,_)=>new(MathF.Sin(Across*MathF.Tau),0f,MathF.Cos(Across*MathF.Tau)));
+        },static (Across,_)=>new(MathF.Sin(Across*MathF.Tau),0f,MathF.Cos(Across*MathF.Tau)),
+            // 走ると、前の布が脚の間を抜けて後ろへ回る。体の真ん中までの半分より内側へは入れない。
+            Place=>new Vector2(Place.X-Hips.X,Place.Z-Hips.Z).Length()*0.5f,
+            // 1 か所へ寄り集まって折れ重なると表が 2 つになり、上に重ねた布が外側を通れない。
+            SelfThickness:0.012f*Body.Height,Swing:0.5f);
     }
 
-    private static ClothGarment Weave(DccSpringBoneChain Chain,DccBodyMeasure Body,int Columns,int Rows,string Anchor,bool Closed,Func<float,float,Vector3> Place,Func<float,float,Vector3> Outward){
+    /// <param name="Inward">点の場所から、体の内側へ入ってよい深さ。無ければ限らない。</param>
+    /// <param name="SelfThickness">この布どうしが近づける距離。0 なら当たらない。</param>
+    /// <param name="Swing">元の場所から、留めた端までの長さの何倍まで離れてよいか。</param>
+    private static ClothGarment Weave(DccSpringBoneChain Chain,DccBodyMeasure Body,int Columns,int Rows,string Anchor,bool Closed,Func<float,float,Vector3> Place,Func<float,float,Vector3> Outward,Func<Vector3,float>? Inward=null,float SelfThickness=0f,float Swing=1000f){
         var Skeleton=Body.Skeleton;
         var Wide=Closed?Columns:Columns+1;
         var Places=new Vector3[Wide*(Rows+1)];
@@ -211,7 +218,9 @@ public static class DccOutfitShapes{
         for(var Index=0;Index<Points.Length;Index++){
             var Held=Places[Index].Y>=ChestY?Chest:Places[Index].Y>=SpineY?Spine:Hips;
             if(Index<Wide||Anchor=="Hips"){Held=Pinned;}
-            Points[Index]=new(Places[Index],Smooth[Index],(Held,0,0,0),Vector4.UnitX,Index<Wide?0f:0.4f/Places.Length,10f,0f,0f,0f);
+            var (Room,Guard)=(0f,0f);
+            if(Inward!=null){(Room,Guard)=(Inward(Places[Index]),Body.Height*0.3f);}
+            Points[Index]=new(Places[Index],Smooth[Index],(Held,0,0,0),Vector4.UnitX,Index<Wide?0f:0.4f/Places.Length,Math.Min(10f,Vector3.Distance(Places[Index],Places[Index%Wide])*Swing),Room,Guard,0f);
         }
         var Owner=new int[Places.Length];
         Array.Fill(Owner,-1);
@@ -239,7 +248,7 @@ public static class DccOutfitShapes{
             Joints=Skeleton.Names,Reference=Pinned,Points=Points,Triangles=Faces,Vertices=[..Vertices],Indices=[..Indices],Colliders=Colliders(Chain,Body),
             Settings=new(){
                 Bend=Math.Clamp(Chain.Stiffness/40f,0f,1f),PullScale=Chain.GravityScale,Damping=Math.Clamp((1f-Chain.Damping)*0.1f,0f,1f),
-                LocalDamping=Math.Clamp((1f-Chain.Damping)*0.2f,0f,1f),Thickness=0.012f,Iterations=3
+                LocalDamping=Math.Clamp((1f-Chain.Damping)*0.2f,0f,1f),Thickness=0.012f,SelfThickness=SelfThickness,Iterations=3
             }
         };
         if(Result.Problem() is {} Problem){throw new InvalidOperationException("布を作れませんでした: "+Problem);}
