@@ -84,6 +84,8 @@ public sealed partial class StudioPage{
         this.PreviewKeyDown+=this.ShellKeyDown;
         this.AddHandler(KeyDownEvent,new KeyEventHandler(this.ShellKeyFallback),handledEventsToo:true);
         this.Nodes.PreviewKeyDown+=this.NodesKeyDown;
+        // 行のダブルクリックは、F と同じ。
+        this.Nodes.DoubleTapped+=this.NodesDoubleTapped;
         this.NodeSearch.PreviewKeyDown+=this.NodeSearchKeyDown;
         this.ComponentView.PreviewKeyDown+=this.DetailKeyDown;
         this.ComponentView.GotFocus+=this.DetailGotFocus;

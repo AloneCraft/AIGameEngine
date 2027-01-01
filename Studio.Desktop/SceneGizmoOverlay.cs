@@ -6,7 +6,10 @@ using Microsoft.UI.Xaml.Media;
 
 namespace AIGameEngine.Studio;
 
-/// <summary>ギズモの見た目。線と面は 3D 画面のシェーダーで描き、文字だけを UI で重ねる。</summary>
+/// <summary>
+/// ギズモの見た目。線、面、軸の名前（R・U・F）は 3D 画面と同じコマに描くので、視点を動かしてもずれない。
+/// 角度や「視点右」などのドラッグ中の説明だけを UI で重ねる。
+/// </summary>
 internal static class SceneGizmoOverlay{
     internal static readonly string[] Names=["R","U","F"];
     internal static readonly uint[] AxisColors=[0xFF7A90,0x8BE08B,0x7DB2FF];
@@ -20,9 +23,50 @@ internal static class SceneGizmoOverlay{
 
     internal static void Draw(SceneMarks Marks,SceneGizmo Gizmo){
         Marks.SetCue(Gizmo.Mode,Gizmo.Direction);
+        DrawNames(Marks,Gizmo);
         if(Gizmo.ViewSpace&&Gizmo.Mode=="Position"){DrawViewMove(Marks.Gizmo3D,Gizmo);return;}
         if(Gizmo.ViewSpace&&Gizmo.Mode=="Rotation"){DrawViewTurn(Marks.Gizmo3D,Gizmo);return;}
         if(Gizmo.Mode=="Rotation"){DrawTurn(Marks.Gizmo3D,Gizmo);}else{DrawAxes(Marks.Gizmo3D,Gizmo);}
+    }
+
+    /// <summary>軸の名前の線。横と縦を 0〜1 とし、上が 0。</summary>
+    private static readonly Vector2[][][] Letters=[
+        [[new(0,1),new(0,0),new(.7f,0),new(1,.15f),new(1,.38f),new(.7f,.52f),new(0,.52f)],[new(.5f,.52f),new(1,1)]],
+        [[new(0,0),new(0,.7f),new(.22f,1),new(.78f,1),new(1,.7f),new(1,0)]],
+        [[new(1,0),new(0,0),new(0,1)],[new(0,.5f),new(.8f,.5f)]],
+    ];
+
+    /// <summary>待っている間は 3 軸の名前を、軸をつかんで動かしている間はその軸の名前を出す。回している間と視点の向きの操作は、説明の文字を UI が出す。</summary>
+    private static void DrawNames(SceneMarks Marks,SceneGizmo Gizmo){
+        if(Gizmo.ViewSpace&&Gizmo.Mode is "Position" or "Rotation"){return;}
+        if(Gizmo.Active>=0){
+            if(Gizmo.Active<=2&&Gizmo.Mode!="Rotation"){
+                DrawName(Marks,Gizmo.Active,Gizmo.Origin+Gizmo.Shift+Gizmo.Direction(Gizmo.Active)*Gizmo.Length*1.16f,Held);
+            }
+            return;
+        }
+        for(var Index=0;Index<3;Index++){
+            Vector3 At;
+            if(Gizmo.Mode=="Rotation"){
+                var (From,To)=Gizmo.Quarter(Index);
+                At=Gizmo.OnRing(Index,(From+To)*.5f,1.16f);
+            }else{
+                At=Gizmo.Tip(Index)+Gizmo.Direction(Index)*Gizmo.Length*.16f;
+            }
+            var Color=AxisColors[Index];
+            if(Gizmo.Hover==Index){Color=Held;}
+            DrawName(Marks,Index,At,Color);
+        }
+    }
+
+    private static void DrawName(SceneMarks Marks,int Axis,Vector3 World,uint Rgb){
+        if(Marks.Project(World) is not {} Center){return;}
+        var Height=(float)UiScale.Text*.74f*Marks.Scale;
+        var Size=new Vector2(Height*.68f,Height);
+        var Corner=Center-Size*.5f;
+        foreach(var Stroke in Letters[Axis]){
+            Marks.Flat(Stroke.Select(Point=>Corner+Point*Size),1.8f,new(Rgb),Rimmed:true);
+        }
     }
 
     private static void DrawAxes(SceneGizmo3D Mesh,SceneGizmo Gizmo){
@@ -203,7 +247,7 @@ internal static class SceneGizmoOverlay{
         Mesh.Cone(On(Now,1.18f),On(Now,1.01f),Len*.050f,12,Yellow);
     }
 
-    /// <summary>軸の名前、2 軸ハンドル名、回している角度（UE5 風）。</summary>
+    /// <summary>2 軸ハンドル名、回している角度、視点の向きの操作の説明（UE5 風）。軸の名前は <see cref="Draw"/> が描く。</summary>
     internal static void Label(Canvas Target,SceneGizmo? Gizmo,Func<Vector3,Windows.Foundation.Point?> Project){
         // スロット 0..2 = 軸ラベル/回転角度、3..5 = 2 軸ラベル。
         for(var Slot=0;Slot<6;Slot++){Hide(Slot);}
@@ -261,21 +305,9 @@ internal static class SceneGizmoOverlay{
                 PutAt(Gizmo.Active,SceneGizmo.AxisNames[Gizmo.Active],Gizmo.Origin+Gizmo.Shift+(Gizmo.Direction(P.A)+Gizmo.Direction(P.B))*Mid,UiScale.Text,Held);
                 return;
             }
-            PutAt(Gizmo.Active,Names[Gizmo.Active],Gizmo.Origin+Gizmo.Shift+Gizmo.Direction(Gizmo.Active)*Gizmo.Length*1.16f,UiScale.Text,Held);
             return;
         }
 
-        // 待機中：単軸ラベル
-        for(var Index=0;Index<3;Index++){
-            Vector3 At;
-            if(Gizmo.Mode=="Rotation"){
-                var (From,To)=Gizmo.Quarter(Index);
-                At=Gizmo.OnRing(Index,(From+To)*.5f,1.16f);
-            }else{
-                At=Gizmo.Tip(Index)+Gizmo.Direction(Index)*Gizmo.Length*.16f;
-            }
-            PutAt(Index,Names[Index],At,UiScale.Text,Gizmo.Hover==Index?Held:AxisColors[Index]);
-        }
         // 待機中：2 軸ラベル（ホバー中に出すか、回転のコーナーハンドル横）
         if(Gizmo.Hover is >=3 and <=5){
             var PIdx=Gizmo.Hover-3;

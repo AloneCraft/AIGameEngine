@@ -77,6 +77,18 @@ public sealed class ScenePreviewGeometry{
             SkyIs(new(1,.409607f,1),""","members":{"RayleighScatteringR":1}""");
             SkyIs(new(.175287f,.8f,.5f),""","members":{"RayleighScatteringG":0.8,"RayleighScatteringB":0.5}""");
         }
+        {
+            // 地形は描く形と同じ場所で選べて、視点を寄せられる。全体の大きさには含めない。
+            const string Ground="""{"type":"AIGameEngine.Entities.Transform","members":{"Position":{"R":0,"U":0,"F":500}}},{"type":"AIGameEngine.Runtime.Windows.Terrain","members":{"Shape":"Sphere","SizeMeters":100}}""";
+            var Geometry=Target.Read(Scene(Node("root","",Node("box",Mesh)+","+Node("star",Ground))),static _=>null,CancellationToken.None);
+            Assert.Equal("star",Geometry.Pick(Vector3.Zero,Vector3.UnitZ,new HashSet<int>{Array.IndexOf(Geometry.Nodes,"box")}));
+            var Hit=Geometry.PickPosition(Vector3.Zero,Vector3.UnitZ,new HashSet<int>{Array.IndexOf(Geometry.Nodes,"box")});
+            Assert.InRange(Hit!.Value.Z,399f,402f);
+            Assert.True(Geometry.TryNodeBounds("star",out var Center,out var Radius));
+            Assert.InRange(Center.Z,499f,501f);
+            Assert.InRange(Radius,100f,180f);
+            Assert.InRange(Geometry.Radius,.5f,2f);
+        }
     }
 
     [Fact,Trait("Category","Unit")]public void ReadPlacedMeshesAndPick(){
