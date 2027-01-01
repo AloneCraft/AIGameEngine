@@ -16,23 +16,61 @@ public sealed partial class DockHost{
     private string? Pressed,Dragged;
     private Point PressedAt;
 
-    private Grid BuildStrip(DockPlace Place){
+    private Grid BuildStrip(DockTabs Tabs,bool Floating){
         var Strip=new Grid{Background=Ui.Brush("UiVoid")};
         var Row=new StackPanel{Orientation=Orientation.Horizontal,Spacing=1};
-        foreach(var Pane in Place.Tabs.Panes){
-            var Tab=this.BuildTab(Pane,Place.Tabs.Active==Pane);
+        foreach(var Pane in Tabs.Panes){
+            var Tab=this.BuildTab(Pane,Tabs.Active==Pane);
             this.Tabs[Pane]=Tab;
             Row.Children.Add(Tab);
         }
-        Strip.Children.Add(new ScrollViewer{Content=Row,HorizontalScrollMode=ScrollMode.Auto,VerticalScrollMode=ScrollMode.Disabled,
-            HorizontalScrollBarVisibility=ScrollBarVisibility.Hidden,VerticalScrollBarVisibility=ScrollBarVisibility.Disabled});
-        if(Place.Floating){this.MoveWith(Strip,Place.Tabs.Active);}
+        var Scroller=new ScrollViewer{Content=Row,HorizontalScrollMode=ScrollMode.Auto,VerticalScrollMode=ScrollMode.Disabled,
+            HorizontalScrollBarVisibility=ScrollBarVisibility.Hidden,VerticalScrollBarVisibility=ScrollBarVisibility.Disabled};
+        Strip.ColumnDefinitions.Add(new(){Width=new GridLength(1,GridUnitType.Star)});
+        Strip.ColumnDefinitions.Add(new(){Width=GridLength.Auto});
+        Strip.Children.Add(Scroller);
+        this.KeepActiveVisible(Strip,Scroller,Row,Tabs);
+        if(Floating){this.MoveWith(Strip,Tabs.Active);}
         return Strip;
+    }
+    /// <summary>タブが入りきらないときも、手前のタブを見える所に出す。隠れたタブは、ホイールか右端の一覧で選ぶ。</summary>
+    private void KeepActiveVisible(Grid Strip,ScrollViewer Scroller,StackPanel Row,DockTabs Tabs){
+        Button? More=null;
+        More=Ui.IconButton("down","タブの一覧",()=>{
+            var Menu=new MenuFlyout();
+            foreach(var Pane in Tabs.Panes){
+                var Item=new ToggleMenuFlyoutItem{Text=this.TitleOf(Pane),IsChecked=Pane==Tabs.Active};
+                Item.Click+=(_,_)=>this.Show(Pane);
+                Menu.Items.Add(Item);
+            }
+            Menu.ShowAt(More!);
+        });
+        More.Visibility=Visibility.Collapsed;
+        Grid.SetColumn(More,1);
+        Strip.Children.Add(More);
+        void Fit(){
+            // 一覧のボタンの幅も含めて比べる。ボタンの出し入れで、判断が行き来しないようにする。
+            var IsFull=Row.ActualWidth>Strip.ActualWidth+0.5;
+            More.Visibility=IsFull?Visibility.Visible:Visibility.Collapsed;
+            if(!IsFull||!this.Tabs.TryGetValue(Tabs.Active,out var Tab)||Tab.Parent!=Row){return;}
+            var Left=Tab.TransformToVisual(Row).TransformPoint(new()).X;
+            var Right=Left+Tab.ActualWidth;
+            var Shown=Scroller.HorizontalOffset;
+            if(Right>Shown+Scroller.ActualWidth){Shown=Right-Scroller.ActualWidth;}
+            if(Left<Shown){Shown=Left;}
+            Scroller.ChangeView(Shown,null,null,disableAnimation:true);
+        }
+        Row.SizeChanged+=(_,_)=>Fit();
+        Scroller.SizeChanged+=(_,_)=>Fit();
+        Scroller.PointerWheelChanged+=(_,Args)=>{
+            Args.Handled=true;
+            Scroller.ChangeView(Scroller.HorizontalOffset-Args.GetCurrentPoint(Scroller).Properties.MouseWheelDelta,null,null,disableAnimation:true);
+        };
     }
 
     private ToggleButton BuildTab(string Pane,bool Active){
         var Title=this.TitleOf(Pane);
-        var Tab=new ToggleButton{Style=Ui.Style("UiDockTab"),IsChecked=Active,Name=GetTab(this.Contents[Pane])};
+        var Tab=new ToggleButton{Style=Ui.Style("UiDockTab"),IsChecked=Active,Name=GetTab(this.Contents[Pane])??""};
         AutomationProperties.SetName(Tab,Title);
         var Line=Ui.Enlarge(Ui.Line(this.IconOf(Pane),Title));
         var Close=Ui.IconButton("close",Title+"を閉じる",()=>this.Hide(Pane));
@@ -57,23 +95,27 @@ public sealed partial class DockHost{
             Args.Handled=true;
             if(this.Layout.FloatOf(Pane)==null){this.ToggleAlone(Pane);}
         };
+        this.MakeGrabbable(Tab,Pane,Close);
+        return Tab;
+    }
+    /// <summary>タブを右クリックのメニューと、つかむ操作につなぐ。<paramref name="Close"/> は、つかむ場所から除く部品。</summary>
+    internal void MakeGrabbable(ToggleButton Tab,string Pane,FrameworkElement? Close=null){
         Tab.RightTapped+=(_,Args)=>{
             Args.Handled=true;
             this.TabMenu(Pane).ShowAt(Tab,Args.GetPosition(Tab));
         };
         // ボタンが先に処理を済ませるので、済んだ後でも受け取る。
         Tab.AddHandler(PointerPressedEvent,new PointerEventHandler((_,Args)=>{
-            if(!Args.GetCurrentPoint(this).Properties.IsLeftButtonPressed||Within(Close,Args.OriginalSource as DependencyObject)){return;}
-            (this.Pressed,this.PressedAt)=(Pane,Args.GetCurrentPoint(this).Position);
+            if(!Args.GetCurrentPoint(this).Properties.IsLeftButtonPressed||Close!=null&&Within(Close,Args.OriginalSource as DependencyObject)){return;}
+            (this.Pressed,this.PressedAt)=(Pane,this.PointOf(Tab,Args));
         }),true);
         Tab.AddHandler(PointerMovedEvent,new PointerEventHandler((_,Args)=>this.MoveTab(Tab,Pane,Args)),true);
-        Tab.AddHandler(PointerReleasedEvent,new PointerEventHandler((_,Args)=>this.DropTab(Args.GetCurrentPoint(this).Position)),true);
+        Tab.AddHandler(PointerReleasedEvent,new PointerEventHandler((_,Args)=>this.DropTab(this.PointOf(Tab,Args))),true);
         Tab.PointerCaptureLost+=(_,Args)=>{
             // 離したときの処理が先に済んでいなければ、途中でやめる。
             if(!Args.GetCurrentPoint(this).Properties.IsLeftButtonPressed){return;}
             this.EndTabDrag();
         };
-        return Tab;
     }
     private static bool Within(DependencyObject Area,DependencyObject? Item){
         for(;Item!=null;Item=VisualTreeHelper.GetParent(Item)){
@@ -89,16 +131,28 @@ public sealed partial class DockHost{
             Item.Click+=(_,_)=>Run();
             Menu.Items.Add(Item);
         }
-        Add("閉じる",()=>this.Hide(Pane));
-        if(this.Layout.FloatOf(Pane)==null){
+        if(this.Layout.Contains(Pane)){Add("閉じる",()=>this.Hide(Pane));}
+        if(this.IsParked(Pane)){
+            Add("切り離して浮かせる",()=>{
+                this.Grabbed?.Invoke(Pane);
+                this.FloatAt(Pane,new(this.ActualWidth/2,this.ActualHeight/3));
+            });
+        }else if(this.Layout.FloatOf(Pane)==null){
             Add(this.IsAlone?"元の並びに戻す":"この場所だけを広げる",()=>this.ToggleAlone(Pane));
             Add("切り離して浮かせる",()=>this.FloatAt(Pane,new(this.ActualWidth/2,this.ActualHeight/3)));
         }else{Add("元の場所へ戻す",()=>this.Return(Pane));}
+        if(this.Owner!=null&&!this.IsOutside(Pane)){
+            Add("独立した窓にする",()=>{
+                this.Grabbed?.Invoke(Pane);
+                this.Detach(Pane);
+            });
+        }
         return Menu;
     }
     private void Return(string Pane){
         var Closed=this.Layout.Close(Pane);
-        this.Change(Closed.Open(Pane,this.Home));
+        if(this.Parking.ContainsKey(Pane)){this.Change(Closed);return;}
+        this.Change(Closed.Open(Pane,this.Guide));
     }
     private void FloatAt(string Pane,Point At){
         this.Before=this.Layout;
@@ -110,7 +164,7 @@ public sealed partial class DockHost{
 
     private void MoveTab(ToggleButton Tab,string Pane,PointerRoutedEventArgs Args){
         if(this.Pressed!=Pane){return;}
-        var At=Args.GetCurrentPoint(this).Position;
+        var At=this.PointOf(Tab,Args);
         if(this.Dragged==null){
             if(Math.Abs(At.X-this.PressedAt.X)+Math.Abs(At.Y-this.PressedAt.Y)<DragStart){return;}
             Tab.CapturePointer(Args.Pointer);
@@ -120,6 +174,7 @@ public sealed partial class DockHost{
         Args.Handled=true;
     }
     private void BeginTabDrag(string Pane){
+        this.Grabbed?.Invoke(Pane);
         this.Dragged=Pane;
         this.Overlay=new Canvas{IsHitTestVisible=false};
         Canvas.SetZIndex(this.Overlay,OverlayLayer);
@@ -133,7 +188,8 @@ public sealed partial class DockHost{
     /// <summary>離せる場所の目印を出し、今の場所で離したときの大きさを塗って見せる。</summary>
     private void ShowTargets(Point At){
         if(this.Overlay is not {} Layer||this.Dragged is not {} Pane){return;}
-        var Targets=this.Arrangement.Targets(Pane,At.X,At.Y,this.ActualWidth,this.ActualHeight);
+        // 外の窓の上では、その窓のタブに加わる。Studio の中の目印は出さない。
+        var Targets=this.WindowUnder(At,Pane)==null?this.Arrangement.Targets(Pane,At.X,At.Y,this.ActualWidth,this.ActualHeight):[];
         if(!Targets.SequenceEqual(this.Marks.Select(static Item=>Item.Target))){
             foreach(var (_,Old) in this.Marks){Layer.Children.Remove(Old);}
             this.Marks.Clear();
@@ -162,7 +218,7 @@ public sealed partial class DockHost{
         var Area=this.Marks.First(Item=>Item.Target.Side==Side&&Item.Target.Beside!=null).Target.Mark;
         return this.TransformToVisual(null).TransformPoint(new(Area.X+Area.Width/2,Area.Y+Area.Height/2));
     }
-    private DockTarget? DropAt(Point At)=>this.Arrangement.Drop(this.Dragged!,At.X,At.Y,this.ActualWidth,this.ActualHeight,StripHeight);
+    private DockTarget? DropAt(Point At)=>this.WindowUnder(At,this.Dragged!)!=null?null:this.Arrangement.Drop(this.Dragged!,At.X,At.Y,this.ActualWidth,this.ActualHeight,StripHeight);
     private void DropTab(Point At){
         var Pane=this.Dragged;
         var Target=Pane==null?null:this.DropAt(At);
@@ -172,7 +228,10 @@ public sealed partial class DockHost{
         if(Pane==null||Stays){return;}
         // 離した後にボタンの Click が届くので、並びを作り直すのは、その後にする。
         this.DispatcherQueue.TryEnqueue(()=>{
-            if(Target==null){this.FloatAt(Pane,At);return;}
+            if(Target==null){
+                if(!this.DropOutside(Pane,At)){this.FloatAt(Pane,At);}
+                return;
+            }
             this.Before=this.Layout;
             if(Target.Beside is not {} Beside){this.Change(this.Layout.DockEdge(Pane,Target.Side));return;}
             var Next=this.Layout;

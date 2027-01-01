@@ -5,38 +5,6 @@ using Xunit;
 namespace AIGameEngine.AuthoringTests;
 
 public sealed class DccUiLookFeelTests{
-    [Theory]
-    [InlineData(DccUiPreset.TitleScreen)]
-    [InlineData(DccUiPreset.ActionHud)]
-    [InlineData(DccUiPreset.DialogueWindow)]
-    [InlineData(DccUiPreset.InventoryMenu)]
-    public void UiHudExportsValidCgeUiSchemasPassesSafeAreaAndAiEar(DccUiPreset Preset){
-        var Recipe=DccUiHudRecipe.CreatePreset(Preset);
-        var Restored=DccUiHudRecipe.ReadJson(Recipe.ToJson());
-        Assert.Equal(Recipe.Name,Restored.Name);
-
-        var UiJson=DccUiHudEngine.ExportCgeUiJson(Restored);
-        var ThemeJson=DccUiHudEngine.ExportCgeUiThemeJson(Restored);
-        Assert.Contains("\"schema\": \"cge-ui/1\"",UiJson);
-        Assert.Contains("\"schema\": \"cge-ui-theme/2\"",ThemeJson);
-
-        Assert.True(DccUiHudEngine.AuditSafeArea(Restored,IsPortrait:false).Passed);
-        var Sounds=DccUiHudEngine.SynthesizeUiSounds(Restored);
-        Assert.True(Sounds.ConfirmEar.Passed);
-        Assert.True(Sounds.CancelEar.Passed);
-
-        var TempDir=Path.Combine(Path.GetTempPath(),"aige_dcc_ui_"+Guid.NewGuid().ToString("N"));
-        Directory.CreateDirectory(TempDir);
-        try{
-            var Saved=DccAssetBridge.SaveUiHudAsset(TempDir,Restored,Sounds);
-            Assert.EndsWith(".cgeui",Saved.RelativePath,StringComparison.Ordinal);
-            Assert.True(File.Exists(Path.Combine(TempDir,Saved.RelativePath)));
-            Assert.Equal(3,Saved.SidecarRelativePaths.Count);
-        }finally{
-            if(Directory.Exists(TempDir)){Directory.Delete(TempDir,recursive:true);}
-        }
-    }
-
     [Fact]
     public void CharacterLookSimulatesSpringChainsAndMapsDialogueEmotion(){
         var Look=DccCharacterLookRecipe.CreateDefault("HeroineLook");

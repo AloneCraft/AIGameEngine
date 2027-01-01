@@ -1,0 +1,48 @@
+using AIGameEngine.Authoring.Dcc;
+
+namespace AIGameEngine.Studio;
+
+/// <summary>画面、言葉、見やすさの道具と、開いているシーンとの橋渡し。</summary>
+public sealed partial class StudioPage{
+    private DccUiHudPane MakeUiHudPane()=>new(new DccUiHudHost(
+        Msg=>this.Status.Text=Msg,
+        this.CurrentGameDirectory,
+        this.Workspace.EngineRoot,
+        this.SaveUiHudToScene,
+        this.SaveLocalizationToScene,
+        this.OpenLookOf));
+
+    private (DccSavedAssetResult Saved,bool Placed) SaveUiHudToScene(DccUiHudRecipe Recipe,DccUiAudioResult Sounds,bool DiscardOutsideEdits){
+        var Game=this.CurrentGameDirectory();
+        var Saved=DccAssetBridge.SaveUiHudAsset(Game,Recipe,Sounds,this.Workspace.EngineRoot,DiscardOutsideEdits);
+        this.InvalidateGameScreens();
+        var Placed=this.PlaceInOpenScene(Recipe.Name,Saved.RelativePath,Scene=>DccUiHudScene.Place(Scene,Game,Recipe,Saved.RelativePath));
+        this.RecordDccHistory("UiHud",$"画面を保存: {Recipe.Name}","Author",new Dictionary<string,string>{["LastAsset"]=Saved.RelativePath});
+        return (Saved,Placed);
+    }
+
+    private (DccSavedAssetResult Saved,bool Placed) SaveLocalizationToScene(DccLocalizationRecipe Recipe){
+        var Saved=DccAssetBridge.SaveLocalizationAsset(this.CurrentGameDirectory(),Recipe);
+        var Placed=this.PlaceInOpenScene("遊ぶ言語",Saved.RelativePath,Scene=>DccLocalizationEngine.PlaceLanguage(Scene,Recipe.DefaultLocale));
+        this.RecordDccHistory("Localization",$"言葉の表を保存: {Recipe.Name}","Author",new Dictionary<string,string>{["LastAsset"]=Saved.RelativePath});
+        return (Saved,Placed);
+    }
+
+    private void OpenLookOf(string Screen,string Look){
+        this.CloseSheets();
+        this.ShowLook(this,new RoutedEventArgs());
+        this.LookPane.Choose(Screen,Look);
+    }
+
+    private DccAccessibilityPane MakeAccessibilityPane()=>new(Msg=>this.Status.Text=Msg,this.CurrentGameDirectory,this.Workspace.EngineRoot,Fixes=>{
+        this.RefreshFilesIfOpen();
+        this.RecordDccHistory("A11y",$"見やすさを直した: {Fixes.Changes.Count} か所","Author",new Dictionary<string,string>{["LastAsset"]=Fixes.Files.FirstOrDefault()??""});
+        if(this.UiHudWorkspace is not {} Open){return;}
+        if(Open.HasUnsaved){
+            this.Status.Text="直しました。編集中の画面が保存されていないので、続ける前に「画面を開く」で開き直してください。";
+            return;
+        }
+        // 古い中身のまま保存して、直しを消さないように、次に開くときに読み直す。
+        this.UiHudWorkspace=null;
+    });
+}

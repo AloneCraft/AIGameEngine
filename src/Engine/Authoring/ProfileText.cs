@@ -37,6 +37,17 @@ public static class ProfileText{
         _=>""
     };
 
+    /// <summary>どのレベルを、どの操作で測ったか。記録のないことは推測せず「記録なし」と出す。</summary>
+    public static string Conditions(ProfileResult Result){
+        var Level="記録なし";
+        if(Result.Level is {} Name){Level=Name;}
+        var Loaded="";
+        if(Result.Scenes is {Length:>0} Scenes){Loaded="（読み込んだシーン: "+string.Join("、",Scenes)+"）";}
+        var Input="記録なし";
+        if(Result.Input is {} Given){Input=Given.Length==0?"なし（操作なしで測った）":Given;}
+        return $"測ったレベル: {Level}{Loaded}。入力: {Input}。";
+    }
+
     public static string Summary(ProfileReport Report){
         StringBuilder Text=new();
         Text.Append(CultureInfo.InvariantCulture,$"{Report.Workers} 本、{Report.Frames} フレーム（1 フレームに固定ティック {Report.Ticks:0.#} 回）の平均。CPU {Milliseconds(Report.Milliseconds)} ms");

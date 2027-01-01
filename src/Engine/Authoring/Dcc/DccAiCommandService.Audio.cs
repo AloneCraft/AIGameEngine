@@ -1,0 +1,107 @@
+using AIGameEngine.Contracts;
+
+namespace AIGameEngine.Authoring.Dcc;
+
+public static partial class DccAiCommandService{
+    public static DccAiMusicResult GenerateMusic(
+        GameWorkspace Workspace,
+        string GameName,
+        string Title,
+        int Bpm=120,
+        string Mood="bright",
+        float Seconds=16f,
+        bool PlaceInScene=false,
+        string? ScenePath=null,
+        DccOpenScenePlacer? OpenScene=null){
+        ArgumentNullException.ThrowIfNull(Workspace);
+        ArgumentException.ThrowIfNullOrWhiteSpace(GameName);
+        if(Bpm is <40 or >220){throw new InvalidOperationException("曲の速さ（BPM）は 40～220 で指定してください。");}
+        if(!(Seconds>0f)||Seconds>180f){throw new InvalidOperationException("曲の長さは 180 秒までの、0 より大きい数で指定してください。");}
+        var GameDir=Workspace.GameDirectory(GameName);
+        var SafeTitle=DccRecipeFiles.FreeName(GameDir,"Assets/Audio",".music.json",DccAssetBridge.SanitizeFileStem(Title,"dcc_music"));
+        var (MoodName,Map)=Compose(SafeTitle,Bpm,Mood,Seconds);
+        var Rendered=DccMusicRenderer.Render(Map);
+        var Saved=DccAssetBridge.SaveMusicAsset(GameDir,Map,Rendered.MonoPcm,Rendered.SampleRate);
+        var WavRel=Saved.SidecarRelativePaths[0];
+        string? Placed=null;
+        if(PlaceInScene){
+            DccAssetBridge.WriteSharedSource(GameDir,DccMusicScene.SourcePath,DccMusicScene.SourceCode());
+            Placed=PlaceInto(Workspace,GameName,ScenePath,Doc=>DccMusicScene.Place(Doc,SafeTitle,WavRel),OpenScene);
+        }
+        var Report=Rendered.Report;
+        var Summary=$"曲を作りました: {Saved.RelativePath} + {WavRel}（{MoodName}, {Bpm} BPM, {Rendered.BarCount} 小節, {Rendered.Seconds:0.0} 秒, 音符 {Map.Notes.Count}, 音の検査:{(Report.Passed?"合格":"要調整")}, {Report.EstimatedLoudnessLufs:0.0} LUFS）"+PlacedText(PlaceInScene,Placed);
+        return new DccAiMusicResult(Saved.RelativePath,WavRel,SafeTitle,Bpm,Map.Notes.Count,Report.Passed,Report.EstimatedLoudnessLufs,Summary);
+    }
+
+    /// <summary>雰囲気ごとの和音の流れに、主旋律と低音を乗せる。同じ題名と雰囲気なら、いつも同じ曲になる。</summary>
+    private static (string Mood,DccMusicMap Map) Compose(string Title,int Bpm,string Mood,float Seconds){
+        var Name=(Mood??"").Trim().ToLowerInvariant();
+        // 和音は、根音と、そこからの半音の数。
+        (int[][] Chords,int[] Rhythm,DccWaveKind Wave,float Brightness)=Name switch{
+            "bright" or "明るい"=>(new int[][]{[60,64,67],[67,71,74],[57,60,64],[65,69,72]},new[]{2,2,4,2,2,4},DccWaveKind.Triangle,4200f),
+            "calm" or "穏やか"=>(new int[][]{[60,64,67],[57,60,64],[65,69,72],[67,71,74]},new[]{8,4,4},DccWaveKind.Sine,2400f),
+            "tense" or "dark" or "緊張"=>(new int[][]{[57,60,64],[58,62,65],[57,60,64],[56,59,62]},new[]{6,2,6,2},DccWaveKind.Saw,1800f),
+            "battle" or "戦闘"=>(new int[][]{[55,58,62],[51,55,58],[53,57,60],[50,54,57]},new[]{2,1,1,2,2,2,1,1,2,2},DccWaveKind.Square,3600f),
+            "epic" or "壮大"=>(new int[][]{[57,60,64],[53,57,60],[60,64,67],[55,59,62]},new[]{6,2,4,4},DccWaveKind.Saw,2800f),
+            _=>throw new InvalidOperationException($"曲の雰囲気「{Mood}」は使えません。bright、calm、tense、dark、battle、epic から選んでください。")
+        };
+        var Bars=Math.Max(1,(int)Math.Ceiling(Seconds/(DccMusicRenderer.SecondsPerSixteenth(Bpm)*16)-0.001));
+        var Map=new DccMusicMap{Title=Title,Bpm=Bpm,BarCount=Bars,Wave=Wave,BrightnessHz=Brightness,
+            Sections=[new DccMusicSection(Name,0,Bars,["Lead","Bass"])]};
+        var Random=new DccRandom((uint)Fnv1aHash64.ComputeString(Title+"/"+Name),41u);
+        for(var Bar=0;Bar<Bars;Bar++){
+            var Chord=Chords[Bar%Chords.Length];
+            var Start=Bar*16;
+            Map.Notes.Add(new(Chord[0]-12,Start,8,0.6f));
+            Map.Notes.Add(new(Chord[0]-12+7*(Bar%2),Start+8,8,0.5f));
+            var Tone=(int)(Random.NextUnit()*Chord.Length);
+            foreach(var Length in Rhythm){
+                Map.Notes.Add(new(Chord[Tone%Chord.Length]+12,Start,Length,Start%4==0?0.9f:0.7f));
+                Tone+=1+(int)(Random.NextUnit()*2);
+                Start+=Length;
+            }
+        }
+        return (Name,Map);
+    }
+
+    public static DccAiAdaptiveAudioResult GenerateAdaptiveAudio(
+        GameWorkspace Workspace,
+        string GameName,
+        string AssetName="DynamicTheme",
+        string State="combat",
+        string ReverbSpace="cave",
+        int Bpm=124,
+        string SourceMusic="",
+        bool PlaceInScene=false,
+        string? ScenePath=null,
+        DccOpenScenePlacer? OpenScene=null){
+        ArgumentNullException.ThrowIfNull(Workspace);
+        ArgumentException.ThrowIfNullOrWhiteSpace(GameName);
+        if(Bpm is <40 or >220){throw new InvalidOperationException("曲の速さ（BPM）は 40～220 で指定してください。");}
+        var GameDir=Workspace.GameDirectory(GameName);
+        var SafeName=DccRecipeFiles.FreeName(GameDir,"Assets/Audio",".adaptive.json",DccAssetBridge.SanitizeFileStem(AssetName,"dcc_adaptive"));
+        var Recipe=DccAdaptiveAudioRecipe.CreateDefault(SafeName);
+        Recipe.Bpm=Bpm;
+        Recipe.SourceMusic=SourceMusic;
+        Recipe.State=(State??"").Trim().ToLowerInvariant() switch{
+            "explore" or "探索"=>DccMusicCombatState.Explore,
+            "combat" or "battle" or "戦闘"=>DccMusicCombatState.Combat,
+            "pinch" or "bosspinch" or "ピンチ"=>DccMusicCombatState.BossPinch,
+            _=>throw new InvalidOperationException($"場面「{State}」は使えません。explore、combat、pinch から選んでください。")
+        };
+        Recipe.ReverbSpace=(ReverbSpace??"").Trim().ToLowerInvariant() switch{
+            "field" or "open" or "openfield" or "屋外"=>DccReverbSpaceKind.OpenField,
+            "forest" or "森"=>DccReverbSpaceKind.Forest,
+            "cave" or "洞窟"=>DccReverbSpaceKind.Cave,
+            "cathedral" or "大聖堂"=>DccReverbSpaceKind.Cathedral,
+            _=>throw new InvalidOperationException($"響く場所「{ReverbSpace}」は使えません。field、forest、cave、cathedral から選んでください。")
+        };
+        var Layers=DccAdaptiveAudioEngine.RenderLayers(Recipe,DccAssetBridge.ReadSourceMusic(GameDir,Recipe));
+        var Mixed=DccAdaptiveAudioEngine.Mix(Recipe,Layers);
+        var Saved=DccAssetBridge.SaveAdaptiveAudioAsset(GameDir,Recipe,Layers);
+        string? Placed=null;
+        if(PlaceInScene){Placed=PlaceInto(Workspace,GameName,ScenePath,Doc=>DccMusicScene.Place(Doc,Recipe,Saved.SidecarRelativePaths),OpenScene);}
+        return new DccAiAdaptiveAudioResult(Saved.RelativePath,Saved.SidecarRelativePaths[0],SafeName,Mixed.ActiveLayerCount,Mixed.AiEarReport.Passed,
+            $"場面で変わる曲を作りました: {Saved.RelativePath} · {Mixed.Summary}"+PlacedText(PlaceInScene,Placed));
+    }
+}

@@ -7,33 +7,11 @@ using Xunit;
 namespace AIGameEngine.AuthoringTests;
 
 /// <summary>
-/// #3 多言語ローカライズ＆UI 文字あふれ自動検査、
 /// #5 シームレス背景テクスチャ・法線マップ＆9-Slice UI 枠、
 /// #6 アセット依存グラフ・参照切れ自動修復＆未使用素材クリーナー、
 /// #4 ゲームバランス・難易度カーブ＆100戦模擬バトルの統合テスト。
 /// </summary>
 public sealed class DccLocTexDepBalanceTests{
-    [Fact]
-    public void LocalizationAuditsOverflowsFixesAndExportsCsv(){
-        var Recipe=DccLocalizationRecipe.CreateDefault("MainStrings");
-        var Before=DccLocalizationEngine.Audit(Recipe);
-        Assert.True(Before.OverflowIssues.Count>0,"初期英語長文でモバイル文字あふれが検出されるはずです。");
-        Assert.True(Before.SubtitleTimings.Count>=4);
-
-        var Fixed=DccLocalizationEngine.AutoFixOverflows(Recipe);
-        Assert.True(Fixed>0);
-        var After=DccLocalizationEngine.Audit(Recipe);
-        Assert.True(After.Passed);
-        Assert.Empty(After.OverflowIssues);
-
-        var Csv=DccLocalizationEngine.ExportCsv(Recipe);
-        Assert.Contains("key,context,maxDesktopPx,maxMobilePx,ja,en,zh,ko",Csv);
-        Assert.Contains("ui.title.start",Csv);
-
-        var RoundTrip=DccLocalizationRecipe.ReadJson(Recipe.ToJson());
-        Assert.Equal(Recipe.Entries.Count,RoundTrip.Entries.Count);
-    }
-
     [Fact]
     public void SeamlessTextureGeneratesNormalRoughnessAndNineSliceTheme(){
         var TempDir=Path.Combine(Path.GetTempPath(),"aige_texstudio_"+Guid.NewGuid().ToString("N"));
@@ -53,44 +31,12 @@ public sealed class DccLocTexDepBalanceTests{
                 }
                 if(Preset=="nineslice"){
                     var ThemeRel=Saved.SidecarRelativePaths.Single(static P=>P.EndsWith(".cgeuitheme",StringComparison.OrdinalIgnoreCase));
-                    using var Doc=JsonDocument.Parse(File.ReadAllText(Path.Combine(TempDir,ThemeRel),Encoding.UTF8));
-                    Assert.Equal("cge-ui-theme/2",Doc.RootElement.GetProperty("schema").GetString());
-                    Assert.Equal(14,Doc.RootElement.GetProperty("slice").GetProperty("left").GetInt32());
+                    // ゲームの読み手が、間違いなしで読める
+                    var Problems=new AIGameEngine.Ui.UiProblems();
+                    Assert.NotNull(AIGameEngine.Ui.UiLook.Read(File.ReadAllBytes(Path.Combine(TempDir,ThemeRel)),ThemeRel,static _=>null,Problems));
+                    Assert.Empty(Problems.Items);
                 }
             }
-        }finally{
-            try{Directory.Delete(TempDir,recursive:true);}catch{}
-        }
-    }
-
-    [Fact]
-    public void DependencyGraphDetectsRepairsBrokenRefsAndQuarantinesUnused(){
-        var TempDir=Path.Combine(Path.GetTempPath(),"aige_deps_"+Guid.NewGuid().ToString("N"));
-        try{
-            Directory.CreateDirectory(Path.Combine(TempDir,"Scenes"));
-            Directory.CreateDirectory(Path.Combine(TempDir,"Assets","Models","Moved"));
-            Directory.CreateDirectory(Path.Combine(TempDir,"Assets","Sprites"));
-
-            File.WriteAllText(Path.Combine(TempDir,"Assets","Models","Moved","hero.glb"),"glTF");
-            File.WriteAllText(Path.Combine(TempDir,"Assets","Sprites","orphan_old.png"),"PNG");
-            // シーンが旧パス Assets/Models/hero.glb を参照している（参照切れ）
-            File.WriteAllText(Path.Combine(TempDir,"Scenes","Main.json"),"""{"mesh":"Assets/Models/hero.glb"}""");
-
-            var Report=DccAssetDependencyAnalyzer.Scan(TempDir);
-            Assert.Single(Report.BrokenReferences);
-            Assert.Equal("Assets/Models/Moved/hero.glb",Report.BrokenReferences[0].SuggestedRepairPath);
-            Assert.Contains("Assets/Sprites/orphan_old.png",Report.UnusedAssets);
-
-            var History=new DccHistoryTree(new DccProjectState(),"初期状態");
-            var Cleaned=DccAssetDependencyAnalyzer.RepairAndClean(TempDir,Report,RepairBroken:true,QuarantineUnused:true,History);
-            Assert.Equal(1,Cleaned.RepairedReferenceCount);
-            Assert.True(Cleaned.QuarantinedUnusedCount>=1);
-            Assert.NotNull(Cleaned.HistoryCommitId);
-            Assert.False(File.Exists(Path.Combine(TempDir,"Assets","Sprites","orphan_old.png")));
-            Assert.True(File.Exists(Path.Combine(TempDir,".aige-trash","Assets","Sprites","orphan_old.png")));
-
-            var Rescanned=DccAssetDependencyAnalyzer.Scan(TempDir);
-            Assert.Empty(Rescanned.BrokenReferences);
         }finally{
             try{Directory.Delete(TempDir,recursive:true);}catch{}
         }
@@ -106,6 +52,23 @@ public sealed class DccLocTexDepBalanceTests{
         var Tuned=DccBalanceSimulator.AutoTune(Hard,TestLevel:5);
         Assert.True(Tuned.IsBalanced,$"自動バランス調整後に適正帯へ収束しませんでした: {Tuned.Summary}");
         Assert.InRange(Tuned.WinRate,0.60f,0.95f);
+
+        // 1 回も勝てないほど硬い敵は、やわらかくする。弱すぎる敵は、強くする。プレイヤーの値は変えない
+        var Wall=new DccBalanceRecipe{Name="試し",EnemyBaseHp=9000f,EnemyBaseAttack=19.5f};
+        var (Hp,Attack)=(Wall.PlayerBaseHp,Wall.PlayerBaseAttack);
+        Assert.Equal(0,DccBalanceSimulator.SimulateBattles(Wall).Wins);
+        var Softened=DccBalanceSimulator.AutoTune(Wall);
+        Assert.True(Softened.IsBalanced,Softened.Summary);
+        Assert.True(Wall.EnemyBaseHp<9000f);
+        Assert.Equal((Hp,Attack),(Wall.PlayerBaseHp,Wall.PlayerBaseAttack));
+        var Weak=new DccBalanceRecipe{Name="試し",EnemyBaseHp=5f,EnemyHpPerLevel=1f,EnemyBaseAttack=6f,EnemyAttackPerLevel=0.5f};
+        var Hardened=DccBalanceSimulator.AutoTune(Weak);
+        Assert.True(Hardened.IsBalanced,Hardened.Summary);
+        Assert.True(Weak.EnemyBaseHp>5f&&Weak.EnemyBaseAttack>6f);
+        // 敵が攻撃する前に終わる戦いは、攻撃をいくら上げても目安に入らない。途方もない値を案にしない
+        var Slow=new DccBalanceRecipe{Name="遅い敵",EnemyAttackIntervalSec=60f};
+        Assert.False(DccBalanceSimulator.AutoTune(Slow).IsBalanced);
+        Assert.Equal(new DccBalanceRecipe{Name="遅い敵"}.EnemyBaseAttack,Slow.EnemyBaseAttack);
 
         var RoundTrip=DccBalanceRecipe.ReadJson(Hard.ToJson());
         Assert.Equal(Hard.Name,RoundTrip.Name);

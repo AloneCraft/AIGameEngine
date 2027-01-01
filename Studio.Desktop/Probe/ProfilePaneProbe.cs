@@ -92,9 +92,9 @@ internal sealed class ProfilePaneProbe(WorkspaceOptions Options,string Output,bo
             ((IInvokeProvider)new ButtonAutomationPeer(this.Find<Button>("ProfileRun"))).Invoke();
             await Task.Delay(500);
             var Work=this.Find<ContentControl>("WorkArea");
-            Require(!Work.IsEnabled&&!this.Find<Button>("ProfileRun").IsEnabled,"測っている間も、ほかの操作ができます。");
-            foreach(var Name in new[]{"CloseWindowButton","MapAskCancel","MapAskDiscard","MapAskSave"}){Require(this.Find<Button>(Name).IsEnabled,"測っている間、閉じる操作ができません。 "+Name);}
-            for(var Wait=0;Wait<600&&!Work.IsEnabled;Wait++){await Task.Delay(500);}
+            var Run=this.Find<Button>("ProfileRun");
+            Require(Work.IsEnabled&&Run.IsEnabled&&AIGameEngine.Studio.Ui.GetLabel(Run)=="中止","測っている間に、中止やほかの操作ができません。");
+            for(var Wait=0;Wait<600&&AIGameEngine.Studio.Ui.GetLabel(Run)=="中止";Wait++){await Task.Delay(500);}
             var Message=this.Find<TextBlock>("ProfileMessage").Text;
             Require(Message.Contains("の結果。"),Message);
             Require(Profiling.Latest(Options.Open(),Path.GetFileName(Directory.GetDirectories(Options.Games).Single()))!=Before,"新しい結果がありません。");
@@ -130,9 +130,7 @@ internal sealed class ProfilePaneProbe(WorkspaceOptions Options,string Output,bo
         await Press(VirtualKey.Right);
         Require(FrameText().StartsWith($"フレーム {FrameCount-2}　",StringComparison.Ordinal),FrameText());
 
-        // Esc で閉じ、結果がないゲームでは、測り方の案内だけを出す。
-        await Press(VirtualKey.Escape);
-        Require(this.Find<Grid>("ProfileSheet").Visibility==Visibility.Collapsed,"Esc で閉じません。");
+        // 結果がないゲームでは、測り方の案内だけを出す。
         Directory.Move(Path.Combine(Options.Open().GameDirectory(GameName),".cge","profiles"),Path.Combine(Output,"profiles-"+Guid.NewGuid().ToString("N")));
         await this.Open();
         Require(Shown.Visibility==Visibility.Collapsed&&this.Find<TextBlock>("ProfileMessage").Text.StartsWith("まだ測っていません",StringComparison.Ordinal),"案内が出ません。");

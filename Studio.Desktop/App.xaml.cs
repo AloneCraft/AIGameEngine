@@ -28,14 +28,21 @@ public sealed partial class App:Application{
             this.StudioWindow.Title="AIGameEngine Studio · WebGPU";
             return;
         }
-        var Studio=new StudioPage(this.Options,this.InitialGame,this.InitialScene,AtHome:this.InitialGame==null&&StudioSettings.StartAtHome);
+        //コマンドから動かすときは、利用者が使っている窓からキー入力を奪わずに表示する。
+        if(this.Controlled){QuietWindow.Run(this.OpenStudio);}else{this.OpenStudio();}
+    }
+    private void OpenStudio(){
+        var Studio=new StudioPage(this.Options!,this.InitialGame,this.InitialScene,AtHome:this.InitialGame==null&&StudioSettings.StartAtHome);
         this.StudioWindow=new Window{Content=Studio};
         Studio.AttachWindow(this.StudioWindow);
         this.StudioWindow.Activated+=(_,Args)=>{if(Args.WindowActivationState==WindowActivationState.Deactivated){Studio.ClearViewportInput();}};
-        this.StudioWindow.AppWindow.Closing+=(_,Args)=>Args.Cancel=!Studio.ConfirmClose();
+        this.StudioWindow.AppWindow.Closing+=(_,Args)=>{
+            Args.Cancel=!Studio.ConfirmClose();
+            // 親の窓が消えると、外へ出した窓も OS が壊すので、先に自分で閉じる。
+            if(!Args.Cancel){Studio.CloseOutside();}
+        };
         this.StudioWindow.Closed+=(_,_)=>Studio.Stop();
         if(this.Controlled){
-            //コマンドから動かすときは、利用者が使っている窓からキー入力を奪わずに表示する。
             this.StudioWindow.AppWindow.Show(false);
             Studio.StartControl();
         }else{

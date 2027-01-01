@@ -149,21 +149,22 @@ public sealed class DccHttpPoseInferenceProvider:IDccPoseInferenceProvider{
         var Root=Doc.RootElement;
         return new DccVideoPoseSample(
             Frame.FrameIndex,
-            ReadVec3(Root,"hip",new Vector3(0f,0.92f,0f)),
-            ReadVec3(Root,"leftFoot",new Vector3(-0.14f,0f,0f)),
-            ReadVec3(Root,"rightFoot",new Vector3(0.14f,0f,0f)),
+            ReadVec3(Root,"hip"),
+            ReadVec3(Root,"leftFoot"),
+            ReadVec3(Root,"rightFoot"),
             ReadBool(Root,"leftPlanted",true),
             ReadBool(Root,"rightPlanted",true),
-            Math.Clamp(ReadFloat(Root,"mouthOpen",0.2f),0f,1f),
-            Math.Clamp(ReadFloat(Root,"smile",0.3f),0f,1f),
-            Math.Clamp(ReadFloat(Root,"browRaise",0.2f),0f,1f));
+            Math.Clamp(ReadFloat(Root,"mouthOpen",0f),0f,1f),
+            Math.Clamp(ReadFloat(Root,"smile",0f),0f,1f),
+            Math.Clamp(ReadFloat(Root,"browRaise",0f),0f,1f));
     }
 
-    private static Vector3 ReadVec3(JsonElement Root,string Name,Vector3 Fallback){
+    /// <summary>位置がなければ断る。決まった値で埋めると、推定できた演技に見えてしまう。</summary>
+    private static Vector3 ReadVec3(JsonElement Root,string Name){
         if(Root.TryGetProperty(Name,out var Prop)&&Prop.ValueKind==JsonValueKind.Array&&Prop.GetArrayLength()>=3){
             return new Vector3(Prop[0].GetSingle(),Prop[1].GetSingle(),Prop[2].GetSingle());
         }
-        return Fallback;
+        throw new InvalidDataException($"姿勢推定 API の返事に「{Name}」の位置がありません。");
     }
 
     private static bool ReadBool(JsonElement Root,string Name,bool Fallback)=>
@@ -263,6 +264,9 @@ public static class DccMediaDeviceDiscovery{
 /// <see cref="IDccPoseInferenceProvider"/> 経由で <see cref="DccCapturedPerformance"/> を生成するパイプライン。
 /// </summary>
 public static class DccVideoFrameExtractor{
+    /// <summary>1 回に取り込む長さの上限（秒）。</summary>
+    public const double MostSeconds=40;
+
     public static DccCapturedPerformance RunFramesPosePipeline(
         IReadOnlyList<DccVideoFrameRgba> Frames,
         IDccPoseInferenceProvider Provider,
@@ -301,30 +305,23 @@ public static class DccVideoFrameExtractor{
         if(string.IsNullOrWhiteSpace(VideoPath)||!File.Exists(VideoPath)){
             throw new FileNotFoundException("指定された動画ファイルが見つかりません。",VideoPath);
         }
-        if(!DccMediaDeviceDiscovery.CheckCommandExists("ffmpeg","-version")){
-            throw new InvalidOperationException("実写動画のデコードには ffmpeg が必要です（未導入環境ではポーズ JSON / WAV / 合成テストフレームを利用してください）。");
-        }
-        var Info=new ProcessStartInfo("ffmpeg"){
-            RedirectStandardOutput=true,
-            RedirectStandardError=true,
-            UseShellExecute=false,
-            CreateNoWindow=true
-        };
-        Info.ArgumentList.Add("-hide_banner");
-        Info.ArgumentList.Add("-loglevel");
-        Info.ArgumentList.Add("error");
-        Info.ArgumentList.Add("-i");
-        Info.ArgumentList.Add(VideoPath);
-        Info.ArgumentList.Add("-vf");
-        Info.ArgumentList.Add($"fps={Math.Clamp(TargetFps,1,60)},scale={Width}:{Height}");
-        Info.ArgumentList.Add("-frames:v");
-        Info.ArgumentList.Add(Math.Clamp(MaxFrames,1,600).ToString());
-        Info.ArgumentList.Add("-f");
-        Info.ArgumentList.Add("rawvideo");
-        Info.ArgumentList.Add("-pix_fmt");
-        Info.ArgumentList.Add("rgba");
-        Info.ArgumentList.Add("pipe:1");
-        return ReadRawRgbaFramesFromFfmpeg(Info,Width,Height,MaxFrames);
+        string[] Arguments=[
+            "-hide_banner",
+            "-loglevel",
+            "error",
+            "-i",
+            VideoPath,
+            "-vf",
+            $"fps={Math.Clamp(TargetFps,1,60)},scale={Width}:{Height}",
+            "-frames:v",
+            Math.Clamp(MaxFrames,1,600).ToString(),
+            "-f",
+            "rawvideo",
+            "-pix_fmt",
+            "rgba",
+            "pipe:1"
+        ];
+        return ReadFrames(Arguments,Width,Height,MaxFrames);
     }
 
     public static IReadOnlyList<DccVideoFrameRgba> CaptureFromCameraDevice(
@@ -334,33 +331,26 @@ public static class DccVideoFrameExtractor{
         int Width=96,
         int Height=96){
         ArgumentNullException.ThrowIfNull(CameraDevice);
-        if(!DccMediaDeviceDiscovery.CheckCommandExists("ffmpeg","-version")){
-            throw new InvalidOperationException("実カメラからの直接キャプチャには ffmpeg が必要です。");
-        }
-        var MaxFrames=Math.Clamp((int)Math.Ceiling(DurationSeconds*Fps),1,300);
-        var Info=new ProcessStartInfo("ffmpeg"){
-            RedirectStandardOutput=true,
-            RedirectStandardError=true,
-            UseShellExecute=false,
-            CreateNoWindow=true
-        };
-        Info.ArgumentList.Add("-hide_banner");
-        Info.ArgumentList.Add("-loglevel");
-        Info.ArgumentList.Add("error");
-        Info.ArgumentList.Add("-f");
-        Info.ArgumentList.Add(CameraDevice.Backend);
-        Info.ArgumentList.Add("-i");
-        Info.ArgumentList.Add(CameraDevice.Id);
-        Info.ArgumentList.Add("-t");
-        Info.ArgumentList.Add(Math.Clamp(DurationSeconds,0.2,15.0).ToString("0.##",System.Globalization.CultureInfo.InvariantCulture));
-        Info.ArgumentList.Add("-vf");
-        Info.ArgumentList.Add($"fps={Math.Clamp(Fps,1,30)},scale={Width}:{Height}");
-        Info.ArgumentList.Add("-f");
-        Info.ArgumentList.Add("rawvideo");
-        Info.ArgumentList.Add("-pix_fmt");
-        Info.ArgumentList.Add("rgba");
-        Info.ArgumentList.Add("pipe:1");
-        return ReadRawRgbaFramesFromFfmpeg(Info,Width,Height,MaxFrames);
+        var MaxFrames=Math.Clamp((int)Math.Ceiling(Math.Min(DurationSeconds,MostSeconds)*Fps),1,(int)(MostSeconds*30));
+        string[] Arguments=[
+            "-hide_banner",
+            "-loglevel",
+            "error",
+            "-f",
+            CameraDevice.Backend,
+            "-i",
+            CameraDevice.Id,
+            "-t",
+            Math.Clamp(DurationSeconds,0.2,MostSeconds).ToString("0.##",System.Globalization.CultureInfo.InvariantCulture),
+            "-vf",
+            $"fps={Math.Clamp(Fps,1,30)},scale={Width}:{Height}",
+            "-f",
+            "rawvideo",
+            "-pix_fmt",
+            "rgba",
+            "pipe:1"
+        ];
+        return ReadFrames(Arguments,Width,Height,MaxFrames);
     }
 
     public static (float[] MonoPcm,int SampleRate) CaptureFromMicrophoneDevice(
@@ -368,41 +358,30 @@ public static class DccVideoFrameExtractor{
         double DurationSeconds=2.0,
         int SampleRate=22050){
         ArgumentNullException.ThrowIfNull(MicDevice);
-        if(!DccMediaDeviceDiscovery.CheckCommandExists("ffmpeg","-version")){
-            throw new InvalidOperationException("実マイクからの直接録音には ffmpeg が必要です。");
-        }
+        return ReadVoice(["-f",MicDevice.Backend,"-i",MicDevice.Id],DurationSeconds,SampleRate,"録音できませんでした。");
+    }
+
+    /// <summary>動画に入っている声を取り出す。音が入っていない動画では例外を投げる。</summary>
+    public static (float[] MonoPcm,int SampleRate) ExtractVoiceFromVideoFile(string VideoPath,double DurationSeconds,int SampleRate=22050){
+        if(string.IsNullOrWhiteSpace(VideoPath)||!File.Exists(VideoPath)){throw new FileNotFoundException("指定された動画ファイルが見つかりません。",VideoPath);}
+        return ReadVoice(["-i",VideoPath,"-vn"],DurationSeconds,SampleRate,"動画から声を取り出せませんでした。");
+    }
+
+    private static (float[] MonoPcm,int SampleRate) ReadVoice(string[] From,double DurationSeconds,int SampleRate,string Failed){
         var TempWav=Path.Combine(Path.GetTempPath(),$"aige_mic_{Guid.NewGuid():N}.wav");
+        var Seconds=Math.Clamp(DurationSeconds,0.2,MostSeconds);
         try{
-            var Info=new ProcessStartInfo("ffmpeg"){
-                RedirectStandardOutput=true,
-                RedirectStandardError=true,
-                UseShellExecute=false,
-                CreateNoWindow=true
-            };
-            Info.ArgumentList.Add("-y");
-            Info.ArgumentList.Add("-hide_banner");
-            Info.ArgumentList.Add("-loglevel");
-            Info.ArgumentList.Add("error");
-            Info.ArgumentList.Add("-f");
-            Info.ArgumentList.Add(MicDevice.Backend);
-            Info.ArgumentList.Add("-i");
-            Info.ArgumentList.Add(MicDevice.Id);
-            Info.ArgumentList.Add("-t");
-            Info.ArgumentList.Add(Math.Clamp(DurationSeconds,0.2,15.0).ToString("0.##",System.Globalization.CultureInfo.InvariantCulture));
-            Info.ArgumentList.Add("-ac");
-            Info.ArgumentList.Add("1");
-            Info.ArgumentList.Add("-ar");
-            Info.ArgumentList.Add(SampleRate.ToString());
-            Info.ArgumentList.Add("-sample_fmt");
-            Info.ArgumentList.Add("s16");
-            Info.ArgumentList.Add(TempWav);
-            using var Proc=Process.Start(Info);
-            if(Proc==null||!Proc.WaitForExit(20000)||Proc.ExitCode!=0||!File.Exists(TempWav)){
-                throw new InvalidOperationException("マイク録音に失敗しました。");
-            }
+            string[] Arguments=[
+                "-y","-hide_banner","-loglevel","error",..From,
+                "-t",Seconds.ToString("0.##",System.Globalization.CultureInfo.InvariantCulture),
+                "-ac","1","-ar",SampleRate.ToString(System.Globalization.CultureInfo.InvariantCulture),"-sample_fmt","s16",TempWav
+            ];
+            var Problem=DccFfmpeg.Run(Arguments,TimeSpan.FromSeconds(30+Seconds));
+            if(Problem!=null){throw new InvalidOperationException(Failed+Problem);}
+            if(!File.Exists(TempWav)){throw new InvalidOperationException(Failed+"音のファイルができていません。");}
             return DccVideoFileWriter.ReadWavMono16(TempWav);
         }finally{
-            try{if(File.Exists(TempWav)){File.Delete(TempWav);}}catch{}
+            try{if(File.Exists(TempWav)){File.Delete(TempWav);}}catch(Exception Error)when(Error is IOException or UnauthorizedAccessException){/* 一時ファイルが残るだけで、結果は変わらない。 */}
         }
     }
 
@@ -431,28 +410,17 @@ public static class DccVideoFrameExtractor{
         return Frames;
     }
 
-    private static IReadOnlyList<DccVideoFrameRgba> ReadRawRgbaFramesFromFfmpeg(ProcessStartInfo Info,int Width,int Height,int MaxFrames){
-        using var Proc=Process.Start(Info)??throw new InvalidOperationException("ffmpeg プロセスを起動できませんでした。");
-        var FrameBytes=Width*Height*4;
+    private static IReadOnlyList<DccVideoFrameRgba> ReadFrames(IEnumerable<string> Arguments,int Width,int Height,int MaxFrames){
         var Frames=new List<DccVideoFrameRgba>();
-        var Buffer=new byte[FrameBytes];
-        var Stream=Proc.StandardOutput.BaseStream;
-        while(Frames.Count<MaxFrames){
-            var ReadTotal=0;
-            while(ReadTotal<FrameBytes){
-                var Read=Stream.Read(Buffer,ReadTotal,FrameBytes-ReadTotal);
-                if(Read<=0){break;}
-                ReadTotal+=Read;
+        var Problem=DccFfmpeg.Run(Arguments,TimeSpan.FromSeconds(60+MaxFrames),From=>{
+            while(Frames.Count<MaxFrames){
+                var Pixels=new byte[Width*Height*4];
+                if(From.ReadAtLeast(Pixels,Pixels.Length,false)<Pixels.Length){break;}
+                Frames.Add(new(Frames.Count,Width,Height,Pixels));
             }
-            if(ReadTotal<FrameBytes){break;}
-            var Copy=new byte[FrameBytes];
-            Buffer.CopyTo(Copy,0);
-            Frames.Add(new DccVideoFrameRgba(Frames.Count,Width,Height,Copy));
-        }
-        Proc.WaitForExit(15000);
-        if(Frames.Count==0){
-            throw new InvalidOperationException("動画／カメラからフレームを 1 枚も取得できませんでした。");
-        }
+        });
+        if(Problem!=null){throw new InvalidOperationException(Problem);}
+        if(Frames.Count==0){throw new InvalidOperationException("動画／カメラからフレームを 1 枚も取得できませんでした。");}
         return Frames;
     }
 }

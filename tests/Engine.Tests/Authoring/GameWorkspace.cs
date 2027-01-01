@@ -166,13 +166,20 @@ public sealed class GameWorkspace{
             var Workspace=new Target(Engine,Path.Combine(Outer,"Games"),null);
             {
                 //SDK を使うゲームを、素材の場所を保ったまま、エンジンのソースを使う形にする
-                Workspace.UseEngineSource("Old");
+                var Before=File.ReadAllBytes(Path.Combine(Dir,"Old.csproj"));
+                var Backup=Workspace.UseEngineSource("Old");
                 UsesEngine(Engine,Path.Combine(Dir,"Old.csproj"));
                 Assert.Contains("C:\\素材\\TopDown",File.ReadAllText(Path.Combine(Dir,".aige.local.props")));
+                //書き換える前の設定ファイルが .cge に残る
+                Assert.StartsWith(Path.Combine(Dir,".cge","backup"),Backup);
+                Assert.Equal(Before,File.ReadAllBytes(Path.Combine(Backup,"Old.csproj")));
+                Assert.Equal("<Project />",File.ReadAllText(Path.Combine(Backup,"Directory.Build.targets")));
+                Assert.Contains(".aige.local.props",File.ReadAllText(Path.Combine(Backup,"Directory.Build.props")));
             }
             {
-                //もう直してあれば、断る
+                //もう直してあれば、断る。断ったときは控えを増やさない
                 Assert.Throws<InvalidOperationException>(()=>Workspace.UseEngineSource("Old"));
+                Assert.Single(Directory.GetDirectories(Path.Combine(Dir,".cge","backup")));
             }
         }finally{Directory.Delete(Outer,true);}
     }

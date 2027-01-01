@@ -2,7 +2,11 @@ using System.Numerics;
 
 namespace AIGameEngine.Authoring.Dcc;
 
-public sealed record DccPoseFrame(long Tick,Vector3 HipPosition,Vector3 LeftFoot,Vector3 RightFoot,bool LeftPlanted,bool RightPlanted,float TorsoPitchDegrees);
+/// <summary>1 つの時刻の姿勢。前は -Z。</summary>
+/// <param name="LeftArmDegrees">腕を、真下から前へ上げた角度。負なら後ろ。</param>
+/// <param name="LeftElbowDegrees">肘を曲げた角度。</param>
+public sealed record DccPoseFrame(long Tick,Vector3 HipPosition,Vector3 LeftFoot,Vector3 RightFoot,bool LeftPlanted,bool RightPlanted,float TorsoPitchDegrees,
+    float LeftArmDegrees=0f,float RightArmDegrees=0f,float LeftElbowDegrees=12f,float RightElbowDegrees=12f);
 
 public sealed record DccMotionNotify(long Tick,string Name,string Payload);
 

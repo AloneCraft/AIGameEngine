@@ -5,6 +5,16 @@ using System.Text.Json;
 namespace AIGameEngine.Authoring;
 
 public sealed partial class GameWorkspace{
+    /// <summary>主になるシーンを選ぶ。レベルを、キャラクターや部品のシーンより優先する。なければ null。</summary>
+    public static string? MainScene(IEnumerable<string> Files){
+        var Scenes=Files.Where(static Path_=>Path_.StartsWith("Scenes/",StringComparison.OrdinalIgnoreCase)&&Path_.EndsWith(".json",StringComparison.OrdinalIgnoreCase)).ToArray();
+        return Scenes.FirstOrDefault(static Path_=>Path.GetFileName(Path_).StartsWith("Lvl_",StringComparison.OrdinalIgnoreCase))
+            ??Scenes.FirstOrDefault(static Path_=>Path.GetFileName(Path_).Equals("ExampleProjectWelcome.json",StringComparison.OrdinalIgnoreCase))
+            ??Scenes.FirstOrDefault(static Path_=>Path_.StartsWith("Scenes/Maps/",StringComparison.OrdinalIgnoreCase))
+            ??Scenes.FirstOrDefault(static Path_=>Path_.StartsWith("Scenes/場面/",StringComparison.OrdinalIgnoreCase))
+            ??Scenes.FirstOrDefault();
+    }
+
     public Document Read(string Name,string Relative){
         var PathName=this.DocumentPath(Name,Relative);
         var Bytes=File.ReadAllBytes(PathName);

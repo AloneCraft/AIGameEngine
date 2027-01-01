@@ -6,6 +6,27 @@ import subprocess
 import tempfile
 
 
+def check_dcc_tools(call, value, field, folder, name):
+    """道具がファイルを作り、変えた物の前後を Studio の履歴へ渡し、範囲の外の値を断ること。"""
+    waiting = folder / ".cge/dcc-history/outside"
+    made = value(call("dcc_generate_geometry", name=name, assetName="検証の柱", shapeKind="pillar", placeInScene=False))
+    path = field(made, "relativePath")
+    assert (folder / path).read_bytes()[:4] == b"glTF"
+    record, = waiting.glob("*.json")
+    changes = field(json.loads(record.read_text(encoding="utf-8")), "changes")
+    assert path in {field(change, "path") for change in changes}, changes
+    again = value(call("dcc_generate_geometry", name=name, assetName="検証の柱", shapeKind="pillar", placeInScene=False))
+    assert field(again, "relativePath") != path
+    before = sorted(item for item in (folder / "Assets").rglob("*") if item.is_file())
+    refused = call("dcc_generate_geometry", expect_error=True, name=name, assetName="大きすぎ", scale=100)
+    # 「失敗した」だけでは直せないので、理由も届くこと。
+    assert "4 まで" in refused["content"][0]["text"], refused
+    call("dcc_generate_world_terrain", expect_error=True, name=name, assetName="広すぎ", gridSize=5000)
+    call("dcc_generate_dungeon_layout", expect_error=True, name=name, assetName="多すぎ", roomCount=99)
+    assert before == sorted(item for item in (folder / "Assets").rglob("*") if item.is_file())
+    assert len(list(waiting.glob("*.json"))) == 2
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--assets", type=Path, required=True)
@@ -24,7 +45,7 @@ def main():
     else:
         games = Path(tempfile.mkdtemp(prefix="mcp-", dir=evidence))
         (games / ".smoke-workspace").touch()
-    command = ["dotnet", str(root / "Mcp/bin/Debug/net10.0/Mcp.dll"),
+    command = ["dotnet", str(root / "Studio.Desktop/bin/Debug/Studio.Desktop.dll"), "--mcp",
                "--engine", str(root), "--assets", str(args.assets), "--games", str(games)]
     with (games / "server.log").open("w", encoding="utf-8") as log, subprocess.Popen(
         command, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=log,
@@ -125,6 +146,8 @@ def main():
                     node = value(call("inspect_node", name=name, path=level, id=floor_id))
                     assert {c["type"].split(".")[-1] for c in field(node, "components")} == {"Transform", "PrimitiveMesh", "Collider"}
                     call("add_box_collider", expect_error=True, name=name, path=level, revision=field(node, "revision"), id=floor_id)
+                if template == "TopDown" and not args.resume:
+                    check_dcc_tools(call, value, field, games / name, name)
                 print(f"{template} - create/edit/conflict/inspect OK", flush=True)
                 if args.build or args.play:
                     built = value(call("build_game", name=name))

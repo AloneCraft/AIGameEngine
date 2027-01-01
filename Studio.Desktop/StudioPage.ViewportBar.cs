@@ -168,7 +168,7 @@ public sealed partial class StudioPage{
         if(View.Shading!=ViewShading.Lit){return "このビューモードでは、軽い表示にします。";}
         if(!View.ShowsSky||!View.ShowsShadows){return "空か影を消している間は、軽い表示にします。";}
         if(this.HiddenIds.Count>0){return "隠した物がある間は、軽い表示にします。";}
-        return "";
+        return this.LookNotice();
     }
     private void ViewChosen(){
         this.ShowViewButtons();
@@ -315,7 +315,10 @@ public sealed partial class StudioPage{
     private void SyncExtraViews(bool Shown){
         foreach(var (View,Cell) in this.ExtraViews){
             var Placed=Cell.Children.Contains(View.InputHost);
-            if(Shown&&!Placed){Cell.Children.Insert(0,View.InputHost);}
+            if(Shown&&!Placed){
+                Cell.Children.Insert(0,View.InputHost);
+                DockWindow.Settle(View.InputHost,Cell.XamlRoot);
+            }
             if(!Shown&&Placed){Cell.Children.Remove(View.InputHost);}
         }
     }

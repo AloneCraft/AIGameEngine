@@ -12,6 +12,7 @@ public sealed partial class StudioPage{
     };
 
     private async Task BuildForRun(string Name,string Target,bool Aot,bool LaunchAndroid,CancellationToken Token,string? PublishDirectory=null){
+        if(this.ProfileStop!=null){this.Status.Text="速さの測定が終わるのを待っています（中止は「速さを調べる」の画面でできます）…";}
         await this.BuildTurn.WaitAsync(Token);
         BuildResult Result;
         try{
@@ -170,7 +171,11 @@ public sealed partial class StudioPage{
             this.StopRunningGame(Active);
             return;
         }
-        await this.RunAside(Sender,async(Name,Token)=>{
+        //中止は、すぐに届ける。
+        if(this.RunStop!=null){await this.LaunchGame(Sender);return;}
+        this.AfterMapCheck("実行する","実行","実行しませんでした。",()=>_=this.LaunchGame(Sender));
+    }
+    private Task LaunchGame(object Sender)=>this.RunAside(Sender,async(Name,Token)=>{
         var (Target,Aot)=this.SelectedTarget;
         if(Target=="Windows"){
             this.Status.Text="ゲームを起動しています…";
@@ -214,5 +219,4 @@ public sealed partial class StudioPage{
         }
         this.Feedback("saved",this.StatusPanel);
     });
-    }
 }

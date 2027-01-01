@@ -192,7 +192,7 @@ internal sealed unsafe partial class CubeViewport{
         }
     }
     /// <summary>太陽のある向き。ドラッグ中は、動かした後の向き。</summary>
-    internal Vector3 TowardLight=>this.DraggedLight??this.SceneLighting?.TowardLight??Vector3.UnitY;
+    internal Vector3 TowardLight=>this.DraggedLight??this.Look?.TowardLight??this.SceneLighting?.TowardLight??Vector3.UnitY;
     private bool Moving=>!this.Animate&&!this.Adjusting&&UiMotion.Enabled;
 
     /// <summary>選択の動きを、R または中心から始め直す。</summary>

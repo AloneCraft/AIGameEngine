@@ -27,6 +27,7 @@ internal sealed record DockArrangement(DockPlace[] Places,DockDivider[] Dividers
         if(Alone!=null&&Layout.GroupOf(Alone) is {} Only&&Layout.FloatOf(Alone)==null){Places.Add(new(Only,Whole,false));}
         else if(Layout.Root is {} Root){Add(Root,Whole,[]);}
         foreach(var Float in Layout.Floats){
+            if(Float.Outside){continue;}
             var (W,H)=(Math.Min(Float.Width,Whole.Width),Math.Min(Float.Height,Whole.Height));
             Places.Add(new(Float.Tabs,new(Math.Clamp(Float.X,0,Whole.Width-W),Math.Clamp(Float.Y,0,Whole.Height-H),W,H),true));
         }

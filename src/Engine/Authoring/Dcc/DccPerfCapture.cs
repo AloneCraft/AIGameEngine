@@ -19,15 +19,31 @@ public sealed record DccFacialFrame(long Tick,float MouthOpen,float Smile,float 
 public sealed class DccCapturedPerformance{
     private static readonly JsonSerializerOptions JsonOptions=new(){
         PropertyNamingPolicy=JsonNamingPolicy.CamelCase,
-        WriteIndented=true
+        WriteIndented=true,
+        // 位置（Vector3）はフィールドなので、指定しないと値が保存されない。
+        IncludeFields=true
     };
 
+    public const string Suffix=".performance.json";
     public required string PerformanceId{get;init;}
     public required int Fps{get;init;}
     public required List<DccPoseFrame> PoseFrames{get;init;}
     public required List<DccFacialFrame> FacialFrames{get;init;}
+    /// <summary>体の動きを取り込んだか。声だけの取り込みでは、立ち姿は仮の値になる。</summary>
+    public bool HasBody{get;init;}=true;
+    /// <summary>いっしょに録った声。ゲームのフォルダーから見た WAV の場所。</summary>
+    public string VoiceWavPath{get;set;}="";
+    /// <summary>まだ保存していない声。</summary>
+    [System.Text.Json.Serialization.JsonIgnore]public float[] VoicePcm{get;set;}=[];
+    [System.Text.Json.Serialization.JsonIgnore]public int VoiceSampleRate{get;set;}
 
     public string ToJson()=>JsonSerializer.Serialize(this,JsonOptions);
+
+    public static DccCapturedPerformance ReadJson(string Json){
+        var Result=JsonSerializer.Deserialize<DccCapturedPerformance>(Json,JsonOptions);
+        if(Result==null||Result.Fps<=0||Result.FacialFrames.Count==0){throw new InvalidDataException("演技の編集データではありません。");}
+        return Result;
+    }
 }
 
 public static class DccPerformanceCapture{
@@ -38,11 +54,10 @@ public static class DccPerformanceCapture{
         if(Fps<=0){
             throw new ArgumentOutOfRangeException(nameof(Fps));
         }
-        var TicksPerFrame=Math.Max(1L,60L/Fps);
         var RawPoses=new List<DccPoseFrame>(Samples.Count);
         var Facials=new List<DccFacialFrame>(Samples.Count);
         foreach(var Sample in Samples){
-            var Tick=Sample.FrameIndex*TicksPerFrame;
+            var Tick=TickOf(Sample.FrameIndex,Fps);
             RawPoses.Add(new DccPoseFrame(
                 Tick,
                 Sample.HipPosition,
@@ -76,7 +91,6 @@ public static class DccPerformanceCapture{
         }
         var SamplesPerFrame=Math.Max(1,SampleRate/Fps);
         var FrameCount=MonoPcm.Length/SamplesPerFrame;
-        var TicksPerFrame=Math.Max(1L,60L/Fps);
         var Poses=new List<DccPoseFrame>(FrameCount);
         var Facials=new List<DccFacialFrame>(FrameCount);
         for(var Frame=0;Frame<FrameCount;Frame++){
@@ -97,7 +111,7 @@ public static class DccPerformanceCapture{
                 Brow=Math.Clamp(Energy*0.6f,0f,1f);
                 CameraFov=BaseFovDegrees-Energy*8f;
             }
-            var Tick=Frame*TicksPerFrame;
+            var Tick=TickOf(Frame,Fps);
             Poses.Add(new DccPoseFrame(Tick,new Vector3(0f,0.92f,0f),new Vector3(-0.12f,0f,0f),new Vector3(0.12f,0f,0f),true,true,Energy*6f));
             Facials.Add(new DccFacialFrame(Tick,Mouth,Energy*0.25f,Brow,Energy,CameraFov));
         }
@@ -105,7 +119,13 @@ public static class DccPerformanceCapture{
             PerformanceId=DccElementId.FromName("VoiceDirection",$"frames:{FrameCount}:rate:{SampleRate}").ToString(),
             Fps=Fps,
             PoseFrames=Poses,
-            FacialFrames=Facials
+            FacialFrames=Facials,
+            HasBody=false,
+            VoicePcm=MonoPcm.ToArray(),
+            VoiceSampleRate=SampleRate
         };
     }
+
+    /// <summary>1 秒を 60 に分けた時刻。1 秒のコマ数で割り切れなくても、ずれをためない。</summary>
+    private static long TickOf(int Frame,int Fps)=>(long)Math.Round(Frame*60.0/Fps);
 }

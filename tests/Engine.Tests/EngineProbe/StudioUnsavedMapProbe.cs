@@ -44,11 +44,14 @@ internal static class StudioUnsavedMapProbe{
 
             //破棄した後に開き直して保存しても、捨てた変更が戻らない。
             var Saved=File.ReadAllBytes(MapPath);
+            //切り替えた後はレベルの画面に移るので、ホームから選び直す。
+            Studio.Ok("run","ゲームを開く・作る");
             Studio.Ok("click",Edited);
             Studio.Paint(2,2);
             Studio.Ok("run","ゲームを開く・作る");
             Studio.Ok("click",Other);
             var Switched=Studio.Reply("click","破棄して切り替える").StartsWith(Other,StringComparison.Ordinal);
+            Studio.Ok("run","ゲームを開く・作る");
             Studio.Ok("click",Edited);
             Studio.Ok("run","地図を編集");
             Measure("switchDiscards",Studio.Ok("click","保存")&&Switched&&Same(Saved));
@@ -100,7 +103,7 @@ internal static class StudioUnsavedMapProbe{
             this.Ok("run","地図を編集");
             this.Ok("click","タイル 道");
             this.Ok("cell",X.ToString(),Y.ToString());
-            this.Ok("click","閉じる");
+            this.Ok("click","地図を閉じる");
         }
         /// <summary>押せるものが、やめる、破棄、保存の 3 つだけになっているか。</summary>
         internal bool Choices(string Verb){

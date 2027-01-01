@@ -1,4 +1,5 @@
 using System.Text.Json;
+using System.Text.Json.Serialization;
 
 namespace AIGameEngine.Authoring.Dcc;
 
@@ -13,6 +14,11 @@ public enum DccTextureKind{
 /// シームレス背景テクスチャ・法線マップ・ラフネス・9-Slice UI 枠のレシピ。
 /// </summary>
 public sealed class DccTextureStudioRecipe{
+    public const string Folder="Assets/Textures";
+    public const string Suffix=".texstudio.json";
+    public const int MinResolution=32;
+    public const int MaxResolution=1024;
+
     public required string Name{get;set;}
     public DccTextureKind Kind{get;set;}=DccTextureKind.StoneBrick;
     public int Resolution{get;set;}=64;
@@ -20,17 +26,18 @@ public sealed class DccTextureStudioRecipe{
     public float BaseRoughness{get;set;}=0.65f;
     public string PrimaryHex{get;set;}="#6B6E78";
     public string SecondaryHex{get;set;}="#3B3D47";
-    public int SliceLeft{get;set;}=12;
-    public int SliceRight{get;set;}=12;
-    public int SliceTop{get;set;}=12;
-    public int SliceBottom{get;set;}=12;
+    /// <summary>9 分割の枠で、伸ばさずに残す四隅の幅。64 画素の絵のときの画素数で表す。</summary>
+    [JsonPropertyName("sliceLeft")]public int Slice{get;set;}=12;
+
+    /// <summary>実際の大きさの絵で、伸ばさずに残す四隅の幅（画素）。</summary>
+    public int SliceFor(int Size)=>Math.Clamp((int)MathF.Round(this.Slice*Size/64f),1,Size/2-1);
 
     public string ToJson()=>JsonSerializer.Serialize(this,DccRecipeJsonContext.Default.DccTextureStudioRecipe);
 
     public static DccTextureStudioRecipe ReadJson(string Json){
         ArgumentNullException.ThrowIfNull(Json);
         return JsonSerializer.Deserialize(Json,DccRecipeJsonContext.Default.DccTextureStudioRecipe)
-            ??throw new InvalidOperationException("テクスチャスタジオレシピの読み込みに失敗しました。");
+            ??throw new InvalidDataException("画像の編集データではありません。");
     }
 
     public static DccTextureStudioRecipe CreatePreset(string Preset,string? Name=null){
@@ -50,13 +57,14 @@ public sealed class DccTextureStudioRecipe{
                 Name=string.IsNullOrWhiteSpace(Name)?"OrnateUiFrame":Name,
                 Kind=DccTextureKind.OrnateUiNineSlice,Resolution=64,NormalStrength=1.5f,BaseRoughness=0.35f,
                 PrimaryHex="#9A6CFF",SecondaryHex="#1B1726",
-                SliceLeft=14,SliceRight=14,SliceTop=14,SliceBottom=14
+                Slice=14
             },
-            _=>new DccTextureStudioRecipe{
+            "" or "stone" or "brick" or "stonebrick" or "石畳"=>new DccTextureStudioRecipe{
                 Name=string.IsNullOrWhiteSpace(Name)?"StoneBrickTile":Name,
                 Kind=DccTextureKind.StoneBrick,Resolution=64,NormalStrength=2.6f,BaseRoughness=0.72f,
                 PrimaryHex="#727684",SecondaryHex="#393C46"
-            }
+            },
+            _=>throw new ArgumentException($"画像の見本「{Preset}」はありません。使える見本: stone, wood, grass, nineslice")
         };
     }
 }
@@ -77,12 +85,16 @@ public sealed record DccGeneratedTextureSet(
 public static class DccTextureStudioEngine{
     public static DccGeneratedTextureSet Generate(DccTextureStudioRecipe Recipe){
         ArgumentNullException.ThrowIfNull(Recipe);
-        var Size=Math.Clamp(Recipe.Resolution,32,256);
+        var Size=Recipe.Resolution;
+        if(Size is <DccTextureStudioRecipe.MinResolution or >DccTextureStudioRecipe.MaxResolution){
+            throw new InvalidOperationException($"画像の大きさは {DccTextureStudioRecipe.MinResolution} から {DccTextureStudioRecipe.MaxResolution} までです。");
+        }
+        var Slice=Recipe.SliceFor(Size);
         var Albedo=new byte[Size*Size*4];
         var HeightMap=new float[Size*Size];
         var Roughness=new byte[Size*Size*4];
-        var (Pr,Pg,Pb)=DccAiCommandService.ParseHexColor(Recipe.PrimaryHex);
-        var (Sr,Sg,Sb)=DccAiCommandService.ParseHexColor(Recipe.SecondaryHex);
+        var (Pr,Pg,Pb,_)=DccColor.Parse(Recipe.PrimaryHex);
+        var (Sr,Sg,Sb,_)=DccColor.Parse(Recipe.SecondaryHex);
 
         for(var Y=0;Y<Size;Y++){
             var V=Y/(float)Size;
@@ -128,10 +140,11 @@ public static class DccTextureStudioEngine{
                         break;
                     }
                     default:{ // OrnateUiNineSlice
-                        var EdgeDist=Math.Min(Math.Min(X,Size-1-X),Math.Min(Y,Size-1-Y));
+                        //枠の太さは、絵の大きさを変えても同じ割合にする
+                        var EdgeDist=Math.Min(Math.Min(X,Size-1-X),Math.Min(Y,Size-1-Y))*64/Size;
                         var IsOuterBorder=EdgeDist<3;
                         var IsGoldTrim=EdgeDist is >=3 and <6;
-                        var IsCorner=(X<Recipe.SliceLeft||X>=Size-Recipe.SliceRight)&&(Y<Recipe.SliceTop||Y>=Size-Recipe.SliceBottom);
+                        var IsCorner=(X<Slice||X>=Size-Slice)&&(Y<Slice||Y>=Size-Slice);
                         if(IsOuterBorder){H=0.95f;Blend=1.0f;Alpha=255;}
                         else if(IsGoldTrim){H=0.78f;Blend=0.82f;Alpha=255;}
                         else if(IsCorner&&EdgeDist<10){H=0.65f;Blend=0.55f;Alpha=240;}
@@ -148,13 +161,15 @@ public static class DccTextureStudioEngine{
 
                 var RoughVal=Math.Clamp(Recipe.BaseRoughness+(1f-H)*0.28f-0.12f,0.08f,0.98f);
                 var Rb=(byte)(RoughVal*255f);
-                Roughness[Off]=Rb;Roughness[Off+1]=Rb;Roughness[Off+2]=Rb;Roughness[Off+3]=255;
+                //ゲームは緑を粗さ、青を金属らしさとして読む
+                Roughness[Off]=255;Roughness[Off+1]=Rb;Roughness[Off+2]=0;Roughness[Off+3]=255;
             }
         }
 
         // Sobel 微分によるタンジェント空間法線マップ（シームレス wrap サンプリング）
         var Normal=new byte[Size*Size*4];
-        var Strength=Math.Clamp(Recipe.NormalStrength,0.2f,8f);
+        //差の合計は傾きの 8 倍になる。画素の細かさにも比例して小さくなるので、絵の大きさを変えても同じ凹凸に見えるように直す
+        var Strength=Math.Clamp(Recipe.NormalStrength,0f,8f)*Size/(64f*8f);
         float SampleH(int X,int Y){
             var Wx=((X%Size)+Size)%Size;
             var Wy=((Y%Size)+Size)%Size;
@@ -168,7 +183,8 @@ public static class DccTextureStudioEngine{
                 var Dx=(Tr+2f*Mr+Br)-(Tl+2f*Ml+Bl);
                 var Dy=(Bl+2f*Bc+Br)-(Tl+2f*Tc+Tr);
                 var Nx=-Dx*Strength;
-                var Ny=-Dy*Strength;
+                //ゲームの法線の画像は、緑が絵の上向き。絵の行は下へ進むので、符号は横と逆になる
+                var Ny=Dy*Strength;
                 var Nz=1.0f;
                 var Len=MathF.Sqrt(Nx*Nx+Ny*Ny+Nz*Nz);
                 Nx/=Len;Ny/=Len;Nz/=Len;
@@ -193,8 +209,11 @@ public static class DccTextureStudioEngine{
             Samples+=6;
         }
         var SeamError=DiffSum/(Math.Max(1,Samples)*255f);
-        var IsSeamless=Recipe.Kind==DccTextureKind.OrnateUiNineSlice||SeamError<0.12f;
-        var Summary=$"テクスチャ「{Recipe.Name}」({Recipe.Kind} {Size}×{Size}) · 法線＋ラフネス生成完了 / シーム誤差 {SeamError:0.000} ({(IsSeamless?"シームレスOK":"境界確認要")})";
+        var IsSeamless=SeamError<0.12f;
+        var Edges="継ぎ目は目立ちません";
+        if(!IsSeamless){Edges="継ぎ目が見えるかもしれません";}
+        if(Recipe.Kind==DccTextureKind.OrnateUiNineSlice){Edges=$"四隅 {Slice} 画素は伸ばさない枠";}
+        var Summary=$"「{Recipe.Name}」{Size}×{Size} · {Edges}（端の色の差 {SeamError:P0}）";
         return new DccGeneratedTextureSet(Size,Size,Albedo,Normal,Roughness,SeamError,IsSeamless,Summary);
     }
 }

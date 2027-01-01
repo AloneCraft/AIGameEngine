@@ -64,8 +64,9 @@ public sealed partial class StudioPage{
         this.ApplyTextScale();
         UiScale.Changed+=this.ApplyTextScale;
         foreach(var Menu in this.Menus){
-            foreach(var Item in MenuButtons(Menu)){Item.Click+=(_,_)=>this.CloseMenus();}
+            foreach(var Item in MenuButtons(Menu).Where(Item=>!this.IsToolGroup(Item))){Item.Click+=(_,_)=>this.CloseMenus();}
         }
+        this.PickToolGroup(this.ToolGroupButtons.First(),new RoutedEventArgs());
         foreach(var (Key,Meaning) in Keys){
             var Row=new Grid{ColumnSpacing=UiScale.Gap};
             Row.ColumnDefinitions.Add(new(){Width=new GridLength(2,GridUnitType.Star)});
@@ -108,12 +109,13 @@ public sealed partial class StudioPage{
 
     private void ShowMenu(StackPanel Menu,FrameworkElement Anchor,bool Above=false){
         this.CloseMenus();
+        var Cover=this.PlaceMenuLayer(Anchor);
         Menu.MinWidth=UiScale.Size(248);
         Menu.Visibility=Visibility.Visible;
         this.MenuLayer.Visibility=Visibility.Visible;
         Menu.Measure(new Size(double.PositiveInfinity,double.PositiveInfinity));
-        var At=Anchor.TransformToVisual(this.Root).TransformPoint(default);
-        var Left=Math.Clamp(At.X,0,Math.Max(0,this.Root.ActualWidth-Menu.DesiredSize.Width));
+        var At=Anchor.TransformToVisual(Cover).TransformPoint(default);
+        var Left=Math.Clamp(At.X,0,Math.Max(0,Cover.ActualWidth-Menu.DesiredSize.Width));
         var Top=At.Y+Anchor.ActualHeight+UiScale.Gap;
         if(Above){Top=At.Y-Menu.DesiredSize.Height-UiScale.Gap;}
         Menu.Margin=new Thickness(Left,Math.Max(0,Top),0,0);
@@ -146,7 +148,7 @@ public sealed partial class StudioPage{
             FocusManager.TryMoveFocus(Args.Key==VirtualKey.Down?FocusNavigationDirection.Next:FocusNavigationDirection.Previous,
                 new FindNextElementOptions{SearchRoot=this.MenuLayer});
         }else if(Args.Key is VirtualKey.Left or VirtualKey.Right){
-            Args.Handled=this.MoveBarMenu(Args.Key==VirtualKey.Right?1:-1);
+            Args.Handled=this.MoveInToolMenu(Args.Key)||this.MoveBarMenu(Args.Key==VirtualKey.Right?1:-1);
         }
     }
     private void ChooseTarget(object Sender,RoutedEventArgs Args){
@@ -163,7 +165,7 @@ public sealed partial class StudioPage{
     // ---- 重ねて出す画面 ----
 
     /// <summary>レベルやホームの上に重ねて出している画面。</summary>
-    private Grid? OpenSheet=>new[]{this.FindSheet,this.HelpSheet,this.ProfileSheet,this.MapSheet,this.DccSheet,this.ReviewLayer,this.MapAskLayer}.FirstOrDefault(Sheet=>Sheet.Visibility==Visibility.Visible);
+    private Grid? OpenSheet=>new[]{this.FindSheet,this.ReviewLayer,this.MapAskLayer}.FirstOrDefault(Sheet=>Sheet.Visibility==Visibility.Visible);
     private bool SheetOpen=>this.OpenSheet!=null;
     private void ShowSheet(Grid Sheet){
         this.CloseMenus();
@@ -177,21 +179,14 @@ public sealed partial class StudioPage{
         });
     }
     private void CloseSheets(){
-        foreach(var Sheet in new[]{this.FindSheet,this.HelpSheet,this.ProfileSheet,this.MapSheet,this.DccSheet}){Sheet.Visibility=Visibility.Collapsed;}
-    }
-    private void CloseSheets(object Sender,RoutedEventArgs Args)=>this.CloseSheets();
-    private void SheetKeyDown(object Sender,KeyRoutedEventArgs Args){
-        if(Args.Key==VirtualKey.Escape){Args.Handled=true;this.CloseSheets();}
+        this.FindSheet.Visibility=Visibility.Collapsed;
     }
     private void OpenStart(object Sender,RoutedEventArgs Args){
         this.CloseSheets();
         this.ShowHome(true);
         this.Home.FocusFirst();
     }
-    private void OpenHelp(object Sender,RoutedEventArgs Args){
-        this.ShowSheet(this.HelpSheet);
-        this.HelpClose.Focus(FocusState.Programmatic);
-    }
+    private void OpenHelp(object Sender,RoutedEventArgs Args)=>this.OpenPane(KeysPane);
     private void ShowGameName(){
         Ui.SetLabel(this.GameButton,this.Game??"ゲームを開く・作る");
         this.LevelTab.Visibility=this.Game==null?Visibility.Collapsed:Visibility.Visible;
@@ -227,61 +222,25 @@ public sealed partial class StudioPage{
         yield return new("light","太陽を動かす","操作",this.ShowSun);
         yield return new("cube","軽い表示","操作",()=>this.ChooseView(false));
         if(OperatingSystem.IsWindows()){yield return new("game","ゲームと同じ表示","操作",()=>this.ChooseView(true));}
-        if(OperatingSystem.IsWindows()){yield return new("log","速さを調べる","操作",()=>this.OpenProfile(this.ProfileButton,new RoutedEventArgs()));}
         yield return new("ai","AI に相談","操作",()=>this.ShowPane(ChatPane));
         yield return new("log","出力ログを開く","操作",()=>this.ShowPane(LogPane));
         yield return new("folder","コンテンツブラウザを開く","操作",()=>this.ShowPane(ContentPane));
         yield return new("layers","アウトライナーを開く","操作",()=>this.ShowPane(OutlinerPane));
         yield return new("sliders","詳細を開く","操作",()=>this.ShowPane(DetailPane));
         yield return new("home","ホームを開く","操作",()=>this.ShowHome(true));
-        foreach(var Tool in this.DccShell.GetVisibleTools()){
-            if(Tool.Id.StartsWith("scene.",StringComparison.Ordinal)){continue;}
-            yield return new(DccToolIcon(Tool.Id),Tool.Label,"DCC",()=>this.RunDccCommand(Tool));
-        }
-        yield return new("brush","3D 造形（スカルプト・カーブ・合体）","DCC",()=>this.OpenDccWorkspace("geo.sculpt"),Keywords:"geo sculpt curve csg 3d model glb");
-        yield return new("brush","3D ビューポート直接編集（粘土・カーブ・ボーン）","DCC",()=>this.SelectViewportEditSculpt(this.ViewportDirectEditMenuButton,new RoutedEventArgs()),Keywords:"viewport direct edit sculpt bone curve");
-        yield return new("floor","ワールド・スカルプト（地形ペイント・道・川・自動散布）","DCC",()=>this.OpenDccWorkspace("world.sculpt"),Keywords:"world terrain sculpt road river scatter");
-        yield return new("cube","プロシージャル建築・ダンジョン（部屋・扉ヒンジ・BFS）","DCC",()=>this.OpenDccWorkspace("world.dungeon"),Keywords:"dungeon architecture building room door bfs");
-        yield return new("palette","2D ドット絵エディタ","DCC",()=>this.OpenDccWorkspace("pixel.brush"),Keywords:"pixel sprite 2d art png");
-        yield return new("layers","シームレス背景テクスチャ・法線マップ＆9-Slice UI枠","DCC",()=>this.OpenDccWorkspace("pixel.textures"),Keywords:"seamless texture tile normal map roughness 9-slice nineslice ui frame");
-        yield return new("layers","材質レイヤー＆シェーダー（WGSL/HLSL/GLSL）","DCC",()=>this.OpenDccWorkspace("mat.layer-add"),Keywords:"material shader wgsl hlsl glsl");
-        yield return new("flow","ビジュアル・シェーダーノードエディタ（ノイズ・フレネル・時間スクロール）","DCC",()=>this.OpenDccWorkspace("mat.shadergraph"),Keywords:"shader node graph wgsl hlsl glsl hologram lava water fresnel");
-        yield return new("spark","ポストプロセス視覚エディタ（ブルーム・ビネット・色収差・スキャンライン）","DCC",()=>this.OpenDccWorkspace("mat.postprocess"),Keywords:"post process postprocess bloom vignette chromatic aberration scanline lut aces");
-        yield return new("motion","VFX・破壊・流体（パーティクル・破片・Q32.32浅水）","DCC",()=>this.OpenDccWorkspace("vfx.particles"),Keywords:"vfx particle destruction fluid water effect");
-        yield return new("rig","自動リグ＆物理プレビュー（17ボーン・足接地IK）","DCC",()=>this.OpenDccWorkspace("rig.autorig"),Keywords:"rig bone skeleton ik weight");
-        yield return new("run","モーション遷移・ゲームプレイ試遊（待機・歩き・走り・攻撃）","DCC",()=>this.OpenDccWorkspace("rig.locomotion"),Keywords:"motion locomotion idle walk run attack footstep");
-        yield return new("palette","キャラクター表情モーフ・着せ替え・揺れ物物理","DCC",()=>this.OpenDccWorkspace("rig.look"),Keywords:"character look expression morph outfit spring hair cape");
-        yield return new("sound","音楽・ピアノロール・鼻歌作曲（AI耳検査）","DCC",()=>this.OpenDccWorkspace("audio.piano-roll"),Keywords:"music audio piano roll humming bgm wav");
-        yield return new("layers","動的 BGM・空間音響（探索/戦闘/ピンチ・洞窟リバーブ）","DCC",()=>this.OpenDccWorkspace("audio.adaptive"),Keywords:"adaptive bgm dynamic audio spatial reverb cave cathedral");
-        yield return new("panel","UI / HUD デザイナー（.cgeui / .cgeuitheme / セーフエリア）","DCC",()=>this.OpenDccWorkspace("ui.hud"),Keywords:"ui hud cgeui theme title menu inventory safearea");
-        yield return new("chat","多言語ローカライズ辞書＆UI文字あふれ自動検査（CSV/JSON）","DCC",()=>this.OpenDccWorkspace("ui.localization"),Keywords:"localization i18n l10n csv translation overflow subtitle");
-        yield return new("sky","ルックデブ・時間帯＆天候ディレクター（朝/昼/夕景/雨夜）","DCC",()=>this.OpenDccWorkspace("lookdev.director"),Keywords:"lookdev sky weather sun fog cloud bloom hdr sunset");
-        yield return new("target","ゲームフィール演出（ヒットストップ・画面シェイク・スロー）","DCC",()=>this.OpenDccWorkspace("feel.director"),Keywords:"gamefeel hitstop shake slow flash camera");
-        yield return new("video","実写演技・音声演出を取り込む（カメラ/マイク/姿勢推定）","DCC",()=>this.OpenDccWorkspace("capture.performance"),Keywords:"capture performance mocap pose camera mic");
-        yield return new("chat","会話・カットシーン自動演出（台本→リップシンク・切り返し・字幕）","DCC",()=>this.OpenDccWorkspace("capture.dialogue"),Keywords:"dialogue cutscene script lipsync subtitle ducking");
-        yield return new("export","広報・リリース監査（トレイラー・サムネ・総合監査）","DCC",()=>this.OpenDccWorkspace("release.package"),Keywords:"release promo trailer thumbnail audit store");
-        yield return new("sliders","ゲームバランス・難易度カーブ＆100戦模擬バトル","DCC",()=>this.OpenDccWorkspace("release.balance"),Keywords:"balance difficulty curve battle simulator winrate ttk drop");
-        yield return new("flow","マルチバース分岐履歴（比較・部分統合・AI案取消）","DCC",()=>this.OpenDccWorkspace("history.multiverse"),Keywords:"history multiverse branch diff undo ai");
-        yield return new("palette","世界観チェッカー＆コンセプト画像抽出（インスピレーション）","DCC",()=>this.OpenDccWorkspace("style.director"),Keywords:"style guide audit harmonize inspiration concept palette");
-        yield return new("flow","アセット依存グラフ・参照切れ自動修復＆未使用素材クリーナー","DCC",()=>this.OpenDccWorkspace("optimize.dependencies"),Keywords:"dependency graph broken reference repair unused asset cleaner");
-        yield return new("flow","クエスト・分岐シナリオ＆フラグ整合性エディタ","DCC",()=>this.OpenDccWorkspace("nextgen.quest"),Keywords:"quest narrative story branch flag ending deadlock");
-        yield return new("target","ボス・敵 AI 行動パターン＆弾幕デザイナー","DCC",()=>this.OpenDccWorkspace("nextgen.boss"),Keywords:"boss enemy ai pattern phase barrage telegraph fairness");
-        yield return new("floor","レベルデザイン・動線(NavMesh)＆ヒートマップ解析","DCC",()=>this.OpenDccWorkspace("nextgen.flow"),Keywords:"level flow navmesh heatmap bottleneck waypoint respawn");
-        yield return new("video","シネマティック・カメラワーク＆三分割構図ディレクター","DCC",()=>this.OpenDccWorkspace("nextgen.camera"),Keywords:"cinematic camera rail orbit crane dolly dof bokeh framing");
-        yield return new("spark","プロシージャル植生・季節変化＆風揺れスタジオ","DCC",()=>this.OpenDccWorkspace("nextgen.foliage"),Keywords:"foliage tree oak pine sakura bush season wind glb");
-        yield return new("eye","アクセシビリティ・色覚多様性＆光過敏リスク監査","DCC",()=>this.OpenDccWorkspace("nextgen.a11y"),Keywords:"accessibility a11y wcag contrast colorblind protanopia photosensitivity");
-        yield return new("cube","自動最適化レポート（UV・VirtualGeo・固定小数点コライダー）","DCC",()=>this.OpenDccWorkspace("optimize.report"),Keywords:"optimize uv virtual geometry sdf collider");
-        yield return new("ai","外部生成・履歴（Provenance・承認ゲート）","DCC",()=>this.OpenDccWorkspace("external.generate"),Keywords:"external generate provenance ai api");
         foreach(var Menu in this.Menus){
             if(Menu==this.CodeMenu&&!this.CanAnalyze){continue;}
             foreach(var Item in MenuButtons(Menu)){
-                if(Item.Visibility!=Visibility.Visible||Item==this.ToolFindAllButton){continue;}
-                var Label=Ui.GetLabel(Item)!;
+                if(Item.Visibility!=Visibility.Visible||Item==this.ToolFindAllButton||this.IsToolGroup(Item)){continue;}
+                //絵だけのボタン（文字を大きく、小さく）は、読み上げの名前を使う。名前がないと、検索がそこで止まる。
+                var Label=Ui.GetLabel(Item)??Microsoft.UI.Xaml.Automation.AutomationProperties.GetName(Item);
                 if(Menu==this.TargetMenu&&Item!=this.BuildButton){Label="実行先："+Label+" "+Ui.GetNote(Item);}
                 var Target=Item;
                 // 「終了」は、題名の帯の × と同じく、作業中も使えるようにする。
                 if(Item==this.ExitButton){Target=this.CloseWindowButton;}
-                yield return Press(Ui.GetIcon(Item)!,Label,Target);
+                var Entry=Press(Ui.GetIcon(Item)!,Label,Target);
+                //道具は、番号、検索の言葉、分類の名前でも探せる。
+                yield return Menu==this.ToolMenu?Entry with{Keywords=(Item.Tag as string??"")+" "+this.ToolGroupName(Item)}:Entry;
             }
         }
         foreach(var Name in this.LibraryFiles){
@@ -419,6 +378,7 @@ public sealed partial class StudioPage{
 
     private void ShellKeyDown(object Sender,KeyRoutedEventArgs Args){
         if(!this.WorkArea.IsEnabled||this.ReviewLayer.Visibility==Visibility.Visible||this.MapAskLayer.Visibility==Visibility.Visible){return;}
+        this.Docks.Touch(Args.OriginalSource is FrameworkElement Item?this.Docks.WindowOf(Item):null);
         var Control=KeyHeld(VirtualKey.Control);
         var Key=Args.Typed();
         if(Key==VirtualKey.F&&IsEditableElement(Args.OriginalSource as DependencyObject)){return;}
@@ -450,7 +410,8 @@ public sealed partial class StudioPage{
             case VirtualKey.F5:this.RunGame(this.RunGameButton,new RoutedEventArgs());return true;
             case VirtualKey.F6:this.MoveArea(Shift?-1:1);return true;
             case VirtualKey.Tab when Control:this.MoveArea(Shift?-1:1);return true;
-            case VirtualKey.S when Control:this.SaveFile(this.SaveButton,new RoutedEventArgs());return true;
+            // 地図と道具は、自分のキー操作を持つ。
+            case VirtualKey.S when Control&&!this.InPane(MapTabPane):this.SaveFile(this.SaveButton,new RoutedEventArgs());return true;
             case VirtualKey.B when Control:this.TogglePanels();return true;
             // コードの中では、補完に使う。
             case VirtualKey.Space when Control&&!Contains(this.Code,this.FocusedElement()):this.ToggleContentByKey();return true;
@@ -467,7 +428,7 @@ public sealed partial class StudioPage{
     }
 
     private bool CanHandleViewportFocusKey(DependencyObject? Source=null){
-        if(!this.ViewportVisible||this.MenuLayer.Visibility==Visibility.Visible||this.EndRename!=null){return false;}
+        if(!this.ViewportVisible||this.InToolPane||this.MenuLayer.Visibility==Visibility.Visible||this.EndRename!=null){return false;}
         if(this.ViewportDocument is null||this.NavigationPreview.IsRightLooking){return false;}
         if(IsEditableElement(this.FocusedElement())||IsEditableElement(Source)){return false;}
         return true;
@@ -475,13 +436,15 @@ public sealed partial class StudioPage{
 
     private void MoveArea(int Direction){
         this.CloseMenus();
-        FrameworkElement[] Areas=this.AtHome?[this.TopArea,this.Home,this.StatusArea]:[this.TopArea,this.LevelBar,..this.Docks.ShownContents,this.StatusArea];
+        FrameworkElement[] Areas=this.AtHome?[this.TopArea,this.Home,..this.Docks.OutsideRoots,this.StatusArea]:[this.TopArea,this.LevelBar,..this.Docks.ShownContents,..this.Docks.OutsideRoots,this.StatusArea];
         var Focused=this.FocusedElement();
         var Index=Array.FindIndex(Areas,Area=>Contains(Area,Focused));
         // 入力先がどの区画にもないときは、F6 で最初、Shift+F6 で最後の区画から始める。
         if(Index<0&&Direction<0){Index=0;}
         for(var Step=0;Step<Areas.Length;Step++){
             Index=(Index+Direction+Areas.Length)%Areas.Length;
+            if(this.Docks.WindowOf(Areas[Index]) is {} Window){Window.BringToFront();}
+            else if(Focused is FrameworkElement Was&&this.Docks.WindowOf(Was)!=null){this.HostWindow?.Activate();}
             if(this.FocusArea(Areas[Index])){
                 this.FlashArea(Areas[Index]);
                 return;
@@ -489,8 +452,8 @@ public sealed partial class StudioPage{
         }
     }
     private DependencyObject? FocusedElement(){
-        if(this.XamlRoot==null){return null;}
-        return FocusManager.GetFocusedElement(this.XamlRoot) as DependencyObject;
+        if(this.DialogRoot is not {} Screen){return null;}
+        return FocusManager.GetFocusedElement(Screen) as DependencyObject;
     }
     private static bool Contains(DependencyObject Area,DependencyObject? Item){
         for(;Item!=null;Item=VisualTreeHelper.GetParent(Item)){
@@ -517,17 +480,19 @@ public sealed partial class StudioPage{
     /// <summary>移った先の区画の枠を一瞬光らせる。</summary>
     private void FlashArea(FrameworkElement Area){
         if(!UiMotion.Enabled){return;}
-        var At=Area.TransformToVisual(this.Root).TransformPoint(default);
+        var Cover=this.CoverOf(Area);
+        var At=Area.TransformToVisual(Cover).TransformPoint(default);
         var Frame=new Border{BorderBrush=Ui.Brush("UiVioletSoft"),BorderThickness=new Thickness(2),IsHitTestVisible=false,
             Width=Area.ActualWidth,Height=Area.ActualHeight,Margin=new Thickness(At.X,At.Y,0,0),
             HorizontalAlignment=HorizontalAlignment.Left,VerticalAlignment=VerticalAlignment.Top};
-        this.Root.Children.Add(Frame);
+        Grid.SetRowSpan(Frame,2);
+        Cover.Children.Add(Frame);
         var Fade=new DoubleAnimation{From=1,To=0,Duration=new Duration(TimeSpan.FromMilliseconds(900))};
         Storyboard.SetTarget(Fade,Frame);
         Storyboard.SetTargetProperty(Fade,"Opacity");
         var Story=new Storyboard();
         Story.Children.Add(Fade);
-        Story.Completed+=(_,_)=>this.Root.Children.Remove(Frame);
+        Story.Completed+=(_,_)=>Cover.Children.Remove(Frame);
         Story.Begin();
     }
 }

@@ -4,6 +4,8 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
     <IsPackable>false</IsPackable>
+    <!-- 操作コマンドの検査が、実行ファイルを写して使う。 -->
+    <OutputType>Exe</OutputType>
     <!-- 入口は Program.cs。試験が起動する道具と、機能票の検査役を兼ねる。 -->
     <GenerateProgramFile>false</GenerateProgramFile>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
@@ -32,6 +34,8 @@
   <ItemGroup>
     <Using Include="Xunit" />
     <Using Include="AIGameEngine.Numerics" />
+    <!-- 道具の名前空間にも File がある（書く前の中身を履歴に控える物）。試験では .NET の物を使う。 -->
+    <Using Include="System.IO.File" Alias="File" />
   </ItemGroup>
 
   <ItemGroup>

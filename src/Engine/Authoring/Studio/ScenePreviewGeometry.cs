@@ -64,6 +64,10 @@ internal sealed partial record ScenePreviewGeometry(
 
     // Metering は自動の露出の範囲で、最小と最大の EV100、露出補正。手動の露出では null。
     /// <summary>空と連動する太陽の ID。空がなければ、いちばん明るい平行光源があっても null。</summary>
+    /// <summary>霧の濃さ（1 m あたり）、高さで薄くなる割合（1 m あたり）、基準の高さ。濃さ 0 は霧なし。</summary>
+    internal Vector3 Fog{get;init;}
+    /// <summary>光に掛けてある露出の倍率。</summary>
+    internal float Exposure{get;init;}=1;
     internal string? SkySun=>this.AtmosphereRadiance==null?null:this.SunNode;
 
     /// <summary>

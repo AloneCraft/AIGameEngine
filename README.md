@@ -207,14 +207,14 @@ C# のツールバーで「制御フロー」をオンにすると、カーソ�
 
 コード支援は同梱の Roslyn ベースの `csharp-ls` を必要時に起動し、選んだゲームだけを解析します。初回はゲームの依存関係を復元します。未保存の入力はメモリ上で解析し、シーンに切り替えたとき、ゲームを閉じたとき、終了時に言語サーバーを解放します。ゲームのコンパイルは「ビルド」やプレイテストから実行します。
 
-エディター内のチャットには、利用者がサインイン済みの Codex CLI を使います。`codex` が PATH から起動できる環境でゲームを開き、右側の入力欄から送信します。送信ごとに現在の保存内容からレビュー用の作業コピーを作り、開いているファイル、シーン、選択中のノードを指示に添えます。「AI の変更を確認」ではファイル行を選んで差分を表示し、適用するファイルにチェックを入れます。「選択したファイルに適用」で反映し、「却下」または Esc でレビューを閉じます。提案作成後に元ファイルのリビジョンが変わった場合は適用を中止します。選択したシーンに空または重複した Entity ID がある場合も、どのファイルにも書き込む前に適用を中止し、該当シーンのパスを表示します。
+エディター内のチャットには、利用者がサインイン済みの Codex CLI を使います。`codex` が PATH から起動できる環境でゲームを開き、右側の入力欄から送信します。送信ごとに現在の保存内容からレビュー用の作業コピーを作り、開いているファイル、シーン、選択中のノードを指示に添えます。AI が作った素材も、確認の画面に出ます。「AI の変更を確認」ではファイル行を選んで差分を表示し、適用するファイルにチェックを入れます。「選択したファイルに適用」で反映し、「却下」または Esc でレビューを閉じます。提案作成後に元ファイルのリビジョンが変わった場合は適用を中止します。選択したシーンに空または重複した Entity ID がある場合も、どのファイルにも書き込む前に適用を中止し、該当シーンのパスを表示します。
 
 > ThirdPerson のキャラクターの WalkSpeed を調べて、現在の値の 1.5 倍にして。ビルド結果も確認して。
 
 外部 MCP クライアントはローカル stdio サーバーへ接続します。プロジェクト単位の `.mcp.json` を読むクライアントでは、このリポジトリを作業ディレクトリとして開いてください。Codex CLI に登録する場合は、ソリューションのルートで次を実行します。
 
 ```powershell
-codex mcp add aigameengine -- dotnet (Resolve-Path .\Mcp\bin\Debug\net10.0\Mcp.dll).Path --engine (Get-Location).Path --games (Join-Path (Get-Location) Games)
+codex mcp add aigameengine -- dotnet (Resolve-Path .\Studio.Desktop\bin\Debug\Studio.Desktop.dll).Path --mcp --engine (Get-Location).Path --games (Join-Path (Get-Location) Games)
 ```
 
 任意の作業ディレクトリから起動するクライアント向けに、この開発機での絶対パスの設定例も示します。
@@ -225,7 +225,8 @@ codex mcp add aigameengine -- dotnet (Resolve-Path .\Mcp\bin\Debug\net10.0\Mcp.d
     "aigameengine": {
       "command": "dotnet",
       "args": [
-        "G:\\GitHub\\AIGameEngine\\Mcp\\bin\\Debug\\net10.0\\Mcp.dll",
+        "G:\\GitHub\\AIGameEngine\\Studio.Desktop\\bin\\Debug\\Studio.Desktop.dll",
+        "--mcp",
         "--engine", "G:\\GitHub\\AIGameEngine",
         "--games", "G:\\GitHub\\AIGameEngine\\Games",
         "--assets", "G:\\Assets\\Templates"
@@ -303,6 +304,13 @@ python -B tests/instancing_smoke.py
 python -B tests/mcp_smoke.py --assets G:\Assets\Templates
 python -B tests/mcp_smoke.py --assets G:\Assets\Templates --build --play
 python -B tests/mcp_watch_smoke.py
+```
+
+NVIDIA のドライバーでは、全部の試験を同時に流すと、画像処理の試験の途中で `testhost.exe` が落ちることがあります。出力の最後に `Test Run Aborted` と出たら、残りの試験は動いていません。次の 2 つに分けて流してください。
+
+```powershell
+dotnet test tests/Engine.Tests/Engine.Tests.csproj --filter "FullyQualifiedName!~Effects.Tests&FullyQualifiedName!~Kernels.Tests&FullyQualifiedName!~Drawing"
+dotnet test tests/Engine.Tests/Engine.Tests.csproj --filter "FullyQualifiedName~Effects.Tests|FullyQualifiedName~Kernels.Tests|FullyQualifiedName~Drawing"
 ```
 
 `AuthoringTests` は元ファイルの監視を、Blender と同じ一時ファイルからの置き換え保存で確かめます。`--asset-reimport` は Blender を使わずに glTF を書き換え、Studio を閉じていた間の保存と、開いている間の保存が自動で取り込まれることを画面から確かめます。`--asset-references` は配置済みのメッシュの名前を元ファイルで変え、確認待ちの表示、提案どおりの置き換え、「変更しない」の扱いを確かめます。`--component-forms` は割り当て表とパーティクルの欄で値を変え、変えた項目だけが保存されることと、範囲外の値を保存しないことを確かめます。プレビューの点が共通の計算と同じ時刻・並び順で描かれることも確かめます。`--studio-ui` は、キーボードだけでの選択・編集・名前の変更・保存、文字の大きさ、C# の型から作る詳細の欄、ビルドに失敗したときの表示を確かめます。`--studio-ui-games=<フォルダー>` にビルド済みのゲームが 1 つ入ったフォルダーを渡すと、全部の物の詳細を開いて確かめます。`--studio-demo` は、本物の窓を出し、エンジンのデモを一覧から開いて実行し、箱と人形が描かれることを確かめます。`--studio-window` は、窓の上段で、つかむ場所、最大化、最小化、閉じるが動くことを確かめます。`instancing_smoke.py` は同じデモを窓なしで動かし、まとめて描いた絵が、裏返した物も含めて 1 つずつ描いた絵と一致することを確かめます。`AuthoringTests` の `ParticleSimulation` は、共通にした計算が以前のゲーム側の式とビット単位で一致することを確かめます。

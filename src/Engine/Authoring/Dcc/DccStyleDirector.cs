@@ -12,7 +12,17 @@ public sealed record DccStyleGuide(
     double MinLoudnessLufs,
     double MaxLoudnessLufs,
     double MinReverbWet,
-    double MaxReverbWet);
+    double MaxReverbWet){
+    /// <summary>自分の基準を作る前に使う、よくある範囲。このゲームに合うとは限らない。</summary>
+    public static DccStyleGuide Common=>new("よくある範囲",0.15,0.78,0.15,0.85,1.0,4.0,250.0,-24.0,-12.0,0.0,0.45);
+
+    /// <summary>下限が上限を越えていれば断る。</summary>
+    public void Validate(){
+        if(this.MinSaturation>this.MaxSaturation||this.MinLuminance>this.MaxLuminance||this.MinOutlineWidthMm>this.MaxOutlineWidthMm||this.MinLoudnessLufs>this.MaxLoudnessLufs||this.MinReverbWet>this.MaxReverbWet){
+            throw new InvalidOperationException("基準の下限が、上限より大きくなっています。");
+        }
+    }
+}
 
 public sealed record DccAssetStyleMetrics(
     string AssetId,
@@ -61,9 +71,18 @@ public static class DccStyleDirector{
         }
         var Actual=Value.Value;
         if(Actual<Min||Actual>Max){
-            Violations.Add(new DccStyleViolation(Metric,Actual,Min,Max,$"{Metric} ({Actual:0.###}) is outside style guide range [{Min:0.###}, {Max:0.###}]."));
+            Violations.Add(new DccStyleViolation(Metric,Actual,Min,Max,$"{Describe(Metric)} {Actual:0.##} が、基準の {Min:0.##}～{Max:0.##} を{(Actual<Min?"下回ります":"上回ります")}。"));
         }
     }
+
+    private static string Describe(string Metric)=>Metric switch{
+        "Saturation"=>"鮮やかさ",
+        "Luminance"=>"明るさ",
+        "OutlineWidthMm"=>"輪郭線の太さ[mm]",
+        "DetailDensityPerMeter"=>"細かさ[個/m]",
+        "LoudnessLufs"=>"音の大きさ[LUFS]",
+        _=>"響きの量",
+    };
 
     private static double? ClampOptional(double? Value,double Min,double Max){
         if(!Value.HasValue){

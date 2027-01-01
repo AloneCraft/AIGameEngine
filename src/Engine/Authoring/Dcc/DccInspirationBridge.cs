@@ -1,183 +1,101 @@
-using System.Numerics;
+using System.Text.Json;
 
 namespace AIGameEngine.Authoring.Dcc;
 
-public sealed record DccExtractedPaletteColor(string Role,string Hex,byte R,byte G,byte B,double Ratio);
+/// <summary>絵によく出てくる色。</summary>
+/// <param name="Ratio">絵の中で、この色に近い画素の割合。</param>
+public sealed record DccStyleColor(string Role,string Hex,double Ratio);
 
-public sealed record DccInspirationExtractionResult(
-    string SourceName,
-    IReadOnlyList<DccExtractedPaletteColor> Palette,
-    double AverageSaturation,
-    double AverageLuminance,
-    DccStyleGuide GeneratedStyleGuide,
-    DccMaterialRecipe SuggestedMaterial,
-    DccPixelPalette SuggestedPixelPalette,
-    string SuggestedBgmMood,
-    int SuggestedBgmBpm,
-    string Summary);
+/// <summary>ゲームの世界観の基準。絵から取り出した色の一覧と、色・音の範囲。</summary>
+public sealed class DccStyleRecipe{
+    public const string Folder="Assets/Styles";
+    public const string Suffix=".style.json";
+
+    public required string Name{get;set;}
+    /// <summary>取り出した元の絵のファイル名。絵から作っていなければ空。</summary>
+    public string SourceImage{get;set;}="";
+    public double AverageSaturation{get;set;}
+    public double AverageLuminance{get;set;}
+    public List<DccStyleColor> Palette{get;set;}=[];
+    public required DccStyleGuide Guide{get;set;}
+    public string SuggestedBgmMood{get;set;}="";
+    public int SuggestedBgmBpm{get;set;}
+
+    public string ToJson()=>JsonSerializer.Serialize(this,DccRecipeJsonContext.Default.DccStyleRecipe);
+
+    public static DccStyleRecipe ReadJson(string Json){
+        ArgumentNullException.ThrowIfNull(Json);
+        var Recipe=JsonSerializer.Deserialize(Json,DccRecipeJsonContext.Default.DccStyleRecipe);
+        if(Recipe?.Guide==null||Recipe.Palette==null){throw new InvalidDataException("世界観の基準のデータではありません。");}
+        Recipe.Guide.Validate();
+        return Recipe;
+    }
+}
 
 /// <summary>
-/// #6 コンセプト画像・写真（RGBA8 ピクセル）から代表カラーパレット・彩度／輝度レンジを自動抽出し、
-/// 世界観チェッカーのガイド（<see cref="DccStyleGuide"/>）・材質レイヤー・ドット絵パレット・BGM ムードを一貫提案する。
+/// 絵から、よく出てくる色と、鮮やかさ・明るさの範囲を取り出す。そこから、世界観の基準と材質の案を作る。
 /// </summary>
 public static class DccInspirationExtractor{
-    public static DccInspirationExtractionResult ExtractFromRgba8(string SourceName,ReadOnlySpan<byte> Rgba8,int Width,int Height){
-        if(Width<=0||Height<=0||Rgba8.Length<Width*Height*4){
-            throw new ArgumentException("Invalid RGBA8 image buffer.");
+    private const int Most=5;
+    private const int Near=44;
+    private static readonly string[] Roles=["いちばん多い色","2 番目の色","3 番目の色","4 番目の色","5 番目の色"];
+
+    public static DccStyleRecipe Extract(string Name,string SourceImage,DccPicture Picture){
+        ArgumentNullException.ThrowIfNull(Picture);
+        if(Picture.Tone() is not {} Tone){throw new InvalidOperationException("この絵は全部が透明なので、色を取り出せません。");}
+        var Groups=new Dictionary<int,(long R,long G,long B,int Count)>();
+        var Total=0;
+        foreach(var Pixel in Picture.Samples()){
+            var Key=(Pixel.R>>4)<<8|(Pixel.G>>4)<<4|Pixel.B>>4;
+            var Group=Groups.GetValueOrDefault(Key);
+            Groups[Key]=(Group.R+Pixel.R,Group.G+Pixel.G,Group.B+Pixel.B,Group.Count+1);
+            Total++;
         }
-        var SafeName=DccAssetBridge.SanitizeFileStem(SourceName,"concept_art");
-        var Buckets=new Dictionary<int,(long SumR,long SumG,long SumB,long Count)>();
-        double SumSat=0;
-        double SumLuma=0;
-        double MinSat=1.0;
-        double MaxSat=0.0;
-        double MinLuma=1.0;
-        double MaxLuma=0.0;
-        long ValidPixels=0;
-
-        var Stride=Math.Max(1,(Width*Height)/4096);
-        for(var Px=0;Px<Width*Height;Px+=Stride){
-            var Off=Px*4;
-            var A=Rgba8[Off+3];
-            if(A<16){continue;}
-            var R=Rgba8[Off];
-            var G=Rgba8[Off+1];
-            var B=Rgba8[Off+2];
-
-            // 4bit 量子化バケットで代表色クラスタを高速・決定論抽出
-            var Key=((R>>4)<<8)|((G>>4)<<4)|(B>>4);
-            if(Buckets.TryGetValue(Key,out var Acc)){
-                Buckets[Key]=(Acc.SumR+R,Acc.SumG+G,Acc.SumB+B,Acc.Count+1);
-            }else{
-                Buckets[Key]=(R,G,B,1);
-            }
-
-            var Rf=R/255.0;
-            var Gf=G/255.0;
-            var Bf=B/255.0;
-            var MaxC=Math.Max(Rf,Math.Max(Gf,Bf));
-            var MinC=Math.Min(Rf,Math.Min(Gf,Bf));
-            var Sat=MaxC<=1e-6?0.0:(MaxC-MinC)/MaxC;
-            var Luma=0.2126*Rf+0.7152*Gf+0.0722*Bf;
-            SumSat+=Sat;
-            SumLuma+=Luma;
-            if(Sat<MinSat){MinSat=Sat;}
-            if(Sat>MaxSat){MaxSat=Sat;}
-            if(Luma<MinLuma){MinLuma=Luma;}
-            if(Luma>MaxLuma){MaxLuma=Luma;}
-            ValidPixels++;
+        // 空の濃淡のような、ほとんど同じ色だけで一覧が埋まらないように、近い色は 1 つにまとめる
+        var Found=new List<(DccRgba8 Color,int Count)>();
+        foreach(var (_,Group) in Groups.OrderByDescending(static Entry=>Entry.Value.Count).ThenBy(static Entry=>Entry.Key)){
+            var Color=new DccRgba8((byte)(Group.R/Group.Count),(byte)(Group.G/Group.Count),(byte)(Group.B/Group.Count),255);
+            var Same=Found.FindIndex(Entry=>IsNear(Entry.Color,Color));
+            if(Same>=0){Found[Same]=(Found[Same].Color,Found[Same].Count+Group.Count);}
+            else{Found.Add((Color,Group.Count));}
         }
-
-        if(ValidPixels==0){
-            ValidPixels=1;
-            Buckets[0x557]=(85,85,119,1);
-        }
-
-        var TopClusters=Buckets.Values
-            .OrderByDescending(static V=>V.Count)
-            .Take(5)
-            .Select(V=>(
-                R:(byte)Math.Clamp(V.SumR/V.Count,0,255),
-                G:(byte)Math.Clamp(V.SumG/V.Count,0,255),
-                B:(byte)Math.Clamp(V.SumB/V.Count,0,255),
-                Ratio:(double)V.Count/ValidPixels))
-            .ToList();
-        while(TopClusters.Count<5){
-            var Last=TopClusters[^1];
-            TopClusters.Add((Last.R,Last.G,Last.B,0.05));
-        }
-
-        string[] Roles=["Primary","Secondary","Accent","Shadow","Highlight"];
-        var Palette=new List<DccExtractedPaletteColor>(5);
-        for(var I=0;I<5;I++){
-            var C=TopClusters[I];
-            Palette.Add(new DccExtractedPaletteColor(Roles[I],$"#{C.R:X2}{C.G:X2}{C.B:X2}",C.R,C.G,C.B,Math.Round(C.Ratio,3)));
-        }
-
-        var AvgSat=Math.Clamp(SumSat/ValidPixels,0.0,1.0);
-        var AvgLuma=Math.Clamp(SumLuma/ValidPixels,0.0,1.0);
-        var Guide=new DccStyleGuide(
-            $"{SafeName}_Guide",
-            MinSaturation:Math.Round(Math.Max(0.02,AvgSat-0.25),3),
-            MaxSaturation:Math.Round(Math.Min(0.95,AvgSat+0.28),3),
-            MinLuminance:Math.Round(Math.Max(0.04,AvgLuma-0.28),3),
-            MaxLuminance:Math.Round(Math.Min(0.96,AvgLuma+0.30),3),
-            MinOutlineWidthMm:AvgLuma<0.35?0.5:1.2,
-            MaxOutlineWidthMm:AvgLuma<0.35?2.5:4.0,
-            MaxDetailDensityPerMeter:28.0,
-            MinLoudnessLufs:-24.0,
-            MaxLoudnessLufs:-12.0,
-            MinReverbWet:AvgLuma<0.35?0.20:0.08,
-            MaxReverbWet:0.55);
-
-        var P0=Palette[0];
-        var P1=Palette[1];
-        var P2=Palette[2];
-        var Material=new DccMaterialRecipe{
-            Name=$"{SafeName}_mat",
-            PhysicsMaterialTag=AvgSat<0.35?"Stone":"Wood",
-            AudioMaterialTag=AvgSat<0.35?"Stone":"Wood",
-            ToonSteps=AvgSat>0.45?3:4,
-            Layers=[
-                new DccMaterialLayer("BaseColor",new Vector3(P0.R/255f,P0.G/255f,P0.B/255f),0.68f,0.05f,Vector3.Zero,DccMaskSource.Uniform,1.0f),
-                new DccMaterialLayer("EnvironmentTint",new Vector3(P1.R/255f,P1.G/255f,P1.B/255f),0.78f,0.0f,Vector3.Zero,DccMaskSource.UpNormal,0.45f),
-                new DccMaterialLayer("AccentGlow",new Vector3(P2.R/255f,P2.G/255f,P2.B/255f),0.35f,0.15f,new Vector3(P2.R/255f,P2.G/255f,P2.B/255f)*0.35f,DccMaskSource.Curvature,0.25f)
-            ]
+        var Palette=Found.OrderByDescending(static Entry=>Entry.Count).Take(Most).Select((Entry,Index)=>new DccStyleColor(Roles[Index],DccColor.ToHex(Entry.Color),Math.Round(Entry.Count/(double)Total,3))).ToList();
+        var (Saturation,Luminance)=(Tone.Saturation,Tone.Luminance);
+        var (Mood,Bpm)=("epic",114);
+        if(Luminance<0.32){(Mood,Bpm)=("dark",96);}
+        else if(Saturation>0.55){(Mood,Bpm)=("bright",128);}
+        return new(){
+            Name=Name,
+            SourceImage=SourceImage,
+            AverageSaturation=Math.Round(Saturation,3),
+            AverageLuminance=Math.Round(Luminance,3),
+            Palette=Palette,
+            // 輪郭線と音の範囲は絵から分からないので、よくある範囲のままにする
+            Guide=DccStyleGuide.Common with{
+                Name=Name,
+                MinSaturation=Math.Round(Math.Max(0.0,Saturation-0.25),3),
+                MaxSaturation=Math.Round(Math.Min(1.0,Saturation+0.28),3),
+                MinLuminance=Math.Round(Math.Max(0.0,Luminance-0.28),3),
+                MaxLuminance=Math.Round(Math.Min(1.0,Luminance+0.30),3),
+            },
+            SuggestedBgmMood=Mood,
+            SuggestedBgmBpm=Bpm,
         };
-
-        var PixelPalette=new DccPixelPalette{
-            Colors=[
-                new DccRgba8(0,0,0,0),
-                new DccRgba8(24,20,34,255),
-                new DccRgba8(P0.R,P0.G,P0.B,255),
-                new DccRgba8(P1.R,P1.G,P1.B,255),
-                new DccRgba8(P2.R,P2.G,P2.B,255)
-            ]
-        };
-
-        var (Mood,Bpm)=AvgLuma<0.32
-            ?("dark",96)
-            :AvgSat>0.55
-                ?("bright",128)
-                :("epic",114);
-
-        var Summary=$"画像抽出完了 ({SafeName}): 代表5色 {string.Join(" ",Palette.Select(static P=>P.Hex))} / 平均彩度 {AvgSat:0.00} / 平均輝度 {AvgLuma:0.00} → 推奨BGM {Mood} ({Bpm} BPM)";
-        return new DccInspirationExtractionResult(
-            SafeName,
-            Palette,
-            Math.Round(AvgSat,3),
-            Math.Round(AvgLuma,3),
-            Guide,
-            Material,
-            PixelPalette,
-            Mood,
-            Bpm,
-            Summary);
     }
 
-    public static (byte[] Rgba8,int Width,int Height) CreateSampleArtworkRgba8(string Theme="FantasyForest"){
-        const int W=48;
-        const int H=32;
-        var Buf=new byte[W*H*4];
-        var (Top,Mid,Bot,Accent)=Theme switch{
-            "CyberNeon"=>(new DccRgba8(18,14,44,255),new DccRgba8(48,22,92,255),new DccRgba8(16,24,42,255),new DccRgba8(0,228,255,255)),
-            "WarmDesert"=>(new DccRgba8(232,164,96,255),new DccRgba8(198,124,68,255),new DccRgba8(146,84,48,255),new DccRgba8(255,222,142,255)),
-            "MoonlitRuins"=>(new DccRgba8(22,30,58,255),new DccRgba8(46,62,92,255),new DccRgba8(32,38,52,255),new DccRgba8(168,204,242,255)),
-            _=> (new DccRgba8(92,164,218,255),new DccRgba8(64,136,86,255),new DccRgba8(48,92,58,255),new DccRgba8(236,204,112,255))
-        };
-        for(var Y=0;Y<H;Y++){
-            for(var X=0;X<W;X++){
-                var Dx=X-W*0.72f;
-                var Dy=Y-H*0.28f;
-                var Dist=MathF.Sqrt(Dx*Dx+Dy*Dy);
-                var Color=Dist<5.5f?Accent:Y<H/3?Top:Y<H*2/3?Mid:Bot;
-                var Off=(Y*W+X)*4;
-                Buf[Off]=Color.R;
-                Buf[Off+1]=Color.G;
-                Buf[Off+2]=Color.B;
-                Buf[Off+3]=255;
-            }
-        }
-        return (Buf,W,H);
+    private static bool IsNear(DccRgba8 One,DccRgba8 Other){
+        var (R,G,B)=(One.R-Other.R,One.G-Other.G,One.B-Other.B);
+        return R*R+G*G+B*B<Near*Near;
+    }
+
+    /// <summary>取り出した色を重ねた材質の案。1 番目を全体に、2 番目を上向きの面に、3 番目を角に使う。</summary>
+    public static DccMaterialRecipe SuggestMaterial(DccStyleRecipe Style){
+        ArgumentNullException.ThrowIfNull(Style);
+        if(Style.Palette.Count==0){throw new InvalidOperationException("色の一覧が空なので、材質を作れません。先に絵から色を取り出してください。");}
+        var Colors=Style.Palette.Select(static Entry=>DccColor.ToLinear(DccColor.Parse(Entry.Hex))).ToArray();
+        var Recipe=new DccMaterialRecipe{Name=Style.Name,Layers=[new("全体",Colors[0],0.68f,0f,default,DccMaskSource.Uniform,1f)]};
+        if(Colors.Length>1){Recipe.Layers.Add(new("上向きの面",Colors[1],0.78f,0f,default,DccMaskSource.UpNormal,0.45f));}
+        if(Colors.Length>2){Recipe.Layers.Add(new("角",Colors[2],0.5f,0f,default,DccMaskSource.Curvature,0.25f));}
+        return Recipe;
     }
 }

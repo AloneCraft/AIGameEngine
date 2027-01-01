@@ -3,171 +3,124 @@ using System.Text.RegularExpressions;
 
 namespace AIGameEngine.Authoring.Dcc;
 
+public enum DccAssetUse{
+    /// <summary>場面、C#、ほかの素材が、この素材を指している。</summary>
+    Used,
+    /// <summary>道具で続きを編集するための元データ。ゲームは読まないが、片付けてはいけない。</summary>
+    EditingSource,
+    /// <summary>使っているか、機械では決められない。人が確かめる。</summary>
+    Unknown,
+    /// <summary>どこからも指されていない。</summary>
+    Unused,
+}
+
+/// <param name="Reason">そう決めた理由。</param>
+public sealed record DccAssetUseEntry(string RelativePath,DccAssetUse Use,string Reason);
+
 public sealed record DccAssetDependencyEdge(string SourceRelativePath,string TargetRelativePath,bool TargetExists);
 
-public sealed record DccBrokenReference(string SourceRelativePath,string MissingRelativePath,string? SuggestedRepairPath);
+/// <param name="SuggestedRepairPath">同じ名前の素材が 1 つだけあれば、その場所。</param>
+/// <param name="Problem">自動で直せない理由。直せるなら空。</param>
+public sealed record DccBrokenReference(string SourceRelativePath,string MissingRelativePath,string? SuggestedRepairPath,string Problem=""){
+    public bool CanRepair=>this.Problem.Length==0;
+}
 
+/// <param name="UnreadFiles">読めなかったファイル。1 つでもあれば、未使用とは言わない。</param>
 public sealed record DccAssetDependencyReport(
     int TotalAssets,
     int TotalEdges,
     IReadOnlyList<DccAssetDependencyEdge> Edges,
     IReadOnlyList<DccBrokenReference> BrokenReferences,
-    IReadOnlyList<string> UnusedAssets,
-    string Summary);
-
-public sealed record DccAssetCleanupResult(
-    int RepairedReferenceCount,
-    int QuarantinedUnusedCount,
-    string QuarantineDirectory,
-    string? HistoryCommitId,
-    string Summary);
+    IReadOnlyList<DccAssetUseEntry> Assets,
+    IReadOnlyList<string> UnreadFiles,
+    string Summary){
+    public IReadOnlyList<string> UnusedAssets=>this.PathsOf(DccAssetUse.Unused);
+    public IReadOnlyList<string> UnknownAssets=>this.PathsOf(DccAssetUse.Unknown);
+    public IReadOnlyList<string> PathsOf(DccAssetUse Use)=>[..this.Assets.Where(Item=>Item.Use==Use).Select(static Item=>Item.RelativePath)];
+}
 
 /// <summary>
-/// シーン↔GLB/材質/音声/VFX/.cgeui 等の依存グラフを構築し、
-/// 参照切れの自動修復およびマルチバース履歴バックアップ付きの未使用素材クリーンアップを行う。
+/// ゲームの素材を、どこから使っているか調べる。場面、素材、ゲームの C#、作業用のスクリプトを読む。
+/// 使っていないと言い切れる物だけを「未使用」にし、少しでも疑わしい物は「不明」にする。調べるだけで、何も書き換えない。
 /// </summary>
 public static partial class DccAssetDependencyAnalyzer{
-    private static readonly string[] ScanTextExtensions=[".json",".cgeui",".cgeuitheme",".cs"];
-    private static readonly string[] AssetExtensions=[".glb",".png",".wav",".wgsl",".hlsl",".glsl",".cgeui",".cgeuitheme",".json"];
+    private const long LongestText=64L*1024*1024;
+    private static readonly string[] SkippedFolders=["bin","obj","Exports","node_modules"];
+    /// <summary>中に素材の名前を持たない形式。説明の文書も、ゲームは読まない。</summary>
+    private static readonly HashSet<string> Leaves=new([".png",".jpg",".jpeg",".hdr",".dds",".wav",".ogg",".mp3",".ttf",".otf",".cgeplaces",".cgehair",".cgesdf",".md",".dll",".exe",".pdb",".zip",".7z",".mp4",".blend",".psd",".ico"],StringComparer.OrdinalIgnoreCase);
+    /// <summary>どう使うかが分かっていて、指している所がなければ「未使用」と言える形式。</summary>
+    private static readonly string[] Judged=[".glb",".gltf",".fbx",".png",".jpg",".jpeg",".hdr",".dds",".wav",".ogg",".mp3",".ttf",".otf",".cgefont",".cgeui",".cgeuitheme",".cgesurface",".cgecompute",".cgeplaces",".cgehair",".cgecloth",".cgetileset",".cgemap",".cgeasset",".hlsl",".material.json",DccTimelineDocument.RuntimeSuffix];
+    private static readonly string[] EditingSuffixes=[".a11y.json",".adaptive.json",".balance.json",".boss.json",".camrail.json",".dialogue.json",".dungeon.json",".foliage.json",".gamefeel.json",".graph.json",".locale.json",".locomotion.json",".look.json",".lookdev.json",".matlayers.json",".music.json",".navflow.json",".optimize.json",".performance.json",".pixel.json",".pose.json",".postprocess.json",".quest.json",".rig.json",".shadergraph.json",".shape.json",".style.json",".terrain.json",".texstudio.json",".text.json",DccTimelineDocument.Suffix,".vfx.json"];
+    /// <summary>組み立ての途中で、プラグインが作るファイル。ゲームのフォルダーになくてもよい。</summary>
+    private static readonly string[] Cooked=[".cgefracture",".cgemotion",".cgesdf",".cgeshaderartifact"];
 
-    public static DccAssetDependencyReport Scan(string GameDirectory){
+    /// <param name="Unsaved">編集中で、まだ保存していないファイルの場所と中身。ここから指している素材も「使用中」にする。</param>
+    public static DccAssetDependencyReport Scan(string GameDirectory,(string RelativePath,string Text)? Unsaved=null){
         ArgumentException.ThrowIfNullOrWhiteSpace(GameDirectory);
-        if(!Directory.Exists(GameDirectory)){
-            return new DccAssetDependencyReport(0,0,[],[],[],"ゲームディレクトリが存在しません。");
-        }
-
-        var AssetsRoot=Path.Combine(GameDirectory,"Assets");
-        var AllAssets=Directory.Exists(AssetsRoot)
-            ?Directory.EnumerateFiles(AssetsRoot,"*",SearchOption.AllDirectories)
-                .Where(F=>AssetExtensions.Contains(Path.GetExtension(F),StringComparer.OrdinalIgnoreCase))
-                .Select(F=>Path.GetRelativePath(GameDirectory,F).Replace('\\','/'))
-                .Order(StringComparer.OrdinalIgnoreCase)
-                .ToArray()
-            :[];
-
-        var AssetSet=new HashSet<string>(AllAssets,StringComparer.OrdinalIgnoreCase);
-        var ByFileName=AllAssets
-            .GroupBy(static P=>Path.GetFileName(P),StringComparer.OrdinalIgnoreCase)
-            .ToDictionary(static G=>G.Key,static G=>G.First(),StringComparer.OrdinalIgnoreCase);
-
-        var Edges=new List<DccAssetDependencyEdge>();
-        var Broken=new List<DccBrokenReference>();
-        var Referenced=new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-
-        IEnumerable<string> CandidateSources(){
-            var ScenesDir=Path.Combine(GameDirectory,"Scenes");
-            if(Directory.Exists(ScenesDir)){
-                foreach(var F in Directory.EnumerateFiles(ScenesDir,"*",SearchOption.AllDirectories)){yield return F;}
-            }
-            if(Directory.Exists(AssetsRoot)){
-                foreach(var F in Directory.EnumerateFiles(AssetsRoot,"*",SearchOption.AllDirectories)){yield return F;}
-            }
-        }
-
-        foreach(var SourceFull in CandidateSources()){
-            var Ext=Path.GetExtension(SourceFull);
-            if(!ScanTextExtensions.Contains(Ext,StringComparer.OrdinalIgnoreCase)){continue;}
-            var SourceRel=Path.GetRelativePath(GameDirectory,SourceFull).Replace('\\','/');
-            string Content;
-            try{Content=File.ReadAllText(SourceFull,Encoding.UTF8);}
-            catch{continue;}
-
-            var SeenInFile=new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-            foreach(Match M in AssetRefRegex().Matches(Content)){
-                var Target=M.Value.Replace('\\','/');
-                if(!SeenInFile.Add(Target)||string.Equals(Target,SourceRel,StringComparison.OrdinalIgnoreCase)){continue;}
-                var Exists=AssetSet.Contains(Target)||File.Exists(Path.Combine(GameDirectory,Target));
-                Edges.Add(new(SourceRel,Target,Exists));
-                if(Exists){
-                    Referenced.Add(Target);
-                }else{
-                    var FileName=Path.GetFileName(Target);
-                    ByFileName.TryGetValue(FileName,out var Suggested);
-                    Broken.Add(new(SourceRel,Target,Suggested));
-                }
-            }
-        }
-
-        // サイドカー（同じステムの .shadergraph.json と .graph.wgsl 等）は親レシピがあれば使用中扱い
-        var Unused=AllAssets
-            .Where(A=>!Referenced.Contains(A)&&!IsAutoSidecarOfExistingRecipe(A,AssetSet))
-            .ToArray();
-
-        var Summary=$"依存グラフ監査: 全素材 {AllAssets.Length}件 / 参照エッジ {Edges.Count}本 / 参照切れ {Broken.Count}件 / 未使用候補 {Unused.Length}件";
-        return new DccAssetDependencyReport(AllAssets.Length,Edges.Count,Edges,Broken,Unused,Summary);
+        if(!Directory.Exists(GameDirectory)){throw new DirectoryNotFoundException("ゲームのフォルダーがありません。");}
+        var Root=Path.GetFullPath(GameDirectory);
+        var Graph=new UseGraph(Root,[..Files(Root,"Assets").Select(File_=>Relative(Root,File_)).Order(StringComparer.Ordinal)]);
+        foreach(var File_ in Sources(Root)){Graph.Read(File_);}
+        if(Unsaved is {} Open){Graph.ReadUnsaved(Open.RelativePath.Replace('\\','/'),Open.Text);}
+        return Graph.Finish();
     }
 
-    public static DccAssetCleanupResult RepairAndClean(
-        string GameDirectory,
-        DccAssetDependencyReport Report,
-        bool RepairBroken=true,
-        bool QuarantineUnused=false,
-        DccHistoryTree? History=null){
-        ArgumentException.ThrowIfNullOrWhiteSpace(GameDirectory);
-        ArgumentNullException.ThrowIfNull(Report);
+    internal static bool IsEditingSource(string RelativePath,string? Text=null)=>
+        RelativePath.StartsWith("Assets/Editor/",StringComparison.OrdinalIgnoreCase)
+        ||EditingSuffixes.Any(Suffix=>RelativePath.EndsWith(Suffix,StringComparison.OrdinalIgnoreCase))
+        ||Text!=null&&RelativePath.EndsWith(".json",StringComparison.OrdinalIgnoreCase)&&WrittenList().IsMatch(Text);
 
-        var Repaired=0;
-        if(RepairBroken){
-            foreach(var Group in Report.BrokenReferences.Where(static B=>!string.IsNullOrWhiteSpace(B.SuggestedRepairPath)).GroupBy(static B=>B.SourceRelativePath,StringComparer.OrdinalIgnoreCase)){
-                var Full=Path.Combine(GameDirectory,Group.Key);
-                if(!File.Exists(Full)){continue;}
-                var Text=File.ReadAllText(Full,Encoding.UTF8);
-                var Updated=Text;
-                foreach(var Item in Group){
-                    Updated=Updated.Replace(Item.MissingRelativePath,Item.SuggestedRepairPath!,StringComparison.Ordinal);
-                    Repaired++;
-                }
-                if(!string.Equals(Text,Updated,StringComparison.Ordinal)){
-                    File.WriteAllText(Full,Updated,new UTF8Encoding(false));
-                }
-            }
-        }
+    private static string Relative(string Root,string FullPath)=>Path.GetRelativePath(Root,FullPath).Replace('\\','/');
 
-        var UnusedList=Report.UnusedAssets;
-        if(Repaired>0&&QuarantineUnused){
-            UnusedList=Scan(GameDirectory).UnusedAssets;
-        }
-
-        var Quarantined=0;
-        var TrashDir=Path.Combine(GameDirectory,".aige-trash");
-        string? CommitId=null;
-        if(QuarantineUnused&&UnusedList.Count>0){
-            if(History!=null){
-                CommitId=History.Commit($"未使用素材クリーンアップ ({UnusedList.Count}件)","Author",S=>{
-                    S.Sections["AssetCleanup"]=new(StringComparer.Ordinal){
-                        ["QuarantinedCount"]=UnusedList.Count.ToString(),
-                        ["FirstAsset"]=UnusedList[0]
-                    };
-                });
-            }
-            Directory.CreateDirectory(TrashDir);
-            foreach(var Rel in UnusedList){
-                var Src=Path.Combine(GameDirectory,Rel);
-                if(!File.Exists(Src)){continue;}
-                var Dst=Path.Combine(TrashDir,Rel);
-                Directory.CreateDirectory(Path.GetDirectoryName(Dst)!);
-                File.Move(Src,Dst,overwrite:true);
-                Quarantined++;
-            }
-        }
-
-        var Summary=$"アセット整理完了: 参照切れ自動修復 {Repaired}件 / 未使用素材安全隔離 {Quarantined}件";
-        return new DccAssetCleanupResult(Repaired,Quarantined,TrashDir,CommitId,Summary);
+    private static IEnumerable<string> Files(string Root,string Folder){
+        var Full=Path.Combine(Root,Folder);
+        return Directory.Exists(Full)?Walk(Full):[];
     }
 
-    private static bool IsAutoSidecarOfExistingRecipe(string AssetRel,HashSet<string> AssetSet){
-        if(AssetRel.EndsWith(".wgsl",StringComparison.OrdinalIgnoreCase)
-            ||AssetRel.EndsWith(".hlsl",StringComparison.OrdinalIgnoreCase)
-            ||AssetRel.EndsWith(".glsl",StringComparison.OrdinalIgnoreCase)){
-            return true;
+    private static IEnumerable<string> Walk(string Folder){
+        foreach(var File_ in Directory.EnumerateFiles(Folder)){yield return File_;}
+        foreach(var Child in Directory.EnumerateDirectories(Folder)){
+            var Name=Path.GetFileName(Child);
+            if(Name.StartsWith('.')||SkippedFolders.Contains(Name,StringComparer.OrdinalIgnoreCase)){continue;}
+            foreach(var File_ in Walk(Child)){yield return File_;}
         }
-        if(AssetRel.EndsWith(".cgeuitheme",StringComparison.OrdinalIgnoreCase)){
-            var Stem=AssetRel[..^".cgeuitheme".Length];
-            return AssetSet.Contains(Stem+".cgeui");
+    }
+
+    /// <summary>素材を指しているかもしれないファイル。ゲームが使う、ゲームの外のプロジェクトの C# も読む。</summary>
+    private static IEnumerable<string> Sources(string Root){
+        foreach(var File_ in Walk(Root)){
+            if(!Leaves.Contains(Path.GetExtension(File_))){yield return File_;}
+        }
+        foreach(var Project in Directory.EnumerateFiles(Root,"*.csproj")){
+            foreach(Match Found in Reference().Matches(File.ReadAllText(Project))){
+                var Folder=Path.GetDirectoryName(Path.GetFullPath(Path.Combine(Root,Found.Groups[1].Value.Replace('\\','/'))))!;
+                if(!Directory.Exists(Folder)||Folder.StartsWith(Root,StringComparison.OrdinalIgnoreCase)||IsEngine(Folder)){continue;}
+                foreach(var File_ in Walk(Folder)){
+                    if(File_.EndsWith(".cs",StringComparison.OrdinalIgnoreCase)){yield return File_;}
+                }
+            }
+        }
+    }
+
+    /// <summary>エンジンのソースか。エンジンは、ゲームの素材を名前で指さない。</summary>
+    private static bool IsEngine(string Folder){
+        for(var Above=Directory.GetParent(Folder);Above!=null;Above=Above.Parent){
+            if(!File.Exists(Path.Combine(Above.FullName,"AIGameEngine.slnx"))){continue;}
+            return Relative(Above.FullName,Folder).Split('/')[0] is "src" or "plugins" or "tools" or "build";
         }
         return false;
     }
 
-    [GeneratedRegex(@"Assets/[A-Za-z0-9_\-./]+\.(?:glb|png|wav|wgsl|hlsl|glsl|cgeui|cgeuitheme|json)",RegexOptions.IgnoreCase)]
-    private static partial Regex AssetRefRegex();
+    [GeneratedRegex("<ProjectReference[^>]*Include=\"([^\"]+)\"")]
+    private static partial Regex Reference();
+
+    [GeneratedRegex("\"written\"\\s*:\\s*\\{")]
+    private static partial Regex WrittenList();
+
+    /// <summary>「Assets/」で始まり、素材の末尾で終わる所まで。</summary>
+    [GeneratedRegex(@"^Assets/[^""'<>|*?\u0001\r\n]*?\.(?:glb|gltf|fbx|png|jpe?g|hdr|dds|wav|ogg|mp3|ttf|otf|json|hlsl|cge[a-z]+)(?![\w.])",RegexOptions.IgnoreCase)]
+    private static partial Regex WholePath();
+
+    [GeneratedRegex(@"[^\s""'<>|*?:;,()\[\]{}/\\\u0000-\u001f\ufffd]+\.[A-Za-z0-9]+")]
+    private static partial Regex FileName();
 }

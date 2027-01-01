@@ -55,6 +55,7 @@ internal sealed partial record ScenePreviewGeometry{
         var Lights=new List<string>();
         var SunLux=-1f;
         var SkyDepth=Vector3.Zero;
+        var Fog=Vector3.Zero;
         float? ShadowBiasMeters=null;
 
         void ReadLighting(JsonObject Node,Matrix4x4 Parent){
@@ -74,6 +75,10 @@ internal sealed partial record ScenePreviewGeometry{
                     var HeightKm=(float?)Members?["RayleighExponentialDistributionKm"]??8;
                     AtmosphereRadiance=PreviewAtmosphere.Radiance(Rayleigh,Scattering,HeightKm);
                     SkyDepth=Vector3.Clamp(Rayleigh*(Scattering*HeightKm),Vector3.Zero,new(4));
+                }
+                if((string?)Component["type"]=="AIGameEngine.Runtime.Lighting.ExponentialHeightFog"){
+                    // 書いていない値は ExponentialHeightFog の既定値。ゲームと同じく、濃さと薄くなる割合は 10 分の 1 で使う。
+                    Fog=new(Math.Clamp((float?)Members?["FogDensity"]??.02f,0,10)*.1f,Math.Clamp((float?)Members?["FogHeightFalloff"]??.2f,0,10)*.1f,World.M42);
                 }
                 if((string?)Component["type"]=="AIGameEngine.Runtime.Lighting.PostProcessVolume"){
                     bool IsManual=Members?["ExposureMethod"]?.ToString() is null or "Manual";
@@ -380,7 +385,7 @@ internal sealed partial record ScenePreviewGeometry{
             IsPlaceholder=true;
             (Minimum,Maximum,PlaceholderSummary)=AddPlaceholders(Root,Matrix4x4.Identity);
             if(Instances.Count==0){
-                return new(Meshes.ToArray(),[],[],[],Nodes.ToArray(),Vector3.Zero,1,Missing,LightDirection,SunRadiance,SkyRadiance,ShadowBiasMeters,AtmosphereRadiance,UseUnrealFilmic,Spans.ToArray(),SunNode,SkyDepth,Lights.ToArray(),Metering,true,PlaceholderSummary);
+                return new(Meshes.ToArray(),[],[],[],Nodes.ToArray(),Vector3.Zero,1,Missing,LightDirection,SunRadiance,SkyRadiance,ShadowBiasMeters,AtmosphereRadiance,UseUnrealFilmic,Spans.ToArray(),SunNode,SkyDepth,Lights.ToArray(),Metering,true,PlaceholderSummary){Fog=Fog,Exposure=ExposureScale};
             }
         }
 
@@ -398,7 +403,7 @@ internal sealed partial record ScenePreviewGeometry{
         var InstanceData=PackInstances(SortedInstances);
         return new(Meshes.ToArray(),SortedInstances,Batches.ToArray(),InstanceData,Nodes.ToArray(),
             (Minimum+Maximum)*.5f,MathF.Max(1,(Maximum-Minimum).Length()*.5f),
-            Missing,LightDirection,SunRadiance,SkyRadiance,ShadowBiasMeters,AtmosphereRadiance,UseUnrealFilmic,Spans.ToArray(),SunNode,SkyDepth,Lights.ToArray(),Metering,IsPlaceholder,PlaceholderSummary);
+            Missing,LightDirection,SunRadiance,SkyRadiance,ShadowBiasMeters,AtmosphereRadiance,UseUnrealFilmic,Spans.ToArray(),SunNode,SkyDepth,Lights.ToArray(),Metering,IsPlaceholder,PlaceholderSummary){Fog=Fog,Exposure=ExposureScale};
 
         (Vector3 Low,Vector3 High,string? Summary) AddPlaceholders(JsonObject StartRoot,Matrix4x4 StartParent){
             var NodeCursor=0;
@@ -513,7 +518,7 @@ internal sealed partial record ScenePreviewGeometry{
         }
     }
 
-    private static JsonObject[] ComponentsOf(JsonObject Node)=>(Node["components"] as JsonArray??[]).OfType<JsonObject>().ToArray();
+    internal static JsonObject[] ComponentsOf(JsonObject Node)=>(Node["components"] as JsonArray??[]).OfType<JsonObject>().ToArray();
     internal static Vector3 RelativeToSceneRoot(string Text,Vector3 Position){
         var Root=JsonNode.Parse(Text)?["root"]?.AsObject()??throw new InvalidDataException("シーンにルートがありません。");
         if(!Matrix4x4.Invert(WorldOf(ComponentsOf(Root),Matrix4x4.Identity),out var Inverse)){
@@ -522,7 +527,7 @@ internal sealed partial record ScenePreviewGeometry{
         return Vector3.Transform(Position,Inverse);
     }
 
-    private static Matrix4x4 WorldOf(JsonObject[] Components,Matrix4x4 Parent){
+    internal static Matrix4x4 WorldOf(JsonObject[] Components,Matrix4x4 Parent){
         var Transform=Components.FirstOrDefault(C=>(string?)C["type"]=="AIGameEngine.Entities.Transform")?["members"];
         return Transform==null?Parent:
             Matrix4x4.CreateScale(Vector(Transform["Scale"],Vector3.One))*
@@ -530,7 +535,7 @@ internal sealed partial record ScenePreviewGeometry{
             Matrix4x4.CreateTranslation(Vector(Transform["Position"],Vector3.Zero))*Parent;
     }
 
-    private static Matrix4x4[]? ParsePlacements(ReadOnlySpan<byte> Bytes){
+    internal static Matrix4x4[]? ParsePlacements(ReadOnlySpan<byte> Bytes){
         const int FloatsPerPlace=10;
         const int Stride=FloatsPerPlace*sizeof(float);
         if(Bytes.Length%Stride!=0){return null;}
@@ -564,14 +569,14 @@ internal sealed partial record ScenePreviewGeometry{
         return false;
     }
 
-    private static string? FindAsset(string? Root,string AssetPath,params string[] Extensions){
+    internal static string? FindAsset(string? Root,string AssetPath,params string[] Extensions){
         if(Root==null||Path.IsPathRooted(AssetPath)||!Extensions.Any(Ext=>AssetPath.EndsWith(Ext,StringComparison.OrdinalIgnoreCase))){return null;}
         var Full=Path.GetFullPath(AssetPath,Root);
         var Relative=Path.GetRelativePath(Root,Full);
         return Relative!=".."&&!Relative.StartsWith(".."+Path.DirectorySeparatorChar,StringComparison.Ordinal)
             &&!Path.IsPathRooted(Relative)&&File.Exists(Full)?Full:null;
     }
-    private static Vector3 Vector(JsonNode? Value,Vector3 Default)=>Value is JsonObject Object
+    internal static Vector3 Vector(JsonNode? Value,Vector3 Default)=>Value is JsonObject Object
         ?new((float?)Object["R"]??Default.X,(float?)Object["U"]??Default.Y,(float?)Object["F"]??Default.Z):Default;
     private static Quaternion Rotation(JsonNode? Value){
         if(Value is not JsonObject Object){return Quaternion.Identity;}
@@ -587,7 +592,7 @@ internal sealed partial record ScenePreviewGeometry{
         return new(Channel("ColorR"),Channel("ColorG"),Channel("ColorB"));
         float Channel(string Name)=>Math.Clamp((float?)Members?[Name]??.6f,0,1);
     }
-    private static ProceduralMeshData? PrimitiveMesh(string? Shape)=>Shape switch{
+    internal static ProceduralMeshData? PrimitiveMesh(string? Shape)=>Shape switch{
         null or "Plane"=>ProceduralMeshFactory.CreatePlane(1,1),
         "Box"=>ProceduralMeshFactory.CreateBox(Vector3.One),
         "Sphere"=>ProceduralMeshFactory.CreateSphere(.5f),
