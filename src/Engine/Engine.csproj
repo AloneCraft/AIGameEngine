@@ -53,6 +53,7 @@
     <InternalsVisibleTo Include="UiPreview" />
     <InternalsVisibleTo Include="DestructionProbe" />
     <InternalsVisibleTo Include="WaterFlowProbe" />
+    <InternalsVisibleTo Include="WaterBodyProbe" />
     <InternalsVisibleTo Include="BehaviorGraphWatchProbe" />
     <InternalsVisibleTo Include="UiPortableProbe" />
     <InternalsVisibleTo Include="UiMenuProbe" />
