@@ -84,14 +84,17 @@ public sealed partial class StudioPage{
         this.HideSuggestions();
         this.RefreshFlow();
         this.RefreshBlocks();
-        if(!this.CanAnalyze||!this.IsLoaded||!this.HasChanges){return;}
+        if(!(this.CanAnalyze||this.IsJson)||!this.IsLoaded||!this.HasChanges){return;}
         var Pending=new CancellationTokenSource();this.CompletionPending=Pending;
         try{
             await Task.Delay(230,Pending.Token);
             int Cursor=this.Code.SelectionStart;
             if(Cursor<=0||Cursor>this.Code.Text.Length){return;}
             char Previous=this.Code.Text[Cursor-1];
-            if(Previous is '(' or ','){await this.Signature(Pending.Token);}
+            if(this.IsJson){
+                if(Previous=='"'||char.IsLetter(Previous)){this.CompleteJson(Typing:true);}
+            }
+            else if(Previous is '(' or ','){await this.Signature(Pending.Token);}
             else if(Previous=='.'||char.IsLetterOrDigit(Previous)||Previous=='_'){await this.Complete(Pending.Token);}
         }catch(OperationCanceledException){}
         catch(global::System.Exception Error)when(!global::AIGameEngine.Contracts.ExceptionGuard.IsFatal(Error)){if(!Pending.IsCancellationRequested){this.Status.Text=Error.GetBaseException().Message;}}
@@ -120,6 +123,7 @@ public sealed partial class StudioPage{
     }
     private async void CompleteCode(object Sender,RoutedEventArgs Args){this.HideSuggestions();await this.GuardCode(()=>this.Complete(this.Lifetime.Token));}
     private async Task Complete(CancellationToken Token){
+        if(this.IsJson){this.CompleteJson();return;}
         var C=await this.Context(Token);
         var Response=await C.Server.Request("textDocument/completion",new{textDocument=new{uri=C.Uri},position=CSharpSession.Position(C.Text,C.Cursor)},Token);
         if(!this.Matches(C.Uri,C.Text)||this.Code.SelectionStart!=C.Cursor){return;}
@@ -229,6 +233,7 @@ public sealed partial class StudioPage{
     }
     private async void InspectCode(object Sender,RoutedEventArgs Args)=>await this.GuardCode(async ()=>{
         this.HideSuggestions();
+        if(this.IsJson){this.InspectJson();return;}
         var C=await this.Context(this.Lifetime.Token);
         var Issues=await this.CheckDiagnostics(C.Server,C.Uri);
         if(!this.Matches(C.Uri,C.Text)){return;}

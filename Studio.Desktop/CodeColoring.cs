@@ -6,7 +6,7 @@ using Microsoft.CodeAnalysis.CSharp.Syntax;
 namespace AIGameEngine.Studio;
 
 internal enum CodeKind{
-    Text,Keyword,Control,Class,Struct,Interface,Method,Variable,Field,Property,Constant,String,Number,Comment,Punctuation,
+    Text,Keyword,Control,Class,Struct,Interface,Method,Variable,Field,Property,Constant,String,Number,Comment,Punctuation,Error,
 }
 
 /// <summary>
@@ -21,6 +21,32 @@ internal static class CodeColoring{
             foreach(var Trivia in Token.LeadingTrivia){Paint(Kinds,Trivia);}
             Fill(Kinds,Token.SpanStart,Token.Span.Length,KindOf(Token));
             foreach(var Trivia in Token.TrailingTrivia){Paint(Kinds,Trivia);}
+        }
+        return Kinds;
+    }
+
+    /// <summary>JSON の色分け。名前と値を分け、構文の誤りがあれば、その場所から行の終わりまでを赤くする。</summary>
+    internal static CodeKind[]FromJson(string Text,JsonProblem?Problem){
+        var Kinds=new CodeKind[Text.Length];
+        var Tokens=JsonText.Tokens(Text);
+        for(var Index=0;Index<Tokens.Count;Index++){
+            var Token=Tokens[Index];
+            var Kind=Token.Kind switch{
+                JsonTokenKind.String=>CodeKind.String,
+                JsonTokenKind.Number=>CodeKind.Number,
+                JsonTokenKind.Literal=>CodeKind.Keyword,
+                JsonTokenKind.Comment=>CodeKind.Comment,
+                _=>CodeKind.Punctuation,
+            };
+            if(Kind==CodeKind.String&&Index+1<Tokens.Count&&Text[Tokens[Index+1].Start]==':'){Kind=CodeKind.Variable;}
+            Fill(Kinds,Token.Start,Token.Length,Kind);
+        }
+        if(Problem!=null&&Text.Length>0){
+            // 誤りが空白や末尾を指すときは、直前の文字を赤くする。
+            var Start=Math.Min(Problem.Offset,Text.Length-1);
+            while(Start>0&&char.IsWhiteSpace(Text[Start])){Start--;}
+            var End=Text.IndexOf('\n',Start);
+            Fill(Kinds,Start,(End<0?Text.Length:End)-Start,CodeKind.Error);
         }
         return Kinds;
     }

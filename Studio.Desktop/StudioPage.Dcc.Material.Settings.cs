@@ -229,15 +229,59 @@ internal sealed partial class DccMaterialPane{
         Items.Add(DccPaneParts.Note("保存すると、シーンの PostProcessVolume に書きます。走査線と色の段は、Windows のゲームでだけ出ます。"));
     }
 
+    /// <summary>ホイールで拡大、ドラッグで移動、ダブルクリックで全体の表示に戻す。</summary>
+    private void WatchNodeGraph(){
+        var Host=this.NodeGraphHost;
+        Host.Background=Ui.Brush("UiVoid");
+        OwnWheel.Mark(Host);
+        ToolTipService.SetToolTip(Host,"ホイールで拡大、ドラッグで移動、ダブルクリックで全体を表示");
+        Host.SizeChanged+=(_,_)=>this.RenderNodeGraph();
+        Host.PointerWheelChanged+=(_,Args)=>{
+            var Point=Args.GetCurrentPoint(Host);
+            this.NodeView.ZoomAt((float)Point.Position.X,(float)Point.Position.Y,Point.Properties.MouseWheelDelta/120f);
+            Args.Handled=true;
+            this.RenderNodeGraph();
+        };
+        Host.PointerPressed+=(_,Args)=>{
+            this.NodeDrag=Args.GetCurrentPoint(Host).Position;
+            Host.CapturePointer(Args.Pointer);
+        };
+        Host.PointerMoved+=(_,Args)=>{
+            if(this.NodeDrag is not{} From){return;}
+            var To=Args.GetCurrentPoint(Host).Position;
+            if(To==From){return;}
+            this.NodeDrag=To;
+            this.NodeView.Pan((float)(To.X-From.X),(float)(To.Y-From.Y));
+            this.RenderNodeGraph();
+        };
+        Host.PointerReleased+=(_,Args)=>{
+            this.NodeDrag=null;
+            Host.ReleasePointerCapture(Args.Pointer);
+        };
+        Host.PointerCaptureLost+=(_,_)=>this.NodeDrag=null;
+        Host.DoubleTapped+=(_,_)=>{
+            this.NodeView.Reset();
+            this.RenderNodeGraph();
+        };
+    }
+
     private void RenderNodeGraph(){
         const int CardWidth=146;
         const int CardHeight=72;
+        const double MostPixels=4_000_000;
         var Nodes=this.Graph.Nodes;
-        var Width=(int)Nodes.Max(static Node=>Node.X)+CardWidth+40;
-        var Height=(int)Nodes.Max(static Node=>Node.Y)+CardHeight+40;
-        using var Bitmap=DccPreview.Bitmap(this.NodeGraphImage,Width,Height);
-        using var Canvas=DccPreview.Canvas(Bitmap,Width);
+        var Wide=this.NodeGraphHost.ActualWidth;
+        var High=this.NodeGraphHost.ActualHeight;
+        // まだ配置されていないときは、大きさが決まってから描き直す。
+        if(Wide<1||High<1){return;}
+        this.NodeView.Fit(Nodes.Max(static Node=>Node.X)+CardWidth+40,Nodes.Max(static Node=>Node.Y)+CardHeight+40,(float)Wide,(float)High);
+        var Raster=Math.Min(this.XamlRoot?.RasterizationScale??1,Math.Sqrt(MostPixels/(Wide*High)));
+        using var Bitmap=new SKBitmap(new SKImageInfo(Math.Max(1,(int)Math.Round(Wide*Raster)),Math.Max(1,(int)Math.Round(High*Raster)),SKColorType.Bgra8888,SKAlphaType.Premul));
+        using var Canvas=new SKCanvas(Bitmap);
         Canvas.Clear(new SKColor(18,16,24));
+        Canvas.Scale((float)Raster);
+        Canvas.Translate(this.NodeView.X,this.NodeView.Y);
+        Canvas.Scale(this.NodeView.Zoom);
         using var Wire=new SKPaint{Color=new SKColor(154,108,255,220),StrokeWidth=2.6f,IsAntialias=true,Style=SKPaintStyle.Stroke};
         var ById=Nodes.ToDictionary(static Node=>Node.Id,StringComparer.Ordinal);
         float PinOf(DccShaderNode Node,string Input){

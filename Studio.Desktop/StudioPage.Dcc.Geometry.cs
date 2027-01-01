@@ -57,6 +57,7 @@ internal sealed class DccGeometryPane:UserControl{
             this.CanvasHost.ReleasePointerCapture(Args.Pointer);
         };
         this.CanvasHost.PointerCaptureLost+=(_,_)=>this.EndDrag();
+        OwnWheel.Mark(this.CanvasHost);
         this.CanvasHost.PointerWheelChanged+=(_,Args)=>{
             this.Camera.Zoom(MathF.Pow(0.9f,Args.GetCurrentPoint(this.CanvasHost).Properties.MouseWheelDelta/120f));
             Args.Handled=true;

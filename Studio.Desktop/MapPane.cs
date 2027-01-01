@@ -81,8 +81,18 @@ internal sealed partial class MapPane:UserControl{
         SizeRow.Children.Add(WidthField);
         SizeRow.Children.Add(HeightField);
         NewPanel.Children.Add(SizeRow);
-        var CreateButton=Ui.PrimaryButton("plus","新しく作る",()=>{this.Create();this.NewMapFlyout?.Hide();});
+        void Make(){this.Create();this.NewMapFlyout?.Hide();}
+        var CreateButton=Ui.PrimaryButton("plus","新しく作る",Make);
         NewPanel.Children.Add(CreateButton);
+        // 押して離すまでを欄の中で見て、日本語の変換を決める Enter では作らない。離したときには、数の欄の値も確定している。
+        var EnterDown=false;
+        NewPanel.AddHandler(UIElement.KeyDownEvent,new Microsoft.UI.Xaml.Input.KeyEventHandler((_,Args)=>EnterDown=Args.Key==Windows.System.VirtualKey.Enter&&Args.OriginalSource is TextBox),true);
+        NewPanel.AddHandler(UIElement.KeyUpEvent,new Microsoft.UI.Xaml.Input.KeyEventHandler((_,Args)=>{
+            if(Args.Key!=Windows.System.VirtualKey.Enter||!EnterDown){return;}
+            EnterDown=false;
+            Args.Handled=true;
+            Make();
+        }),true);
         this.NewMapFlyout=Ui.Flyout(NewPanel);
 
         var Top=new StackPanel{Orientation=Orientation.Horizontal,Spacing=UiScale.Gap};
