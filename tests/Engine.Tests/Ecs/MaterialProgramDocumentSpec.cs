@@ -62,4 +62,11 @@ public sealed class MaterialProgramDocumentSpec{
             Assert.Equal((MaterialProgramBlend.Volume,4,2),(Document.Blend,Document.PieceValues,Document.Interpolants));
         }
     }
+    /// <summary>動きの量を描く入口は、不透明か抜く材質が頂点を動かすときだけ要る。</summary>
+    [Fact,Trait("Category","Unit")]
+    public void Entries(){
+        foreach(var (Text,Wanted) in ((string,int)[])[("",0),("//@offset\n",2),("//@blend Masked\n//@offset\n",2),("//@blend Translucent\n//@offset\n",0)]){
+            Assert.Equal(Wanted,MaterialProgramDocument.Parse(Text).Entries().Count(static Entry=>Entry.LogicalName.StartsWith("ProgramMotion",StringComparison.Ordinal)));
+        }
+    }
 }

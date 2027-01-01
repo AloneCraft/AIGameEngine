@@ -717,9 +717,10 @@ float4 DisplayEncode(int2 pixel)
     return color;
 }
 
-// 続くコマを重ねて、輪郭をならす。Source = このコマの色、First = 動いた物の画面上の動き、Second = 前のコマまでを重ねた絵（a = 明るさのずれの平均）。
+// 続くコマを重ねて、輪郭をならす。Source = このコマの色、First = 動いた物の画面上の動き、Second = 前のコマまでを重ねた絵（a = 明るさのずれの平均。動いていた画素は MovedMark）。
 // A.x = 止まっている所で新しい絵を混ぜる割合（1 なら前の絵を使わない）、A.y = 動いている所の割合、A.z = コマの番号（64 で繰り返す）。
 // 明るい 1 点が輪郭の平均を独り占めしないよう、線形の色を 0～1 に縮めてから平均し、最後に戻す。
+static const float MovedMark = 4.0;   // ずれの平均は -1～1 なので、重ならない。
 float3 Compress(float3 color)
 {
     return color / (1.0 + Luminance(color));
@@ -825,9 +826,14 @@ float4 Temporal(int2 pixel, float2 uv)
     float3 ratio = abs(away) / max(0.5 * (high - low), 1e-4);
     float most = max(max(ratio.x, ratio.y), max(ratio.z, 1.0));
     float3 kept = centre + away / most;
-    float offset = 0.0;
+    float offset = MovedMark;
     float share = A.y;
-    if (still)
+    if (still && earlier.a > 0.5 * MovedMark)
+    {
+        // 前のコマは動く物が写っていた。その色を捨てないと、物が通り過ぎた跡に帯が残る。
+        offset = 0.0;
+    }
+    else if (still)
     {
         // 1 画素より細い線は、写らないコマがある。範囲へ寄せると線が点滅するので、明るさのずれが続くとき（光や物が変わったとき）だけ寄せる。
         offset = lerp(earlier.a, here.x - earlier.x, 0.125);

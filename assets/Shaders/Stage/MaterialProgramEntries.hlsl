@@ -38,11 +38,21 @@ void ProgramBegin(uint instance)
 {
     ProgramRowBase = SurfaceExtras[Instances[instance].Material].ProgramRows;
 }
+#ifdef PROGRAM_MOTION
+// 前のコマの頂点を求めている間だけ true。材質へ、前のコマの時刻と物の置き方を渡す。
+static bool ProgramEarlier = false;
+#endif
 MaterialInputs ProgramInputs(ProgramVertex vertex, bool frontFace)
 {
     MaterialInputs m;
     float3 normal = normalize(vertex.Base.Normal + float3(0.0, 1e-20, 0.0));
     m.ObjectWorld = Instances[vertex.Base.Instance].World;
+#ifdef PROGRAM_MOTION
+    if (ProgramEarlier)
+    {
+        m.ObjectWorld = MovedObjects[DrawPresentationMode].ToBefore;
+    }
+#endif
     m.World = m.ObjectWorld;
     if (vertex.Placement != 0u)
     {
@@ -97,6 +107,13 @@ MaterialInputs ProgramInputs(ProgramVertex vertex, bool frontFace)
     m.PieceValues = vertex.PieceValues;
     m.Time = ProgramRows[0].x;
     m.DeltaTime = ProgramRows[0].y;
+#ifdef PROGRAM_MOTION
+    if (ProgramEarlier)
+    {
+        m.Time = MovedObjects[MovedTimeSlot].ToBefore[0].x;
+        m.DeltaTime = MovedObjects[MovedTimeSlot].ToBefore[0].y;
+    }
+#endif
     m.FrontFace = frontFace;
     m.Pixel = vertex.Base.Position.xy;
 #if defined(PROGRAM_SHADOW) || defined(PROGRAM_CARD)
@@ -668,7 +685,31 @@ float3 ProgramOffsetOf(ProgramVertex vertex)
     return all(isfinite(offset)) ? offset : 0.0;
 }
 #endif
-#ifndef PROGRAM_SHADOW
+#if defined(PROGRAM_MOTION)
+#ifdef PROGRAM_OFFSET
+// 材質の計算が頂点を動かす物の、1 フレームで画面の上を動いた量。MovedObjects には、行列の代わりに前のフレームの置き方が入っている。
+float3 ProgramMotionPlace(VertexInput input, uint vertexId, float4x4 world)
+{
+    ProgramVertex vertex = ProgramTransform(input, vertexId, world);
+#if PROGRAM_INTERPOLANTS > 0
+    ProgramBegin(DrawInstance);
+    ProgramInterpolate(vertex, vertex);
+#endif
+    return vertex.Base.WorldPosition + ProgramOffsetOf(vertex);
+}
+MotionVertexOutput ProgramMotionVSMain(VertexInput input, float3 earlier : EARLIER, uint vertexId : SV_VertexID)
+{
+    MotionVertexOutput output;
+    output.WorldPosition = ProgramMotionPlace(input, vertexId, Instances[DrawInstance].World);
+    output.Position = mul(float4(output.WorldPosition, 1.0), ViewProjection);
+    output.ClipDistance = float2(output.Position.z, output.Position.w - output.Position.z);
+    input.Position = earlier;
+    ProgramEarlier = true;
+    output.Before = mul(float4(ProgramMotionPlace(input, vertexId, MovedObjects[DrawPresentationMode].ToBefore), 1.0), MovedObjects[MovedClipSlot].ToBefore);
+    return output;
+}
+#endif
+#elif !defined(PROGRAM_SHADOW)
 ProgramVertex ProgramVSMain(VertexInput input, uint vertexId : SV_VertexID)
 {
     InstanceData instance = Instances[DrawInstance];
@@ -716,6 +757,18 @@ ProgramVertex ProgramShadowVSMain(VertexInput input, uint vertexId : SV_VertexID
     return vertex;
 }
 #endif
+#elif defined(PROGRAM_MOTION)
+float4 ProgramMotionPSMain(MotionVertexOutput input) : SV_Target
+{
+#if PROGRAM_BLEND == 1
+    // 抜いた所には、後ろの物が写っている。
+    if (distance(input.WorldPosition, CameraPositionWS.xyz) < BlendDistance.Load(int3(int2(input.Position.xy), 0)) * 0.998 - 0.005)
+    {
+        discard;
+    }
+#endif
+    return ObjectMotionPSMain(input);
+}
 #elif defined(PROGRAM_SHADOW)
 float ProgramShadowPSMain(ProgramVertex input) : SV_DepthGreaterEqual
 {

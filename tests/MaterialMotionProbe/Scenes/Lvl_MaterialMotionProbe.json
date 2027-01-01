@@ -1,0 +1,52 @@
+{
+  "$schema": "../.cge/scene.schema.json",
+  "schemaVersion": 3,
+  "namespace": "MaterialMotionProbe.Scenes",
+  "className": "Lvl_MaterialMotionProbe",
+  "startupOrder": 1,
+  "root": {
+    "id": "3e5b70c8-62d1-4a9e-8f14-c07a9d2e5b01",
+    "name": "Level",
+    "components": [],
+    "children": [
+      {
+        "id": "3e5b70c8-62d1-4a9e-8f14-c07a9d2e5b02",
+        "name": "Look",
+        "components": [
+          { "type": "AIGameEngine.Runtime.Lighting.PostProcessVolume", "members": { "ExposureMethod": "Manual", "MinEv100": 5, "MaxEv100": 5, "ExposureCompensation": 0, "ToneMapper": "Legacy", "BloomIntensity": 0 } },
+          { "type": "MaterialMotionProbe.ProbeCamera", "members": {} }
+        ],
+        "children": []
+      },
+      {
+        "id": "3e5b70c8-62d1-4a9e-8f14-c07a9d2e5b03",
+        "name": "Stage",
+        "components": [
+          { "type": "AIGameEngine.Entities.Transform", "members": {} },
+          { "type": "MaterialMotionProbe.ProbeStage", "members": {} }
+        ],
+        "children": []
+      },
+      {
+        "id": "3e5b70c8-62d1-4a9e-8f14-c07a9d2e5b06",
+        "name": "Ball",
+        "components": [
+          { "type": "AIGameEngine.Entities.Transform", "members": { "Position": { "R": 0, "U": 0, "F": 5 }, "Scale": { "R": 2, "U": 2, "F": 2 } } },
+          { "type": "AIGameEngine.Runtime.Windows.PrimitiveMesh", "members": { "Type": "Sphere" } },
+          { "type": "AIGameEngine.Runtime.Windows.SurfaceMaterial", "members": { "Program": "Assets/Moving.cgesurface" } },
+          { "type": "MaterialMotionProbe.ProbeBall", "members": {} }
+        ],
+        "children": []
+      },
+      {
+        "id": "3e5b70c8-62d1-4a9e-8f14-c07a9d2e5b04",
+        "name": "Camera",
+        "components": [
+          { "type": "AIGameEngine.Entities.Transform", "members": { "Position": { "R": 0, "U": 0, "F": 0 } } },
+          { "type": "AIGameEngine.Runtime.Windows.Camera", "members": { "Active": true } }
+        ],
+        "children": []
+      }
+    ]
+  }
+}

@@ -8,6 +8,7 @@ namespace AIGameEngine.EngineProbe;
 internal static class Program{
     private static readonly Dictionary<string,Func<JsonObject>> Probes=new(){
         ["antialias.pictures"]=AntiAliasingProbe.Pictures,
+        ["antialias.material-motion"]=MaterialMotionProbe.Pictures,
         ["camera.orthographic"]=CameraProbe.Windows,
         ["camera.orthographic-web"]=CameraProbe.Web,
         ["camera.turn"]=CameraTurnProbe.Windows,

@@ -11,7 +11,8 @@
     "既定は TAA"
   ],
   "oracle": [
-    "1 画素に 16 点で描いて縮めた絵を正解とし、PSNR で比べる。2026-12-27 の RTX 4060 Ti では、輪郭の画素が切で 14.16 dB、入で 16.39 dB、全画素が 19.94 dB と 22.17 dB"
+    "1 画素に 16 点で描いて縮めた絵を正解とし、PSNR で比べる。2026-12-27 の RTX 4060 Ti では、輪郭の画素が切で 14.16 dB、入で 16.39 dB、全画素が 19.94 dB と 22.17 dB",
+    "材質の計算で頂点を動かした球は、物の位置で同じだけ動かした球と、同じ品質になる。動いた物が通り過ぎた壁には、何も残らない。直す前（2027-01-01、RTX 4060 Ti）は、球が 16.98 dB（物の位置では 24.91 dB）、波打つ球が 15.74 dB、壁のずれが最大 192 段階"
   ],
   "needsAuthor": [],
   "documents": [
@@ -20,13 +21,20 @@
   "sources": [
     "src/Engine/Windows/Graphics",
     "assets/Shaders",
+    "src/CodeAnalysis/Contracts/ShaderArtifacts",
+    "src/Engine/Rendering/Pipeline",
     "src/Engine/Runtime.Core/Windows/EnvironmentCollection.cs"
   ],
   "frozen": [
     "tests/Engine.Tests/EngineProbe/AntiAliasingProbe.cs",
     "tests/AntiAliasingProbe/Probe.cs",
     "tests/AntiAliasingProbe/Scenes/Lvl_AntiAliasingProbe.json",
-    "tests/AntiAliasingProbe/Scenes/ProbeGameMode.json"
+    "tests/AntiAliasingProbe/Scenes/ProbeGameMode.json",
+    "tests/Engine.Tests/EngineProbe/MaterialMotionProbe.cs",
+    "tests/MaterialMotionProbe/Probe.cs",
+    "tests/MaterialMotionProbe/Assets/Moving.cgesurface",
+    "tests/MaterialMotionProbe/Scenes/Lvl_MaterialMotionProbe.json",
+    "tests/MaterialMotionProbe/Scenes/ProbeGameMode.json"
   ],
   "checks": [
     {
@@ -83,6 +91,74 @@
           "measure": "psnrFxaa",
           "op": "ge",
           "value": 21.0
+        }
+      ]
+    },
+    {
+      "id": "build-motion-game",
+      "stage": 1,
+      "purpose": "頂点を動かす材質のゲームのビルドが通る（Windows）",
+      "run": [
+        "dotnet",
+        "build",
+        "tests/MaterialMotionProbe/MaterialMotionProbe.csproj",
+        "--nologo",
+        "-m:4",
+        "-nodeReuse:false"
+      ],
+      "timeoutSeconds": 1500
+    },
+    {
+      "id": "material-motion",
+      "stage": 3,
+      "purpose": "材質の計算で頂点を動かした物の輪郭が乱れず、動く物が通り過ぎた跡に残像が出ない（Windows と GPU）",
+      "needs": [
+        "build-probe",
+        "build-motion-game"
+      ],
+      "run": [
+        "dotnet",
+        "tests/Engine.Tests/bin/Debug/net10.0-windows10.0.19041.0/Engine.Tests.dll",
+        "--engine-probe",
+        "antialias.material-motion",
+        "{measure}"
+      ],
+      "timeoutSeconds": 600,
+      "expect": [
+        {
+          "measure": "stillBallPsnr",
+          "op": "ge",
+          "value": 34
+        },
+        {
+          "measure": "objectBallPsnr",
+          "op": "ge",
+          "value": 25.5
+        },
+        {
+          "measure": "materialBallPsnr",
+          "op": "ge",
+          "value": 25.5
+        },
+        {
+          "measure": "waveBallPsnr",
+          "op": "ge",
+          "value": 23
+        },
+        {
+          "measure": "objectWallMaximumLevels",
+          "op": "le",
+          "value": 8
+        },
+        {
+          "measure": "materialWallMaximumLevels",
+          "op": "le",
+          "value": 8
+        },
+        {
+          "measure": "waveWallMaximumLevels",
+          "op": "le",
+          "value": 8
         }
       ]
     }

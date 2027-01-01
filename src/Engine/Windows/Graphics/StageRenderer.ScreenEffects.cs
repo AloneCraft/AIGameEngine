@@ -29,6 +29,10 @@ public sealed unsafe partial class StageRenderer{
     /// <summary>物の位置を最後に控えたフレーム。前のフレームに無かった物は、動きを求めない。</summary>
     private uint[]ObjectMotionFrames=[];
     private readonly List<int>MovedObjects=[];
+    /// <summary>動いた物の表の先頭に置く、共通の値の数（StageSurface.hlsl の MovedClipSlot と MovedTimeSlot）。</summary>
+    private const int MovedSharedSlots=2;
+    /// <summary>前のフレームで、材質の計算に渡した時刻。</summary>
+    private (float Seconds,float DeltaSeconds)EarlierMaterialTime;
     private Matrix4x4 PreviousEffectViewProjection;
     private uint EffectHistoryFrame;
     private bool HasEffectHistory;
@@ -217,6 +221,7 @@ public sealed unsafe partial class StageRenderer{
             this.ObjectMotionFrames[ObjectIndex]=Frame;
         }
         this.PreviousEffectViewProjection=this.UnshiftedInvertibleViewProjection;
+        this.EarlierMaterialTime=this.MaterialTime;
         this.EffectHistoryFrame=Frame;
         this.HasEffectHistory=true;
     }
@@ -243,23 +248,37 @@ public sealed unsafe partial class StageRenderer{
         this.MovedObjects.Clear();
         var PreviousClip=this.PreviousClip;
         var Table=(Matrix4x4*)(this.MotionTableMapped+(ulong)this.FrameIndex*MaximumMovedObjects*(ulong)sizeof(Matrix4x4));
-        for(var ObjectIndex=0;ObjectIndex<this.ObjectCount&&this.MovedObjects.Count<MaximumMovedObjects;ObjectIndex++){
+        Table[0]=ToPrevious*PreviousClip;
+        Table[1]=new(){M11=this.EarlierMaterialTime.Seconds,M12=this.EarlierMaterialTime.DeltaSeconds};
+        Matrix4x4.Invert(ToPrevious,out var FromPrevious);
+        for(var ObjectIndex=0;ObjectIndex<this.ObjectCount&&this.MovedObjects.Count<MaximumMovedObjects-MovedSharedSlots;ObjectIndex++){
             if(!this.ObjectActive[ObjectIndex]||this.ObjectHiddenFromView[ObjectIndex]||ObjectIndex>=this.ObjectMotionFrames.Length||this.ObjectMotionFrames[ObjectIndex]!=this.EffectHistoryFrame
                 ||this.BlendsWithScene(ObjectIndex)){continue;}
             var World=this.ObjectTransforms[ObjectIndex];
             var Previous=this.PreviousObjectTransforms[ObjectIndex];
-            if(!Moved(World*ToPrevious,Previous)&&!this.TryEarlierVertices(ObjectIndex,out _)){continue;}
-            Table[this.MovedObjects.Count]=Previous*PreviousClip;
+            var Offsets=this.MovesVertices(ObjectIndex);
+            if(!Offsets&&!Moved(World*ToPrevious,Previous)&&!this.TryEarlierVertices(ObjectIndex,out _)){continue;}
+            // 材質の計算は、世界の場所でも頂点を動かす。前の場所を今の原点から測って渡し、画面へは計算の後で写す。
+            var Slot=MovedSharedSlots+this.MovedObjects.Count;
+            if(Offsets){Table[Slot]=Previous*FromPrevious;}else{Table[Slot]=Previous*PreviousClip;}
             this.MovedObjects.Add(ObjectIndex);
         }
         Effects.OpenMotion(this.CommandList);
         this.OpenEffectTarget(Effects.MotionTarget,this.Width,this.Height,StagePipelines.ObjectMotion);
-        for(var Slot=0;Slot<this.MovedObjects.Count;Slot++){
+        var Base=this.ResolvePipelineState(StagePipelines.ObjectMotion);
+        var Bound=Base;
+        for(var Index=0;Index<this.MovedObjects.Count;Index++){
             // 2 本目の頂点の列は、前のフレームの場所。形が変わらない物は、今の場所と同じ。
-            var ObjectIndex=this.MovedObjects[Slot];
+            var ObjectIndex=this.MovedObjects[Index];
+            var Pipeline=Base;
+            if(this.MovesVertices(ObjectIndex)){Pipeline=this.ProgramPipeline(StagePipelines.ObjectMotion,this.ProgramOf(ObjectIndex));}
+            if(Bound!=Pipeline){
+                Bound=Pipeline;
+                this.CommandList->SetPipelineState(Pipeline);
+            }
             if(!this.TryEarlierVertices(ObjectIndex,out var Earlier)){Earlier=this.VertexBufferViews[this.ObjectMeshIndices[ObjectIndex]];}
             this.CommandList->IASetVertexBuffers(1,1,&Earlier);
-            this.DrawPlainMesh(ObjectIndex,(uint)Slot);
+            this.DrawPlainMesh(ObjectIndex,(uint)(MovedSharedSlots+Index));
         }
         Effects.CloseMotion(this.CommandList);
     }

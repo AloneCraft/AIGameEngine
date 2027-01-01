@@ -237,7 +237,9 @@ public sealed class MaterialProgramDocument{
     private static readonly ShaderArtifactEntryContract ProgramValuesPSMain=new("ProgramValuesPSMain","ps_6_0",ShaderArtifactEntryStage.Pixel);
     private static readonly ShaderArtifactEntryContract ProgramShadowVSMain=new("ProgramShadowVSMain","vs_6_0",ShaderArtifactEntryStage.Vertex);
     private static readonly ShaderArtifactEntryContract ProgramShadowPSMain=new("ProgramShadowPSMain","ps_6_0",ShaderArtifactEntryStage.Pixel);
-    internal static readonly IReadOnlyList<ShaderArtifactEntryContract>AllEntries=[ProgramVSMain,ProgramCanvasVSMain,ProgramCanvasPSMain,ProgramBlendPSMain,ProgramPSMain,ProgramNormalPSMain,ProgramCardPSMain,ProgramValuesPSMain,ProgramShadowVSMain,ProgramShadowPSMain];
+    private static readonly ShaderArtifactEntryContract ProgramMotionVSMain=new("ProgramMotionVSMain","vs_6_0",ShaderArtifactEntryStage.Vertex);
+    private static readonly ShaderArtifactEntryContract ProgramMotionPSMain=new("ProgramMotionPSMain","ps_6_0",ShaderArtifactEntryStage.Pixel);
+    internal static readonly IReadOnlyList<ShaderArtifactEntryContract>AllEntries=[ProgramVSMain,ProgramCanvasVSMain,ProgramCanvasPSMain,ProgramBlendPSMain,ProgramPSMain,ProgramNormalPSMain,ProgramCardPSMain,ProgramValuesPSMain,ProgramShadowVSMain,ProgramShadowPSMain,ProgramMotionVSMain,ProgramMotionPSMain];
     public IReadOnlyList<ShaderArtifactEntryContract>Entries(){
         List<ShaderArtifactEntryContract>Needed=[ProgramVSMain];
         if(this.DrawsToCanvas){
@@ -254,6 +256,10 @@ public sealed class MaterialProgramDocument{
         Needed.Add(ProgramCardPSMain);
         Needed.Add(ProgramValuesPSMain);
         if(this.HasOwnShadow){AddShadow(Needed);}
+        if(this.HasOffset){
+            Needed.Add(ProgramMotionVSMain);
+            Needed.Add(ProgramMotionPSMain);
+        }
         return Needed;
     }
     private static void AddShadow(List<ShaderArtifactEntryContract>Needed){
