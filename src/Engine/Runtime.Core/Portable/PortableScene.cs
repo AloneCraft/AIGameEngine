@@ -110,7 +110,7 @@ public sealed class PortableScene{
         if(string.IsNullOrEmpty(PathName)){return;}
         this.Add(Entity,Host,this.GetModel(PathName));
     }
-    internal void PrepareModel(ModelAsset Asset){
+    public void PrepareModel(ModelAsset Asset){
         if(!string.IsNullOrEmpty(Asset.Path)){this.GetModel(Asset.Path);}
     }
     private Part[] GetModel(string PathName){
