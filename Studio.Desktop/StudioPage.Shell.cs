@@ -64,7 +64,7 @@ public sealed partial class StudioPage{
         this.ApplyTextScale();
         UiScale.Changed+=this.ApplyTextScale;
         foreach(var Menu in this.Menus){
-            foreach(var Item in MenuButtons(Menu).Where(Item=>!this.IsToolGroup(Item))){Item.Click+=(_,_)=>this.CloseMenus();}
+            foreach(var Item in MenuButtons(Menu).Where(Item=>!this.IsToolGroup(Item)&&Item!=this.PresetsButton)){Item.Click+=(_,_)=>this.CloseMenus();}
         }
         this.PickToolGroup(this.ToolGroupButtons.First(),new RoutedEventArgs());
         foreach(var (Key,Meaning) in Keys){
@@ -110,6 +110,7 @@ public sealed partial class StudioPage{
     private void ShowMenu(StackPanel Menu,FrameworkElement Anchor,bool Above=false){
         this.CloseMenus();
         var Cover=this.PlaceMenuLayer(Anchor);
+        this.PresetPage.Visibility=Visibility.Collapsed;
         Menu.MinWidth=UiScale.Size(248);
         Menu.Visibility=Visibility.Visible;
         this.MenuLayer.Visibility=Visibility.Visible;
@@ -148,7 +149,7 @@ public sealed partial class StudioPage{
             FocusManager.TryMoveFocus(Args.Key==VirtualKey.Down?FocusNavigationDirection.Next:FocusNavigationDirection.Previous,
                 new FindNextElementOptions{SearchRoot=this.MenuLayer});
         }else if(Args.Key is VirtualKey.Left or VirtualKey.Right){
-            Args.Handled=this.MoveInToolMenu(Args.Key)||this.MoveBarMenu(Args.Key==VirtualKey.Right?1:-1);
+            Args.Handled=this.MoveInToolMenu(Args.Key)||this.MoveInPresetMenu(Args.Key)||this.MoveBarMenu(Args.Key==VirtualKey.Right?1:-1);
         }
     }
     private void ChooseTarget(object Sender,RoutedEventArgs Args){
@@ -231,10 +232,11 @@ public sealed partial class StudioPage{
         foreach(var Menu in this.Menus){
             if(Menu==this.CodeMenu&&!this.CanAnalyze){continue;}
             foreach(var Item in MenuButtons(Menu)){
-                if(Item.Visibility!=Visibility.Visible||Item==this.ToolFindAllButton||this.IsToolGroup(Item)){continue;}
+                if(Item.Visibility!=Visibility.Visible||Item==this.ToolFindAllButton||Item==this.PresetsButton||this.IsToolGroup(Item)){continue;}
                 //絵だけのボタン（文字を大きく、小さく）は、読み上げの名前を使う。名前がないと、検索がそこで止まる。
                 var Label=Ui.GetLabel(Item)??Microsoft.UI.Xaml.Automation.AutomationProperties.GetName(Item);
                 if(Menu==this.TargetMenu&&Item!=this.BuildButton){Label="実行先："+Label+" "+Ui.GetNote(Item);}
+                if(this.PresetItems.ContainsValue(Item)){Label="並び："+Label;}
                 var Target=Item;
                 // 「終了」は、題名の帯の × と同じく、作業中も使えるようにする。
                 if(Item==this.ExitButton){Target=this.CloseWindowButton;}

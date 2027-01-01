@@ -128,6 +128,28 @@ internal sealed record DockLayout(DockNode? Root,DockFloat[] Floats){
         return this.DockEdge(Pane,DockSide.Bottom);
     }
 
+    /// <summary>
+    /// Studio の外へ出した窓を、中へ戻す。<paramref name="Plans"/> のうち、その窓を中に置いている最初の並びに合わせる。
+    /// どの並びにもない窓は閉じる。
+    /// </summary>
+    internal DockLayout BringIn(params DockLayout[] Plans){
+        var Outside=this.Floats.Where(static Float=>Float.Outside).SelectMany(static Float=>Float.Tabs.Panes).ToArray();
+        var Rest=Outside.Aggregate(this,static(Layout,Pane)=>Layout.Close(Pane));
+        return Outside.Aggregate(Rest,(Layout,Pane)=>Plans.FirstOrDefault(Plan=>Plan.Contains(Pane)&&Plan.FloatOf(Pane)==null) is {} Found?Layout.Open(Pane,Found):Layout);
+    }
+
+    /// <summary>窓の場所と大きさが同じか。手前に出しているタブの違いと、ごく小さい割合の違いは数えない。</summary>
+    internal bool SameAs(DockLayout Other)=>Same(this.Root,Other.Root)&&this.Floats.Length==Other.Floats.Length
+        &&this.Floats.All(Float=>Other.Floats.Any(Item=>Same(Float.Tabs,Item.Tabs)&&Float.Outside==Item.Outside
+            &&(Float.X,Float.Y,Float.Width,Float.Height)==(Item.X,Item.Y,Item.Width,Item.Height)));
+    private static bool Same(DockNode? One,DockNode? Two){
+        if(One is DockTabs Tabs&&Two is DockTabs Others){return Tabs.Panes.SequenceEqual(Others.Panes,StringComparer.Ordinal);}
+        if(One is not DockSplit Split||Two is not DockSplit Pair){return One==null&&Two==null;}
+        if(Split.Columns!=Pair.Columns||Split.Children.Length!=Pair.Children.Length){return false;}
+        var (All,AllOther)=(Split.Children.Sum(static Child=>Child.Weight),Pair.Children.Sum(static Child=>Child.Weight));
+        return Split.Children.Zip(Pair.Children).All(Item=>Math.Abs(Item.First.Weight/All-Item.Second.Weight/AllOther)<.001&&Same(Item.First,Item.Second));
+    }
+
     /// <summary>並んだ 2 つの間の境を動かす。割合は枠全体に対するもの。</summary>
     internal DockLayout Resize(IReadOnlyList<int> Path,int Index,double By){
         return this with{Root=At(this.Root,0)};

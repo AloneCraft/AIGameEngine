@@ -9,17 +9,8 @@ public sealed partial class StudioPage{
     private const string ViewportPane="viewport",TimelinePane="timeline",SourcePane="source",OutlinerPane="outliner",
         DetailPane="details",ChatPane="ai",ContentPane="content",LogPane="log",
         MapTabPane="map",ProfileTabPane="profile",KeysPane="keys",HomeTabPane="home";
-    private static readonly DockLayout FirstDocks=new(new DockSplit(1,true,[
-        new DockSplit(.79,false,[new DockTabs(.62,[ViewportPane,TimelinePane,SourcePane],ViewportPane),new DockTabs(.38,[ContentPane,LogPane],ContentPane)]),
-        new DockSplit(.21,false,[new DockTabs(.44,[OutlinerPane],OutlinerPane),new DockTabs(.56,[DetailPane,ChatPane],DetailPane)]),
-    ]),[]);
-    /// <summary>初めは閉じている窓も入れた並び。閉じている窓は、中央のタブに加わって開く。</summary>
-    private static DockLayout MakeGuide()=>FirstDocks with{Root=AddToMiddle(FirstDocks.Root!,[MapTabPane,..ToolKinds.Select(static Kind=>ToolPrefix+Kind.Id),ProfileTabPane,KeysPane])};
-    private static DockNode AddToMiddle(DockNode Node,string[] More)=>Node switch{
-        DockTabs Tabs when Tabs.Panes.Contains(ViewportPane)=>Tabs with{Panes=[..Tabs.Panes,..More]},
-        DockSplit Split=>Split with{Children=[..Split.Children.Select(Part=>AddToMiddle(Part,More))]},
-        _=>Node,
-    };
+    /// <summary>中央のタブとして開く窓。</summary>
+    private static string[] MiddlePanes=>[ViewportPane,TimelinePane,SourcePane,MapTabPane,..ToolKinds.Select(static Kind=>ToolPrefix+Kind.Id),ProfileTabPane,KeysPane];
     private readonly Dictionary<string,CheckBox> PaneItems=new(StringComparer.Ordinal);
     /// <summary>いま見えている窓。見えたときに、中身を新しくする。</summary>
     private readonly HashSet<string> ShownPanes=new(StringComparer.Ordinal);
@@ -38,7 +29,7 @@ public sealed partial class StudioPage{
             if(Pane==HomeTabPane){this.ShowHome(false);}
         };
         this.ConnectOutside();
-        this.Docks.Begin(FirstDocks,StudioSettings.Docks,MakeGuide());
+        this.InitializePresets();
         // ツールの窓は数が多いので、「ツール」メニューから開く。
         foreach(var Pane in this.Docks.PaneNames.Where(static Name=>Name!=HomeTabPane&&!IsToolPane(Name))){
             var Item=new CheckBox();
@@ -51,8 +42,10 @@ public sealed partial class StudioPage{
             this.PaneItems[Pane]=Item;
             this.PaneChecks.Children.Add(Item);
         }
+        this.ShowPresets();
         this.Docks.Changed+=this.ShowDocks;
         this.Docks.Settled+=()=>{
+            this.ShowPresets();
             try{StudioSettings.Docks=this.Docks.Layout;}
             catch(Exception Error)when(Error is IOException or UnauthorizedAccessException){this.ShowError(Error);}
         };
@@ -186,10 +179,6 @@ public sealed partial class StudioPage{
             Middle=ViewportPane;
         }
         this.Docks.ToggleAlone(Middle);
-    }
-    private void ResetDocks(object Sender,RoutedEventArgs Args){
-        this.ShowHome(false);
-        this.Docks.Reset();
     }
 
     // ---- 下段の入力欄 ----

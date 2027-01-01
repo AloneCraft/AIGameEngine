@@ -198,6 +198,13 @@ internal static class Program{
             }
             return Environment.ExitCode;
         }
+        // 窓の並びを選ぶ、戻す、名前を付けて残す。
+        if(Args.Contains("--dock-presets")){
+            UiConsistencyExploratoryProbe.Prepare(Options.Games);
+            UnoPlatformHostBuilder.Create().App(()=>new DockPresetProbe(Options,Output))
+                .UseHeadless(Host=>Host.WithSize(1280,800)).Build().Run();
+            return Environment.ExitCode;
+        }
         // ビルドできるゲームの置き場を渡すと、画面から広報の看板と予告映像を書き出して絵を調べる。
         const string PublicityOption="--publicity=";
         if(Args.FirstOrDefault(Arg=>Arg.StartsWith(PublicityOption,StringComparison.Ordinal)) is {} Publicity){

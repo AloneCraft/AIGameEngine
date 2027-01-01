@@ -164,6 +164,46 @@ public sealed class DockLayoutTests{
         }
     }
 
+    [Fact,Trait("Category","Unit")]public void BringIn(){
+        {
+            //外の窓は元の場所へ戻り、中で浮いた窓はそのまま残る。
+            var Layout=Sample().Float("detail",2000,0,300,200,Outside:true).Float("log",10,10,300,200);
+            var Back=Layout.BringIn(Sample());
+            Assert.Null(Back.FloatOf("detail"));
+            Assert.Contains("chat",Back.GroupOf("detail")!.Panes);
+            Assert.NotNull(Back.FloatOf("log"));
+        }
+        {
+            //その窓を外に置いている並びには合わせず、次の並びに合わせる。
+            var Away=Sample().Float("tree",2000,0,300,200,Outside:true);
+            Assert.Null(Away.BringIn(Away,Sample()).FloatOf("tree"));
+            Assert.True(Away.BringIn(Away,Sample()).Contains("tree"));
+        }
+        {
+            //どの並びにもない窓は閉じる。
+            Assert.False(Sample().Float("home",0,0,300,200,Outside:true).BringIn(Sample()).Contains("home"));
+        }
+    }
+
+    [Fact,Trait("Category","Unit")]public void SameAs(){
+        {
+            //手前のタブの違いは数えない。
+            Assert.True(Sample().SameAs(Sample().Activate("code")));
+            Assert.True(new DockLayout(null,[]).SameAs(new(null,[])));
+        }
+        {
+            //割合、タブの順番、閉じた窓、浮いた窓の場所の違いは数える。
+            Assert.False(Sample().SameAs(Sample().Resize([],0,.1)));
+            Assert.False(Sample().SameAs(Sample().Reorder("code",0)));
+            Assert.False(Sample().SameAs(Sample().Close("tree")));
+            Assert.False(Sample().SameAs(new(null,[])));
+            var Floated=Sample().Float("log",10,10,300,200);
+            Assert.True(Floated.SameAs(DockLayout.Parse(Floated.ToJson())!));
+            Assert.False(Floated.SameAs(Floated.MoveFloat("log",20,10,300,200)));
+            Assert.False(Floated.SameAs(Sample().Float("log",10,10,300,200,Outside:true)));
+        }
+    }
+
     [Fact,Trait("Category","Unit")]public void Resize(){
         Assert.Equal("1縦(0.6横(0.8[view*,code] 0.2縦(0.4[tree*] 0.6[detail*,chat])) 0.4[files*,log])",Text(Sample().Resize([],0,-.1).Root));
         Assert.Equal("1縦(0.7横(0.8[view*,code] 0.2縦(0.5[tree*] 0.5[detail*,chat])) 0.3[files*,log])",Text(Sample().Resize([0,1],0,.1).Root));
