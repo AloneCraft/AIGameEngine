@@ -39,7 +39,7 @@ public sealed unsafe partial class StageRenderer{
     /// <summary>混ぜる描画の前のシーン色の写し（対数のまま）。奥の絵をずらす表面があるフレームだけ写す。</summary>
     private ID3D12Resource*SceneColorCopy;
     private readonly List<int>SpecialSurfaceObjects=[];
-    private readonly List<(int Object,float Distance)>BlendedObjects=[];
+    private readonly List<StageBlendEntry>BlendedObjects=[];
     /// <summary>今の影の描き方。0 は普通の影、-1 は抜いた影、正の数は材質の計算の番号。</summary>
     private int ActiveShadowPipeline;
     private bool?BlendingSupportedValue;
@@ -248,18 +248,15 @@ public sealed unsafe partial class StageRenderer{
             if(Surface.Program is{Program.Document.Blend:MaterialProgramBlend.Screen}){continue;}
             if(Surface.Program is{}Inputs){Refracts|=Inputs.Program.Document.ReadsScene;}else{Refracts|=!Decal&&Surface.Refraction>0f;}
             var Centre=Vector3.Transform(this.MeshBoundsCentres[this.ObjectMeshIndices[ObjectIndex]],this.ObjectTransforms[ObjectIndex]);
-            this.BlendedObjects.Add((ObjectIndex,Decal?float.PositiveInfinity:Vector3.Distance(Centre,Eye)));
+            this.BlendedObjects.Add(new(ObjectIndex,Decal,Surface.SortOrder,Vector3.Distance(Centre,Eye)));
         }
         // 粒子と煙は、負の番号で同じ列に並べる。
         for(var Index=0;Index<this.VisibleEffects.Count;Index++){
-            this.BlendedObjects.Add((-1-Index,Vector3.Distance(this.VisibleEffects[Index].Center,Eye)));
+            this.BlendedObjects.Add(new(-1-Index,false,0,Vector3.Distance(this.VisibleEffects[Index].Center,Eye)));
             Refracts|=this.VisibleEffects[Index].Liquid;
         }
         if(this.BlendedObjects.Count==0||!this.BlendingSupported){return false;}
-        this.BlendedObjects.Sort(static(Left,Right)=>{
-            var Order=Right.Distance.CompareTo(Left.Distance);
-            return Order!=0?Order:Left.Object.CompareTo(Right.Object);
-        });
+        this.BlendedObjects.Sort(StageBlendEntry.Compare);
         var Barriers=stackalloc D3D12_RESOURCE_BARRIER[2];
         var HdrState=D3D12_RESOURCE_STATE_RENDER_TARGET;
         if(Refracts){
@@ -282,7 +279,8 @@ public sealed unsafe partial class StageRenderer{
         this.CommandList->IASetPrimitiveTopology(D3D_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
         var Bound=StagePipelines.Blend;
         var BoundProgram=0;
-        foreach(var (ObjectIndex,_) in this.BlendedObjects){
+        foreach(var Entry in this.BlendedObjects){
+            var ObjectIndex=Entry.Object;
             var Wanted=StagePipelines.Blend;
             if(ObjectIndex<0){Wanted=PipelineOf(this.VisibleEffects[-1-ObjectIndex]);}
             var Program=ObjectIndex>=0?this.ProgramOf(ObjectIndex):0;

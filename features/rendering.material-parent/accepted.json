@@ -1,0 +1,14 @@
+{
+  "utc": "2027-01-01T00:00:09Z",
+  "sourceFingerprint": "b3f65195243a1459d6bcefd349ff5beb68ca7a629b6aea93188bcfe280861e94",
+  "freezeFingerprint": "71caab366d9b62701b3b631dcf97b65a3a796ed0b9b5e6b568bf7c1bbe6eda9a",
+  "checks": [
+    "build-tests",
+    "unit"
+  ],
+  "mutants": [
+    "no-program-values",
+    "no-sort-order",
+    "preview-no-parent"
+  ]
+}

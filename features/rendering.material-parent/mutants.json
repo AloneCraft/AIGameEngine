@@ -1,0 +1,26 @@
+[
+  {
+    "id": "no-program-values",
+    "breaks": "子の計算の値が、親の値を丸ごと消す",
+    "file": "src/Engine/Runtime.Core/Windows/MeshMaterials.cs",
+    "find": "Copy=Before+\";\"+After;",
+    "replace": "Copy=After;",
+    "caughtBy": ["unit"]
+  },
+  {
+    "id": "no-sort-order",
+    "breaks": "描く順番の指定が効かない",
+    "file": "src/Engine/Rendering/StageBlendOrder.cs",
+    "find": "if(Order==0){Order=Left.SortOrder.CompareTo(Right.SortOrder);}",
+    "replace": "",
+    "caughtBy": ["unit"]
+  },
+  {
+    "id": "preview-no-parent",
+    "breaks": "編集画面の軽い表示が、親の色を使わない",
+    "file": "src/Engine/Authoring/Studio/ScenePreviewGeometryReader.cs",
+    "find": "MaterialJson=MeshMaterials.Flatten(MaterialPath,ResolveBytes);",
+    "replace": "MaterialJson=ResolveBytes(MaterialPath) is {} Own?JsonNode.Parse(Own) as JsonObject:null;",
+    "caughtBy": ["unit"]
+  }
+]
