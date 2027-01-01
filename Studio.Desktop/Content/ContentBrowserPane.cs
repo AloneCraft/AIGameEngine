@@ -49,6 +49,10 @@ public sealed partial class ContentBrowserPane:Grid{
     /// <summary>縮小画像の元。裏のスレッドで呼ぶ。</summary>
     internal Func<ContentItem,Stream?> PictureWanted=static _=>null;
     internal Action<Exception> Failed=static _=>{};
+    /// <summary>名前を変えられる物か。</summary>
+    internal Func<ContentItem,bool> CanRename=static _=>false;
+    /// <summary>入力された新しい名前（後ろの部分を除く）で、名前を変える。</summary>
+    internal Action<ContentItem,string> RenameWanted=static(_,_)=>{};
 
     public ContentBrowserPane(){
         this.RowDefinitions.Add(new(){Height=GridLength.Auto});
@@ -73,6 +77,7 @@ public sealed partial class ContentBrowserPane:Grid{
 
     /// <summary>別のゲームを開いた。お気に入りとコレクションを読み直し、「コンテンツ」から始める。</summary>
     internal void OpenGame(string? Name){
+        this.FinishRename(Keep:false);
         this.Game=Name;
         this.Library=Nothing;
         this.Collections.Clear();
@@ -92,6 +97,8 @@ public sealed partial class ContentBrowserPane:Grid{
     }
     /// <summary>ファイルが変わった。今いる場所と、選んでいる物は、残っていれば保つ。</summary>
     internal void ShowLibrary(ContentLibrary Next){
+        // 名前を打っている間は並べ直さない。打ち終わってから出す。
+        if(this.EndRename!=null){this.Waiting=Next;return;}
         this.Library=Next;
         this.ShowAll();
     }
@@ -312,7 +319,11 @@ public sealed partial class ContentBrowserPane:Grid{
             }
             return;
         }
-        if(Args.Key==VirtualKey.Enter){
+        if(Args.Key==VirtualKey.F2){
+            Args.Handled=true;
+            this.Choose(Item.Path);
+            this.BeginRename(Item);
+        }else if(Args.Key==VirtualKey.Enter){
             Args.Handled=true;
             this.Open(Item);
         }else if(Args.Key==VirtualKey.Back&&this.Trail.Current!=ContentLibrary.Root){

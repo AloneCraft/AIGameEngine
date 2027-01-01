@@ -34,7 +34,8 @@ internal static class GameProjectUpgrade{
         var Package=Root.Elements("ItemGroup").Elements("PackageReference")
             .SingleOrDefault(P=>(string?)P.Attribute("Include")==GameProjectGenerator.SdkPackageId);
         if(Package==null){
-            if(Root.Elements("Import").Any(I=>(string?)I.Attribute("Project")==GameProps)){throw new InvalidOperationException("このゲームは、すでにエンジンのソースを使っています。");}
+            // 手で置いたゲームは、相対の場所で読み込むことがある。
+            if(Root.Elements("Import").Any(I=>((string?)I.Attribute("Project"))?.Replace('/','\\').EndsWith("build\\AIGameEngine.Game.props",StringComparison.OrdinalIgnoreCase)==true)){throw new InvalidOperationException("このゲームは、すでにエンジンのソースを使っています。");}
             throw new InvalidDataException("プロジェクトにゲーム SDK の参照が見つかりません。");
         }
         if((string?)Root.Attribute("Sdk")=="Microsoft.NET.Sdk"){

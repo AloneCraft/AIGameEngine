@@ -1,0 +1,154 @@
+using System.Text;
+using System.Text.Json;
+
+namespace AIGameEngine.Authoring;
+
+/// <summary>名前を変えた結果。場所はゲームのフォルダーからの相対パス。</summary>
+/// <param name="Updated">参照を書き換えたファイル。</param>
+/// <param name="Mentions">書き換えた後も、古い名前が残っているファイル。名前を組み立てて参照している所かもしれない。</param>
+public sealed record FileRenamed(string Path,string[] Updated,string[] Mentions);
+
+public sealed partial class GameWorkspace{
+    private const long LargestReferrer=8*1024*1024;
+
+    /// <summary>画面で名前を隠し、名前を変えても保つ、ファイル名の後ろの部分。</summary>
+    internal static string NameSuffix(string FileName){
+        foreach(var Compound in new[]{".material.json",".vfx.json"}){
+            if(FileName.Length>Compound.Length&&FileName.EndsWith(Compound,StringComparison.OrdinalIgnoreCase)){return FileName[^Compound.Length..];}
+        }
+        return System.IO.Path.GetExtension(FileName);
+    }
+
+    /// <summary>ゲームの仕組みが名前で探すファイルと、道具が管理する置き場は、名前を変えない。</summary>
+    internal static bool CanRenameFile(string Relative){
+        var Parts=Relative.Replace('\\','/').Split('/');
+        if(Parts.Any(static Part=>Part.Length==0||Part.StartsWith('.'))||Parts[0] is "bin" or "obj" or "Generated"){return false;}
+        if(Relative.StartsWith("Assets/Imported/",StringComparison.OrdinalIgnoreCase)){return false;}
+        var Name=Parts[^1].ToLowerInvariant();
+        return Name is not ("game.json" or "global.json" or "nuget.config" or "logicalprecision.cs")
+            &&System.IO.Path.GetExtension(Name) is not (".csproj" or ".slnx" or ".props" or ".targets" or ".meta");
+    }
+
+    /// <summary>
+    /// ファイルの名前を変える。後ろの部分は保つ。場所を書いて参照している文字のファイルと、隣の .meta も一緒に直す。
+    /// 途中で失敗したら、元に戻す。
+    /// </summary>
+    public FileRenamed RenameFile(string Name,string Relative,string NewName){
+        Relative=Relative.Replace('\\','/');
+        if(!CanRenameFile(Relative)){throw new IOException("このファイルの名前は変えられません。 "+Relative);}
+        var Root=this.Open(Name);
+        var Old=Inside(Root,Relative);
+        if(!File.Exists(Old)){throw new FileNotFoundException("ファイルが見つかりません。",Relative);}
+        var FileName=System.IO.Path.GetFileName(Relative);
+        var Stem=NewName.Trim();
+        if(Stem.Length==0||Stem.StartsWith('.')||Stem.EndsWith('.')||Stem.IndexOfAny(System.IO.Path.GetInvalidFileNameChars())>=0||ReservedDeviceNamePattern().IsMatch(Stem)){
+            throw new ArgumentException("名前に使えない文字があります。 \\ / : * ? \" < > | と、先頭や末尾の「.」は使えません。");
+        }
+        var Suffix=NameSuffix(FileName);
+        var Folder=Relative[..^FileName.Length];
+        var Next=Folder+Stem+Suffix;
+        if(Next==Relative){return new(Relative,[],[]);}
+        var New=Inside(Root,Next);
+        var CaseOnly=string.Equals(Next,Relative,StringComparison.OrdinalIgnoreCase);
+        if(!CaseOnly&&(File.Exists(New)||Directory.Exists(New)||File.Exists(New+".meta"))){throw new IOException("同じ名前のファイルがあります。 "+Stem+Suffix);}
+
+        using var Lease=WorkspaceLock.AcquireEditLock(Root);
+        var OldStem=FileName[..^Suffix.Length];
+        var Forms=new[]{(Relative,Next),(Escaped(Relative),Escaped(Next))};
+        var Edits=new List<(string Path,byte[] Before,byte[] After)>();
+        var Updated=new List<string>();
+        var Mentions=new List<string>();
+        foreach(var PathName in TextFiles(Root)){
+            var Before=File.ReadAllBytes(PathName);
+            var Marked=Before.AsSpan().StartsWith(Encoding.UTF8.Preamble);
+            string Text;
+            try{
+                Text=new UTF8Encoding(false,true).GetString(Before.AsSpan(Marked?3:0));
+            }catch(DecoderFallbackException){continue;}
+            var Changed=Text;
+            foreach(var (From,To) in Forms){Changed=ReplacePath(Changed,From,To);}
+            var Shown=System.IO.Path.GetRelativePath(Root,PathName).Replace('\\','/');
+            if(Changed!=Text){
+                byte[] After=[..(Marked?Encoding.UTF8.Preamble:[]),..Encoding.UTF8.GetBytes(Changed)];
+                Edits.Add((PathName,Before,After));
+                Updated.Add(Shown);
+            }
+            if(OldStem.Length>1&&ContainsWord(Changed.Replace(Next,""),OldStem)){Mentions.Add(Shown);}
+        }
+
+        var Moves=new List<(string From,string To)>{(Old,New)};
+        if(File.Exists(Old+".meta")){Moves.Add((Old+".meta",New+".meta"));}
+        var Moved=0;
+        var Written=0;
+        try{
+            // 中身を先に直してから動かす。.meta 自身も書き換えの対象になる。
+            foreach(var Edit in Edits){
+                Replace(Edit.Path,Edit.After);
+                Written++;
+            }
+            foreach(var (From,To) in Moves){
+                File.Move(From,To);
+                Moved++;
+            }
+        }catch{
+            for(var Index=Moved-1;Index>=0;Index--){File.Move(Moves[Index].To,Moves[Index].From);}
+            for(var Index=Written-1;Index>=0;Index--){Replace(Edits[Index].Path,Edits[Index].Before);}
+            throw;
+        }
+        string Renamed(string Path)=>Path==Relative?Next:Path==Relative+".meta"?Next+".meta":Path;
+        return new(Next,Updated.Select(Renamed).ToArray(),Mentions.Select(Renamed).ToArray());
+    }
+
+    private static string Inside(string Root,string Relative){
+        var Current=Root;
+        foreach(var Part in Relative.Split('/')){
+            if(Part is "" or "." or ".."){throw new ArgumentException("ゲームの中のファイルを指定してください。");}
+            Current=System.IO.Path.Combine(Current,Part);
+            if(new FileInfo(Current).LinkTarget!=null){throw new IOException("リンク先の名前は変えられません。");}
+        }
+        return Current;
+    }
+    private static void Replace(string PathName,byte[] Data){
+        var Temporary=System.IO.Path.Combine(System.IO.Path.GetDirectoryName(PathName)!,"."+Guid.NewGuid().ToString("N")+".tmp");
+        try{
+            File.WriteAllBytes(Temporary,Data);
+            File.Move(Temporary,PathName,true);
+        }finally{File.Delete(Temporary);}
+    }
+    /// <summary>JSON が日本語を \uXXXX で書いたときの形。</summary>
+    private static string Escaped(string Value)=>JsonSerializer.Serialize(Value)[1..^1];
+    /// <summary>参照を探すファイル。ビルドの出力、生成物、「.」で始まる物、リンク先は見ない。</summary>
+    private static IEnumerable<string> TextFiles(string Folder){
+        foreach(var Entry in new DirectoryInfo(Folder).EnumerateFileSystemInfos()){
+            if(Entry.Name.StartsWith('.')||(Entry.Attributes&FileAttributes.ReparsePoint)!=0){continue;}
+            if(Entry is FileInfo File){
+                if(File.Length<=LargestReferrer&&File.Extension.ToLowerInvariant() is ".json" or ".cs" or ".cgesurface" or ".cgeui" or ".cgeuitheme" or ".cgeplaces" or ".meta" or ".hlsl" or ".hlsli" or ".csproj"){
+                    yield return File.FullName;
+                }
+            }else if(Entry.Name is not ("bin" or "obj" or "Generated")){
+                foreach(var Found in TextFiles(Entry.FullName)){yield return Found;}
+            }
+        }
+    }
+    /// <summary>場所の全体が一致する所だけを置き換える。長い別の場所の一部は変えない。</summary>
+    private static string ReplacePath(string Text,string From,string To){
+        var Result=new StringBuilder();
+        var Done=0;
+        for(var At=Text.IndexOf(From,StringComparison.Ordinal);At>=0;At=Text.IndexOf(From,At+1,StringComparison.Ordinal)){
+            var End=At+From.Length;
+            if(At<Done||At>0&&IsPathCharacter(Text[At-1])||End<Text.Length&&IsPathCharacter(Text[End])){continue;}
+            Result.Append(Text,Done,At-Done).Append(To);
+            Done=End;
+        }
+        if(Done==0){return Text;}
+        return Result.Append(Text,Done,Text.Length-Done).ToString();
+    }
+    private static bool IsPathCharacter(char Value)=>char.IsLetterOrDigit(Value)||Value is '_' or '-' or '/' or '.';
+    private static bool ContainsWord(string Text,string Word){
+        for(var At=Text.IndexOf(Word,StringComparison.Ordinal);At>=0;At=Text.IndexOf(Word,At+1,StringComparison.Ordinal)){
+            var End=At+Word.Length;
+            if((At==0||!char.IsLetterOrDigit(Text[At-1]))&&(End==Text.Length||!char.IsLetterOrDigit(Text[End]))){return true;}
+        }
+        return false;
+    }
+}

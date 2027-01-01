@@ -31,6 +31,8 @@ public sealed partial class StudioPage{
         this.Browser.DragEnded=()=>this.DraggedAsset=null;
         this.Browser.PictureWanted=this.OpenPicture;
         this.Browser.Failed=this.ShowError;
+        this.Browser.CanRename=Item=>this.RenamableFile(Item)!=null;
+        this.Browser.RenameWanted=(Item,Name)=>this.Command(this.Browser,()=>this.RenameContent(Item,Name));
     }
 
     /// <summary>ファイルと素材を集め直す。数が多いゲームでも画面を止めないように、裏で集める。窓が隠れている間は、出たときに集める。</summary>
@@ -147,6 +149,36 @@ public sealed partial class StudioPage{
         Data.SetData(DragAssetFormat,this.DraggedAsset);
         Data.RequestedOperation=DataPackageOperation.Copy;
         return true;
+    }
+
+    // ---- 名前の変更 ----
+
+    /// <summary>名前を変えられるのは、ゲームのフォルダーにあるファイルだけ。取り込んだ素材とフォルダーは除く。</summary>
+    private string? RenamableFile(ContentItem Item){
+        if(this.Game==null||Item.IsFolder||this.ContentAssets.ContainsKey(Item.Path)||ContentLibrary.FileOf(Item.Path) is not {} Relative){return null;}
+        return GameWorkspace.CanRenameFile(Relative)?Relative:null;
+    }
+    private void RenameContent(ContentItem Item,string NewName){
+        if(this.Game is not {} Game||this.RenamableFile(Item) is not {} Relative){return;}
+        if(this.PendingWork() is {} Work){throw new InvalidOperationException(Work.What+" に保存していない変更があります。保存してから名前を変えてください。");}
+        // 開いているファイルも書き換わることがあるので、先に保存して、終わったら読み直す。
+        this.SavePending();
+        var Done=this.Workspace.RenameFile(Game,Relative,NewName);
+        this.LibraryFiles=this.Workspace.Inspect(Game).Files.ToArray();
+        if(this.Current is {} Open){
+            var Moved=string.Equals(Open.Path,Relative,StringComparison.OrdinalIgnoreCase);
+            if(Moved||Done.Updated.Contains(Open.Path,StringComparer.OrdinalIgnoreCase)){
+                this.Display(this.Workspace.Read(Game,Moved?Done.Path:Open.Path));
+            }
+        }
+        this.ContentFiles=this.ContentFiles.Select(File=>File==Relative?Done.Path:File).ToArray();
+        this.ShowContent();
+        this.Browser.Follow(ContentLibrary.PathOf(Done.Path));
+        this.RefreshContent();
+        var Report="名前を "+Path.GetFileName(Done.Path)+" に変えました";
+        if(Done.Updated.Length>0){Report+=$"。参照を {Done.Updated.Length} ファイル直しました";}
+        if(Done.Mentions.Length>0){Report+="。古い名前が残っています（確かめてください）: "+string.Join("、",Done.Mentions.Take(3));}
+        this.Status.Text=Report;
     }
 
     // ---- メニュー ----
