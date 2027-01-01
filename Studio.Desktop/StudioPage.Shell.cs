@@ -86,6 +86,7 @@ public sealed partial class StudioPage{
         this.Nodes.PreviewKeyDown+=this.NodesKeyDown;
         // 行のダブルクリックは、F と同じ。
         this.Nodes.DoubleTapped+=this.NodesDoubleTapped;
+        this.Nodes.Tapped+=this.NodesTapped;
         this.NodeSearch.PreviewKeyDown+=this.NodeSearchKeyDown;
         this.ComponentView.PreviewKeyDown+=this.DetailKeyDown;
         this.ComponentView.GotFocus+=this.DetailGotFocus;

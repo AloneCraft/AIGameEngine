@@ -13,7 +13,7 @@ namespace AIGameEngine.Studio;
 /// </summary>
 public sealed partial class StudioPage{
     private const string ProductName="AIGameEngine Studio";
-    // 窓の上端の 8px は、OS が窓の大きさを変える場所に使う。残りを押せるように、1 段目はほかの行より高くする。
+    // 窓の上端の 12px は、窓の大きさを変える場所（WindowResizeGrip）に使う。残りを押せるように、1 段目はほかの行より高くする。
     private const double LeastTitleHeight=34;
     private static readonly SolidColorBrush CloseHover=new(Windows.UI.Color.FromArgb(255,196,43,28));
     private Window? OwnWindow;
@@ -44,6 +44,7 @@ public sealed partial class StudioPage{
         this.Loaded+=(_,_)=>{
             // Uno は窓を作るときに題名とアイコンを自分の物へ替えるので、作られた後で決め直す。
             this.ShowWindowTitle();
+            WindowResizeGrip.Attach(FileChooser.HandleOf(Window));
             var Icon=Path.Combine(AppContext.BaseDirectory,"Assets","AppIcon.png");
             if(File.Exists(Icon)){Window.AppWindow.SetIcon(Icon);}
             this.XamlRoot!.Changed+=(_,_)=>this.UpdateWindowAreas();

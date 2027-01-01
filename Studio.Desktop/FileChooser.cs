@@ -47,7 +47,7 @@ internal static class FileChooser{
         Turn.Start();
         return Done.Task;
     }
-    private static nint HandleOf(Window? Owner){
+    internal static nint HandleOf(Window? Owner){
         if(Owner==null||Uno.UI.Xaml.WindowHelper.GetNativeWindow(Owner) is not {} Native){return 0;}
         return Native.GetType().GetProperty("Hwnd")?.GetValue(Native) is nint Found?Found:0;
     }
