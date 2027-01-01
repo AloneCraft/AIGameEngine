@@ -102,15 +102,19 @@ public sealed unsafe partial class StageRenderer{
         fixed(byte*PEarlier="EARLIER\0"u8)
         fixed(byte*PVertexShader=VertexShader)
         fixed(byte*PPixelShader=PixelShader){
-            var InputElements=stackalloc D3D12_INPUT_ELEMENT_DESC[4];
+            var InputElements=stackalloc D3D12_INPUT_ELEMENT_DESC[5];
             var InputElementCount=0u;
             switch(Desc.InputLayout){
-                case StageInputLayout.Mesh:
+                case StageInputLayout.Mesh or StageInputLayout.MeshWithEarlier:
                     InputElements[0]=new(){SemanticName=(sbyte*)PPosition,Format=DXGI_FORMAT_R32G32B32_FLOAT,InputSlotClass=D3D12_INPUT_CLASSIFICATION_PER_VERTEX_DATA};
                     InputElements[1]=new(){SemanticName=(sbyte*)PNormal,Format=DXGI_FORMAT_R32G32B32_FLOAT,AlignedByteOffset=12,InputSlotClass=D3D12_INPUT_CLASSIFICATION_PER_VERTEX_DATA};
                     InputElements[2]=new(){SemanticName=(sbyte*)PTangent,Format=DXGI_FORMAT_R32G32B32A32_FLOAT,AlignedByteOffset=24,InputSlotClass=D3D12_INPUT_CLASSIFICATION_PER_VERTEX_DATA};
                     InputElements[3]=new(){SemanticName=(sbyte*)PTexCoord,Format=DXGI_FORMAT_R32G32_FLOAT,AlignedByteOffset=40,InputSlotClass=D3D12_INPUT_CLASSIFICATION_PER_VERTEX_DATA};
                     InputElementCount=4;
+                    if(Desc.InputLayout==StageInputLayout.MeshWithEarlier){
+                        InputElements[4]=new(){SemanticName=(sbyte*)PEarlier,Format=DXGI_FORMAT_R32G32B32_FLOAT,InputSlot=1,InputSlotClass=D3D12_INPUT_CLASSIFICATION_PER_VERTEX_DATA};
+                        InputElementCount=5;
+                    }
                     break;
                 case StageInputLayout.OverlayColor:
                     InputElements[0]=new(){SemanticName=(sbyte*)PPosition,Format=DXGI_FORMAT_R32G32B32_FLOAT,InputSlotClass=D3D12_INPUT_CLASSIFICATION_PER_VERTEX_DATA};

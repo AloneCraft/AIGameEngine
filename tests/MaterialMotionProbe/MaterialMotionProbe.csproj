@@ -1,0 +1,14 @@
+<Project>
+  <!-- tests/ の下でも、ゲームとして ECS のコードを生成する。 -->
+  <PropertyGroup>
+    <CgeTestProject>false</CgeTestProject>
+  </PropertyGroup>
+  <Import Project="Sdk.props" Sdk="Microsoft.NET.Sdk" />
+  <!-- 頂点を動かす材質（.cgesurface の offset）が、続くコマの重ね合わせで乱れないかを確かめる小さなゲーム。tests/Engine.Tests/EngineProbe が窓を出さずに動かす。 -->
+  <Import Project="..\..\build\AIGameEngine.Game.props" />
+  <PropertyGroup>
+    <RootNamespace>MaterialMotionProbe</RootNamespace>
+    <AssemblyName>MaterialMotionProbe</AssemblyName>
+  </PropertyGroup>
+  <Import Project="Sdk.targets" Sdk="Microsoft.NET.Sdk" />
+</Project>

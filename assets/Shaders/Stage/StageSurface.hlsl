@@ -530,6 +530,9 @@ struct MovedObject
     row_major float4x4 ToBefore;
 };
 StructuredBuffer<MovedObject> MovedObjects : register(t29);
+// 先頭の 2 件は、材質の計算が頂点を動かす物のための共通の値。今の座標から前のフレームの画面へ写す行列と、前のフレームの時刻（1 行目の x が秒、y が 1 フレームの秒）。
+static const uint MovedClipSlot = 0u;
+static const uint MovedTimeSlot = 1u;
 float VolumeTile(float3 projected, float4 uvScaleOffset, float bias)
 {
     float2 tileUv = projected.xy * float2(0.5, -0.5) + 0.5;

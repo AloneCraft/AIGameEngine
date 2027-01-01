@@ -22,6 +22,8 @@ public enum StageInputLayout{
     Screen,
     /// <summary>位置と、2 本目の頂点の列にある前のフレームの位置（動きのぶれ）。</summary>
     MeshMotion,
+    /// <summary><see cref="Mesh"/> と、2 本目の頂点の列にある前のフレームの位置（材質の計算が頂点を動かす物の動き）。</summary>
+    MeshWithEarlier,
 }
 /// <summary>三角形を塗るか、辺だけを描くか。</summary>
 public enum StageFillMode{
@@ -195,6 +197,7 @@ public static class StagePipelines{
         ("VSMain","ValuesPSMain",StageFillMode.Solid)=>Desc with{VertexEntry="ProgramVSMain",PixelEntry="ProgramValuesPSMain",Program=Program},
         ("VSMain","BlendPSMain",StageFillMode.Solid)=>Desc with{VertexEntry="ProgramVSMain",PixelEntry="ProgramBlendPSMain",Program=Program},
         ("VSShadowMain","ShadowPSMain",StageFillMode.Solid)=>Desc with{VertexEntry="ProgramShadowVSMain",PixelEntry="ProgramShadowPSMain",Program=Program},
+        ("ObjectMotionVSMain","ObjectMotionPSMain",StageFillMode.Solid)=>Desc with{VertexEntry="ProgramMotionVSMain",PixelEntry="ProgramMotionPSMain",InputLayout=StageInputLayout.MeshWithEarlier,Program=Program},
         _=>null,
     };
     /// <summary>材質の計算 <paramref name="Program"/> で、画像へ四角形を描く（<see cref="RenderCanvasDraw"/>）。初めて使うときに作る。</summary>

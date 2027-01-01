@@ -1,0 +1,15 @@
+// 光る縞の球。Mode が 1 なら右へ Speed（m/s）で動かし続け、2 なら面の向きへ波打たせる。
+//@blend Opaque
+//@lighting Unlit
+//@offset
+//@value Mode = 0
+//@value Speed = 0
+void MaterialSurface(MaterialInputs m,inout MaterialOutputs o){
+    o.BaseColor=0.0;
+    o.Emissive=frac(m.LocalPosition.y*6.0)>0.5?40.0:12.0;
+}
+float3 MaterialOffset(MaterialInputs m){
+    if(Mode.x>1.5){return m.VertexNormal*sin(m.LocalPosition.y*13.0+m.Time*Speed.x*4.0)*0.2;}
+    if(Mode.x>0.5){return float3(Speed.x*(m.Time-1.0),0.0,0.0);}
+    return 0.0;
+}
