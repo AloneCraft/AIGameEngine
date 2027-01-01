@@ -11,14 +11,10 @@
     A target's Condition is evaluated before its DependsOnTargets run, so the conditions on the scenes found by a target sit on the tasks.
   -->
   <ItemGroup>
-    <Reference Include="Destruction.Core" HintPath="$(CgeEngineRoot)modules\Destruction.Core.dll" Condition="'$(CgeEngineMode)' == 'Package'" />
-    <Reference Include="Destruction.Runtime" HintPath="$(CgeEngineRoot)modules\Destruction.Runtime.dll" Condition="'$(CgeEngineMode)' == 'Package'" />
     <AdditionalFiles Include="$(MSBuildThisFileDirectory)Destruction.cgeplugin" />
   </ItemGroup>
   <PropertyGroup>
     <CgeDestructionCookProject>$(MSBuildThisFileDirectory)Cook\Destruction.Cook.csproj</CgeDestructionCookProject>
-    <!-- PackageMode: the SDK package carries the built Cook module next to its sources; SourceMode builds it (_CgeBuildDestructionTools). -->
-    <CgeDestructionCookModule Condition="'$(CgeEngineMode)' == 'Package'">$(MSBuildThisFileDirectory)Cook\lib\Destruction.Cook.dll</CgeDestructionCookModule>
   </PropertyGroup>
 
   <Target Name="_CgeFindDestructionScenes" Condition="'$(DesignTimeBuild)' != 'true'">
@@ -45,7 +41,7 @@
     </ItemGroup>
   </Target>
 
-  <Target Name="_CgeBuildDestructionTools" DependsOnTargets="_CgeFindDestructionScenes;_CgeEnsureCgeTool" Condition="'$(DesignTimeBuild)' != 'true' and '$(CgeEngineMode)' != 'Package'">
+  <Target Name="_CgeBuildDestructionTools" DependsOnTargets="_CgeFindDestructionScenes;_CgeEnsureCgeTool" Condition="'$(DesignTimeBuild)' != 'true'">
     <PropertyGroup Condition="'@(CgeDestructionScene)' != ''">
       <CgeCookCli>$(CgeToolDll)</CgeCookCli>
       <CgeDestructionCookModule>$([System.IO.Path]::GetDirectoryName('$(CgeToolDll)'))\Engine.dll</CgeDestructionCookModule>

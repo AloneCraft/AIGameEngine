@@ -2,16 +2,16 @@
   <!--
     NuGet entry point of the engine SDK package (ADR-0065). It selects PackageMode and applies the same
     game-project conventions as a repository build: the package root mirrors the repository, so
-    AIGameEngine.Game.props resolves the shared sources and shaders inside the package.
+    AIGameEngine.Game.props resolves the shared shaders, fonts and plugins inside the package.
+    The package builds Windows games with the default numeric setting.
   -->
   <PropertyGroup>
     <CgeEngineMode>Package</CgeEngineMode>
-    <CgeTargetPlatforms Condition="'$(CgeTargetPlatforms)' == ''">Windows;Android;Browser</CgeTargetPlatforms>
+    <CgeTargetPlatforms Condition="'$(CgeTargetPlatforms)' == ''">Windows</CgeTargetPlatforms>
     <CgeEngineRoot>$([System.IO.Path]::GetFullPath('$(MSBuildThisFileDirectory)..'))\</CgeEngineRoot>
-    <!-- tools\Cge carries the shader-graph, scene-schema and content commands. -->
+    <!-- tools\Cge carries the shader-graph, scene-schema, content and cook commands. -->
     <CgeToolDll>$(CgeEngineRoot)tools\Cge\Cge.dll</CgeToolDll>
-    <!-- ADR-0079: run a plugin's Cook module with "dotnet $(CgeCookCli) cook <module.dll> <input> <output-directory>". -->
-    <CgeCookCli>$(CgeEngineRoot)tools\Cook\Cook.Cli.dll</CgeCookCli>
+    <CgeCookCli>$(CgeToolDll)</CgeCookCli>
     <CustomBeforeMicrosoftCommonTargets Condition="'$(CustomBeforeMicrosoftCommonTargets)' == ''">$(MSBuildThisFileDirectory)AIGameEngine.NumericProfile.BeforeCommon.targets</CustomBeforeMicrosoftCommonTargets>
   </PropertyGroup>
   <Import Project="$(MSBuildThisFileDirectory)AIGameEngine.Game.props" />

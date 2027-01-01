@@ -11,14 +11,10 @@
     A target's Condition is evaluated before its DependsOnTargets run, so the conditions on the scenes found by a target sit on the tasks.
   -->
   <ItemGroup>
-    <Reference Include="Navigation.Core" HintPath="$(CgeEngineRoot)modules\Navigation.Core.dll" Condition="'$(CgeEngineMode)' == 'Package'" />
-    <Reference Include="Navigation.Runtime" HintPath="$(CgeEngineRoot)modules\Navigation.Runtime.dll" Condition="'$(CgeEngineMode)' == 'Package'" />
     <AdditionalFiles Include="$(MSBuildThisFileDirectory)Navigation.cgeplugin" />
   </ItemGroup>
   <PropertyGroup>
     <CgeNavigationCookProject>$(MSBuildThisFileDirectory)Cook\Navigation.Cook.csproj</CgeNavigationCookProject>
-    <!-- PackageMode: the SDK package carries the built Cook module next to its sources; SourceMode builds it (_CgeBuildNavigationTools). -->
-    <CgeNavigationCookModule Condition="'$(CgeEngineMode)' == 'Package'">$(MSBuildThisFileDirectory)Cook\lib\Navigation.Cook.dll</CgeNavigationCookModule>
   </PropertyGroup>
 
   <Target Name="_CgeFindNavigationScenes" Condition="'$(DesignTimeBuild)' != 'true'">
@@ -45,7 +41,7 @@
     </ItemGroup>
   </Target>
 
-  <Target Name="_CgeBuildNavigationTools" DependsOnTargets="_CgeFindNavigationScenes;_CgeEnsureCgeTool" Condition="'$(DesignTimeBuild)' != 'true' and '$(CgeEngineMode)' != 'Package'">
+  <Target Name="_CgeBuildNavigationTools" DependsOnTargets="_CgeFindNavigationScenes;_CgeEnsureCgeTool" Condition="'$(DesignTimeBuild)' != 'true'">
     <PropertyGroup Condition="'@(CgeNavigationScene)' != ''">
       <CgeCookCli>$(CgeToolDll)</CgeCookCli>
       <CgeNavigationCookModule>$([System.IO.Path]::GetDirectoryName('$(CgeToolDll)'))\Engine.dll</CgeNavigationCookModule>

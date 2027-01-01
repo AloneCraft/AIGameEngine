@@ -52,6 +52,7 @@
   <Import Project="..\..\build\AIGameEngine.KernelSource.targets" />
   <ItemGroup>
     <InternalsVisibleTo Include="Studio.Desktop" />
+    <InternalsVisibleTo Include="Cge" />
     <InternalsVisibleTo Include="Engine.Tests" />
     <InternalsVisibleTo Include="StudioDesktopProbe" />
     <InternalsVisibleTo Include="UiPreview" />
