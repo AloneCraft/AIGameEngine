@@ -323,8 +323,10 @@ internal static partial class LightingProbe{
 
     /// <summary>処理ごとの GPU の使用時間を、Windows の計数器から続けて読む。</summary>
     private sealed partial class GpuWatch:IDisposable{
-        private const string Script="""
-            while($true){
+        /// <summary>検査が強制終了されると <see cref="Dispose"/> は動かない。裏に残らないように、検査の処理が終わったら自分で終わる。</summary>
+        private static readonly string Script=$$"""
+            try{$Probe=[Diagnostics.Process]::GetProcessById({{Environment.ProcessId}});$null=$Probe.Handle}catch{exit}
+            while(-not $Probe.HasExited){
                 $Rows=Get-CimInstance -Query "SELECT Name,RunningTime,Timestamp_Sys100NS FROM Win32_PerfRawData_GPUPerformanceCounters_GPUEngine WHERE Name LIKE '%engtype_3D' OR Name LIKE '%engtype_Compute%'"
                 foreach($Row in $Rows){[Console]::Out.WriteLine($Row.Name+' '+$Row.RunningTime)}
                 if($Rows){[Console]::Out.WriteLine('== '+$Rows[0].Timestamp_Sys100NS)}
