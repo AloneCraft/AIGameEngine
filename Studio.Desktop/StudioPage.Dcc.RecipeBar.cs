@@ -47,6 +47,15 @@ internal sealed class DccRecipeBar:Grid{
         this.Children.Add(New);
     }
 
+    /// <summary>開いた物か、自分で保存した物の名前。まだなければ null。</summary>
+    internal string? OpenedName{
+        get{
+            if(this.OpenedPath==null){return null;}
+            return Path.GetFileName(this.OpenedPath)[..^this.Suffix.Length];
+        }
+    }
+    internal bool IsChanged=>this.Changed;
+
     internal string AssetName=>this.NameBox.Text.Trim();
 
     /// <summary>編集したことを覚える。保存せずに別の物を開くとき、確かめるために使う。</summary>

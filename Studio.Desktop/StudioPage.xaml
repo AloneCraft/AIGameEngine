@@ -180,14 +180,18 @@
                         <ScrollViewer Grid.Row="2" Background="{StaticResource UiPanel}" Padding="1" VerticalScrollBarVisibility="Auto">
                             <StackPanel Spacing="2">
                                 <!-- ルーラー・カメラカット帯・キーフレーム視覚タイムライン -->
-                                <Border x:Name="TimelineVisualHost" Background="{StaticResource UiVoid}" BorderBrush="{StaticResource UiHover}" BorderThickness="1" MinHeight="180"/>
-                                <StackPanel x:Name="TimelineTracks" Spacing="2"/>
+                                <Grid>
+                                    <Border x:Name="TimelineVisualHost" Background="{StaticResource UiVoid}" BorderBrush="{StaticResource UiHover}" BorderThickness="1"/>
+                                    <!-- 絵の行と同じ高さの、役と項目の行 -->
+                                    <StackPanel x:Name="TimelineTracks" HorizontalAlignment="Left" VerticalAlignment="Top"/>
+                                    <TextBlock x:Name="TimelineEmptyHint" Foreground="{StaticResource UiSub}" TextWrapping="Wrap" HorizontalAlignment="Center" VerticalAlignment="Center" IsHitTestVisible="False" Text="アウトライナーから、動かす物をここへ落としてください。"/>
+                                </Grid>
                             </StackPanel>
                         </ScrollViewer>
                         <!-- 選んだキー、カット、合図、音の編集（選んだときだけ出す） -->
                         <ScrollViewer x:Name="TimelineSelectionHost" Grid.Row="3" Visibility="Collapsed" Background="{StaticResource UiCell}" Padding="1" HorizontalScrollMode="Auto" HorizontalScrollBarVisibility="Hidden" VerticalScrollBarVisibility="Disabled"/>
                         <Border Grid.Row="4" Background="{StaticResource UiPanel}" Padding="1">
-                            <TextBlock x:Name="TimelineSummary" Foreground="{StaticResource UiSub}" TextWrapping="Wrap" Text="目盛りを押すと時刻が動きます。キー、カット、合図、音は、押すと下で直せます。"/>
+                            <TextBlock x:Name="TimelineSummary" Foreground="{StaticResource UiSub}" TextWrapping="Wrap" Text="①アウトライナーから物を落とす　②時刻を選んで、物を動かす　③行の ◇ を押す"/>
                         </Border>
                     </Grid>
                     <Grid ui:DockHost.Pane="source" ui:DockHost.Title="コード・グラフ" ui:DockHost.Icon="code" ui:DockHost.Tab="SourceTab" x:Name="SourceDock" RowSpacing="2" Background="{StaticResource UiVoid}">
@@ -290,13 +294,14 @@
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/>
                                 <ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/>
-                                <ColumnDefinition Width="Auto"/>
+                                <ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/>
                             </Grid.ColumnDefinitions>
+                            <Button x:Name="AddSequenceButton" Grid.Column="1" Style="{StaticResource UiCompactIcon}" ui:Ui.Icon="timeline" AutomationProperties.Name="演出を追加" ToolTipService.ToolTip="演出（シーケンサー）をシーンに足し、タイムラインで開く" Click="AddSequence"/>
                             <Button x:Name="AddNodeButton" ui:Ui.Icon="plus" ui:Ui.Label="追加" ToolTipService.ToolTip="選んでいる物の下に、空の物を追加" Click="AddEmptyNode"/>
-                            <Button x:Name="DuplicateNodeButton" Grid.Column="1" Style="{StaticResource UiCompactIcon}" ui:Ui.Icon="copy" AutomationProperties.Name="複製" ToolTipService.ToolTip="選択中の物を複製" Visibility="Collapsed" Click="DuplicateSelectedNode"/>
-                            <Button x:Name="RemoveNodeButton" Grid.Column="2" Style="{StaticResource UiCompactIcon}" ui:Ui.Icon="trash" AutomationProperties.Name="削除" ToolTipService.ToolTip="選択中の物を削除" Visibility="Collapsed" Click="RemoveSelectedNode"/>
-                            <Button x:Name="AddComponentButton" Grid.Column="3" Style="{StaticResource UiCompactIcon}" ui:Ui.Icon="sliders" AutomationProperties.Name="部品を追加" ToolTipService.ToolTip="選択中の物に部品を追加" Visibility="Collapsed" Click="ChooseComponent"/>
-                            <Button x:Name="SceneMoreButton" Grid.Column="4" Style="{StaticResource UiCompactIcon}" ui:Ui.Icon="more" AutomationProperties.Name="場面と物の操作" ToolTipService.ToolTip="新しい場面・起動順・素材・部品を外す" Click="OpenSceneMoreMenu"/>
+                            <Button x:Name="DuplicateNodeButton" Grid.Column="2" Style="{StaticResource UiCompactIcon}" ui:Ui.Icon="copy" AutomationProperties.Name="複製" ToolTipService.ToolTip="選択中の物を複製" Visibility="Collapsed" Click="DuplicateSelectedNode"/>
+                            <Button x:Name="RemoveNodeButton" Grid.Column="3" Style="{StaticResource UiCompactIcon}" ui:Ui.Icon="trash" AutomationProperties.Name="削除" ToolTipService.ToolTip="選択中の物を削除" Visibility="Collapsed" Click="RemoveSelectedNode"/>
+                            <Button x:Name="AddComponentButton" Grid.Column="4" Style="{StaticResource UiCompactIcon}" ui:Ui.Icon="sliders" AutomationProperties.Name="部品を追加" ToolTipService.ToolTip="選択中の物に部品を追加" Visibility="Collapsed" Click="ChooseComponent"/>
+                            <Button x:Name="SceneMoreButton" Grid.Column="5" Style="{StaticResource UiCompactIcon}" ui:Ui.Icon="more" AutomationProperties.Name="場面と物の操作" ToolTipService.ToolTip="新しい場面・起動順・素材・部品を外す" Click="OpenSceneMoreMenu"/>
                         </Grid>
                     </Grid>
                     <ScrollViewer ui:DockHost.Pane="details" ui:DockHost.Title="詳細" ui:DockHost.Icon="sliders" ui:DockHost.Tab="DetailTab" x:Name="ComponentView" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" HorizontalScrollMode="Disabled">
@@ -623,6 +628,7 @@
         <StackPanel x:Name="SceneAddMenu" Spacing="2" Background="{StaticResource UiVoid}" Padding="1" HorizontalAlignment="Left" VerticalAlignment="Top" Visibility="Collapsed">
             <Button Style="{StaticResource UiMenuItem}" ui:Ui.Icon="plus" ui:Ui.Label="空の物を追加" Click="AddEmptyNode"/>
             <Button x:Name="AddFloorButton" Style="{StaticResource UiMenuItem}" ui:Ui.Icon="floor" ui:Ui.Label="床を追加" Click="AddFloor"/>
+            <Button Style="{StaticResource UiMenuItem}" ui:Ui.Icon="timeline" ui:Ui.Label="演出を追加" Click="AddSequence"/>
         </StackPanel>
         <!-- シーン階層の「…」メニュー（たまに使う場面・素材・部品削除操作を集約） -->
         <StackPanel x:Name="SceneMoreMenu" Spacing="2" Background="{StaticResource UiVoid}" Padding="1" HorizontalAlignment="Left" VerticalAlignment="Top" Visibility="Collapsed">

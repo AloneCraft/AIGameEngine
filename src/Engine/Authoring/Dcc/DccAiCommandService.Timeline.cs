@@ -141,7 +141,7 @@ public static partial class DccAiCommandService{
     }
 
     /// <summary>編集データ、演出、時間割のどれとも重ならない名前。</summary>
-    private static string FreeTimelineName(string GameDir,string Name,string Suffix,string Folder=DccTimelineDocument.Folder){
+    internal static string FreeTimelineName(string GameDir,string Name,string Suffix,string Folder=DccTimelineDocument.Folder){
         var Free=Name;
         for(var Number=2;File.Exists(DccRecipeFiles.Target(GameDir,Folder,Suffix,Free))
             ||File.Exists(DccRecipeFiles.Target(GameDir,DccTimelineDocument.Folder,DccTimelineDocument.Suffix,Free))

@@ -5,7 +5,7 @@ namespace AIGameEngine.Studio;
 
 /// <summary>タイムラインに物を足す操作と、選んだ物を直す欄。</summary>
 public sealed partial class StudioPage{
-    private const string ClipItem="動きのファイル";
+    private const string ClipLabel="動きのファイル";
     private TimelineItem? EditedTimelineItem;
     private bool TimelineEditorStale;
     private string LastKeyTarget="",LastKeyItem="";
@@ -42,7 +42,7 @@ public sealed partial class StudioPage{
             var Target=Targets[TargetBox.SelectedIndex];
             foreach(var Entry in Target.Items){ItemBox.Items.Add(Entry.Label);}
             Clip=DccTimelineScene.ReadClip(Scene,Target.Name);
-            if(Clip!=null){ItemBox.Items.Add(ClipItem);}
+            if(Clip!=null){ItemBox.Items.Add(ClipLabel);}
             ItemBox.SelectedIndex=Math.Max(0,ItemBox.Items.IndexOf(this.LastKeyItem));
         }
         TargetBox.SelectionChanged+=(_,_)=>ShowItems();
@@ -239,20 +239,30 @@ public sealed partial class StudioPage{
 
     /// <summary>時刻の欄。時刻を変えると順番が変わるので、そのときだけ欄を作り直す。</summary>
     private void AddTickField(Panel Row,TimelineItem Item)=>DccAsk.Field(Row,"時刻（秒）",DccAsk.Number(Math.Round(this.TickOf(Item)/(double)DccTimelineDocument.TickRate,3),0,36000,0.1,Seconds=>{
-        this.PutTick(Item,(long)Math.Round(Seconds*DccTimelineDocument.TickRate));
+        var Tick=(long)Math.Round(Seconds*DccTimelineDocument.TickRate);
+        if(Item.Kind==TimelineItemKind.Key){
+            this.MoveKeys(Item,Tick);
+            return;
+        }
+        this.PutTick(Item,Tick);
         this.SettleTick(Item);
     }));
 
     private void BuildKeyEditor(StackPanel Row,TimelineItem Item){
-        var Track=this.TimelineSequence.ScalarTracks[Item.Index];
-        Row.Children.Add(Ui.Line("key",TrackLabel(Track.TargetPath)));
-        DccAsk.Field(Row,"値",DccAsk.Number(Track.Keys[Item.Key].Value,double.MinValue,double.MaxValue,0.1,Value=>this.EditTimelineItem(Item,"キーの値を変更",()=>
-            Track.Keys[Item.Key]=Track.Keys[Item.Key] with{Value=Math.Round(Value,4)})));
+        var Keys=DccTimelineRoles.Together(this.Timeline,Item.Index,Item.Key);
+        var Place=this.TimelineRows.FirstOrDefault(Each=>Each.Tracks.Contains(Item.Index));
+        var Title=this.TimelineSequence.ScalarTracks[Item.Index].TargetPath;
+        if(Place is {Role.Length:>0}){Title=Place.Role+" "+Place.Label;}
+        Row.Children.Add(Ui.Line("key",Title));
+        foreach(var (Index,Key) in Keys){
+            var Track=this.TimelineSequence.ScalarTracks[Index];
+            var Label="値";
+            if(Keys.Count>1){Label="値 "+Track.TargetPath[(Track.TargetPath.LastIndexOf('.')+1)..];}
+            DccAsk.Field(Row,Label,DccAsk.Number(Track.Keys[Key].Value,double.MinValue,double.MaxValue,0.1,Value=>this.EditTimelineItem(Item,"キーの値を変更",()=>
+                Track.Keys[Key]=Track.Keys[Key] with{Value=Math.Round(Value,4)})));
+        }
         this.AddTickField(Row,Item);
-        Row.Children.Add(Ui.Button("move","再生位置へ",()=>{
-            this.PutTick(Item,this.TimelineTick);
-            this.SettleTick(Item);
-        }));
+        Row.Children.Add(Ui.Button("move","再生位置へ",()=>this.MoveKeys(Item,this.TimelineTick)));
     }
 
     private void BuildCutEditor(StackPanel Row,TimelineItem Item){
@@ -324,9 +334,7 @@ public sealed partial class StudioPage{
         if(!this.IsInTimeline(Item)){return;}
         switch(Item.Kind){
             case TimelineItemKind.Key:
-                var Track=this.TimelineSequence.ScalarTracks[Item.Index];
-                Track.Keys.RemoveAt(Item.Key);
-                if(Track.Keys.Count==0){this.TimelineSequence.ScalarTracks.RemoveAt(Item.Index);}
+                DccTimelineRoles.RemoveKeys(this.Timeline,DccTimelineRoles.Together(this.Timeline,Item.Index,Item.Key));
                 break;
             case TimelineItemKind.Cut:this.Timeline.CameraCuts.RemoveAt(Item.Index);break;
             case TimelineItemKind.Notify:this.TimelineSequence.Notifies.RemoveAt(Item.Index);break;

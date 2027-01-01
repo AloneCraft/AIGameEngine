@@ -1,0 +1,19 @@
+{
+  "utc": "2027-01-01T15:53:58Z",
+  "sourceFingerprint": "46371a3d68027d243c1a275aa381fad0c9e844ef2e504116ba2bdf8670294db1",
+  "freezeFingerprint": "16a6e9b59f700228d8be9ca2a37d134fc893a1793ba9239d1906196119452dd3",
+  "checks": [
+    "build-tests",
+    "build-studio",
+    "roles",
+    "screen"
+  ],
+  "mutants": [
+    "same-mark",
+    "turn-around",
+    "one-axis",
+    "lost-roles",
+    "draft-into-scene",
+    "no-drop"
+  ]
+}

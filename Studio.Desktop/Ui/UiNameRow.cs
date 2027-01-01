@@ -45,6 +45,7 @@ public sealed partial class UiNameRow:UserControl{
     /// <summary>部品の型名（名前空間は付けても付けなくてもよい）に合うアイコン。</summary>
     internal static string ComponentIcon(string Type)=>Type[(Type.LastIndexOf('.')+1)..] switch{
         "Transform"=>"move",
+        "Sequence"=>"timeline",
         "PlayerStart"=>"flag",
         "Terrain"=>"ramp",
         "ParticleBurst"=>"motion",
@@ -65,7 +66,7 @@ public sealed partial class UiNameRow:UserControl{
 
     /// <summary>シーンの物のアイコン。見た目や役割を表す部品を先に選ぶ。</summary>
     internal static string NodeIcon(IReadOnlyList<string> Types,bool HasChildren){
-        foreach(var Icon in new[]{"light","sky","flag","person","eye","sound","motion","ramp","mesh"}){
+        foreach(var Icon in new[]{"timeline","light","sky","flag","person","eye","sound","motion","ramp","mesh"}){
             if(Types.Any(Type=>ComponentIcon(Type)==Icon)){return Icon;}
         }
         if(HasChildren){return "folder";}

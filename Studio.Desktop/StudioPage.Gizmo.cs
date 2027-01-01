@@ -34,6 +34,14 @@ public sealed partial class StudioPage{
         this.DrawGizmo();
     }
 
+    /// <summary>つかむ印を出すシーン。時刻の値を見せている間は、見えている場所に出す。</summary>
+    private Document? GizmoScene{
+        get{
+            if(this.TimelineInScene is {} Shown&&this.TimelineGizmoScene!=null&&this.ViewportDocument?.Text==Shown.Base){return this.TimelineGizmoScene;}
+            return this.ViewportDocument;
+        }
+    }
+
     private SceneGizmo? CreateGizmo(Document? Document,string? Id=null){
         if(Document==null||(Id??this.ActiveNodeId)==null||this.NavigationPreview.ActualWidth<=0||this.NavigationPreview.ActualHeight<=0){return null;}
         var (Eye,Rotation)=this.NavigationPreview.ViewPose;
@@ -66,7 +74,7 @@ public sealed partial class StudioPage{
     /// <summary>いま見せるギズモ。3D 画面を出せないときと、シーンの文字を読めない間は null。</summary>
     private SceneGizmo? ShownGizmo(){
         if(!this.ShowsGizmo||this.SceneGeometry==null||this.NavigationPreview.IsWebGpuInitialized!=true){return null;}
-        try{return this.CreateGizmo(this.ViewportDocument) is {Selection:not null} Gizmo?Gizmo:null;}
+        try{return this.CreateGizmo(this.GizmoScene) is {Selection:not null} Gizmo?Gizmo:null;}
         catch(Exception Error)when(Error is JsonException or InvalidOperationException or FormatException){return null;}
     }
     private void LabelGizmo(){
@@ -183,7 +191,7 @@ public sealed partial class StudioPage{
         this.NavigationPreview.EndCursorLock(this);
         this.NavigationPreview.InputHost.ReleasePointerCapture(Args.Pointer);
         Args.Handled=true;
-        var Before=this.ViewportDocument;
+        var (Before,Held)=(this.ViewportDocument,false);
         this.Command(Sender,()=>{
             // PointerUp 内の Cancel() で Active / Amount が消える前に、操作内容の文字を確定させる。
             Gizmo.PointerMoveInfinite(TotalDrag);
@@ -196,12 +204,19 @@ public sealed partial class StudioPage{
             };
             Gizmo.Cancel();
             if(Current is not {} Edit){return;}
-            var Scene=this.SceneForEdit();
-            this.ShowSceneEdit(Scene,SceneEditing.SetTransform(Scene,Edit.Id,Edit.Member,Edit.Value),Edit.Id,
-                Icon,$"{Gizmo.SelectionName} を{Verb}",Detail);
+            Held=this.FinishTransform(Edit.Id,Edit.Member,Edit.Value,Icon,$"{Gizmo.SelectionName} を{Verb}",Detail);
         });
         // 新しい形を読み込むときは、届くまで動かした見た目を保つ。値が変わらなかったときは元へ戻す。
-        if(this.ViewportDocument==Before){this.NavigationPreview.Preview(null);}
+        if(!Held&&this.ViewportDocument==Before){this.NavigationPreview.Preview(null);}
         this.FinishGizmoDrag();
+    }
+
+    /// <summary>軸のドラッグで決めた値を、シーンに入れる。タイムラインで動かしている項目なら、キーにする前の仮の値にする。</summary>
+    /// <returns>仮の値にしたら真。シーンは変わっていない。</returns>
+    internal bool FinishTransform(string Id,string Member,JsonElement Value,string Icon,string Title,string Detail){
+        if(this.KeepAsDraft(Id,Member,Value)){return true;}
+        var Scene=this.SceneForEdit();
+        this.ShowSceneEdit(Scene,SceneEditing.SetTransform(Scene,Id,Member,Value),Id,Icon,Title,Detail);
+        return false;
     }
 }

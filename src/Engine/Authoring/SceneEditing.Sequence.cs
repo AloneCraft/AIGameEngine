@@ -59,7 +59,7 @@ public static partial class SceneEditing{
         var Siblings=ChildrenOf(Root);
         var Notes=new List<string>();
         var Player=Walk(Root).Select(static Entry=>Entry.Node).FirstOrDefault(Node=>(string?)MembersOf(Node,SequenceType)?["Asset"]==Plan.AssetPath)
-            ??NamedOrNew(Siblings,"演出 "+Plan.Name);
+            ??NewPlayer(Siblings,Plan.Name);
         SetMembers(Player,TransformType,new(),new());
         var Initial=new JsonObject();
         // 2 つ同時に流すと、カメラの取り合いになる。
@@ -93,6 +93,32 @@ public static partial class SceneEditing{
         PlaceSequenceSound(Siblings,Plan);
         return new(Format(Scene),(string)Player["id"]!,Notes);
     }
+
+    /// <summary>物に、時間割が探す目印を付ける。もう目印があれば、名前を替える。</summary>
+    internal static string MarkSequenceTarget(Document Doc,string Id,string Name){
+        var Scene=Parse(Doc);
+        SetMembers(Find(Scene,Id),SequenceTargetType,new(){["Name"]=Name},new());
+        return Format(Scene);
+    }
+
+    /// <summary>物に付いている目印。なければ null。</summary>
+    internal static string? SequenceMarkOf(JsonObject Node){
+        if((string?)MembersOf(Node,SequenceTargetType)?["Name"] is {Length:>0} Name){return Name;}
+        return null;
+    }
+
+    internal static bool IsSequencePlayer(JsonObject Node)=>MembersOf(Node,SequenceType)!=null;
+
+    /// <summary>演出を置いた物が再生する時間割。演出でなければ null。</summary>
+    public static string? SequenceAssetOf(string SceneText,string Id){
+        var Node=Walk(Parse(new("",SceneText,""))["root"]!.AsObject()).Select(static Entry=>Entry.Node).FirstOrDefault(Entry=>(string?)Entry["id"]==Id);
+        if(Node==null||MembersOf(Node,SequenceType) is not {} Player){return null;}
+        return (string?)Player["Asset"]??"";
+    }
+
+    /// <summary>その時間割を再生する物。なければ null。</summary>
+    public static string? SequencePlayerOf(string SceneText,string AssetPath)=>
+        (string?)Walk(Parse(new("",SceneText,""))["root"]!.AsObject()).Select(static Entry=>Entry.Node).FirstOrDefault(Node=>(string?)MembersOf(Node,SequenceType)?["Asset"]==AssetPath)?["id"];
 
     /// <summary>時間割の名前が指す物。目印、物の名前、「物の名前/中の物の名前」の順に探す。</summary>
     internal static JsonObject? FindSequenceTarget(JsonObject Root,string Name){
@@ -306,6 +332,15 @@ public static partial class SceneEditing{
     });
     private static decimal Rounded(float Value)=>Math.Round((decimal)Value,4);
     private static decimal Turns(float Degrees)=>Math.Round((decimal)Degrees/360m,7);
+
+    /// <summary>演出を再生する物。名前が「演出」で始まらなければ、頭に付ける。同じ名前の別の演出があれば、もう 1 つ作る。</summary>
+    private static JsonObject NewPlayer(JsonArray Siblings,string Name){
+        if(!Name.StartsWith("演出",StringComparison.Ordinal)){Name="演出 "+Name;}
+        if(ChildNamed(Siblings,Name) is {} Old&&MembersOf(Old,SequenceType)==null){return Old;}
+        var Node=NewNode(Name);
+        Siblings.Add((JsonNode)Node);
+        return Node;
+    }
 
     private static JsonObject NamedOrNew(JsonArray Siblings,string Name){
         if(ChildNamed(Siblings,Name) is {} Old){return Old;}

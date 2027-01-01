@@ -46,7 +46,7 @@ public static class DccTimelineRuntime{
             Item=Plain.Id;
             return true;
         }
-        var Face=FaceTarget(Tail);
+        var Face=FaceOf(Tail);
         if(Face!=null){
             Node=TargetPath[..Last]+"/"+Face;
             Item="Morph";
@@ -177,14 +177,9 @@ public static class DccTimelineRuntime{
         return Keys[^1].Value;
     }
 
-    private static string? FaceTarget(string Property){
-        switch(Property){
-            case "MouthOpen":return "口";
-            case "Smile":return "笑顔";
-            case "BrowRaise":return "眉";
-            default:return null;
-        }
-    }
+    /// <summary>顔の項目と、それが動かす、物の中の形の名前。</summary>
+    internal static IReadOnlyList<(string Item,string Target)> Faces{get;}=[("MouthOpen","口"),("Smile","笑顔"),("BrowRaise","眉")];
+    internal static string? FaceOf(string Item)=>Faces.FirstOrDefault(Face=>Face.Item==Item).Target;
 
     /// <summary>指数の書き方にならないよう、桁を決めた十進数にする。</summary>
     private static decimal Number(double Value)=>Math.Round((decimal)Value,9);

@@ -1,0 +1,28 @@
+{
+  "mode": "existing",
+  "files": {
+    "Studio.Desktop/Probe/SequencerProbe.cs": "a6e150fd05da66f4bc66323b04b998fa0a956fa005f7ea42526620a13569f824",
+    "features/dcc.sequencer-roles/feature.json": "11d937dd83017680f34baca8225c25a055271030f12982306219a419890c65fa",
+    "tests/Engine.Tests/Authoring/DccTimelineRolesSpec.cs": "36b59e8193bc2ed8a4c10b2f740a68a05b54f611e5eee9a88f0be52014e45f8c"
+  },
+  "history": [
+    {
+      "utc": "2027-01-01T14:52:43Z",
+      "mode": "new",
+      "reason": "最初の固定",
+      "changedFiles": [
+        "Studio.Desktop/Probe/SequencerProbe.cs",
+        "features/dcc.sequencer-roles/feature.json",
+        "tests/Engine.Tests/Authoring/DccTimelineRolesSpec.cs"
+      ]
+    },
+    {
+      "utc": "2027-01-01T15:48:43Z",
+      "mode": "existing",
+      "reason": "試験のマウス入力に経過時間を付けた。付けないと画面の土台が移動を同じ入力とみなして捨て、落とす操作を試せない。確かめる条件は変えていない",
+      "changedFiles": [
+        "Studio.Desktop/Probe/SequencerProbe.cs"
+      ]
+    }
+  ]
+}

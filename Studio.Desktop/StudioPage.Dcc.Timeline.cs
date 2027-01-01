@@ -1,7 +1,6 @@
 using AIGameEngine.Authoring;
 using AIGameEngine.Authoring.Dcc;
 using Microsoft.UI.Dispatching;
-using Microsoft.UI.Xaml.Automation;
 using Microsoft.UI.Xaml.Controls.Primitives;
 
 namespace AIGameEngine.Studio;
@@ -11,8 +10,6 @@ public sealed partial class StudioPage{
     private DispatcherQueueTimer? TimelineTimer;
     private long TimelineTick;
     private bool ShowingTimeline;
-    /// <summary>時刻だけが変わったときに書き換える、トラックの今の値。</summary>
-    private readonly List<(string Track,TextBlock Value)> TimelineValues=[];
 
     private static string SecondsText(long Tick)=>$"{Tick/(double)DccTimelineDocument.TickRate:0.00} 秒";
 
@@ -20,6 +17,7 @@ public sealed partial class StudioPage{
     private void ShowTimelineDocument(){
         this.TimelineTick=0;
         this.TimelineSelection=null;
+        this.DropDrafts();
         if(this.Dcc.TimelineBar==null){
             this.Dcc.TimelineBar=new DccRecipeBar("演出",this.CurrentGameDirectory,DccTimelineDocument.Folder,DccTimelineDocument.Suffix,"演出",
                 this.OpenTimeline,()=>this.ReplaceTimeline(new()),Text=>this.Status.Text=Text);
@@ -38,8 +36,10 @@ public sealed partial class StudioPage{
     private void ReplaceTimeline(DccTimelineDocument Next){
         this.Dcc.Timeline=Next;
         this.Dcc.TimelineKept=Next.ToJson();
+        this.Dcc.TimelineBar?.MarkKept();
         this.ShowTimelineDocument();
         this.ShowTimelineInScene();
+        this.ShowUnsaved();
     }
 
     private void StopTimeline(){
@@ -97,7 +97,11 @@ public sealed partial class StudioPage{
     }
 
     private void SetTimelineTick(long Tick){
-        this.TimelineTick=Math.Clamp(Tick,0,this.TimelineSequence.LengthTicks);
+        var Next=Math.Clamp(Tick,0,this.TimelineSequence.LengthTicks);
+        if(Next!=this.TimelineTick){
+            this.TimelineTick=Next;
+            if(this.DropDrafts()){this.Status.Text="◇ を押していない変更は消えました。";}
+        }
         this.ShowTimelineTime();
         this.RedrawVisualTimeline();
         this.ShowTimelineInScene();
@@ -109,6 +113,7 @@ public sealed partial class StudioPage{
         this.TimelineEditorStale=true;
         this.RefreshTimelineView();
         this.ShowTimelineInScene();
+        this.ShowUnsaved();
     }
 
     private void ShowTimelineTime(){
@@ -118,61 +123,17 @@ public sealed partial class StudioPage{
             this.TimelineScrubber.Value=this.TimelineTick;
         }finally{this.ShowingTimeline=false;}
         this.TimelineTickLabel.Text=SecondsText(this.TimelineTick);
-        var Sample=DccUnifiedSequencer.EvaluateAtTick(this.TimelineSequence,this.TimelineTick);
-        foreach(var (Track,Value) in this.TimelineValues){
-            var Text="";
-            if(Sample.ScalarValues.TryGetValue(Track,out var Now)){Text=Now.ToString("0.###",System.Globalization.CultureInfo.InvariantCulture);}
-            Value.Text=Text;
-        }
+        this.ShowTimelineValues();
     }
 
     private void RefreshTimelineView(){
         if(this.TimelineTracks==null){return;}
         this.ShowingTimeline=true;
         try{this.TimelineLengthBox.Value=Math.Round(this.Timeline.LengthSeconds,3);}finally{this.ShowingTimeline=false;}
-        this.TimelineTracks.Children.Clear();
-        this.TimelineValues.Clear();
-        foreach(var Track in this.TimelineSequence.ScalarTracks){this.TimelineTracks.Children.Add(this.TimelineRow(Track));}
+        this.RefreshTimelineRows();
         this.ShowTimelineTime();
         this.ShowTimelineSelection();
         this.RedrawVisualTimeline();
-    }
-
-    private Grid TimelineRow(DccScalarTrack Track){
-        var Row=new Grid{Background=Ui.Brush("UiCell"),Padding=new Thickness(1),ColumnSpacing=2,MinHeight=UiScale.ListRow};
-        Row.ColumnDefinitions.Add(new(){Width=new GridLength(1,GridUnitType.Star)});
-        for(var Index=0;Index<3;Index++){Row.ColumnDefinitions.Add(new(){Width=GridLength.Auto});}
-        Row.Children.Add(Ui.Line("key",TrackLabel(Track.TargetPath)));
-        var Value=new TextBlock{Foreground=Ui.Brush("UiVioletSoft"),VerticalAlignment=VerticalAlignment.Center};
-        this.TimelineValues.Add((Track.TargetPath,Value));
-        var First=Ui.Button("sliders",$"{Track.Keys.Count} キー",()=>{
-            var Index=this.TimelineSequence.ScalarTracks.IndexOf(Track);
-            if(Track.Keys.Count>0){this.SelectInTimeline(new(TimelineItemKind.Key,Index,0));}
-        });
-        var Delete=Ui.IconButton("trash",TrackLabel(Track.TargetPath)+" のキーを全部消す");
-        Delete.Click+=(_,_)=>DccAsk.Show(Delete,$"「{TrackLabel(Track.TargetPath)}」の {Track.Keys.Count} 個のキーを消します。","消す",Text=>this.Status.Text=Text,()=>{
-            this.TimelineSequence.ScalarTracks.Remove(Track);
-            this.TimelineSelection=null;
-            this.TimelineEdited("トラックを削除: "+Track.TargetPath);
-        });
-        Grid.SetColumn(Value,1);
-        Grid.SetColumn(First,2);
-        Grid.SetColumn(Delete,3);
-        Row.Children.Add(Value);
-        Row.Children.Add(First);
-        Row.Children.Add(Delete);
-        AutomationProperties.SetName(Row,"トラック "+Track.TargetPath);
-        ToolTipService.SetToolTip(Row,Track.TargetPath);
-        return Row;
-    }
-
-    /// <summary>「木箱.Position.U」を「木箱 位置 U」と書く。ゲームで動かせない名前は、そのまま出す。</summary>
-    private static string TrackLabel(string TargetPath){
-        if(!DccTimelineRuntime.TryParse(TargetPath,out var Node,out var Item,out var Axis)){return TargetPath+"（ゲームでは動きません）";}
-        var Known=DccTimelineRuntime.Items.First(Entry=>Entry.Id==Item);
-        var Text=Node+" "+Known.Label;
-        if(Known.Axes.Count>0){Text+=" "+Known.Axes[Axis];}
-        return Text;
     }
 
     /// <summary>開いているシーンの今の文。開いていなければ null。</summary>
@@ -194,30 +155,44 @@ public sealed partial class StudioPage{
         return new(Position,DccTimelineScene.TurnOf(Rotation),50f);
     }
 
-    private void SaveTimelineAsset(object Sender,RoutedEventArgs Args)=>this.Command(Sender,()=>this.SaveTimeline());
-
-    /// <returns>保存できたか。</returns>
-    private bool SaveTimeline()=>this.Dcc.TimelineBar!.Save(Name=>{
-        if(this.Timeline.IsEmpty){throw new InvalidOperationException("まだ何も入っていません。キー、カット、合図、音のどれかを足してください。");}
-        this.Timeline.Rename(Name);
-        this.TimelineSummary.Text=this.WriteTimeline(this.Timeline);
-        this.Dcc.TimelineKept=this.Timeline.ToJson();
-        this.RecordDccHistory("Timeline","演出を保存: "+Name);
-        this.Status.Text="演出を保存しました · "+Name;
+    private void SaveTimelineAsset(object Sender,RoutedEventArgs Args)=>this.Command(Sender,()=>{
+        if(this.Timeline.IsEmpty&&this.Timeline.Roles.Count==0&&this.OpenTimelineAsset==null){
+            throw new InvalidOperationException("まだ何も入っていません。アウトライナーから、動かす物をタイムラインへ落としてください。");
+        }
+        this.SaveTimeline();
     });
 
+    /// <param name="KeepsChoice">選んでいる物を変えず、置き方が変わらなければシーンも触らない。</param>
+    /// <returns>保存できたか。</returns>
+    private bool SaveTimeline(bool KeepsChoice=false){
+        var Saved=this.Dcc.TimelineBar!.Save(Name=>{
+            this.Timeline.Rename(Name);
+            this.PlacingTimeline=true;
+            try{this.TimelineSummary.Text=this.WriteTimeline(this.Timeline,KeepsChoice);}finally{this.PlacingTimeline=false;}
+            this.Dcc.TimelineKept=this.Timeline.ToJson();
+            this.RecordDccHistory("Timeline","演出を保存: "+Name);
+            this.Status.Text="演出を保存しました · "+Name;
+        });
+        this.ShowUnsaved();
+        return Saved;
+    }
+
     /// <summary>演出を保存し、シーンを開いていれば置く。したことと、動かない物の理由を返す。</summary>
-    private string WriteTimeline(DccTimelineDocument Document){
+    private string WriteTimeline(DccTimelineDocument Document,bool KeepsChoice){
         var Directory=this.CurrentGameDirectory();
         var Saved=DccAssetBridge.SaveTimelineAsset(Directory,Document);
         var Notes=Saved.Notes;
         string Where;
         try{
-            var Placed=this.PlaceInOpenScene($"演出「{Document.Sequence.SequenceId}」",Saved.RuntimePath,Scene=>{
+            (string Text,string Id) Put(Document Scene){
                 var Result=DccTimelineScene.Place(Scene,Directory,Document,Saved,this.CurrentViewPose(),this.Workspace.EngineRoot);
                 Notes=Result.Notes;
                 return (Result.Text,Result.Id);
-            });
+            }
+            var Title=$"演出「{Document.Sequence.SequenceId}」";
+            bool Placed;
+            if(KeepsChoice){Placed=this.PlaceTimelineQuietly(Put,Title,Saved.RuntimePath);}
+            else{Placed=this.PlaceInOpenScene(Title,Saved.RuntimePath,Put);}
             Where="シーンを開いていないため、置いていません。";
             if(Placed){Where="シーンに置きました。Ctrl+S でシーンも保存してください。";}
         }catch(Exception Error)when(Error is InvalidOperationException or InvalidDataException or System.Text.Json.JsonException){
