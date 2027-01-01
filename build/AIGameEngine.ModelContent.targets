@@ -30,7 +30,10 @@
     <Error Condition="!Exists('$(CgeToolDll)') or !Exists('$(CgeModelCookCli)') or !Exists('$(CgeModelImportModule)')" Text="CGE model production tools are missing from the selected engine installation." />
     <MakeDir Directories="$([System.IO.Path]::GetDirectoryName('$(CgeModelInputList)'))" />
     <WriteLinesToFile File="$(CgeModelInputList)" Lines="@(CgeModelSource->'%(FullPath)')" Overwrite="true" WriteOnlyWhenDifferent="true" />
-    <Delete Files="$(_CgeModelStamp)" Condition="Exists('$(_CgeModelStamp)') and (!Exists('$(CgeModelCookDirectory)\content-index.json') or !Exists('$(CgeModelRuntimeFileList)') or !Exists('$(CgeModelRuntimeDirectory)'))" />
+    <!-- 作り直しの前の掃除は、出力先のファイルだけを消し、フォルダーと印を残す。フォルダーの有無では分からないので、書き出したファイルを 1 つずつ確かめる。 -->
+    <ReadLinesFromFile File="$(CgeModelRuntimeFileList)"><Output TaskParameter="Lines" ItemName="_CgeModelWritten" /></ReadLinesFromFile>
+    <ItemGroup><_CgeModelLost Include="@(_CgeModelWritten)" Condition="!Exists('%(FullPath)')" /></ItemGroup>
+    <Delete Files="$(_CgeModelStamp)" Condition="Exists('$(_CgeModelStamp)') and (!Exists('$(CgeModelCookDirectory)\content-index.json') or !Exists('$(CgeModelRuntimeFileList)') or '@(_CgeModelLost)' != '')" />
   </Target>
   <Target Name="CgePrepareModels" DependsOnTargets="_CgeWriteModelInputList"
     Condition="'$(CgeGameProject)' == 'true' and '$(DesignTimeBuild)' != 'true' and '$(CgeCompileModels)' == 'true'"
