@@ -4,7 +4,6 @@
     after every property, so they must not use the CgePlugin* properties that each plugin overwrites.
   -->
   <ItemGroup>
-    <Reference Include="Vehicles.Runtime" HintPath="$(CgeEngineRoot)modules\Vehicles.Runtime.dll" Condition="'$(CgeEngineMode)' == 'Package'" />
     <AdditionalFiles Include="$(MSBuildThisFileDirectory)Vehicles.cgeplugin" />
   </ItemGroup>
 </Project>

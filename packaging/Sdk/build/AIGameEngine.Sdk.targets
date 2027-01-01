@@ -1,4 +1,8 @@
 <Project>
+  <ItemGroup>
+    <!-- The ECS generator reads these (the repository declares them in Directory.Build.targets). -->
+    <CompilerVisibleProperty Include="CgeGameProject;CgeGenerateEcs;CgeRuntimeSimulationOnly;CgeDiscoverExternalSystems;CgeExternalSystemAssemblies" />
+  </ItemGroup>
   <Import Project="$(MSBuildThisFileDirectory)AIGameEngine.NumericProfile.props" Condition="'$(CgeNumericProfileApplied)' != 'true'" />
   <Import Project="$(MSBuildThisFileDirectory)AIGameEngine.RenderProfile.props" Condition="'$(CgeRenderProfileApplied)' != 'true'" />
   <!-- Offline shader compilation with the compiler shipped in the package (ADR-0065). -->
@@ -10,5 +14,8 @@
   <!-- The game's plugins (ADR-0079), after the project file so its CgePlugins is known. -->
   <Import Project="$(MSBuildThisFileDirectory)AIGameEngine.Game.targets" />
   <Import Project="$(MSBuildThisFileDirectory)AIGameEngine.NumericProfile.targets" />
-  <Import Project="$(MSBuildThisFileDirectory)AIGameEngine.Sdk.NumericProfiles.targets" />
+  <Target Name="AigeValidatePackageBuild" BeforeTargets="PrepareForBuild" Condition="'$(DesignTimeBuild)' != 'true'">
+    <Error Condition="'$(CgePlatform)' == 'Android' or '$(CgePlatform)' == 'Browser'" Text="AIGameEngine.Sdk のパッケージは Windows だけを組み立てます。$(CgePlatform) はエンジンのソースを使ってください。" />
+    <Error Condition="'$(_CgeNumericVariant)' == 'true'" Text="AIGameEngine.Sdk のパッケージは既定の数値の設定だけです。ほかの設定はエンジンのソースを使ってください。" />
+  </Target>
 </Project>

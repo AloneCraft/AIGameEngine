@@ -141,9 +141,6 @@
     <ProjectReference Include="$(CgeEngineSourceRoot)Runtime.Android\Runtime.Android.csproj" Condition="'$(CgePlatform)' == 'Android'" />
     <ProjectReference Include="$(CgeEngineSourceRoot)Engine\Engine.csproj" />
   </ItemGroup>
-  <ItemGroup Condition="'$(CgeEngineMode)' == 'Package' and ('$(CgePlatform)' == 'Browser' or '$(CgePlatform)' == 'Android')">
-    <Reference Include="Runtime.$(CgePlatform)" HintPath="$(CgeEngineRoot)modules\Runtime.$(CgePlatform).dll" />
-  </ItemGroup>
 
   <ItemGroup Condition="'$(CgeIncludeDefaultStageShaders)' == 'true'">
     <CgeShaderGraph Include="$(CgeEngineShaderRoot)Stage.cgeshadergraph" />

@@ -9,7 +9,8 @@ public sealed class ImportProcessRunner(string CookToolPath){
         var FileName=Path.GetFileName(this.CookToolPath);
         var IsDesktopHost=FileName.Equals("Studio.Desktop.dll",StringComparison.OrdinalIgnoreCase)
             ||FileName.Equals("Studio.Desktop.exe",StringComparison.OrdinalIgnoreCase)
-            ||FileName.Equals("Studio.Desktop",StringComparison.OrdinalIgnoreCase);
+            ||FileName.Equals("Studio.Desktop",StringComparison.OrdinalIgnoreCase)
+            ||FileName.Equals("Cge.dll",StringComparison.OrdinalIgnoreCase);
         var IsDll=this.CookToolPath.EndsWith(".dll",StringComparison.OrdinalIgnoreCase);
         var Start=new ProcessStartInfo(IsDll?"dotnet":this.CookToolPath){UseShellExecute=false,CreateNoWindow=true,RedirectStandardInput=true,RedirectStandardOutput=true,RedirectStandardError=true};
         if(IsDll){Start.ArgumentList.Add(this.CookToolPath);}

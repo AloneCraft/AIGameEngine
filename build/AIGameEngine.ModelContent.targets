@@ -1,8 +1,8 @@
 <Project>
   <PropertyGroup Condition="'$(CgeGameProject)' == 'true'">
     <CgeCompileModels Condition="'$(CgeCompileModels)' == ''">true</CgeCompileModels>
-    <CgeModelCookCli Condition="'$(CgeEngineMode)' == 'Package' and '$(CgeModelCookCli)' == ''">$(CgeEngineRoot)tools\Cook\Cook.Cli.dll</CgeModelCookCli>
-    <CgeModelImportModule Condition="'$(CgeEngineMode)' == 'Package' and '$(CgeModelImportModule)' == ''">$(CgeEngineRoot)tools\ModelImport\Import.dll</CgeModelImportModule>
+    <CgeModelCookCli Condition="'$(CgeEngineMode)' == 'Package' and '$(CgeModelCookCli)' == ''">$(CgeEngineRoot)tools\Cge\Cge.dll</CgeModelCookCli>
+    <CgeModelImportModule Condition="'$(CgeEngineMode)' == 'Package' and '$(CgeModelImportModule)' == ''">$(CgeEngineRoot)tools\Cge\Engine.dll</CgeModelImportModule>
   </PropertyGroup>
   <ItemGroup Condition="'$(CgeGameProject)' == 'true'">
     <CgeModelSource Condition="'$(AigeTemplateDirectory)' != ''" Include="$(AigeTemplateDirectory)\Assets\**\*.glb;$(AigeTemplateDirectory)\Assets\**\*.gltf" Exclude="$(AigeTemplateDirectory)\Assets\Editor\**;$(MSBuildProjectDirectory)\Assets\**" />
