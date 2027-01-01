@@ -30,6 +30,7 @@ public sealed partial class StudioPage{
         };
         this.ConnectOutside();
         this.InitializePresets();
+        this.InitializeAi();
         // ツールの窓は数が多いので、「ツール」メニューから開く。
         foreach(var Pane in this.Docks.PaneNames.Where(static Name=>Name!=HomeTabPane&&!IsToolPane(Name))){
             var Item=new CheckBox();

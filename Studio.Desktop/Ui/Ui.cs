@@ -13,11 +13,11 @@ public static class Ui{
     /// <summary>右端に薄く出す文字。キー操作や種類を書く。</summary>
     public static readonly DependencyProperty NoteProperty=Register("Note");
 
-    /// <summary>窓のタブと上のメニューのように、目立たせる文字。部品の形（Style）から指定する。</summary>
-    public static readonly DependencyProperty ProminentProperty=DependencyProperty.RegisterAttached(
-        "Prominent",typeof(bool),typeof(Ui),new PropertyMetadata(false,(Target,_)=>Compose((ContentControl)Target)));
-    public static bool GetProminent(DependencyObject Target)=>(bool)Target.GetValue(ProminentProperty);
-    public static void SetProminent(DependencyObject Target,bool Value)=>Target.SetValue(ProminentProperty,Value);
+    /// <summary>窓のタブや「送信」のように、目立たせる文字の形。指定しなければ本文の大きさにする。</summary>
+    public static readonly DependencyProperty LabelStyleProperty=DependencyProperty.RegisterAttached(
+        "LabelStyle",typeof(Style),typeof(Ui),new PropertyMetadata(null,(Target,_)=>Compose((ContentControl)Target)));
+    public static Style? GetLabelStyle(DependencyObject Target)=>(Style?)Target.GetValue(LabelStyleProperty);
+    public static void SetLabelStyle(DependencyObject Target,Style? Value)=>Target.SetValue(LabelStyleProperty,Value);
 
     private static DependencyProperty Register(string Name)=>DependencyProperty.RegisterAttached(
         Name,typeof(string),typeof(Ui),new PropertyMetadata(null,(Target,_)=>Compose((ContentControl)Target)));
@@ -35,9 +35,9 @@ public static class Ui{
         if(Label==null&&GetIcon(Target)==null){return;}
         if(!string.IsNullOrEmpty(Label)){AutomationProperties.SetName(Target,Label);}
         var Row=Line(GetIcon(Target),Label,GetNote(Target));
-        //窓のタブと上のメニューは目立つ文字なので大きくする。TextBlock の既定の形が部品の文字の大きさを上書きするため、ここで形を替える。
-        if(GetProminent(Target)){
-            Enlarge(Row);
+        //TextBlock の既定の形が部品の文字の大きさを上書きするため、ここで形を替える。
+        if(GetLabelStyle(Target) is {} Shape){
+            Enlarge(Row,Shape);
         }
         Target.Content=Row;
     }
@@ -66,9 +66,9 @@ public static class Ui{
         }
     }
 
-    /// <summary>並びの中の文字を、タブの大きさにする。</summary>
-    internal static Grid Enlarge(Grid Row){
-        foreach(var Text in Row.Children.OfType<TextBlock>()){Text.Style=Style("UiTabLabel");}
+    /// <summary>並びの中の文字を、指定した形にする。指定しなければタブの大きさにする。</summary>
+    internal static Grid Enlarge(Grid Row,Style? Shape=null){
+        foreach(var Text in Row.Children.OfType<TextBlock>()){Text.Style=Shape??Style("UiTabLabel");}
         return Row;
     }
 

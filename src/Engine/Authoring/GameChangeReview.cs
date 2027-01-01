@@ -6,13 +6,14 @@ public sealed partial class GameChangeReview:IDisposable{
     private readonly Dictionary<string,Document> Baseline;
     public WorkspaceOptions Options{get;}
 
-    public GameChangeReview(WorkspaceOptions Options,GameWorkspace Original,string Name){
+    /// <param name="Stage">作業コピーの置き場。<see cref="NewStage"/> で先に決めておけば、写す前から場所を伝えられる。</param>
+    public GameChangeReview(WorkspaceOptions Options,GameWorkspace Original,string Name,string? Stage=null){
         // 写した先からは、デモが参照するエンジンのソースが見つからず、ビルドできない。
         if(Original.IsDemo(Name)){throw new InvalidOperationException("デモは AI での変更に対応していません。");}
         this.Original=Original;
         this.Name=Name;
         this.Baseline=Original.Inspect(Name).Files.ToDictionary(P=>P,P=>Original.Read(Name,P),StringComparer.Ordinal);
-        var Stage=Path.Combine(Original.GamesRoot,StagePrefix+Guid.NewGuid().ToString("N"));
+        Stage??=NewStage(Original);
         this.Options=Options with{Games=Stage};
         var Source=Original.GameDirectory(Name);
         var Destination=Path.Combine(Stage,Name);
@@ -34,6 +35,8 @@ public sealed partial class GameChangeReview:IDisposable{
         }
     }
 
+    internal static string NewStage(GameWorkspace Original)=>Path.Combine(Original.GamesRoot,StagePrefix+Guid.NewGuid().ToString("N"));
+
     public (Document Before,string After)[] Changes(){
         var Review=this.Options.Open();
         var ReviewPaths=Review.Inspect(this.Name).Files;
@@ -54,9 +57,10 @@ public sealed partial class GameChangeReview:IDisposable{
     }
 
     /// <summary>作業コピーを消す。止めた直後の AI のプロセスがまだ使っていることがあるので、1 秒ほどやり直す。</summary>
-    public void Dispose(){
-        for(var Retry=20;Directory.Exists(this.Options.Games);Retry--){
-            try{Directory.Delete(this.Options.Games,true);return;}
+    public void Dispose()=>DeleteStage(this.Options.Games);
+    internal static void DeleteStage(string Stage){
+        for(var Retry=20;Directory.Exists(Stage);Retry--){
+            try{Directory.Delete(Stage,true);return;}
             catch(Exception Error)when(Retry>0&&Error is (IOException or UnauthorizedAccessException)){Thread.Sleep(50);}
         }
     }
