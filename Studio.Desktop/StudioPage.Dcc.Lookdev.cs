@@ -5,16 +5,16 @@ using SkiaSharp;
 namespace AIGameEngine.Studio;
 
 /// <summary>
-/// #5 ルックデブ・時間帯＆天候ディレクター（朝／昼／夕景／雨夜・霧・雲・ブルーム・露出）。
-/// 線形 HDR 光源計算＋ACES フィルムトーンマッププレビュー、マルチバース 3 案一括比較登録、
-/// タイムラインキー登録、および 3D ビューポートへのリアルタイム反映を提供する。
+/// 時刻と天候（太陽・霧・雲・にじみ・露出・雨）を選び、シーンの標準の部品として置く。
+/// つまみを動かすと 3D 画面にも出る。開いただけでは変えず、閉じるとシーンの値に戻る。
 /// </summary>
 internal sealed class DccLookdevPane:UserControl{
     private readonly Action<string> Notify;
-    private readonly Action<DccLookdevSettings,DccAtmosphereEvaluation> ApplyToViewport;
+    private readonly Action<DccLookdevSettings> ApplyToViewport;
     private readonly Action<DccLookdevSettings> RegisterTimelineKeys;
     private readonly Action<IReadOnlyList<DccLookdevSettings>> BranchPresetsToMultiverse;
-    private readonly Func<DccLookdevSettings,DccSavedAssetResult> SaveLookdev;
+    private readonly Func<DccLookdevSettings,(DccSavedAssetResult Saved,bool Placed)> SaveLookdev;
+    private readonly DccRecipeBar Bar;
 
     private readonly Image PreviewImage=new(){Stretch=Stretch.Uniform};
     private readonly StackPanel ControlsPanel=new(){Spacing=UiScale.Gap};
@@ -24,15 +24,18 @@ internal sealed class DccLookdevPane:UserControl{
 
     internal DccLookdevPane(
         Action<string> Notify,
-        Action<DccLookdevSettings,DccAtmosphereEvaluation> ApplyToViewport,
+        Func<string> GameDirectory,
+        Action<DccLookdevSettings> ApplyToViewport,
         Action<DccLookdevSettings> RegisterTimelineKeys,
         Action<IReadOnlyList<DccLookdevSettings>> BranchPresetsToMultiverse,
-        Func<DccLookdevSettings,DccSavedAssetResult> SaveLookdev){
+        Func<DccLookdevSettings,(DccSavedAssetResult Saved,bool Placed)> SaveLookdev){
         this.Notify=Notify;
         this.ApplyToViewport=ApplyToViewport;
         this.RegisterTimelineKeys=RegisterTimelineKeys;
         this.BranchPresetsToMultiverse=BranchPresetsToMultiverse;
         this.SaveLookdev=SaveLookdev;
+        this.Bar=new DccRecipeBar("天候",GameDirectory,"Assets/Lookdev",".lookdev.json","GoldenSunset",
+            Json=>this.Show(DccLookdevSettings.ReadJson(Json)),()=>this.Show(DccLookdevSettings.CreatePreset(DccTimeOfDayPreset.Sunset)),Notify);
 
         var TopBar=new StackPanel{Orientation=Orientation.Horizontal,Spacing=UiScale.Gap};
         TopBar.Children.Add(Ui.Button("light","朝",()=>this.ApplyPreset(DccTimeOfDayPreset.Morning)));
@@ -46,12 +49,8 @@ internal sealed class DccLookdevPane:UserControl{
                 DccLookdevSettings.CreatePreset(DccTimeOfDayPreset.RainyNight,"雨夜案_RainyNight")
             ]);
         }));
-        TopBar.Children.Add(Ui.Button("key","タイムラインへキー登録",()=>this.RegisterTimelineKeys(this.Settings)));
-        TopBar.Children.Add(Ui.PrimaryButton("save","Assets保存",()=>{
-            var Saved=this.SaveLookdev(this.Settings);
-            this.SummaryText.Text=$"ルックデブ保存完了 · {Saved.RelativePath}";
-            this.Notify($"ルックデブ設定を保存しました · {Saved.RelativePath}");
-        }));
+        TopBar.Children.Add(Ui.Button("key","タイムラインへキー登録",()=>DccRecipeBar.Attempt(Notify,()=>this.RegisterTimelineKeys(this.Settings))));
+        TopBar.Children.Add(Ui.PrimaryButton("save","Assets保存",this.SaveCurrent));
 
         var Body=new Grid{ColumnSpacing=UiScale.Gap};
         Body.ColumnDefinitions.Add(new(){Width=new GridLength(1,GridUnitType.Star)});
@@ -66,7 +65,7 @@ internal sealed class DccLookdevPane:UserControl{
             Background=Ui.Brush("UiPanel"),
             Padding=new Thickness(1),
             VerticalScrollBarVisibility=ScrollBarVisibility.Auto,
-            Content=this.ControlsPanel
+            Content=new StackPanel{Spacing=UiScale.Gap,Children={this.Bar,this.ControlsPanel}}
         };
         Grid.SetColumn(Side,1);
         Body.Children.Add(Side);
@@ -86,36 +85,57 @@ internal sealed class DccLookdevPane:UserControl{
         Layout.Children.Add(Footer);
 
         this.Content=Layout;
+        // 大きさが決まった後に、画面の画素数で描き直す。
+        Body.SizeChanged+=(_,_)=>this.DispatcherQueue.TryEnqueue(this.Draw);
         this.RebuildSliders();
-        this.EvaluateAndDraw();
+        this.Draw();
     }
 
-    private void ApplyPreset(DccTimeOfDayPreset Preset){
-        this.Settings=DccLookdevSettings.CreatePreset(Preset);
+    /// <summary>設定を画面に入れ、3D 画面にも出す。</summary>
+    internal void Show(DccLookdevSettings Chosen){
+        this.Settings=Chosen;
         this.RebuildSliders();
         this.EvaluateAndDraw();
     }
+    private void ApplyPreset(DccTimeOfDayPreset Preset){
+        this.Bar.MarkChanged();
+        this.Show(DccLookdevSettings.CreatePreset(Preset));
+    }
+    private void SaveCurrent()=>this.Bar.Save(Name=>{
+        this.Settings.Name=Name;
+        var (Saved,Placed)=this.SaveLookdev(this.Settings);
+        var Where="開いているシーンがないので、シーンには置いていません。";
+        if(Placed){Where="シーンの太陽・空・霧・雲・露出に入れました。Ctrl+S でシーンも保存してください。";}
+        this.SummaryText.Text=$"保存しました · {Saved.RelativePath} · {Where}";
+        this.Notify(this.SummaryText.Text);
+    });
 
     private void RebuildSliders(){
         this.ControlsPanel.Children.Clear();
         this.ControlsPanel.Children.Add(Ui.Line("sky",$"大気・天候（{this.Settings.Preset}）"));
-        this.ControlsPanel.Children.Add(MakeSlider("時刻 (0-24h)",0,24,this.Settings.HourOfDay,V=>{this.Settings.HourOfDay=(float)V;this.EvaluateAndDraw();}));
-        this.ControlsPanel.Children.Add(MakeSlider("太陽方位 (°)",0,360,this.Settings.SunAzimuthDegrees,V=>{this.Settings.SunAzimuthDegrees=(float)V;this.EvaluateAndDraw();}));
-        this.ControlsPanel.Children.Add(MakeSlider("霧の濃さ",0,1,this.Settings.FogDensity,V=>{this.Settings.FogDensity=(float)V;this.EvaluateAndDraw();}));
-        this.ControlsPanel.Children.Add(MakeSlider("雲量",0,1,this.Settings.CloudCoverage,V=>{this.Settings.CloudCoverage=(float)V;this.EvaluateAndDraw();}));
-        this.ControlsPanel.Children.Add(MakeSlider("ブルーム強度",0,1.5,this.Settings.BloomIntensity,V=>{this.Settings.BloomIntensity=(float)V;this.EvaluateAndDraw();}));
-        this.ControlsPanel.Children.Add(MakeSlider("露出 (EV)",-2.0,2.0,this.Settings.ExposureEv,V=>{this.Settings.ExposureEv=(float)V;this.EvaluateAndDraw();}));
-        this.ControlsPanel.Children.Add(MakeSlider("雨の強さ",0,1,this.Settings.RainIntensity,V=>{this.Settings.RainIntensity=(float)V;this.EvaluateAndDraw();}));
+        this.ControlsPanel.Children.Add(MakeSlider("時刻 (0-24h)",0,24,this.Settings.HourOfDay,V=>{this.Settings.HourOfDay=(float)V;this.Edited();}));
+        this.ControlsPanel.Children.Add(MakeSlider("太陽方位 (°)",0,360,this.Settings.SunAzimuthDegrees,V=>{this.Settings.SunAzimuthDegrees=(float)V;this.Edited();}));
+        this.ControlsPanel.Children.Add(MakeSlider("霧の濃さ",0,1,this.Settings.FogDensity,V=>{this.Settings.FogDensity=(float)V;this.Edited();}));
+        this.ControlsPanel.Children.Add(MakeSlider("雲量",0,1,this.Settings.CloudCoverage,V=>{this.Settings.CloudCoverage=(float)V;this.Edited();}));
+        this.ControlsPanel.Children.Add(MakeSlider("光のにじみ",0,1.5,this.Settings.BloomIntensity,V=>{this.Settings.BloomIntensity=(float)V;this.Edited();}));
+        this.ControlsPanel.Children.Add(MakeSlider("露出 (EV)",-2.0,2.0,this.Settings.ExposureEv,V=>{this.Settings.ExposureEv=(float)V;this.Edited();}));
+        this.ControlsPanel.Children.Add(MakeSlider("雨の強さ",0,1,this.Settings.RainIntensity,V=>{this.Settings.RainIntensity=(float)V;this.Edited();}));
     }
 
+    private void Edited(){
+        this.Bar.MarkChanged();
+        this.EvaluateAndDraw();
+    }
     private void EvaluateAndDraw(){
+        this.ApplyToViewport(this.Settings);
+        this.Draw();
+    }
+    private void Draw(){
         var Eval=DccLookdevDirector.EvaluateAtmosphere(this.Settings);
-        this.ApplyToViewport(this.Settings,Eval);
-
         const int W=480;
         const int H=300;
-        using var Bitmap=new SKBitmap(new SKImageInfo(W,H,SKColorType.Bgra8888,SKAlphaType.Premul));
-        using var Canvas=new SKCanvas(Bitmap);
+        using var Bitmap=DccPreview.Bitmap(this.PreviewImage,W,H);
+        using var Canvas=DccPreview.Canvas(Bitmap,W);
 
         var Zenith=new SKColor(Eval.SkyZenithSrgb.R,Eval.SkyZenithSrgb.G,Eval.SkyZenithSrgb.B);
         var Horizon=new SKColor(Eval.SkyHorizonSrgb.R,Eval.SkyHorizonSrgb.G,Eval.SkyHorizonSrgb.B);
@@ -182,7 +202,8 @@ internal sealed class DccLookdevPane:UserControl{
         }
 
         this.PreviewImage.Source=StudioPage.ToBitmap(Bitmap);
-        this.SummaryText.Text=$"ルックデブ ({this.Settings.Name}) · 時刻 {this.Settings.HourOfDay:0.0}h / 太陽高度 {Eval.SunElevationDegrees:0.0}° / 線形強度 {Eval.SunIntensity:0.00} / 霧 {this.Settings.FogDensity:0.00} / 露出 {this.Settings.ExposureEv:+0.0;-0.0;0.0} EV（ACES フィルムトーンマップ済）";
+        var RainNote=this.Settings.RainIntensity>=0.02f?" · 雨は、保存してゲームを動かすと降ります":"";
+        this.SummaryText.Text=$"{this.Settings.HourOfDay:0.0} 時 / 太陽の高さ {Eval.SunElevationDegrees:0.0}° / 太陽の強さ {Eval.SunIntensity:0.00} / 霧 {this.Settings.FogDensity:0.00} / 露出 {this.Settings.ExposureEv:+0.0;-0.0;0.0} EV · 左の絵は見本です{RainNote}";
     }
 
     private static StackPanel MakeSlider(string Label,double Min,double Max,double Value,Action<double> Changed){

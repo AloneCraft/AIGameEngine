@@ -1,4 +1,5 @@
 using System.Text.Json;
+using System.Text.Json.Serialization;
 
 namespace AIGameEngine.Authoring.Dcc;
 
@@ -7,9 +8,15 @@ public sealed record DccMusicNote(int MidiNote,int StartSixteenth,int DurationSi
 public sealed record DccMusicSection(string Name,int StartBar,int BarCount,IReadOnlyList<string> ActiveLayers);
 
 public sealed class DccMusicMap{
-    public required string Title{get;init;}
+    public required string Title{get;set;}
     public int Bpm{get;set;}=120;
     public int BeatsPerBar{get;set;}=4;
+    /// <summary>曲の長さ（小節）。音符がこれより後ろにあれば、そこまで延びる。</summary>
+    public int BarCount{get;set;}=1;
+    [JsonConverter(typeof(JsonStringEnumConverter<DccWaveKind>))]
+    public DccWaveKind Wave{get;set;}=DccWaveKind.Triangle;
+    /// <summary>音の明るさ。この高さ（Hz）より上の音を弱める。</summary>
+    public float BrightnessHz{get;set;}=3200f;
     public List<DccMusicSection> Sections{get;set;}=[];
     public List<DccMusicNote> Notes{get;set;}=[];
 
@@ -19,6 +26,10 @@ public sealed class DccMusicMap{
         var Map=JsonSerializer.Deserialize(Json,DccTimelineJsonContext.Default.DccMusicMap);
         if(Map is null||string.IsNullOrWhiteSpace(Map.Title)){
             throw new InvalidDataException("Music map JSON is invalid.");
+        }
+        if(Map.Bpm<=0||Map.BeatsPerBar<=0||Map.Notes is null||Map.Sections is null
+            ||Map.Notes.Exists(static Note=>Note.MidiNote is <0 or >127||Note.StartSixteenth<0||Note.DurationSixteenth<1||!float.IsFinite(Note.Velocity))){
+            throw new InvalidDataException("曲の速さか音符の値が正しくありません。");
         }
         return Map;
     }
@@ -53,30 +64,7 @@ public static class DccMusicClock{
     }
 }
 
-public static class DccHummingTranscriber{
-    public static DccMusicMap TranscribeHummingToMusicMap(string RawRecordingPath,ReadOnlySpan<float> MonoPcm,int SampleRate,int Bpm=120){
-        if(SampleRate<=0||Bpm<=0){
-            throw new ArgumentOutOfRangeException(nameof(SampleRate));
-        }
-        var FrequencyHz=EstimateDominantFrequencyHz(MonoPcm,SampleRate);
-        var MidiNote=FrequencyToMidiNote(FrequencyHz);
-        //元の鼻歌ファイルパスは一切保存しない（プライバシー＆ZIP除外）
-        return new DccMusicMap{
-            Title=$"HummedTheme_{MidiNote}",
-            Bpm=Bpm,
-            BeatsPerBar=4,
-            Sections=[
-                new DccMusicSection("Explore",StartBar:0,BarCount:4,["Strings","Woodwind"]),
-                new DccMusicSection("Battle",StartBar:4,BarCount:4,["Strings","Woodwind","Percussion"])
-            ],
-            Notes=[
-                new DccMusicNote(MidiNote,StartSixteenth:0,DurationSixteenth:4,Velocity:0.85f),
-                new DccMusicNote(MidiNote+4,StartSixteenth:4,DurationSixteenth:4,Velocity:0.80f),
-                new DccMusicNote(MidiNote+7,StartSixteenth:8,DurationSixteenth:8,Velocity:0.90f)
-            ]
-        };
-    }
-
+public static partial class DccHummingTranscriber{
     public static DccAudioPatch ExtractImpactPatchFromEverydaySound(string RawRecordingPath,ReadOnlySpan<float> MonoPcm,int SampleRate){
         if(SampleRate<=0){
             throw new ArgumentOutOfRangeException(nameof(SampleRate));
@@ -124,10 +112,5 @@ public static class DccHummingTranscriber{
         }
         var DurationSeconds=(float)Pcm.Length/SampleRate;
         return Math.Clamp(Crossings/DurationSeconds,40f,4000f);
-    }
-
-    private static int FrequencyToMidiNote(float FrequencyHz){
-        var Clamped=Math.Max(20.0,FrequencyHz);
-        return (int)Math.Round(69.0+12.0*Math.Log2(Clamped/440.0));
     }
 }

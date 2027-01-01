@@ -87,17 +87,19 @@ public sealed partial class StudioPage{
         this.Current=Saved;
         this.DisplayedText=Saved.Text;
         this.ShowUnsaved();
-        this.SetViewportMode(true);
+        this.ShowEditedScene();
         if(Entry.SelectedNodeId is {} Id&&this.FindNode(Id)!=null){this.SelectNode(Id);}
+        var Restored=this.BringBackAssetsFor(Next.Text);
         this.RefreshSceneViewport(Next,Reload:true);
         this.SyncSceneDiffToGame(BeforeText,Next.Text);
         this.UpdateHistoryButton();
         this.Status.Text=$"{Verb} · {Entry.Title}";
+        if(Restored!=null){this.Status.Text+=" · "+Restored;}
     }
 
     private bool CanHandleSceneHistoryKey(){
         if(this.Current is not {} Doc||!IsScenePath(Doc.Path)){return false;}
-        if(!this.ViewportVisible||this.EndRename!=null){return false;}
+        if(!this.ViewportVisible||this.InToolPane||this.EndRename!=null){return false;}
         // テキスト入力中は TextBox 自身の Ctrl+Z / Ctrl+Y を優先する。
         if(this.FocusedElement() is TextBox{IsReadOnly:false}){return false;}
         return true;

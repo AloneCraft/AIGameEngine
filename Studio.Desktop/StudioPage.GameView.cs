@@ -79,14 +79,14 @@ public sealed partial class StudioPage{
     /// <summary>残った古い版がこれより多ければ、描画のプロセスを作り直す。</summary>
     private const int MostUnreleased=4;
 
-    private static readonly (string Name,RenderPreviewEffects Effect)[] EffectNames=[
-        (nameof(EffectIndirect),RenderPreviewEffects.GlobalIllumination),(nameof(EffectFog),RenderPreviewEffects.Fog),
-        (nameof(EffectClouds),RenderPreviewEffects.Clouds),(nameof(EffectBloom),RenderPreviewEffects.Bloom),
+    // 一覧は外へ出した窓にも開くので、名前で探さず、部品を直に指す。
+    private (CheckBox Item,RenderPreviewEffects Effect)[] EffectChecks=>[
+        (this.EffectIndirect,RenderPreviewEffects.GlobalIllumination),(this.EffectFog,RenderPreviewEffects.Fog),
+        (this.EffectClouds,RenderPreviewEffects.Clouds),(this.EffectBloom,RenderPreviewEffects.Bloom),
     ];
 
     private void InitializeGameView(){
-        foreach(var (Name,Effect) in EffectNames){
-            var Item=(CheckBox)this.FindName(Name);
+        foreach(var (Item,Effect) in this.EffectChecks){
             Item.IsChecked=(this.ShownEffects&Effect)!=0;
             Item.Click+=(_,_)=>{
                 this.ShownEffects&=~Effect;
@@ -118,7 +118,7 @@ public sealed partial class StudioPage{
         this.LightViewButton.IsChecked=!this.WantsGameView||!OperatingSystem.IsWindows();
         this.GameViewButton.IsChecked=this.WantsGameView&&OperatingSystem.IsWindows();
         this.GameViewButton.IsEnabled=OperatingSystem.IsWindows();
-        foreach(var (Name,_) in EffectNames){((CheckBox)this.FindName(Name)).IsEnabled=this.GameViewButton.IsChecked==true;}
+        foreach(var (Item,_) in this.EffectChecks){Item.IsEnabled=this.GameViewButton.IsChecked==true;}
     }
     /// <summary>メニューと、3D 画面の左上に、いまの状態を出す。ステータスバーと同じ文言は重複させない。</summary>
     private void ShowViewNotice(string Text,bool InScene=true){
@@ -395,8 +395,8 @@ public sealed partial class StudioPage{
         }
     }
     private GameViewWant WantView(ViewportMoment Moment,string Scene,int Width,int Height){
-        var Expanded=this.ExpandScene(Scene);
-        return new(Expanded,Width,Height,this.ShownEffects,this.DragValue,Moment,this.CurrentLiveOverrides(Expanded));
+        var Expanded=this.TimelineSceneFor(Scene)??this.ExpandScene(Scene);
+        return new(this.WithLook(Expanded),Width,Height,this.ShownEffects,this.DragValue,Moment,this.CurrentLiveOverrides(Expanded));
     }
     /// <summary>止めた後に遅れて届いた知らせは捨てる。</summary>
     private void OnView(GameView? From,Action Then)=>this.DispatcherQueue.TryEnqueue(()=>{

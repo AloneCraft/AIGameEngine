@@ -80,14 +80,19 @@ internal static class MaterialPreviewImage{
         if(Graph is null&&Recipe.ToonSteps>0){
             // 隣のドットまでの明るさの差を幅にして、段の境目だけを 2 つの段の間の色にする。
             var Across=MathF.Abs(Lit(Normal(Dx+Pixel,Dy))-NdL)+MathF.Abs(Lit(Normal(Dx,Dy-Pixel))-NdL);
-            var Wide=Math.Clamp(Across*Recipe.ToonSteps,0.0001f,1f);
-            var Step=NdL*Recipe.ToonSteps+0.5f+Wide*0.5f;
-            var Floor=MathF.Floor(Step);
-            NdL=Math.Clamp(Floor-1f+Math.Clamp((Step-Floor)/Wide,0f,1f),0f,Recipe.ToonSteps)/Recipe.ToonSteps;
+            return Eval.LinearColor*Banded(Recipe.ToonSteps,NdL,Math.Max(Across,0.0001f))+Eval.EmissiveLinear;
         }
         var Power=8f+(96f-8f)*(1f-Eval.Roughness);
         var Spec=MathF.Pow(Math.Clamp(Vector3.Dot(Surface,Half),0f,1f),Power)*(0.25f+Eval.Metallic*0.75f);
         return Eval.LinearColor*(0.22f+NdL*0.78f)+new Vector3(Spec)+Eval.EmissiveLinear;
+    }
+
+    /// <summary>ゲームの材質と同じ境目と色で塗り分ける。</summary>
+    private static Vector3 Banded(int Steps,float Value,float Wide){
+        float Above(float Edge)=>Math.Clamp((Value-Edge)/Wide+0.5f,0f,1f);
+        var Shade=DccToonBands.Shadow;
+        if(Steps>=3){Shade=Vector3.Lerp(DccToonBands.Deep,DccToonBands.Shadow,Above(DccToonBands.DeepEdge));}
+        return Vector3.Lerp(Shade,Vector3.One,Above(DccToonBands.ShadowEdge(Steps)));
     }
 
     private static Vector3 Rgb(int R,int G,int B)=>new Vector3(R,G,B)/255f;

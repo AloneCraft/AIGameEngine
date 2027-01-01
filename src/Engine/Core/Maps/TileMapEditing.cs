@@ -69,6 +69,20 @@ public sealed class TileMapEditing(TileMapDocument Map){
         this.Commit(Before);
         return true;
     }
+    /// <summary>
+    /// <paramref name="OldId"/> の出来事を <paramref name="Event"/> に置き換える。元に戻すは 1 回分。
+    /// 置けないとき（識別名が空、地図の外、別の出来事と重なる）は何も変えずに false。
+    /// </summary>
+    public bool Replace(string OldId,TileMapEvent Event){
+        ArgumentNullException.ThrowIfNull(Event);
+        var At=this.Map.Events.FindIndex(Other=>Other.Id==OldId);
+        if(At<0||Event.Id.Length==0||!this.Map.Contains(Event.X,Event.Y)
+            ||this.Map.Events.Exists(Other=>Other.Id!=OldId&&(Other.Id==Event.Id||Other.X==Event.X&&Other.Y==Event.Y))){return false;}
+        var Before=this.Capture();
+        this.Map.Events[At]=Event;
+        this.Commit(Before);
+        return true;
+    }
     public bool Remove(string Id){
         var At=this.Map.Events.FindIndex(Other=>Other.Id==Id);
         if(At<0){return false;}

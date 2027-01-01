@@ -108,7 +108,7 @@ public static partial class SceneEditing{
     }
 
     private static JsonObject Component(string Type,JsonObject Members)=>new(){["type"]=Type,["members"]=Members};
-    private static string Format(JsonObject Scene)=>Scene.ToJsonString(new JsonSerializerOptions{WriteIndented=true})+Environment.NewLine;
+    internal static string Format(JsonObject Scene)=>Scene.ToJsonString(new JsonSerializerOptions{WriteIndented=true})+Environment.NewLine;
     internal static IEnumerable<(JsonObject Node,string? Parent)> Walk(JsonObject Node,string? Parent=null){
         yield return (Node,Parent);
         if(Node["children"] is JsonArray Children){

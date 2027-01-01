@@ -1,5 +1,4 @@
 using System.Buffers.Binary;
-using System.Diagnostics;
 using System.IO.Compression;
 using System.Security.Cryptography;
 using System.Text;
@@ -7,135 +6,22 @@ using System.Text.Json;
 
 namespace AIGameEngine.Authoring.Dcc;
 
+/// <param name="Mp4Problem">MP4 を作れなかった理由。作れたか、頼んでいなければ空。</param>
+/// <param name="Notes">動画に入らなかった物と理由。</param>
 public sealed record DccWrittenVideoResult(
     string OutputDirectory,
     string ManifestPath,
     string AudioWavPath,
     IReadOnlyList<string> FramePngPaths,
     string? Mp4Path,
-    string DeterministicHash);
+    string DeterministicHash,
+    string Mp4Problem="",
+    IReadOnlyList<string>? Notes=null);
 
 /// <summary>
-/// <see cref="DccExportedVideoPackage"/> を標準 16-bit PCM WAV・連番 PNG・マニフェスト JSON として実ファイルへ書き出す。
-/// 環境に ffmpeg が存在する場合は MP4 結合も自動実行する。
+/// 音を 16 ビットの WAV に、絵を PNG に書く。ffmpeg があれば、連番の絵と音から MP4 も作る。
 /// </summary>
 public static class DccVideoFileWriter {
-    private static readonly JsonSerializerOptions JsonOptions=new(){
-        PropertyNamingPolicy=JsonNamingPolicy.CamelCase,
-        WriteIndented=true
-    };
-
-    public static DccWrittenVideoResult WritePackageToDirectory(DccExportedVideoPackage Package,string OutputDirectory,bool TryMuxMp4=true){
-        ArgumentNullException.ThrowIfNull(Package);
-        if(string.IsNullOrWhiteSpace(OutputDirectory)){
-            throw new ArgumentException("Output directory is required.",nameof(OutputDirectory));
-        }
-        Directory.CreateDirectory(OutputDirectory);
-        var FramesDir=Path.Combine(OutputDirectory,"frames");
-        Directory.CreateDirectory(FramesDir);
-
-        var FramePaths=new List<string>(Package.Frames.Count);
-        foreach(var Frame in Package.Frames){
-            var FramePath=Path.Combine(FramesDir,$"frame_{Frame.FrameIndex:0000}.png");
-            WritePngRgba8(FramePath,Package.Width,Package.Height,Frame.Rgba8Pixels);
-            FramePaths.Add(FramePath);
-        }
-
-        var WavPath=Path.Combine(OutputDirectory,"audio.wav");
-        WriteWavMono16(WavPath,Package.MixedAudioPcm,Package.AudioSampleRate);
-
-        string? Mp4Path=null;
-        if(TryMuxMp4){
-            Mp4Path=TryEncodeMp4WithFfmpeg(FramesDir,WavPath,Path.Combine(OutputDirectory,"output.mp4"),Package.Fps);
-        }
-
-        var ManifestPath=Path.Combine(OutputDirectory,"export-manifest.json");
-        var Manifest=new{
-            fps=Package.Fps,
-            width=Package.Width,
-            height=Package.Height,
-            renderMode=Package.RenderMode.ToString(),
-            frameCount=Package.Frames.Count,
-            sampleRate=Package.AudioSampleRate,
-            audioSamples=Package.MixedAudioPcm.Length,
-            audioVideoSyncDriftFrames=Package.AudioVideoSyncDriftFrames,
-            deterministicHash=Package.DeterministicHash,
-            audioWav="audio.wav",
-            mp4=Mp4Path is null?null:Path.GetFileName(Mp4Path),
-            frames=Package.Frames.Select(static F=>new{
-                index=F.FrameIndex,
-                tick=F.Tick,
-                camera=F.ActiveCamera,
-                subtitle=F.ActiveSubtitle,
-                replay=F.ReplayStateSummary,
-                file=$"frames/frame_{F.FrameIndex:0000}.png"
-            }).ToArray()
-        };
-        File.WriteAllText(ManifestPath,JsonSerializer.Serialize(Manifest,JsonOptions),Encoding.UTF8);
-        return new DccWrittenVideoResult(OutputDirectory,ManifestPath,WavPath,FramePaths,Mp4Path,Package.DeterministicHash);
-    }
-
-    public static DccWrittenVideoResult WriteRenderedPackageToDirectory(DccRenderedVideoPackage Rendered,string OutputDirectory,bool TryMuxMp4=true){
-        ArgumentNullException.ThrowIfNull(Rendered);
-        var Package=Rendered.Package;
-        if(string.IsNullOrWhiteSpace(OutputDirectory)){
-            throw new ArgumentException("Output directory is required.",nameof(OutputDirectory));
-        }
-        Directory.CreateDirectory(OutputDirectory);
-        var FramesDir=Path.Combine(OutputDirectory,"frames");
-        Directory.CreateDirectory(FramesDir);
-
-        var FramePaths=new List<string>(Package.Frames.Count);
-        foreach(var Frame in Package.Frames){
-            var FramePath=Path.Combine(FramesDir,$"frame_{Frame.FrameIndex:0000}.png");
-            WritePngRgba8(FramePath,Package.Width,Package.Height,Frame.Rgba8Pixels);
-            FramePaths.Add(FramePath);
-        }
-
-        var WavPath=Path.Combine(OutputDirectory,"audio.wav");
-        if(Rendered.StereoAudioInterleaved.Length>=2){
-            WriteWavStereo16(WavPath,Rendered.StereoAudioInterleaved,Package.AudioSampleRate);
-        }else{
-            WriteWavMono16(WavPath,Package.MixedAudioPcm,Package.AudioSampleRate);
-        }
-
-        string? Mp4Path=null;
-        if(TryMuxMp4){
-            Mp4Path=TryEncodeMp4WithFfmpeg(FramesDir,WavPath,Path.Combine(OutputDirectory,"output.mp4"),Package.Fps);
-        }
-
-        var ManifestPath=Path.Combine(OutputDirectory,"export-manifest.json");
-        var Manifest=new{
-            fps=Package.Fps,
-            width=Package.Width,
-            height=Package.Height,
-            renderMode=Package.RenderMode.ToString(),
-            renderSource=Rendered.RendererName,
-            frameCount=Package.Frames.Count,
-            sampleRate=Package.AudioSampleRate,
-            audioChannels=Rendered.StereoAudioInterleaved.Length>=2?2:1,
-            audioTrackCount=Rendered.AudioTrackCount,
-            duckingApplied=Rendered.DuckingApplied,
-            aiEarPassed=Rendered.AiEarReport.Passed,
-            loudnessLufs=Math.Round(Rendered.AiEarReport.EstimatedLoudnessLufs,2),
-            audioSamples=Package.MixedAudioPcm.Length,
-            audioVideoSyncDriftFrames=Package.AudioVideoSyncDriftFrames,
-            deterministicHash=Package.DeterministicHash,
-            audioWav="audio.wav",
-            mp4=Mp4Path is null?null:Path.GetFileName(Mp4Path),
-            frames=Package.Frames.Select(static F=>new{
-                index=F.FrameIndex,
-                tick=F.Tick,
-                camera=F.ActiveCamera,
-                subtitle=F.ActiveSubtitle,
-                replay=F.ReplayStateSummary,
-                file=$"frames/frame_{F.FrameIndex:0000}.png"
-            }).ToArray()
-        };
-        File.WriteAllText(ManifestPath,JsonSerializer.Serialize(Manifest,JsonOptions),Encoding.UTF8);
-        return new DccWrittenVideoResult(OutputDirectory,ManifestPath,WavPath,FramePaths,Mp4Path,Package.DeterministicHash);
-    }
-
     public static void WriteWavStereo16(string FilePath,ReadOnlySpan<float> StereoInterleaved,int SampleRate){
         if(SampleRate<=0){
             throw new ArgumentOutOfRangeException(nameof(SampleRate));
@@ -301,37 +187,25 @@ public static class DccVideoFileWriter {
         return Crc;
     }
 
-    private static string? TryEncodeMp4WithFfmpeg(string FramesDir,string WavPath,string Mp4Path,int Fps){
-        try{
-            var Info=new ProcessStartInfo("ffmpeg"){
-                RedirectStandardError=true,
-                RedirectStandardOutput=true,
-                UseShellExecute=false,
-                CreateNoWindow=true
-            };
-            Info.ArgumentList.Add("-y");
-            Info.ArgumentList.Add("-framerate");
-            Info.ArgumentList.Add(Fps.ToString());
-            Info.ArgumentList.Add("-i");
-            Info.ArgumentList.Add(Path.Combine(FramesDir,"frame_%04d.png"));
-            Info.ArgumentList.Add("-i");
-            Info.ArgumentList.Add(WavPath);
-            Info.ArgumentList.Add("-c:v");
-            Info.ArgumentList.Add("libx264");
-            Info.ArgumentList.Add("-pix_fmt");
-            Info.ArgumentList.Add("yuv420p");
-            Info.ArgumentList.Add("-c:a");
-            Info.ArgumentList.Add("aac");
-            Info.ArgumentList.Add("-shortest");
-            Info.ArgumentList.Add(Mp4Path);
-            using var Proc=Process.Start(Info);
-            if(Proc is null||!Proc.WaitForExit(15000)||Proc.ExitCode!=0||!File.Exists(Mp4Path)){
-                return null;
-            }
-            return Mp4Path;
-        }catch{
-            return null;
+    /// <summary>コマの絵と音を 1 本の MP4 にする。</summary>
+    /// <returns>作った場所と、作れなかったときの理由。</returns>
+    internal static (string? Path,string Problem) EncodeMp4(string FramesDir,string WavPath,string Mp4Path,int Fps,int FrameCount,CancellationToken Stop=default,string Program="ffmpeg"){
+        // 前に作った物が残っていると、失敗しても成功に見える。
+        File.Delete(Mp4Path);
+        var Problem=DccFfmpeg.Run([
+            "-hide_banner","-loglevel","error","-y",
+            "-framerate",Fps.ToString(System.Globalization.CultureInfo.InvariantCulture),"-i",Path.Combine(FramesDir,"frame_%04d.png"),
+            "-i",WavPath,
+            // この形式は、縦と横が偶数でないと作れない。
+            "-vf","pad=ceil(iw/2)*2:ceil(ih/2)*2",
+            "-c:v","libx264","-pix_fmt","yuv420p","-c:a","aac","-shortest",Mp4Path
+        ],TimeSpan.FromSeconds(60+FrameCount),null,Stop,Program);
+        if(Problem!=null){
+            File.Delete(Mp4Path);
+            return (null,Problem);
         }
+        if(!File.Exists(Mp4Path)){return (null,"ffmpeg は終わりましたが、MP4 がありません");}
+        return (Mp4Path,"");
     }
 }
 
@@ -358,11 +232,12 @@ public static class DccPerformanceFileLoader {
         var Json=File.ReadAllText(FilePath,Encoding.UTF8);
         var Rows=JsonSerializer.Deserialize<List<PoseSampleDto>>(Json,JsonOptions)
             ??throw new InvalidDataException("実写ポーズ JSON の形式が正しくありません。");
+        if(Rows.Count==0){throw new InvalidDataException("実写ポーズ JSON にコマがありません。");}
         var Samples=Rows.Select(static R=>new DccVideoPoseSample(
             R.FrameIndex,
-            ToVec3(R.Hip),
-            ToVec3(R.LeftFoot),
-            ToVec3(R.RightFoot),
+            ToVec3(R.Hip,"Hip"),
+            ToVec3(R.LeftFoot,"LeftFoot"),
+            ToVec3(R.RightFoot,"RightFoot"),
             R.LeftPlanted,
             R.RightPlanted,
             R.MouthOpen,
@@ -376,13 +251,14 @@ public static class DccPerformanceFileLoader {
         return DccPerformanceCapture.DirectFromVoice(Pcm,SampleRate,Fps,BaseFovDegrees);
     }
 
-    private static System.Numerics.Vector3 ToVec3(float[]? Values)=>Values is {Length:>=3}
-        ?new System.Numerics.Vector3(Values[0],Values[1],Values[2])
-        :System.Numerics.Vector3.Zero;
+    private static System.Numerics.Vector3 ToVec3(float[]? Values,string Name){
+        if(Values is not {Length:>=3}){throw new InvalidDataException($"実写ポーズ JSON に「{Name}」の位置がありません。");}
+        return new(Values[0],Values[1],Values[2]);
+    }
 }
 
 /// <summary>
-/// 外部生成ゲートウェイ（<see cref="DccExternalGeneratorGateway"/>）をローカル決定論的プレビューで検証・運用するための実装。
+/// 外へ送らずに、承認と記録の流れだけを確かめる。素材は作らない。
 /// </summary>
 public sealed class DccLocalPreviewGenerator(string Provider="LocalPreviewAI"):IExternalGenerator {
     public string ProviderName=>Provider;

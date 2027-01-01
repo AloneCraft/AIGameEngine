@@ -4,32 +4,45 @@ using System.Text.Json;
 namespace AIGameEngine.Authoring.Dcc;
 
 /// <summary>
-/// 多言語ローカライズ辞書の 1 エントリ（キー・用途・各言語テキスト・枠幅上限）。
+/// 言葉 1 つ（名前、使う所、言語ごとの文、出す所の幅）。幅は、短い辺を 1080 とした画面での値。
 /// </summary>
 public sealed class DccLocaleEntry{
+    public const string Button="UiButton",Title="UiTitle",Subtitle="DialogueSubtitle";
+    public static readonly string[] Contexts=[Button,Title,Subtitle];
+
     public required string Key{get;set;}
-    public string Context{get;set;}="UiButton"; // UiButton, UiTitle, DialogueSubtitle
-    public int MaxWidthPxDesktop{get;set;}=220;
-    public int MaxWidthPxMobile{get;set;}=160;
+    public string Context{get;set;}=Button;
+    public int MaxWidthPxDesktop{get;set;}=520;
+    public int MaxWidthPxMobile{get;set;}=520;
     public Dictionary<string,string> Translations{get;set;}=new(StringComparer.OrdinalIgnoreCase);
+    /// <summary>短くした文の、元の文。いつでも戻せるように残す。</summary>
+    public Dictionary<string,string> Originals{get;set;}=new(StringComparer.OrdinalIgnoreCase);
 }
 
 /// <summary>
-/// 多言語ローカライズ辞書レシピ（ja / en / zh / ko 等・JSON/CSV 入出力対応）。
+/// 言葉の表の編集データ。ゲームが読む表（<c>Assets/Text/名前.json</c>）は、ここから書き出す。
 /// </summary>
 public sealed class DccLocalizationRecipe{
+    public const string Folder="Assets/Text",Suffix=".locale.json";
+
     public required string Name{get;set;}
     public string DefaultLocale{get;set;}="ja";
     public List<string> SupportedLocales{get;set;}=["ja","en","zh","ko"];
-    public float FontSizePx{get;set;}=16f;
+    public float FontSizePx{get;set;}=36f;
     public List<DccLocaleEntry> Entries{get;set;}=[];
 
     public string ToJson()=>JsonSerializer.Serialize(this,DccRecipeJsonContext.Default.DccLocalizationRecipe);
 
     public static DccLocalizationRecipe ReadJson(string Json){
         ArgumentNullException.ThrowIfNull(Json);
-        return JsonSerializer.Deserialize(Json,DccRecipeJsonContext.Default.DccLocalizationRecipe)
-            ??throw new InvalidOperationException("ローカライズレシピの読み込みに失敗しました。");
+        var Recipe=JsonSerializer.Deserialize(Json,DccRecipeJsonContext.Default.DccLocalizationRecipe);
+        if(Recipe is null||string.IsNullOrWhiteSpace(Recipe.Name)){throw new InvalidDataException("言葉の編集データに名前がありません。");}
+        // 読み込むと、大文字と小文字を分ける辞書になる。ゲームの読み手と同じ、分けない辞書に直す。
+        foreach(var Entry in Recipe.Entries){
+            Entry.Translations=new(Entry.Translations,StringComparer.OrdinalIgnoreCase);
+            Entry.Originals=new(Entry.Originals,StringComparer.OrdinalIgnoreCase);
+        }
+        return Recipe;
     }
 
     public static DccLocalizationRecipe CreateDefault(string Name="GameStrings"){
@@ -37,10 +50,10 @@ public sealed class DccLocalizationRecipe{
             Name=string.IsNullOrWhiteSpace(Name)?"GameStrings":Name.Trim(),
             DefaultLocale="ja",
             SupportedLocales=["ja","en","zh","ko"],
-            FontSizePx=16f,
+            FontSizePx=36f,
             Entries=[
                 new DccLocaleEntry{
-                    Key="ui.title.start",Context="UiButton",MaxWidthPxDesktop=220,MaxWidthPxMobile=156,
+                    Key="ui.title.start",Context=DccLocaleEntry.Button,MaxWidthPxDesktop=520,MaxWidthPxMobile=520,
                     Translations=new(StringComparer.OrdinalIgnoreCase){
                         ["ja"]="冒険をはじめる",
                         ["en"]="Start New Adventure",
@@ -49,7 +62,7 @@ public sealed class DccLocalizationRecipe{
                     }
                 },
                 new DccLocaleEntry{
-                    Key="ui.title.settings",Context="UiButton",MaxWidthPxDesktop=220,MaxWidthPxMobile=156,
+                    Key="ui.title.settings",Context=DccLocaleEntry.Button,MaxWidthPxDesktop=520,MaxWidthPxMobile=520,
                     Translations=new(StringComparer.OrdinalIgnoreCase){
                         ["ja"]="オプション設定",
                         ["en"]="System Settings",
@@ -58,7 +71,7 @@ public sealed class DccLocalizationRecipe{
                     }
                 },
                 new DccLocaleEntry{
-                    Key="ui.hud.quest",Context="UiTitle",MaxWidthPxDesktop=340,MaxWidthPxMobile=210,
+                    Key="ui.hud.quest",Context=DccLocaleEntry.Title,MaxWidthPxDesktop=880,MaxWidthPxMobile=880,
                     Translations=new(StringComparer.OrdinalIgnoreCase){
                         ["ja"]="古代神殿の封印を解け",
                         ["en"]="Break the Ancient Temple Seal Before Nightfall",
@@ -67,7 +80,7 @@ public sealed class DccLocalizationRecipe{
                     }
                 },
                 new DccLocaleEntry{
-                    Key="dlg.sage.intro",Context="DialogueSubtitle",MaxWidthPxDesktop=680,MaxWidthPxMobile=320,
+                    Key="dlg.sage.intro",Context=DccLocaleEntry.Subtitle,MaxWidthPxDesktop=1600,MaxWidthPxMobile=960,
                     Translations=new(StringComparer.OrdinalIgnoreCase){
                         ["ja"]="ようこそ旅人よ。この森の奥に眠る光の結晶を探すのだ。",
                         ["en"]="Welcome, traveler. Seek the crystal of light hidden deep within this forest.",
@@ -99,11 +112,9 @@ public sealed record DccLocalizationAuditReport(
     bool Passed,
     string Summary);
 
-/// <summary>
-/// 多言語ローカライズ辞書の CSV 書き出し・読み込み、PC/モバイル文字あふれ自動検査、
-/// ボイス尺に応じた字幕表示時間の自動再計算を行うエンジン。
-/// </summary>
-public static class DccLocalizationEngine{
+/// <summary>言葉の編集、ゲームが読む表の書き出し、枠からはみ出す文の検査。</summary>
+public static partial class DccLocalizationEngine{
+    /// <summary>字体が分からないときの、おおよその幅。</summary>
     public static float EstimateTextWidthPx(string Text,float FontSizePx){
         if(string.IsNullOrEmpty(Text)){return 0f;}
         var Units=0f;
@@ -121,53 +132,97 @@ public static class DccLocalizationEngine{
         return Units*Math.Max(10f,FontSizePx);
     }
 
-    public static DccLocalizationAuditReport Audit(DccLocalizationRecipe Recipe){
+    /// <param name="Width">ゲームの字体で測った幅。無ければ、おおよその幅で調べる。</param>
+    public static DccLocalizationAuditReport Audit(DccLocalizationRecipe Recipe,Func<string,float>? Width=null){
         ArgumentNullException.ThrowIfNull(Recipe);
+        var Measure=Width??(Text=>EstimateTextWidthPx(Text,Recipe.FontSizePx));
         var Issues=new List<DccLocaleOverflowIssue>();
         var Timings=new List<DccSubtitleTiming>();
         var Missing=0;
-
         foreach(var Entry in Recipe.Entries){
             foreach(var Locale in Recipe.SupportedLocales){
                 if(!Entry.Translations.TryGetValue(Locale,out var Text)||string.IsNullOrWhiteSpace(Text)){
                     Missing++;
                     continue;
                 }
-                var Est=EstimateTextWidthPx(Text,Recipe.FontSizePx);
-                if(Est>Entry.MaxWidthPxDesktop){
-                    Issues.Add(new(Entry.Key,Locale,"Desktop(16:9)",Est,Entry.MaxWidthPxDesktop,Text,SuggestShort(Text,Entry.MaxWidthPxDesktop,Recipe.FontSizePx)));
+                var Est=Measure(Text);
+                // 字幕は折り返して出すので、幅では調べない。
+                if(Entry.Context!=DccLocaleEntry.Subtitle){
+                    foreach(var (Device,Limit) in new[]{("PC の横長",Entry.MaxWidthPxDesktop),("スマホの縦長",Entry.MaxWidthPxMobile)}){
+                        if(Est>Limit){Issues.Add(new(Entry.Key,Locale,Device,Est,Limit,Text,SuggestShort(Text,Limit,Measure)));}
+                    }
+                    continue;
                 }
-                if(Entry.Context!="DialogueSubtitle"&&Est>Entry.MaxWidthPxMobile){
-                    Issues.Add(new(Entry.Key,Locale,"Mobile(9:16)",Est,Entry.MaxWidthPxMobile,Text,SuggestShort(Text,Entry.MaxWidthPxMobile,Recipe.FontSizePx)));
-                }
-                if(Entry.Context=="DialogueSubtitle"){
-                    var CharsPerSec=Locale.StartsWith("en",StringComparison.OrdinalIgnoreCase)?15.0f:6.5f;
-                    var Sec=Math.Clamp(Text.Length/CharsPerSec+0.6f,1.5f,12.0f);
-                    Timings.Add(new(Entry.Key,Locale,Sec,(int)MathF.Ceiling(Sec*60f)));
-                }
+                var CharsPerSec=Locale.StartsWith("en",StringComparison.OrdinalIgnoreCase)?15.0f:6.5f;
+                var Sec=Math.Clamp(Text.Length/CharsPerSec+0.6f,1.5f,12.0f);
+                Timings.Add(new(Entry.Key,Locale,Sec,(int)MathF.Ceiling(Sec*60f)));
             }
         }
-
         var Passed=Missing==0&&Issues.Count==0;
-        var Summary=$"ローカライズ監査: {Recipe.Entries.Count}キー×{Recipe.SupportedLocales.Count}言語 / 欠落 {Missing}件 / 文字あふれ {Issues.Count}件 / 字幕尺算出 {Timings.Count}件 → {(Passed?"合格":"要調整")}";
+        var How="ゲームの字体で測定";
+        if(Width==null){How="おおよその幅";}
+        var Summary=$"言葉 {Recipe.Entries.Count} 個 × {Recipe.SupportedLocales.Count} 言語 · 文の無い所 {Missing} 件 · 枠からはみ出す文 {Issues.Count} 件（{How}）";
         return new DccLocalizationAuditReport(Recipe.Entries.Count,Missing,Issues,Timings,Passed,Summary);
     }
 
-    public static int AutoFixOverflows(DccLocalizationRecipe Recipe){
+    /// <summary>枠に入る長さの候補。言葉の切れ目で切り、意味が変わらないかは人が確かめる。</summary>
+    private static string SuggestShort(string Text,int Limit,Func<string,float> Measure){
+        var Count=Text.Length;
+        while(Count>1&&Measure(Text[..Count].TrimEnd()+"…")>Limit){Count--;}
+        if(Count>0&&Count<Text.Length&&char.IsHighSurrogate(Text[Count-1])){Count--;}
+        var Space=Text.LastIndexOf(' ',Math.Min(Count,Text.Length-1));
+        if(Space>Count/2){Count=Space;}
+        return Text[..Count].TrimEnd()+"…";
+    }
+
+    /// <summary>短くした文に替える。元の文は残し、<see cref="Restore"/> で戻せる。</summary>
+    public static void Shorten(DccLocalizationRecipe Recipe,string Key,string Locale,string Text){
+        var Entry=Find(Recipe,Key);
+        if(string.IsNullOrWhiteSpace(Text)){throw new InvalidOperationException("短くした文が空です。");}
+        if(Entry.Translations.TryGetValue(Locale,out var Before)){Entry.Originals.TryAdd(Locale,Before);}
+        Entry.Translations[Locale]=Text;
+    }
+    public static bool Restore(DccLocalizationRecipe Recipe,string Key,string Locale){
+        var Entry=Find(Recipe,Key);
+        if(!Entry.Originals.Remove(Locale,out var Before)){return false;}
+        Entry.Translations[Locale]=Before;
+        return true;
+    }
+
+    private static DccLocaleEntry Find(DccLocalizationRecipe Recipe,string Key)=>Recipe.Entries.FirstOrDefault(Entry=>Entry.Key==Key)
+        ??throw new InvalidOperationException($"言葉「{Key}」がありません。");
+    private static string CheckedKey(DccLocalizationRecipe Recipe,string Key){
+        var Name=(Key??"").Trim();
+        if(Name.Length==0){throw new InvalidOperationException("言葉の名前を入力してください。");}
+        if(Recipe.Entries.Any(Entry=>Entry.Key==Name)){throw new InvalidOperationException($"「{Name}」という名前の言葉が、もうあります。");}
+        return Name;
+    }
+    public static DccLocaleEntry Add(DccLocalizationRecipe Recipe,string Key){
         ArgumentNullException.ThrowIfNull(Recipe);
-        var Fixed=0;
+        var Made=new DccLocaleEntry{Key=CheckedKey(Recipe,Key)};
+        Recipe.Entries.Add(Made);
+        return Made;
+    }
+    public static void Rename(DccLocalizationRecipe Recipe,string Key,string Next){
+        var Entry=Find(Recipe,Key);
+        if(Key!=Next?.Trim()){Entry.Key=CheckedKey(Recipe,Next!);}
+    }
+    public static void Remove(DccLocalizationRecipe Recipe,string Key)=>Recipe.Entries.Remove(Find(Recipe,Key));
+    public static void AddLocale(DccLocalizationRecipe Recipe,string Locale){
+        ArgumentNullException.ThrowIfNull(Recipe);
+        var Name=(Locale??"").Trim();
+        if(Name.Length==0||!Name.All(static Letter=>char.IsAsciiLetterOrDigit(Letter)||Letter=='-')){throw new InvalidOperationException("言語は ja、en、en-GB のように書いてください。");}
+        if(Recipe.SupportedLocales.Contains(Name,StringComparer.OrdinalIgnoreCase)){throw new InvalidOperationException($"言語「{Name}」は、もうあります。");}
+        Recipe.SupportedLocales.Add(Name);
+    }
+    public static void RemoveLocale(DccLocalizationRecipe Recipe,string Locale){
+        ArgumentNullException.ThrowIfNull(Recipe);
+        if(string.Equals(Recipe.DefaultLocale,Locale,StringComparison.OrdinalIgnoreCase)){throw new InvalidOperationException($"「{Locale}」は、文が無いときに使う言語なので消せません。先に、ほかの言語を基準にしてください。");}
+        Recipe.SupportedLocales.RemoveAll(Name=>string.Equals(Name,Locale,StringComparison.OrdinalIgnoreCase));
         foreach(var Entry in Recipe.Entries){
-            if(Entry.Context=="DialogueSubtitle"){continue;}
-            var Limit=Math.Min(Entry.MaxWidthPxDesktop,Entry.MaxWidthPxMobile);
-            foreach(var Locale in Recipe.SupportedLocales){
-                if(!Entry.Translations.TryGetValue(Locale,out var Text)||string.IsNullOrWhiteSpace(Text)){continue;}
-                if(EstimateTextWidthPx(Text,Recipe.FontSizePx)>Limit){
-                    Entry.Translations[Locale]=SuggestShort(Text,Limit,Recipe.FontSizePx);
-                    Fixed++;
-                }
-            }
+            Entry.Translations.Remove(Locale);
+            Entry.Originals.Remove(Locale);
         }
-        return Fixed;
     }
 
     public static string ExportCsv(DccLocalizationRecipe Recipe){
@@ -188,17 +243,6 @@ public static class DccLocalizationEngine{
             Sb.AppendLine();
         }
         return Sb.ToString();
-    }
-
-    private static string SuggestShort(string Text,int MaxWidthPx,float FontSizePx){
-        if(EstimateTextWidthPx(Text,FontSizePx)<=MaxWidthPx){return Text;}
-        var Target=Math.Max(16f,MaxWidthPx-FontSizePx);
-        var Sb=new StringBuilder();
-        foreach(var Ch in Text){
-            if(EstimateTextWidthPx(Sb.ToString()+Ch,FontSizePx)>Target){break;}
-            Sb.Append(Ch);
-        }
-        return Sb.ToString().TrimEnd()+'…';
     }
 
     private static string EscapeCsv(string Value){

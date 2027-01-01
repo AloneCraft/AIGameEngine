@@ -32,7 +32,7 @@ public sealed class DccGameFeelRecipe{
     public static DccGameFeelRecipe ReadJson(string Json){
         var Recipe=JsonSerializer.Deserialize(Json,DccRecipeJsonContext.Default.DccGameFeelRecipe);
         if(Recipe is null||string.IsNullOrWhiteSpace(Recipe.Name)){
-            throw new InvalidDataException("GameFeel recipe JSON is invalid.");
+            throw new InvalidDataException("手触りの設定ではありません。");
         }
         return Recipe;
     }
@@ -103,23 +103,36 @@ public sealed record DccGameFeelFrame(
     float CameraOffsetX,
     float CameraOffsetY,
     float FlashAlpha,
+    float CameraLagSeconds,
     bool InHitstop);
 
 public static class DccGameFeelSimulator{
     public const int TickRate=60;
+    private const int FlashTicks=10;
+
+    /// <summary>範囲に収め、60Hz のコマにそろえた値。書き出す C# と、見本の図で同じ値を使う。</summary>
+    internal static (float StopSeconds,float SlowScale,float SlowSeconds,float ShakeSeconds,float LagSeconds) Limited(DccGameFeelRecipe Recipe)=>(
+        Math.Clamp(Recipe.HitstopFrames,0,24)/(float)TickRate,
+        Math.Clamp(Recipe.SlowMotionScale,0.05f,1f),
+        (int)Math.Round(Math.Clamp(Recipe.SlowMotionSeconds,0f,2f)*TickRate)/(float)TickRate,
+        Math.Max(1,(int)Math.Round(Math.Clamp(Recipe.ShakeDurationSeconds,0.04f,2f)*TickRate))/(float)TickRate,
+        Math.Clamp(Recipe.CameraFollowLagSeconds,0f,2f));
 
     public static IReadOnlyList<DccGameFeelFrame> Simulate(DccGameFeelRecipe Recipe,int FrameCount=60){
         ArgumentNullException.ThrowIfNull(Recipe);
         var Frames=new List<DccGameFeelFrame>(Math.Max(1,FrameCount));
-        var Hitstop=Math.Clamp(Recipe.HitstopFrames,0,24);
-        var ShakeTicks=Math.Max(1,(int)Math.Round(Math.Clamp(Recipe.ShakeDurationSeconds,0.04f,2.0f)*TickRate));
-        var SlowTicks=Math.Max(0,(int)Math.Round(Math.Clamp(Recipe.SlowMotionSeconds,0f,2.0f)*TickRate));
+        var Limits=Limited(Recipe);
+        var Hitstop=(int)Math.Round(Limits.StopSeconds*TickRate);
+        var ShakeTicks=(int)Math.Round(Limits.ShakeSeconds*TickRate);
+        var SlowTicks=(int)Math.Round(Limits.SlowSeconds*TickRate);
+
+        var LagTicks=Math.Max(Math.Max(Hitstop+SlowTicks,ShakeTicks),FlashTicks);
 
         for(var Tick=0;Tick<Math.Max(1,FrameCount);Tick++){
             var InHitstop=Tick<Hitstop;
             var TimeScale=InHitstop
                 ?0.0f
-                :(Tick<Hitstop+SlowTicks?Math.Clamp(Recipe.SlowMotionScale,0.05f,1.0f):1.0f);
+                :(Tick<Hitstop+SlowTicks?Limits.SlowScale:1.0f);
 
             var ShakeX=0f;
             var ShakeY=0f;
@@ -130,8 +143,9 @@ public static class DccGameFeelSimulator{
                 ShakeX=MathF.Sin(Phase+Recipe.Seed)*Env;
                 ShakeY=MathF.Cos(Phase*1.37f+Recipe.Seed)*Env*0.75f;
             }
-            var Flash=Tick<10?Math.Clamp(Recipe.HitFlashIntensity*(1f-Tick/10f),0f,1f):0f;
-            Frames.Add(new DccGameFeelFrame(Tick,TimeScale,ShakeX,ShakeY,Flash,InHitstop));
+            var Flash=Math.Clamp(Recipe.HitFlashIntensity*(1f-Tick/(float)FlashTicks),0f,1f);
+            var Lag=Limits.LagSeconds*Math.Clamp(1f-Tick/(float)LagTicks,0f,1f);
+            Frames.Add(new DccGameFeelFrame(Tick,TimeScale,ShakeX,ShakeY,Flash,Lag,InHitstop));
         }
         return Frames;
     }

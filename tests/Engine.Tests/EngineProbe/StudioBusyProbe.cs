@@ -113,7 +113,7 @@ internal static class StudioBusyProbe{
             this.Ok("run","地図を編集");
             this.Ok("click","タイル 道");
             this.Ok("cell","1","1");
-            this.Ok("click","閉じる");
+            this.Ok("click","地図を閉じる");
         }
         internal bool IsPainted()=>TileMapDocument.Parse(File.ReadAllBytes(this.MapPath)).Rows[1][1]=='=';
         /// <summary>保存していない変更がある間、<c>stop</c> は理由を返して閉じない。</summary>

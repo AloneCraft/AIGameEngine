@@ -1,0 +1,161 @@
+using System.Numerics;
+using System.Text.Json;
+using System.Text.Json.Nodes;
+using AIGameEngine.Runtime.Behaviour;
+
+namespace AIGameEngine.Authoring.Dcc;
+
+/// <summary>キーを打てる物。</summary>
+/// <param name="Name">時間割での名前。</param>
+/// <param name="Items">その物で動かせる項目。</param>
+public sealed record DccTimelineTarget(string Name,IReadOnlyList<DccTimelineItem> Items,bool IsCamera);
+
+/// <summary>演出とシーンの橋渡し。動かせる物を調べ、今の値を読み、再生の部品を置く。</summary>
+public static class DccTimelineScene{
+    private const string ListenerType="AIGameEngine.Runtime.Windows.AudioListener";
+    private const string SpeakerCamera="Shot_";
+
+    /// <summary>シーンの中で、時間割から動かせる物と項目。</summary>
+    public static IReadOnlyList<DccTimelineTarget> Targets(string SceneText){
+        var Result=new List<DccTimelineTarget>();
+        var Names=new HashSet<string>(StringComparer.Ordinal);
+        foreach(var (Node,Parent) in SceneEditing.Walk(RootOf(SceneText))){
+            if(Parent==null){continue;}
+            var Name=SceneEditing.SequenceNameOf(Node);
+            if(Name.Length==0||!Names.Add(Name)){continue;}
+            DccTimelineItem[] Items=[..DccTimelineRuntime.Items.Where(Item=>SceneEditing.HasTransform(Node)&&SceneEditing.ReadSequenceValue(Node,Item.Id)!=null)];
+            if(Items.Length>0){Result.Add(new(Name,Items,Items.Any(static Item=>Item.Id=="Fov")));}
+        }
+        return Result;
+    }
+
+    /// <summary>シーンに書いてある今の値。角度は度。その物か部品がなければ null。</summary>
+    public static double[]? ReadValue(string SceneText,string Name,string Item){
+        if(SceneEditing.FindSequenceTarget(RootOf(SceneText),Name) is not {} Node){return null;}
+        return SceneEditing.ReadSequenceValue(Node,Item);
+    }
+
+    /// <summary>シーンで選んである動き。動きの部品がなければ null。</summary>
+    public static string? ReadClip(string SceneText,string Name){
+        if(SceneEditing.FindSequenceTarget(RootOf(SceneText),Name) is not {} Node){return null;}
+        return SceneEditing.ReadSequenceClip(Node);
+    }
+
+    /// <summary>今の値を、その時刻のキーにする。軸のある項目は、全部の軸にまとめて打つ。</summary>
+    /// <returns>最初の軸のトラックとキーの番号。</returns>
+    public static (int Track,int Key) SetKey(DccTimelineDocument Document,string Name,string Item,long Tick,IReadOnlyList<double> Value){
+        ArgumentNullException.ThrowIfNull(Document);
+        ArgumentNullException.ThrowIfNull(Value);
+        var Known=DccTimelineRuntime.Items.FirstOrDefault(Entry=>Entry.Id==Item)??throw new InvalidOperationException($"「{Item}」はゲームで動かせる項目ではありません。");
+        if(Value.Count!=Math.Max(1,Known.Axes.Count)){throw new InvalidOperationException($"{Known.Label}には {Math.Max(1,Known.Axes.Count)} 個の数が要ります。");}
+        if(Known.Axes.Count==0){return DccTimelineEdits.SetKey(Document.Sequence,$"{Name}.{Item}",Tick,Value[0]);}
+        (int,int)? First=null;
+        for(var Axis=0;Axis<Known.Axes.Count;Axis++){
+            var Made=DccTimelineEdits.SetKey(Document.Sequence,$"{Name}.{Item}.{Known.Axes[Axis]}",Tick,Value[Axis]);
+            First??=Made;
+        }
+        return First!.Value;
+    }
+
+    /// <summary>
+    /// 保存した演出を再生する物をシーンに置き、再生に使う C# をゲームに書く。
+    /// </summary>
+    /// <param name="View">新しいカメラを置く場所。話者が見つかるカメラは、話者の前に置く。</param>
+    public static ScenePlacedSequence Place(Document Doc,string GameDirectory,DccTimelineDocument Document,DccSavedTimeline Saved,SceneCameraPose? View=null,string? EngineRoot=null){
+        ArgumentNullException.ThrowIfNull(Document);
+        ArgumentNullException.ThrowIfNull(Saved);
+        var Notes=new List<string>();
+        var Root=RootOf(Doc.Text);
+        var Whole=RootOf(SceneComposition.Expand(Doc.Text,GameDirectory));
+        var Others=OtherScenes(GameDirectory,Doc.Path);
+        var Cameras=new Dictionary<string,SceneCameraPose>(StringComparer.Ordinal);
+        foreach(var Name in Saved.Runtime.Cameras){
+            var Fov=Document.CameraCuts.First(Cut=>Cut.CameraName==Name).FovDegrees;
+            Cameras.Add(Name,(SpeakerView(Root,Name)??View??new(new(0f,1.6f,-5f),Vector3.Zero,Fov)) with{FovDegrees=Fov});
+        }
+        var HasGameCamera=Others.Prepend(Whole).Any(Scene=>HasActiveCamera(Scene,Cameras));
+        var Font="";
+        if(Saved.TextPath.Length>0){
+            Font=DccUiHudFiles.PrepareFont(GameDirectory,EngineRoot,string.Concat(DccTimelineSubtitles.Read(Document.Sequence).Select(static Entry=>$"{Entry.Speaker}：{Entry.TextJa}{Entry.TextEn}")),out var FontNote);
+            if(FontNote.Length>0){Notes.Add(FontNote);}
+        }
+        if(Saved.SoundPath.Length>0&&!Others.Prepend(Whole).Any(static Scene=>SceneEditing.Walk(Scene).Any(static Entry=>HasComponent(Entry.Node,ListenerType)))){
+            Notes.Add("音を聞く部品（AudioListener）がどのシーンにもないため、音は聞こえません");
+        }
+        var Placed=SceneEditing.PlaceSequence(Doc,new(Document.Sequence.SequenceId,Saved.RuntimePath,Saved.Runtime.Targets,Cameras,Saved.SoundPath,Saved.TextPath,Saved.Cues,Font,HasGameCamera));
+        if(DccTimelinePlaybackSource.Write(GameDirectory)){Notes.Add($"「{DccTimelinePlaybackSource.Path}」は手で直してあるため、そのまま使います");}
+        return Placed with{Notes=[..Saved.Notes,..Placed.Notes,..Notes]};
+    }
+
+    /// <summary>
+    /// ゲームと同じ計算で、ある時刻のシーンを作る。動画と下見で使う。ファイルには書かない。
+    /// </summary>
+    public static (string Text,(Vector3 Position,Quaternion Rotation,float FovDegrees)? Camera) ApplyAt(string SceneText,DccTimelineDocument Document,long Tick){
+        ArgumentNullException.ThrowIfNull(Document);
+        return ApplyAt(SceneText,SequenceAsset.Parse(DccTimelineRuntime.Export(Document).Json),Tick);
+    }
+
+    internal static (string Text,(Vector3 Position,Quaternion Rotation,float FovDegrees)? Camera) ApplyAt(string SceneText,SequenceAsset Sequence,long Tick){
+        var (Text,Name)=SceneEditing.ApplySequence(SceneText,Sequence,Tick/(double)DccTimelineDocument.TickRate);
+        if(Name==null){return (Text,null);}
+        return (Text,SceneEditing.CameraInWorld(Text,Name));
+    }
+
+    /// <summary>その物の、シーンでの位置と向き（度）。なければ null。</summary>
+    public static (Vector3 Position,Vector3 TurnDegrees)? PlaceOf(string SceneText,string Name){
+        var Root=RootOf(SceneText);
+        if(SceneEditing.FindSequenceTarget(Root,Name) is not {} Node){return null;}
+        var (Position,Rotation,_)=SceneEditing.WorldOf(Root,Node);
+        return (Position,TurnOf(Rotation));
+    }
+
+    /// <summary><paramref name="From"/> から <paramref name="To"/> を見る向き（R、U、F。度）。</summary>
+    public static Vector3 LookTurn(Vector3 From,Vector3 To){
+        var Way=To-From;
+        if(Way.LengthSquared()<1e-8f){return Vector3.Zero;}
+        Way=Vector3.Normalize(Way);
+        return new(-MathF.Asin(Math.Clamp(Way.Y,-1f,1f))*180f/MathF.PI,MathF.Atan2(Way.X,Way.Z)*180f/MathF.PI,0f);
+    }
+
+    internal static Vector3 TurnOf(Quaternion Rotation){
+        var Turns=RotationValue.Read(new JsonObject{["R"]=Rotation.X,["U"]=Rotation.Y,["F"]=Rotation.Z,["W"]=Rotation.W});
+        float Degrees(int Axis)=>float.Parse(Turns[Axis],System.Globalization.CultureInfo.InvariantCulture)*360f;
+        return new(Degrees(0),Degrees(1),Degrees(2));
+    }
+
+    internal static JsonObject RootOf(string SceneText)=>JsonNode.Parse(SceneText)?["root"] as JsonObject??throw new InvalidDataException("シーンに root がありません。");
+
+    /// <summary>会話のカメラ（Shot_L_話者 など）は、話者がシーンにいれば、その前の左か右に置く。</summary>
+    private static SceneCameraPose? SpeakerView(JsonObject Root,string Camera){
+        if(!Camera.StartsWith(SpeakerCamera,StringComparison.Ordinal)||Camera.Length<8){return null;}
+        if(SceneEditing.FindSequenceTarget(Root,Camera[7..]) is not {} Speaker){return null;}
+        var (Position,Rotation,_)=SceneEditing.WorldOf(Root,Speaker);
+        var Side=0.7f;
+        if(Camera[6]!='_'||Camera[5]=='L'){Side=-0.7f;}
+        var Eye=Position+new Vector3(0f,1.55f,0f)+Vector3.Transform(new(Side,0f,2f),Rotation);
+        return new(Eye,LookTurn(Eye,Position+new Vector3(0f,1.5f,0f)),45f);
+    }
+
+    private static bool HasActiveCamera(JsonObject Scene,Dictionary<string,SceneCameraPose> CutCameras)=>SceneEditing.Walk(Scene).Any(Entry=>
+        HasComponent(Entry.Node,SceneEditing.CameraType)&&!CutCameras.ContainsKey(SceneEditing.SequenceNameOf(Entry.Node))
+        &&(bool?)Component(Entry.Node,SceneEditing.CameraType)?["members"]?["Active"]!=false);
+
+    private static List<JsonObject> OtherScenes(string GameDirectory,string Path_){
+        var Result=new List<JsonObject>();
+        var Folder=Path.Combine(GameDirectory,"Scenes");
+        if(!Directory.Exists(Folder)){return Result;}
+        var Mine=Path.GetFullPath(Path.Combine(GameDirectory,Path_));
+        foreach(var File_ in Directory.EnumerateFiles(Folder,"*.json",SearchOption.AllDirectories)){
+            if(string.Equals(Path.GetFullPath(File_),Mine,StringComparison.OrdinalIgnoreCase)){continue;}
+            try{
+                if(JsonNode.Parse(File.ReadAllText(File_))?["root"] is JsonObject Root){Result.Add(Root);}
+            }catch(Exception Error)when(Error is JsonException or IOException or UnauthorizedAccessException){
+                // 壊れたシーンは、ここで調べる相手にしない。開くときに知らせる。
+            }
+        }
+        return Result;
+    }
+
+    private static JsonObject? Component(JsonObject Node,string Type)=>(Node["components"] as JsonArray??[]).OfType<JsonObject>().FirstOrDefault(Part=>(string?)Part["type"]==Type);
+    private static bool HasComponent(JsonObject Node,string Type)=>Component(Node,Type)!=null;
+}

@@ -73,7 +73,7 @@ internal sealed class ProfilePane:UserControl{
     internal void Show(ProfileResult Result,ProfileRecording Recording){
         this.Recording=Recording;
         this.Times=[..ProfileFrameTime.Measure(Recording).Where(Frame=>Frame.Index>=Result.SkipFrames)];
-        this.Summary.Text=ProfileText.Summary(Result.Report);
+        this.Summary.Text=ProfileText.Conditions(Result)+Environment.NewLine+ProfileText.Summary(Result.Report);
         this.FillTable(Result.Report);
         this.Visibility=Visibility.Visible;
         // いちばん重いフレームから見せる。

@@ -4,6 +4,7 @@ using System.Text;
 using System.Text.Json;
 using AIGameEngine.Authoring;
 using AIGameEngine.Authoring.Dcc;
+using AIGameEngine.ShaderArtifacts;
 using Xunit;
 
 namespace AIGameEngine.AuthoringTests;
@@ -16,7 +17,7 @@ namespace AIGameEngine.AuthoringTests;
 public sealed class DccFullGamePlayableTests{
     [Fact]
     public void ShaderGraphAndPostProcessCompileEvaluateAndParseCorrectly(){
-        // 1. シェーダーノードグラフ 全 4 プリセットの評価・3 バックエンドコンパイル・JSON 往復
+        // 1. シェーダーノードグラフ 全 4 プリセットの評価と、ゲームが読む計算・JSON 往復
         foreach(var Preset in new[]{"hologram","lava","water","toon"}){
             var Recipe=DccShaderGraphRecipe.CreatePreset(Preset);
             Assert.NotEmpty(Recipe.Nodes);
@@ -34,18 +35,15 @@ public sealed class DccFullGamePlayableTests{
                 Assert.NotEqual(SampleT0.LinearColor,SampleT1.LinearColor);
             }
 
-            var Compiled=DccShaderGraphCompiler.Compile(Recipe);
-            Assert.Equal(64,Compiled.StructureHash.Length);
-            Assert.Contains("evaluate_shader_graph",Compiled.Wgsl);
-            Assert.Contains("EvaluateShaderGraph",Compiled.Hlsl);
-            Assert.Contains("evaluate_shader_graph",Compiled.Glsl);
+            // ゲームの材質の読み手が、書き出す計算を読める
+            Assert.NotEmpty(MaterialProgramDocument.Parse(DccShaderGraphCompiler.BuildSurface(Recipe).Code).Values);
 
             var RoundTrip=DccShaderGraphRecipe.ReadJson(Recipe.ToJson());
             Assert.Equal(Recipe.Name,RoundTrip.Name);
             Assert.Equal(Recipe.Nodes.Count,RoundTrip.Nodes.Count);
         }
 
-        // 2. ポストプロセス 全 4 プリセットの線形 HDR→トーンマップ→sRGB 評価・3 バックエンドコンパイル
+        // 2. ポストプロセス 全 4 プリセットの線形 HDR→トーンマップ→sRGB 評価と、ゲームが読む計算
         foreach(var Preset in new[]{"cinematic","cyber","retro","warm"}){
             var Post=DccPostProcessRecipe.CreatePreset(Preset);
             var Center=DccPostProcessCompiler.ApplyCpuPixel(Post,new Vector3(1.5f,1.2f,0.9f),0.5f,0.5f,PixelRow:0);
@@ -62,10 +60,10 @@ public sealed class DccFullGamePlayableTests{
                 Assert.True(OddRow.Length()<EvenRow.Length());
             }
 
-            var Compiled=DccPostProcessCompiler.Compile(Post);
-            Assert.Contains("apply_post_process",Compiled.Wgsl);
-            Assert.Contains("ApplyPostProcess",Compiled.Hlsl);
-            Assert.Contains("apply_post_process",Compiled.Glsl);
+            // 走査線か色の段がある時だけ、画面全体に掛ける計算を出す
+            var Screen=DccPostProcessCompiler.BuildScreen(Post);
+            Assert.Equal(Post.ScanlineIntensity>0f||Post.TonemapMode==DccPostTonemapMode.RetroPosterize,Screen!=null);
+            if(Screen!=null){Assert.Equal(MaterialProgramBlend.Screen,MaterialProgramDocument.Parse(Screen.Code).Blend);}
 
             var RoundTrip=DccPostProcessRecipe.ReadJson(Post.ToJson());
             Assert.Equal(Post.Preset,RoundTrip.Preset);
@@ -107,8 +105,10 @@ public sealed class DccFullGamePlayableTests{
             var GeneratedWavPaths=new List<string>();
 
             // 1. インスピレーション抽出（世界観ガイド・材質・BGM ムード）
-            var Inspire=DccAiCommandService.ExtractInspirationStyle(Workspace,GameName,"FantasyForest");
-            Assert.Equal(5,Inspire.PaletteHexes.Count);
+            byte[] Art=[..Enumerable.Range(0,64*64).SelectMany(static Pixel=>Pixel<64*40?new byte[]{92,164,218,255}:[64,136,86,255])];
+            DccVideoFileWriter.WritePngRgba8(Path.Combine(GameDir,"Assets","森の絵.png"),64,64,Art);
+            var Inspire=DccAiCommandService.ExtractInspirationStyle(Workspace,GameName,"森の絵");
+            Assert.Equal(["#5CA4DA","#408856"],Inspire.PaletteHexes);
             AssertFileExists(GameDir,Inspire.StyleRelativePath);
             AssertFileExists(GameDir,Inspire.MaterialRelativePath);
 
@@ -135,13 +135,12 @@ public sealed class DccFullGamePlayableTests{
             PlacedGlbPaths.Add(Arch.RelativePath);
             PlacedGlbPaths.Add(Pillar.RelativePath);
 
-            // 5. 材質レイヤー＋ビジュアル・シェーダーノード＋ポストプロセス（各 WGSL/HLSL/GLSL）
+            // 5. 材質レイヤー＋ビジュアル・シェーダーノード＋ポストプロセス（ゲームが読む材質と計算）
             var Mat=DccAiCommandService.GenerateMaterial(Workspace,GameName,"AncientMossStone",0.40f,0.45f,0.38f,0.75f,0.05f,"Stone","Stone",ToonSteps:3,AddWeatheringLayer:true);
             var SGraph=DccAiCommandService.GenerateShaderGraph(Workspace,GameName,"PortalHologram","hologram");
             var Post=DccAiCommandService.GeneratePostProcess(Workspace,GameName,"AdventureCinema","cinematic");
-            Assert.Equal(3,Mat.ShaderRelativePaths.Count);
-            Assert.Equal(3,SGraph.ShaderRelativePaths.Count);
-            Assert.Equal(3,Post.ShaderRelativePaths.Count);
+            Assert.NotEmpty(Mat.ShaderRelativePaths);
+            Assert.NotEmpty(SGraph.ShaderRelativePaths);
             foreach(var P in Mat.ShaderRelativePaths.Concat(SGraph.ShaderRelativePaths).Concat(Post.ShaderRelativePaths)){
                 AssertFileExists(GameDir,P);
             }
@@ -183,9 +182,9 @@ public sealed class DccFullGamePlayableTests{
             var Dialogue=DccAiCommandService.GenerateDialogueCutscene(Workspace,GameName,"IntroDialogue","hero_sage");
             Assert.True(Dialogue.LineCount>0&&Dialogue.CameraCutCount>0&&Dialogue.AudioTrackCount>0);
             AssertFileExists(GameDir,Dialogue.SequenceRelativePath);
-            var Cutscene=DccAiCommandService.ExportTimelineSequence(Workspace,GameName,"OpeningMovie",LengthTicks:30,Fps:10,RenderMode:"PathTracingHighQuality");
-            Assert.True(Cutscene.AiEarPassed&&Cutscene.DuckingApplied);
-            GeneratedWavPaths.Add(Cutscene.AudioWavPath);
+            var Cutscene=DccAiCommandService.ExportTimelineSequence(Workspace,GameName,"IntroDialogue");
+            Assert.True(Cutscene.AudioTrackCount>0);
+            GeneratedWavPaths.Add(Path.Combine(GameDir,Cutscene.AudioRelativePath));
 
             // 12. 動的 BGM＆空間音響＋通常 BGM
             var Adaptive=DccAiCommandService.GenerateAdaptiveAudio(Workspace,GameName,"CatacombDynamicBgm","combat","cave");
@@ -209,12 +208,10 @@ public sealed class DccFullGamePlayableTests{
                 Assert.Equal("cge-ui-theme/2",ThemeJson.RootElement.GetProperty("schema").GetString());
             }
 
-            // 15. リリース＆広報パッケージ（総合監査合格）
-            var Release=DccAiCommandService.GenerateReleasePackage(Workspace,GameName,GameName,"FantasyForest");
-            Assert.True(Release.OverallReady);
-            AssertValidPng(Release.KeyVisualPngPath);
-            Assert.True(File.Exists(Release.TrailerManifestPath));
-            Assert.True(File.Exists(Release.AuditReportJsonPath));
+            // 15. 公開前の監査。まだ動かしていないので、合格とは出さない
+            var Release=DccAiCommandService.GenerateReleasePackage(Workspace,GameName);
+            Assert.False(Release.Ready);
+            AssertFileExists(GameDir,Release.AuditReportPath);
 
             // 16. 参照切れゼロ検証：シーン内の全 GLB 参照が実在し、全 WAV が有効であること
             var SceneDoc=Workspace.Read(GameName,ScenePath);
@@ -250,7 +247,7 @@ public sealed class DccFullGamePlayableTests{
                     ["Dungeon"]=Dungeon.RelativePath,
                     ["ShaderGraph"]=SGraph.RelativePath,
                     ["PostProcess"]=Post.RelativePath,
-                    ["Release"]=Release.AuditReportJsonPath
+                    ["Release"]=Path.Combine(GameDir,Release.AuditReportPath)
                 };
             },AiPromptId:"fullgame-prod-1");
             var HistoryPath=Path.Combine(GameDir,".aige","dcc-history.json");

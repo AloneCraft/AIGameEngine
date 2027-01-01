@@ -67,11 +67,9 @@ public sealed class DccDungeonAudioReleaseTests{
             Assert.Equal(3,Audio.ActiveLayerCount);
             Assert.True(Audio.AiEarPassed&&File.Exists(Path.Combine(GameDir,Audio.AudioWavRelativePath)));
 
-            var Release=DccAiCommandService.GenerateReleasePackage(Workspace,GameName,"EpicQuest","FantasyForest");
-            Assert.True(Release.OverallReady);
-            Assert.True(File.Exists(Release.TrailerManifestPath));
-            Assert.True(File.Exists(Release.KeyVisualPngPath));
-            Assert.True(File.Exists(Release.AuditReportJsonPath));
+            var Release=DccAiCommandService.GenerateReleasePackage(Workspace,GameName);
+            Assert.False(Release.Ready);
+            Assert.True(File.Exists(Path.Combine(GameDir,Release.AuditReportPath)));
 
             // 自然言語パーサー検証
             Assert.Contains(DccAiCommandService.TryParseNaturalCommands("アクションHUDを作って"),static C=>C.Kind==DccAiCommandKind.UiHud);

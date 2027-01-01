@@ -30,7 +30,7 @@ public sealed class DccLookdevSettings{
     public static DccLookdevSettings ReadJson(string Json){
         var Settings=JsonSerializer.Deserialize(Json,DccRecipeJsonContext.Default.DccLookdevSettings);
         if(Settings is null||string.IsNullOrWhiteSpace(Settings.Name)){
-            throw new InvalidDataException("Lookdev settings JSON is invalid.");
+            throw new InvalidDataException("天候の設定ではありません。");
         }
         return Settings;
     }
@@ -144,6 +144,7 @@ public static class DccLookdevDirector{
     }
 
     public static Dictionary<string,string> ToHistoryParameters(DccLookdevSettings Settings)=>new(StringComparer.Ordinal){
+        ["SettingsJson"]=Settings.ToJson(),
         ["Preset"]=Settings.Preset.ToString(),
         ["Hour"]=Settings.HourOfDay.ToString("0.0",CultureInfo.InvariantCulture),
         ["Fog"]=Settings.FogDensity.ToString("0.00",CultureInfo.InvariantCulture),

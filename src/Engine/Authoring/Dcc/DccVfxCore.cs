@@ -1,6 +1,4 @@
-using System.Globalization;
 using System.Numerics;
-using System.Text;
 using System.Text.Json;
 
 namespace AIGameEngine.Authoring.Dcc;
@@ -53,11 +51,17 @@ public sealed class DccVfxRecipe{
     public static DccVfxRecipe ReadJson(string Json){
         var Recipe=JsonSerializer.Deserialize(Json,DccRecipeJsonContext.Default.DccVfxRecipe);
         if(Recipe is null||string.IsNullOrWhiteSpace(Recipe.Name)){
-            throw new InvalidDataException("VFX recipe JSON is invalid.");
+            throw new InvalidDataException("効果の設定ではありません。");
         }
+        if(KindOf(Recipe.Preset)!=Recipe.Kind){throw new InvalidDataException($"種類 {Recipe.Kind} と元の見本 {Recipe.Preset} が合いません。");}
         return Recipe;
     }
 
+    public static DccVfxKind KindOf(DccVfxPreset Preset)=>Preset switch{
+        DccVfxPreset.StoneShatter or DccVfxPreset.MetalCrash=>DccVfxKind.Destruction,
+        DccVfxPreset.WaterSplash=>DccVfxKind.FluidSplash,
+        _=>DccVfxKind.ParticleBurst
+    };
     public static DccVfxRecipe CreatePreset(DccVfxPreset Preset,string? CustomName=null)=>Preset switch{
         DccVfxPreset.BlueMagicFlame=>new DccVfxRecipe{
             Name=CustomName??"BlueMagicFlame",
@@ -187,12 +191,15 @@ public sealed record DccVfxAudioSynthesisResult(float[] MonoPcm,int SampleRate,D
 
 public static class DccVfxSimulation{
     public const int FixedTickRate=60;
+    private const float WorldGravity=9.8f;
     public const long FixedOneQ32=1L<<32;
 
     public static long ToQ32(double Value)=>(long)Math.Round(Value*FixedOneQ32);
     public static double FromQ32(long Raw)=>(double)Raw/FixedOneQ32;
     private static long MulQ32(long A,long B)=>(long)(((Int128)A*B)>>32);
 
+    /// <summary>光る粒の動き。水の効果では、上へ跳ねるしぶきになる。</summary>
+    /// <summary>光る粒の動き。水の効果では、上へ跳ねるしぶきになる。</summary>
     public static IReadOnlyList<DccVfxParticleFrame> SimulateParticles(DccVfxRecipe Recipe,int FrameCount=60){
         ArgumentNullException.ThrowIfNull(Recipe);
         var Frames=new List<DccVfxParticleFrame>(Math.Max(1,FrameCount));
@@ -207,10 +214,12 @@ public static class DccVfxSimulation{
         for(var I=0;I<Count;I++){
             var Angle=(float)(Rng.NextUnit()*Math.PI*2.0);
             var Elev=(float)(0.25+Rng.NextUnit()*0.75);
+            if(Recipe.Kind==DccVfxKind.FluidSplash){Elev=0.8f+(Elev-0.25f)*(0.7f/0.75f);}
             var Speed=Recipe.InitialSpeed*(0.55f+(float)Rng.NextUnit()*0.75f);
             InitVel[I]=new Vector3(MathF.Cos(Angle)*MathF.Cos(Elev)*Speed,MathF.Sin(Elev)*Speed,MathF.Sin(Angle)*MathF.Cos(Elev)*Speed);
             InitDelay[I]=(float)(Rng.NextUnit()*0.18);
             BaseSize[I]=0.08f+(float)Rng.NextUnit()*0.12f;
+            if(Recipe.Kind==DccVfxKind.FluidSplash){BaseSize[I]*=0.5f;}
         }
 
         for(var Tick=0;Tick<Math.Max(1,FrameCount);Tick++){
@@ -269,7 +278,7 @@ public static class DccVfxSimulation{
                 }else{
                     BrokenCount++;
                     var Elapsed=(Tick-BreakTick[I])*Dt;
-                    var Pos=BasePos[I]+InitVel[I]*Elapsed+new Vector3(0f,-0.5f*Recipe.Gravity*Elapsed*Elapsed,0f);
+                    var Pos=BasePos[I]+InitVel[I]*Elapsed+new Vector3(0f,-0.5f*WorldGravity*Elapsed*Elapsed,0f);
                     if(Pos.Y<Size[I]*0.5f){
                         // 地面バウンド減衰
                         var Over=Size[I]*0.5f-Pos.Y;
@@ -304,7 +313,8 @@ public static class DccVfxSimulation{
         }
 
         var DtQ32=ToQ32(1.0/FixedTickRate);
-        var GravQ32=ToQ32(Math.Clamp(Recipe.Gravity,1f,25f));
+        // 水の重力は、ゲームと同じく物理の値を使う。レシピの重力は、しぶきに使う。
+        var GravQ32=ToQ32(WorldGravity);
         var InvDxQ32=ToQ32(1.0/Math.Max(0.05,Recipe.FluidCellSizeMeters));
         var DampingQ32=ToQ32(1.0-Math.Clamp(Recipe.FluidFriction,0.005f,0.45f));
         var MaxDepthCapQ32=ToQ32(8.0);
@@ -348,72 +358,24 @@ public static class DccVfxSimulation{
     public static DccVfxAudioSynthesisResult SynthesizeImpactAudio(DccVfxRecipe Recipe,int SampleRate=DccAudioSynthEngine.DefaultSampleRate){
         ArgumentNullException.ThrowIfNull(Recipe);
         float[] Pcm;
+        var Speed=Math.Clamp(Recipe.ImpactSpeedMetersPerSec,0.1f,20f);
         if(string.Equals(Recipe.AudioMaterialTag,"Magic",StringComparison.OrdinalIgnoreCase)){
-            var Patch=new DccAudioPatch(DccWaveKind.Triangle,520f,0.005f,0.16f,0.35f,0.22f,4800f,Loop:false,Seed:Recipe.Seed);
-            Pcm=DccAudioSynthEngine.Render(Patch,0.45f,SampleRate);
+            // 速いほど高く、大きい音にする。
+            var Patch=new DccAudioPatch(DccWaveKind.Triangle,420f+15.4f*Speed,0.005f,0.16f,0.35f,0.22f,4800f,Loop:false,Seed:Recipe.Seed);
+            Pcm=Louder(DccAudioSynthEngine.Render(Patch,0.45f,SampleRate),Speed);
         }else if(string.Equals(Recipe.AudioMaterialTag,"Water",StringComparison.OrdinalIgnoreCase)){
-            var Patch=new DccAudioPatch(DccWaveKind.Noise,420f,0.004f,0.14f,0.22f,0.24f,2400f,Loop:false,Seed:Recipe.Seed);
-            Pcm=DccAudioSynthEngine.Render(Patch,0.50f,SampleRate);
+            var Patch=new DccAudioPatch(DccWaveKind.Noise,420f,0.004f,0.14f,0.22f,0.24f,1000f+200f*Speed,Loop:false,Seed:Recipe.Seed);
+            Pcm=Louder(DccAudioSynthEngine.Render(Patch,0.50f,SampleRate),Speed);
         }else{
-            Pcm=DccAudioSynthEngine.RenderImpact(Recipe.AudioMaterialTag,Recipe.ImpactSpeedMetersPerSec,Recipe.Seed,SampleRate);
+            Pcm=DccAudioSynthEngine.RenderImpact(Recipe.AudioMaterialTag,Speed,Recipe.Seed,SampleRate);
         }
         var Report=DccAiEarInspector.Inspect(Pcm,SampleRate,ExpectLoop:false);
         return new DccVfxAudioSynthesisResult(Pcm,SampleRate,Report);
     }
 
-    /// <summary>
-    /// 既存の <see cref="EffectDocument"/>（Studio のブロックエディタ）でそのまま編集可能な <c>[Effect]</c> C# ソースを生成する。
-    /// </summary>
-    public static string GenerateEffectCSharp(DccVfxRecipe Recipe){
-        ArgumentNullException.ThrowIfNull(Recipe);
-        var TypeName=ToSafeCSharpIdentifier(Recipe.Name)+"Effect";
-        var Rate=Math.Clamp(Recipe.Count*8,16,4096);
-        var Gravity=Recipe.Gravity.ToString("0.##",CultureInfo.InvariantCulture)+"f";
-        var LifeMin=Math.Max(0.1f,Recipe.LifetimeSeconds*0.6f).ToString("0.##",CultureInfo.InvariantCulture)+"f";
-        var LifeMax=Math.Max(0.2f,Recipe.LifetimeSeconds).ToString("0.##",CultureInfo.InvariantCulture)+"f";
-        var R=Math.Clamp(Recipe.LinearColorR,0f,8f).ToString("0.##",CultureInfo.InvariantCulture)+"f";
-        var G=Math.Clamp(Recipe.LinearColorG,0f,8f).ToString("0.##",CultureInfo.InvariantCulture)+"f";
-        var B=Math.Clamp(Recipe.LinearColorB,0f,8f).ToString("0.##",CultureInfo.InvariantCulture)+"f";
-        var Capacity=Math.Clamp(Recipe.Count*64,256,16384);
-
-        var Sb=new StringBuilder();
-        Sb.AppendLine("using System.Numerics;");
-        Sb.AppendLine("using AIGameEngine.Effects;");
-        Sb.AppendLine($"/// <summary>DCC 統合 VFX レシピ（{Recipe.Kind} / {Recipe.Preset} / 音:{Recipe.AudioMaterialTag}）。</summary>");
-        Sb.AppendLine($"[Effect(Capacity={Capacity})]");
-        Sb.AppendLine($"public struct {TypeName}() {{");
-        Sb.AppendLine("    /// <summary>1 秒に出す数。</summary>");
-        Sb.AppendLine($"    public float Rate={Rate}f;");
-        Sb.AppendLine("    public OverLife Size;");
-        Sb.AppendLine("    public struct Particle { public Vector3 Position,Velocity; public float Age,Life; }");
-        Sb.AppendLine();
-        Sb.AppendLine("    [EffectBirth(PerSecond=nameof(Rate))]");
-        Sb.AppendLine($"    public static void Spawn(ref Particle Particle,ref EffectRandom Random)=>Particle.Life=Random.Range({LifeMin},{LifeMax});");
-        Sb.AppendLine($"    public static void Move(ref Particle Particle,in {TypeName} Self,in EffectFrame Frame){{");
-        Sb.AppendLine($"        Motion.Fall(ref Particle.Velocity,{Gravity},Frame.Step);");
-        Sb.AppendLine("        Particle.Position+=Particle.Velocity*Frame.Step;");
-        Sb.AppendLine("        if(Particle.Position.Y<0f){");
-        Sb.AppendLine("            Particle.Position.Y=0f;");
-        Sb.AppendLine("        }");
-        Sb.AppendLine("    }");
-        Sb.AppendLine("    [EffectDraw(Look=EffectLook.Smoke)]");
-        Sb.AppendLine($"    public static EffectSprite Draw(in Particle Particle,in {TypeName} Self)=>new(Particle.Position,Self.Size.At(Particle.Age/Particle.Life),new Vector3({R},{G},{B})){{ Angle=Particle.Age }};");
-        Sb.AppendLine("}");
-        return Sb.ToString().ReplaceLineEndings("\n");
-    }
-
-    private static string ToSafeCSharpIdentifier(string Raw){
-        var Sb=new StringBuilder();
-        var UpperNext=true;
-        foreach(var Ch in Raw??""){
-            if(char.IsLetterOrDigit(Ch)){
-                Sb.Append(UpperNext?char.ToUpperInvariant(Ch):Ch);
-                UpperNext=false;
-            }else{
-                UpperNext=true;
-            }
-        }
-        if(Sb.Length==0||char.IsDigit(Sb[0])){Sb.Insert(0,"DccVfx");}
-        return Sb.ToString();
+    private static float[] Louder(float[] Pcm,float Speed){
+        var Gain=Math.Clamp(0.4f+Speed/12f,0.4f,1f);
+        for(var Index=0;Index<Pcm.Length;Index++){Pcm[Index]*=Gain;}
+        return Pcm;
     }
 }

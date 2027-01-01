@@ -12,7 +12,7 @@ namespace AIGameEngine.Studio;
 /// 当たり判定だけを OS に伝えるので、画面の端への吸着やダブルクリックでの最大化は、OS の動きのまま使える。
 /// </summary>
 public sealed partial class StudioPage{
-    private const string ProductName="AIGameEngine Studio";
+    internal const string ProductName="AIGameEngine Studio";
     // 窓の上端の 12px は、窓の大きさを変える場所（WindowResizeGrip）に使う。残りを押せるように、1 段目はほかの行より高くする。
     private const double LeastTitleHeight=34;
     private static readonly SolidColorBrush CloseHover=new(Windows.UI.Color.FromArgb(255,196,43,28));
@@ -32,6 +32,7 @@ public sealed partial class StudioPage{
     public void AttachWindow(Window Window){
         Window.Title=ProductName;
         this.HostWindow=Window;
+        this.Docks.Attach(Window);
         if(!OperatingSystem.IsWindows()||!AppWindowTitleBar.IsCustomizationSupported()){return;}
         this.OwnWindow=Window;
         Window.ExtendsContentIntoTitleBar=true;

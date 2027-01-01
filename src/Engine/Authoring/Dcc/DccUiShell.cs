@@ -39,6 +39,8 @@ public sealed record DccExternalGenerationResult(byte[] Payload,DccAssetProvenan
 public interface IExternalGenerator{
     string ProviderName{get;}
     byte[] Generate(DccExternalGenerationRequest Request);
+    /// <summary>画面を止めずに待つための呼び方。</summary>
+    Task<byte[]> GenerateAsync(DccExternalGenerationRequest Request,CancellationToken Token)=>Task.Run(()=>this.Generate(Request),Token);
 }
 
 public sealed class DccUiShellState{
@@ -125,21 +127,22 @@ public sealed class DccUiShellState{
 
 public static class DccExternalGeneratorGateway{
     public static DccExternalGenerationResult Run(IExternalGenerator Generator,DccExternalGenerationRequest Request,DateTimeOffset NowUtc){
+        Check(Generator,Request);
+        return new(Generator.Generate(Request),RecordOf(Request,NowUtc));
+    }
+    public static async Task<DccExternalGenerationResult> RunAsync(IExternalGenerator Generator,DccExternalGenerationRequest Request,DateTimeOffset NowUtc,CancellationToken Token){
+        Check(Generator,Request);
+        return new(await Generator.GenerateAsync(Request,Token).ConfigureAwait(false),RecordOf(Request,NowUtc));
+    }
+    private static void Check(IExternalGenerator Generator,DccExternalGenerationRequest Request){
         ArgumentNullException.ThrowIfNull(Generator);
         ArgumentNullException.ThrowIfNull(Request);
         if(!Request.AuthorApproved){
-            throw new UnauthorizedAccessException($"External generator '{Request.ProviderName}' requires explicit author approval before execution.");
+            throw new UnauthorizedAccessException("送る内容と金額を確かめて、承認してから実行してください。");
         }
         if(!string.Equals(Generator.ProviderName,Request.ProviderName,StringComparison.Ordinal)){
-            throw new InvalidOperationException($"Provider mismatch: requested '{Request.ProviderName}', got '{Generator.ProviderName}'.");
+            throw new InvalidOperationException($"承認した送り先「{Request.ProviderName}」と、実際の送り先「{Generator.ProviderName}」が違います。");
         }
-        var Payload=Generator.Generate(Request);
-        var Provenance=new DccAssetProvenance(
-            Request.ProviderName,
-            Request.ModelName,
-            Request.Prompt,
-            Request.LicenseTerms,
-            NowUtc);
-        return new DccExternalGenerationResult(Payload,Provenance);
     }
+    private static DccAssetProvenance RecordOf(DccExternalGenerationRequest Request,DateTimeOffset NowUtc)=>new(Request.ProviderName,Request.ModelName,Request.Prompt,Request.LicenseTerms,NowUtc);
 }

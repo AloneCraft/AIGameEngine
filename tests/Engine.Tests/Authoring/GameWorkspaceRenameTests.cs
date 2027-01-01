@@ -8,6 +8,11 @@ public sealed class GameWorkspaceRenameTests{
         Assert.Equal(".json",Workspaces.NameSuffix("起動.json"));
         Assert.Equal(".material.json",Workspaces.NameSuffix("壁.material.json"));
         Assert.Equal(".cs",Workspaces.NameSuffix("Player.cs"));
+        //編集データの種類は保つ。番号は名前の一部とみなす。
+        Assert.Equal(".shape.json",Workspaces.NameSuffix("城.shape.json"));
+        Assert.Equal(".a11y.json",Workspaces.NameSuffix("城.a11y.json"));
+        Assert.Equal(".json",Workspaces.NameSuffix("城.v2.json"));
+        Assert.Equal(".json",Workspaces.NameSuffix(".shape.json"));
     }
 
     [Fact,Trait("Category","Unit")]public void CanRenameFile(){
@@ -58,6 +63,21 @@ public sealed class GameWorkspaceRenameTests{
                 Workspace.RenameFile("Sample","Assets/Characters/箱.glb","丸");
                 Assert.True(File.Exists(Path.Combine(Game,"Assets/Characters/丸.glb.meta")));
                 Assert.Contains(System.Text.Json.JsonSerializer.Serialize("Assets/Characters/丸.glb"),Read("Assets/Characters/丸.glb.meta"));
+            }
+            {
+                //編集データと書き出した物は、どちらから変えても、まとめて変わる。
+                Write("Assets/Models/城.shape.json","{}");
+                Write("Assets/Models/城.glb","x");
+                Write("Assets/Models/城門.glb","x");
+                Write("Assets/Scenes/村.json","""{"Mesh":"Assets/Models/城.glb"}""");
+                var Done=Workspace.RenameFile("Sample","Assets/Models/城.glb","砦");
+                Assert.Equal([("Assets/Models/城.glb","Assets/Models/砦.glb"),("Assets/Models/城.shape.json","Assets/Models/砦.shape.json")],Done.Moved);
+                Assert.True(File.Exists(Path.Combine(Game,"Assets/Models/砦.shape.json"))&&File.Exists(Path.Combine(Game,"Assets/Models/城門.glb")));
+                Assert.Contains("Assets/Models/砦.glb",Read("Assets/Scenes/村.json"));
+                //片方でも名前が重なるなら断り、何も変えない。
+                Write("Assets/Models/塔.glb","x");
+                Assert.Throws<IOException>(()=>Workspace.RenameFile("Sample","Assets/Models/砦.shape.json","塔"));
+                Assert.True(File.Exists(Path.Combine(Game,"Assets/Models/砦.shape.json"))&&File.Exists(Path.Combine(Game,"Assets/Models/砦.glb")));
             }
             {
                 //同じ名前、使えない文字、守るファイルは断り、何も変えない。

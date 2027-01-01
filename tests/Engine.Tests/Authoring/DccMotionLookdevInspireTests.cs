@@ -70,38 +70,6 @@ public sealed class DccMotionLookdevInspireTests{
     }
 
     [Fact]
-    public void InspirationBridgeExtractsPaletteStyleGuideAndCoherentAssetsFromArtwork(){
-        var (Rgba,W,H)=DccInspirationExtractor.CreateSampleArtworkRgba8("FantasyForest");
-        var Extracted=DccInspirationExtractor.ExtractFromRgba8("forest_concept",Rgba,W,H);
-
-        Assert.Equal(5,Extracted.Palette.Count);
-        Assert.True(Extracted.GeneratedStyleGuide.MaxSaturation>Extracted.GeneratedStyleGuide.MinSaturation);
-        Assert.True(Extracted.GeneratedStyleGuide.MaxLuminance>Extracted.GeneratedStyleGuide.MinLuminance);
-        Assert.Equal(3,Extracted.SuggestedMaterial.Layers.Count);
-        Assert.Equal(5,Extracted.SuggestedPixelPalette.Colors.Count);
-        Assert.True(Extracted.SuggestedBgmBpm is >=80 and <=160);
-
-        // 抽出ガイドで提案材質のスタイルが調和することを確認
-        var Audit=DccStyleDirector.Audit(Extracted.GeneratedStyleGuide,new DccAssetStyleMetrics(
-            Extracted.SuggestedMaterial.Name,
-            DccDomain.Material,
-            Saturation:Extracted.AverageSaturation,
-            Luminance:Extracted.AverageLuminance));
-        Assert.True(Audit.Passed);
-
-        var TempDir=Path.Combine(Path.GetTempPath(),"aige_dcc_inspire_"+Guid.NewGuid().ToString("N"));
-        Directory.CreateDirectory(TempDir);
-        try{
-            var Saved=DccAssetBridge.SaveInspirationSet(TempDir,Extracted);
-            Assert.Equal("Assets/Styles/forest_concept.style.json",Saved.RelativePath);
-            Assert.True(File.Exists(Path.Combine(TempDir,Saved.RelativePath)));
-            Assert.True(Saved.SidecarRelativePaths.Count>=4); // material.json + wgsl/hlsl/glsl
-        }finally{
-            if(Directory.Exists(TempDir)){Directory.Delete(TempDir,recursive:true);}
-        }
-    }
-
-    [Fact]
     public void AiCommandServiceCoversFeatures2To6AndParsesNaturalPrompts(){
         var TempRoot=Path.Combine(Path.GetTempPath(),"aige_dcc_2to6_"+Guid.NewGuid().ToString("N"));
         var GamesRoot=Path.Combine(TempRoot,"Games");
@@ -127,10 +95,6 @@ public sealed class DccMotionLookdevInspireTests{
             var Lookdev=DccAiCommandService.GenerateLookdevPreset(Workspace,GameName,"evening_sky","sunset");
             Assert.Equal("Sunset",Lookdev.Preset);
             Assert.True(File.Exists(Path.Combine(GameDir,Lookdev.RelativePath)));
-
-            var Inspire=DccAiCommandService.ExtractInspirationStyle(Workspace,GameName,"CyberNeon");
-            Assert.Equal(5,Inspire.PaletteHexes.Count);
-            Assert.True(File.Exists(Path.Combine(GameDir,Inspire.StyleRelativePath)));
 
             // 自然言語パーサー検証
             Assert.Contains(DccAiCommandService.TryParseNaturalCommands("道と川のある草原ステージを作って"),static C=>C.Kind==DccAiCommandKind.WorldTerrain);

@@ -208,7 +208,7 @@ internal sealed class GameView:IDisposable{
         }
     }
     /// <summary>メモリの中で作った dll は、共有メモリで渡す。ファイルには書かない。</summary>
-    private static void WithCode(GameViewSource Source,string Image,Action<string,RenderPreviewRuntimeView> Send){
+    internal static void WithCode(GameViewSource Source,string Image,Action<string,RenderPreviewRuntimeView> Send){
         var Content=Path.GetDirectoryName(Source.Version.AssemblyPath)!;
         var Runtime=new RenderPreviewRuntimeView{AssemblyPath=Source.Version.AssemblyPath,ContentDirectory=Content,SceneName=Source.SceneName,ImageName=Image};
         var Shader=Path.Combine(Content,"Shaders","Stage.cgeshaderartifact");

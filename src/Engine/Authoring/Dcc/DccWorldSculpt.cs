@@ -48,7 +48,11 @@ public sealed record DccWorldScatterOutput(
     IReadOnlyList<DccWorldScatterInstance> Instances,
     int RiverCellCount,
     int RoadCellCount,
-    DccStyleAuditReport StyleAudit);
+    DccStyleAuditReport StyleAudit,
+    DccWorldSurface Surface);
+
+/// <summary>編集データの高さに、道・川・崖を重ねた結果。編集データは変えないので、何度求めても同じになる。</summary>
+public sealed record DccWorldSurface(float[] Heights,bool[] RoadMask,bool[] RiverMask);
 
 /// <summary>
 /// ワールド・スカルプト（地形ハイトマップ＋3D カーブ道/川/崖＋自動散布＋固定小数点コライダー）の非破壊レシピ。
@@ -61,6 +65,9 @@ public sealed class DccWorldSculptRecipe{
     public List<DccWorldPathCurve> PathCurves{get;set;}=[];
     public List<DccWorldScatterRule> ScatterRules{get;set;}=[];
     public string StyleGuideName{get;set;}="ToonFantasy";
+    /// <summary>真なら、<see cref="WaterLevelMeters"/> より低い所に水を張る。</summary>
+    public bool HasWater{get;set;}=true;
+    public float WaterLevelMeters{get;set;}=-0.15f;
 
     public string ToJson()=>JsonSerializer.Serialize(this,DccRecipeJsonContext.Default.DccWorldSculptRecipe);
 
@@ -68,6 +75,12 @@ public sealed class DccWorldSculptRecipe{
         var Recipe=JsonSerializer.Deserialize(Json,DccRecipeJsonContext.Default.DccWorldSculptRecipe);
         if(Recipe is null||string.IsNullOrWhiteSpace(Recipe.Name)){
             throw new InvalidDataException("World sculpt recipe JSON is invalid.");
+        }
+        // 大きさと高さの数が合わないまま直すと、地形が黙って平らになる。
+        if(Recipe.GridSize is <8 or >64||Recipe.Heights is null||Recipe.Heights.Length!=Recipe.GridSize*Recipe.GridSize
+            ||Recipe.Heights.Any(static H=>!float.IsFinite(H))||!(Recipe.CellSizeMeters>0f)||!float.IsFinite(Recipe.CellSizeMeters)
+            ||Recipe.PathCurves is null||Recipe.ScatterRules is null||!float.IsFinite(Recipe.WaterLevelMeters)){
+            throw new InvalidDataException("地形の編集データが壊れています。格子の大きさと高さの数が合いません。");
         }
         return Recipe;
     }
@@ -185,11 +198,27 @@ public static class DccWorldSculptEngine{
         }
     }
 
-    public static (int RoadCells,int RiverCells) ApplyPathCurves(DccWorldSculptRecipe Recipe){
+    /// <summary>画面の中央に正方形で出した地図の上の位置を、地形の位置（m）に直す。地図の外なら false。</summary>
+    public static bool TryMapToWorld(DccWorldSculptRecipe Recipe,double PointX,double PointY,double ViewWidth,double ViewHeight,out float WorldX,out float WorldZ){
+        ArgumentNullException.ThrowIfNull(Recipe);
+        (WorldX,WorldZ)=(0f,0f);
+        var Side=Math.Min(ViewWidth,ViewHeight);
+        if(!(Side>0)){return false;}
+        var U=(PointX-(ViewWidth-Side)*0.5)/Side;
+        var V=(PointY-(ViewHeight-Side)*0.5)/Side;
+        if(U is not (>=0 and <=1)||V is not (>=0 and <=1)){return false;}
+        var Span=(Recipe.GridSize-1)*Recipe.CellSizeMeters;
+        WorldX=(float)((U-0.5)*Span);
+        WorldZ=(float)((V-0.5)*Span);
+        return true;
+    }
+
+    public static DccWorldSurface EvaluateSurface(DccWorldSculptRecipe Recipe){
         EnsureHeights(Recipe);
         var N=Recipe.GridSize;
         var Cell=Math.Max(0.1f,Recipe.CellSizeMeters);
         var Half=(N-1)*Cell*0.5f;
+        var Heights=(float[])Recipe.Heights.Clone();
         var RoadMask=new bool[N*N];
         var RiverMask=new bool[N*N];
 
@@ -208,27 +237,28 @@ public static class DccWorldSculptEngine{
                     if(Curve.Kind==DccWorldPathKind.Road){
                         // 道を平坦にならす
                         var FlatTarget=Curve.StrengthMeters*0.25f;
-                        Recipe.Heights[Idx]=Recipe.Heights[Idx]+(FlatTarget-Recipe.Heights[Idx])*Blend*0.75f;
+                        Heights[Idx]=Heights[Idx]+(FlatTarget-Heights[Idx])*Blend*0.75f;
                         if(MinDist<=HalfW){RoadMask[Idx]=true;}
                     }else if(Curve.Kind==DccWorldPathKind.River){
                         // 川床を掘り下げて浅水流体と連動させる
-                        Recipe.Heights[Idx]=Math.Min(Recipe.Heights[Idx],-Math.Abs(Curve.StrengthMeters)*Blend);
+                        Heights[Idx]=Math.Min(Heights[Idx],-Math.Abs(Curve.StrengthMeters)*Blend);
                         if(MinDist<=HalfW){RiverMask[Idx]=true;}
                     }else if(Curve.Kind==DccWorldPathKind.Cliff){
-                        Recipe.Heights[Idx]=Math.Clamp(Recipe.Heights[Idx]+Math.Abs(Curve.StrengthMeters)*Blend,-8f,16f);
+                        Heights[Idx]=Math.Clamp(Heights[Idx]+Math.Abs(Curve.StrengthMeters)*Blend,-8f,16f);
                     }
                 }
             }
         }
-        var RoadCount=RoadMask.Count(static M=>M);
-        var RiverCount=RiverMask.Count(static M=>M);
-        return (RoadCount,RiverCount);
+        return new DccWorldSurface(Heights,RoadMask,RiverMask);
     }
 
     public static float SampleHeight(DccWorldSculptRecipe Recipe,float WorldX,float WorldZ){
         EnsureHeights(Recipe);
-        var N=Recipe.GridSize;
-        var Cell=Math.Max(0.1f,Recipe.CellSizeMeters);
+        return SampleHeight(Recipe.Heights,Recipe.GridSize,Recipe.CellSizeMeters,WorldX,WorldZ);
+    }
+
+    private static float SampleHeight(float[] Heights,int N,float CellSize,float WorldX,float WorldZ){
+        var Cell=Math.Max(0.1f,CellSize);
         var Half=(N-1)*Cell*0.5f;
         var Fx=Math.Clamp((WorldX+Half)/Cell,0f,N-1.0001f);
         var Fz=Math.Clamp((WorldZ+Half)/Cell,0f,N-1.0001f);
@@ -238,30 +268,29 @@ public static class DccWorldSculptEngine{
         var Z1=Math.Min(N-1,Z0+1);
         var Tx=Fx-X0;
         var Tz=Fz-Z0;
-        var H00=Recipe.Heights[Z0*N+X0];
-        var H10=Recipe.Heights[Z0*N+X1];
-        var H01=Recipe.Heights[Z1*N+X0];
-        var H11=Recipe.Heights[Z1*N+X1];
-        var H0=H00+(H10-H00)*Tx;
-        var H1=H01+(H11-H01)*Tx;
-        return H0+(H1-H0)*Tz;
+        var H10=Heights[Z0*N+X1];
+        var H01=Heights[Z1*N+X0];
+        // 四角は、右上と左下を結ぶ線で 2 つの三角形に分けて描く。物が浮かないよう、同じ面の高さを返す。
+        if(Tx+Tz<=1f){
+            var H00=Heights[Z0*N+X0];
+            return H00+(H10-H00)*Tx+(H01-H00)*Tz;
+        }
+        var H11=Heights[Z1*N+X1];
+        return H11+(H01-H11)*(1f-Tx)+(H10-H11)*(1f-Tz);
     }
 
-    public static float SampleSlopeDegrees(DccWorldSculptRecipe Recipe,float WorldX,float WorldZ){
-        var Step=Math.Max(0.15f,Recipe.CellSizeMeters*0.5f);
-        var Hx0=SampleHeight(Recipe,WorldX-Step,WorldZ);
-        var Hx1=SampleHeight(Recipe,WorldX+Step,WorldZ);
-        var Hz0=SampleHeight(Recipe,WorldX,WorldZ-Step);
-        var Hz1=SampleHeight(Recipe,WorldX,WorldZ+Step);
-        var Dx=(Hx1-Hx0)/(2f*Step);
-        var Dz=(Hz1-Hz0)/(2f*Step);
-        var Grad=Hypot(Dx,Dz);
-        return MathF.Atan(Grad)*(180f/MathF.PI);
+    private static float SampleSlopeDegrees(float[] Heights,int N,float CellSize,float WorldX,float WorldZ){
+        var Step=Math.Max(0.15f,CellSize*0.5f);
+        var Dx=(SampleHeight(Heights,N,CellSize,WorldX+Step,WorldZ)-SampleHeight(Heights,N,CellSize,WorldX-Step,WorldZ))/(2f*Step);
+        var Dz=(SampleHeight(Heights,N,CellSize,WorldX,WorldZ+Step)-SampleHeight(Heights,N,CellSize,WorldX,WorldZ-Step))/(2f*Step);
+        return MathF.Atan(Hypot(Dx,Dz))*(180f/MathF.PI);
     }
 
     public static DccWorldScatterOutput EvaluateAndScatter(DccWorldSculptRecipe Recipe){
-        EnsureHeights(Recipe);
-        var (RoadCells,RiverCells)=ApplyPathCurves(Recipe);
+        var Surface=EvaluateSurface(Recipe);
+        var (Heights,RoadMask,RiverMask)=Surface;
+        var RoadCells=RoadMask.Count(static M=>M);
+        var RiverCells=RiverMask.Count(static M=>M);
         var WorldSpan=(Recipe.GridSize-1)*Recipe.CellSizeMeters;
         var Half=WorldSpan*0.5f;
         var AreaSqm=WorldSpan*WorldSpan;
@@ -276,9 +305,10 @@ public static class DccWorldSculptEngine{
                 var X=(float)((Rng.NextUnit()*2.0-1.0)*(Half*0.92f));
                 var Z=(float)((Rng.NextUnit()*2.0-1.0)*(Half*0.92f));
                 if(Rule.AvoidPaths&&IsNearAnyPath(Recipe,X,Z)){continue;}
-                var Slope=SampleSlopeDegrees(Recipe,X,Z);
+                var Slope=SampleSlopeDegrees(Heights,Recipe.GridSize,Recipe.CellSizeMeters,X,Z);
                 if(Slope<Rule.MinSlopeDegrees||Slope>Rule.MaxSlopeDegrees){continue;}
-                var Y=SampleHeight(Recipe,X,Z);
+                var Y=SampleHeight(Heights,Recipe.GridSize,Recipe.CellSizeMeters,X,Z);
+                if(Recipe.HasWater&&Y<Recipe.WaterLevelMeters){continue;}
                 var Scale=Rule.MinScale+(float)Rng.NextUnit()*Math.Max(0f,Rule.MaxScale-Rule.MinScale);
                 var Yaw=(float)(Rng.NextUnit()*360.0);
                 var PosMm=DccFixedMillimeters3.FromMeters(new Vector3(X,Y,Z));
@@ -310,11 +340,11 @@ public static class DccWorldSculptEngine{
             OutlineWidthMm:2.0,
             DetailDensityPerMeter:DensityPerMeter);
         var Audit=DccStyleDirector.Audit(Guide,Metrics);
-        return new DccWorldScatterOutput(Instances,RiverCells,RoadCells,Audit);
+        return new DccWorldScatterOutput(Instances,RiverCells,RoadCells,Audit,Surface);
     }
 
     public static DccMeshData BuildTerrainMesh(DccWorldSculptRecipe Recipe){
-        EnsureHeights(Recipe);
+        var Heights=EvaluateSurface(Recipe).Heights;
         var N=Recipe.GridSize;
         var Cell=Math.Max(0.1f,Recipe.CellSizeMeters);
         var Half=(N-1)*Cell*0.5f;
@@ -327,16 +357,16 @@ public static class DccWorldSculptEngine{
                 var Idx=Z*N+X;
                 var Px=X*Cell-Half;
                 var Pz=Z*Cell-Half;
-                Positions[Idx]=new Vector3(Px,Recipe.Heights[Idx],Pz);
+                Positions[Idx]=new Vector3(Px,Heights[Idx],Pz);
                 Uvs[Idx]=new Vector2((float)X/(N-1),(float)Z/(N-1));
             }
         }
         for(var Z=0;Z<N;Z++){
             for(var X=0;X<N;X++){
-                var Hl=Recipe.Heights[Z*N+Math.Max(0,X-1)];
-                var Hr=Recipe.Heights[Z*N+Math.Min(N-1,X+1)];
-                var Hd=Recipe.Heights[Math.Max(0,Z-1)*N+X];
-                var Hu=Recipe.Heights[Math.Min(N-1,Z+1)*N+X];
+                var Hl=Heights[Z*N+Math.Max(0,X-1)];
+                var Hr=Heights[Z*N+Math.Min(N-1,X+1)];
+                var Hd=Heights[Math.Max(0,Z-1)*N+X];
+                var Hu=Heights[Math.Min(N-1,Z+1)*N+X];
                 Normals[Z*N+X]=Vector3.Normalize(new Vector3(Hl-Hr,2f*Cell,Hd-Hu));
             }
         }
@@ -358,6 +388,33 @@ public static class DccWorldSculptEngine{
             Uvs=Uvs,
             Indices=[..Indices]
         };
+    }
+
+    /// <summary>地面を、草地、道、川底に分けた形。色を分けて保存するために使う。</summary>
+    public static IReadOnlyList<DccMeshPart> BuildTerrainParts(DccWorldSculptRecipe Recipe){
+        var Surface=EvaluateSurface(Recipe);
+        var Whole=BuildTerrainMesh(Recipe);
+        var N=Recipe.GridSize;
+        var Kinds=new List<int>[3];
+        for(var Kind=0;Kind<Kinds.Length;Kind++){Kinds[Kind]=[];}
+        for(var Z=0;Z<N-1;Z++){
+            for(var X=0;X<N-1;X++){
+                var At=Z*N+X;
+                int Corners(bool[] Mask)=>(Mask[At]?1:0)+(Mask[At+1]?1:0)+(Mask[At+N]?1:0)+(Mask[At+N+1]?1:0);
+                var Kind=0;
+                // 道と川が重なる所は、水が通る川を優先する。
+                if(Corners(Surface.RiverMask)>=2){Kind=2;}
+                else if(Corners(Surface.RoadMask)>=2){Kind=1;}
+                var First=(Z*(N-1)+X)*6;
+                for(var I=0;I<6;I++){Kinds[Kind].Add(Whole.Indices[First+I]);}
+            }
+        }
+        (string Name,Vector3 Color)[] Looks=[("Grass",new(0.10f,0.22f,0.06f)),("Road",new(0.35f,0.25f,0.14f)),("RiverBed",new(0.20f,0.17f,0.12f))];
+        var Parts=new List<DccMeshPart>();
+        for(var Kind=0;Kind<Kinds.Length;Kind++){
+            if(Kinds[Kind].Count>0){Parts.Add(new(Looks[Kind].Name,Whole.Subset(Kinds[Kind]),Looks[Kind].Color));}
+        }
+        return Parts;
     }
 
     private static bool IsNearAnyPath(DccWorldSculptRecipe Recipe,float X,float Z){

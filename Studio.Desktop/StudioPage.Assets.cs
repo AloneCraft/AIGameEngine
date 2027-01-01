@@ -145,7 +145,7 @@ public sealed partial class StudioPage{
             var R=Field("R · 幅",Box.R);var U=Field("U · 高さ",Box.U);var F=Field("F · 奥行",Box.F);
             var Fields=new StackPanel{Spacing=UiScale.Gap};
             foreach(var FieldBox in new[]{R,U,F}){Fields.Children.Add(FieldBox);}
-            var Dialog=new UiDialog{Title="生成するボックスの寸法",Content=Fields,XamlRoot=this.XamlRoot,
+            var Dialog=new UiDialog{Title="生成するボックスの寸法",Content=Fields,XamlRoot=this.DialogRoot,
                 PrimaryButtonText="反映",CloseButtonText="戻る"};
             if(await Dialog.ShowAsync()!=ContentDialogResult.Primary){return;}
             if(!decimal.TryParse(R.Text,out var RV)||!decimal.TryParse(U.Text,out var UV)||!decimal.TryParse(F.Text,out var FV)||
@@ -310,7 +310,7 @@ public sealed partial class StudioPage{
                 var ImageSource=new Microsoft.UI.Xaml.Media.Imaging.BitmapImage();
                 await ImageSource.SetSourceAsync(RandomAccess);
                 var Image=new Image{Source=ImageSource,MaxWidth=420,MaxHeight=280};
-                await new UiDialog{Title=Asset.Name,XamlRoot=this.XamlRoot,Content=Image,CloseButtonText="閉じる"}.ShowAsync();
+                await new UiDialog{Title=Asset.Name,XamlRoot=this.DialogRoot,Content=Image,CloseButtonText="閉じる"}.ShowAsync();
                 return;
             }
             if(!CanPlace(Asset)){return;}
@@ -321,7 +321,7 @@ public sealed partial class StudioPage{
             if(!Geometry.HasGeometry||Geometry.IsPlaceholder){throw new InvalidDataException("描画できるメッシュがありません。");}
             var Preview=new CubeViewport{Animate=false,Width=420,Height=280};
             Preview.ShowScene(Geometry,true);
-            var Dialog=new UiDialog{Title=Asset.Name,XamlRoot=this.XamlRoot,Content=Preview.InputHost,CloseButtonText="閉じる"};
+            var Dialog=new UiDialog{Title=Asset.Name,XamlRoot=this.DialogRoot,Content=Preview.InputHost,CloseButtonText="閉じる"};
             await Dialog.ShowAsync();
         }catch(global::System.Exception Error)when(!global::AIGameEngine.Contracts.ExceptionGuard.IsFatal(Error)){this.ShowError(Error);}
     }

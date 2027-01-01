@@ -107,7 +107,7 @@ public sealed partial class StudioPage{
     private async void AddGraph(object Sender,RoutedEventArgs Args)=>await this.GuardCode(async()=>{
         if(!this.CanAnalyze){throw new InvalidOperationException("グラフを足す C# のファイルを開いてください。");}
         var Name=new TextBox{Header="グラフの名前（部品の名前になります）"};
-        var Dialog=new UiDialog{XamlRoot=this.XamlRoot,Title="行動のグラフを足す",Content=Name,PrimaryButtonText="足す",CloseButtonText="戻る"};
+        var Dialog=new UiDialog{XamlRoot=this.DialogRoot,Title="行動のグラフを足す",Content=Name,PrimaryButtonText="足す",CloseButtonText="戻る"};
         if(await Dialog.ShowAsync()!=ContentDialogResult.Primary||string.IsNullOrWhiteSpace(Name.Text)||this.Current is not {} Doc){return;}
         this.SyncGraph();
         var Editing=this.GraphPane.Editing??new BehaviorGraphEditing(this.CodeWithLineEnds(Doc));

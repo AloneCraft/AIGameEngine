@@ -10,6 +10,10 @@
     <CgeSkipEngineAnalyzerReference>true</CgeSkipEngineAnalyzerReference>
   </PropertyGroup>
   <ItemGroup>
+    <!-- 道具の名前空間にも File がある（書く前の中身を履歴に控える物）。ここでは .NET の物を使う。 -->
+    <Using Include="System.IO.File" Alias="File" />
+  </ItemGroup>
+  <ItemGroup>
     <ProjectReference Include="../Studio.Desktop.csproj" />
     <ProjectReference Include="../../src/Engine/Engine.csproj" />
     <PackageReference Include="Uno.WinUI.Runtime.Headless" Version="7.0.65" />

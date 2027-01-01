@@ -49,12 +49,12 @@ public sealed class DccDogfoodTests{
             Assert.Contains(Outline,N=>N.Id==Arch.PlacedNodeId&&N.Name=="dcc_gate_arch");
             Assert.Contains(Outline,N=>N.Id==Pillar.PlacedNodeId&&N.Name=="dcc_pillar_left");
 
-            // 3. 材質レシピ＋3 バックエンドシェーダー（WGSL/HLSL/GLSL）
+            // 3. ゲームが読む材質と、層を重ねる計算
             var Material=DccAiCommandService.GenerateMaterial(
                 Workspace,GameName,"moss_gate_stone",
                 Red:0.42f,Green:0.46f,Blue:0.40f,Roughness:0.72f,Metallic:0.05f,
                 PhysicsTag:"Stone",AudioTag:"Stone",ToonSteps:3,AddWeatheringLayer:true);
-            Assert.Equal(3,Material.ShaderRelativePaths.Count);
+            Assert.NotEmpty(Material.ShaderRelativePaths);
             Assert.True(File.Exists(Path.Combine(GameDir,Material.RelativePath)));
             foreach(var ShaderRel in Material.ShaderRelativePaths){
                 var ShaderFull=Path.Combine(GameDir,ShaderRel);
@@ -75,37 +75,21 @@ public sealed class DccDogfoodTests{
             Assert.True(File.Exists(Path.Combine(GameDir,Music.RelativePath)));
             Assert.True(File.Exists(Path.Combine(GameDir,Music.WavRelativePath)));
 
-            // 6. カットシーン書き出し（シーケンス JSON＋連番 PNG＋ステレオマルチトラック WAV＋マニフェスト）
-            var Cutscene=DccAiCommandService.ExportTimelineSequence(
-                Workspace,GameName,"opening_cutscene",LengthTicks:30,Fps:10,RenderMode:"PathTracingHighQuality");
-            Assert.True(File.Exists(Path.Combine(GameDir,Cutscene.SequenceRelativePath)));
-            Assert.True(Cutscene.FrameCount>=5);
+            // 6. カットシーン書き出し（ゲームの読む時間割＋ステレオの WAV）
+            DccAiCommandService.GenerateDialogueCutscene(Workspace,GameName,"opening_cutscene","hero_sage");
+            var Cutscene=DccAiCommandService.ExportTimelineSequence(Workspace,GameName,"opening_cutscene");
+            AIGameEngine.Runtime.Behaviour.SequenceAsset.Parse(File.ReadAllText(Path.Combine(GameDir,Cutscene.SequenceRelativePath)));
             Assert.Equal(3,Cutscene.AudioTrackCount);
-            Assert.True(Cutscene.DuckingApplied);
-            Assert.True(Cutscene.AiEarPassed);
-            Assert.True(File.Exists(Cutscene.ManifestPath));
-            Assert.True(File.Exists(Cutscene.AudioWavPath));
-
-            var WavBytes=File.ReadAllBytes(Cutscene.AudioWavPath);
+            var WavBytes=File.ReadAllBytes(Path.Combine(GameDir,Cutscene.AudioRelativePath));
             Assert.Equal((short)2,BinaryPrimitives.ReadInt16LittleEndian(WavBytes.AsSpan(22,2)));
 
-            using(var Manifest=JsonDocument.Parse(File.ReadAllText(Cutscene.ManifestPath,Encoding.UTF8))){
-                Assert.Equal("PathTracingHighQuality",Manifest.RootElement.GetProperty("renderMode").GetString());
-                Assert.Equal(2,Manifest.RootElement.GetProperty("audioChannels").GetInt32());
-                Assert.Equal(3,Manifest.RootElement.GetProperty("audioTrackCount").GetInt32());
-                Assert.True(Manifest.RootElement.GetProperty("duckingApplied").GetBoolean());
-            }
-
             // 7. 世界観監査・最適化レポート・履歴分岐＆AI 変更取消
-            var StyleAudit=DccAiCommandService.AuditStyle("dcc_gate_arch","ToonFantasy",Saturation:0.42,Luminance:0.48,OutlineWidthMm:2.2,LoudnessLufs:Music.LoudnessLufs);
-            Assert.NotNull(StyleAudit.Harmonized);
-            var OptReport=DccAiCommandService.OptimizeGeometryReport("arch",Scale:1.2f);
-            Assert.True(OptReport.TriangleCount>0&&OptReport.ClusterCount>0);
+            Assert.True(DccAiCommandService.AuditStyle(Workspace,GameName).Measured>0);
 
             var AiNode=History.Commit("AI: カットシーン書き出し","AI",S=>{
                 S.Sections["Timeline"]=new(StringComparer.Ordinal){
                     ["Sequence"]=Cutscene.SequenceRelativePath,
-                    ["Hash"]=Cutscene.DeterministicHash
+                    ["Hash"]=Cutscene.SequenceRelativePath
                 };
             },AiPromptId:"dogfood-ai-1");
             Assert.Equal(AiNode,History.CurrentNodeId);

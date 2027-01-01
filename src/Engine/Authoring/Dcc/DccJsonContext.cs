@@ -10,10 +10,13 @@ namespace AIGameEngine.Authoring.Dcc;
     WriteIndented=true,
     DefaultIgnoreCondition=JsonIgnoreCondition.WhenWritingNull,
     UseStringEnumConverter=true)]
+[JsonSerializable(typeof(List<DccGenerationEntry>))]
 [JsonSerializable(typeof(DccRecipeDocument))]
+[JsonSerializable(typeof(DccPixelRecipe))]
 [JsonSerializable(typeof(DccVfxRecipe))]
 [JsonSerializable(typeof(DccWorldSculptRecipe))]
 [JsonSerializable(typeof(DccDialogueScript))]
+[JsonSerializable(typeof(DccRigRecipe))]
 [JsonSerializable(typeof(DccLocomotionGraph))]
 [JsonSerializable(typeof(DccLookdevSettings))]
 [JsonSerializable(typeof(DccUiHudRecipe))]
@@ -21,7 +24,7 @@ namespace AIGameEngine.Authoring.Dcc;
 [JsonSerializable(typeof(DccGameFeelRecipe))]
 [JsonSerializable(typeof(DccDungeonRecipe))]
 [JsonSerializable(typeof(DccAdaptiveAudioRecipe))]
-[JsonSerializable(typeof(DccReleasePackageRecipe))]
+[JsonSerializable(typeof(DccPublicityRecipe))]
 [JsonSerializable(typeof(DccShaderGraphRecipe))]
 [JsonSerializable(typeof(DccPostProcessRecipe))]
 [JsonSerializable(typeof(DccLocalizationRecipe))]
@@ -32,7 +35,9 @@ namespace AIGameEngine.Authoring.Dcc;
 [JsonSerializable(typeof(DccLevelFlowRecipe))]
 [JsonSerializable(typeof(DccCinematicCameraRecipe))]
 [JsonSerializable(typeof(DccFoliageRecipe))]
-[JsonSerializable(typeof(DccAccessibilityRecipe))]
+[JsonSerializable(typeof(DccTimelineFile))]
+[JsonSerializable(typeof(DccModelOptimizeRecipe))]
+[JsonSerializable(typeof(DccStyleRecipe))]
 internal sealed partial class DccRecipeJsonContext:JsonSerializerContext;
 
 /// <summary>

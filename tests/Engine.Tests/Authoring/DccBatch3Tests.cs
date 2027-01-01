@@ -115,45 +115,6 @@ public sealed class DccBatch3Tests{
         Assert.False(Mix.AiEarReport.HasClipping);
         Assert.True(Mix.AiEarReport.Passed);
         Assert.Equal(Mix.MonoDownmix.Length*2,Mix.StereoInterleaved.Length);
-
-        var Project=new DccLiveVideoProject{
-            ProjectId="batch3-render-test",
-            Sequence=new DccSequenceAsset{
-                SequenceId="seq-b3",
-                LengthTicks=30,
-                ScalarTracks=[
-                    new DccScalarTrack{TargetPath="Camera.Fov",Keys=[new(0,55.0),new(30,40.0)]},
-                    new DccScalarTrack{TargetPath="Sun.Intensity",Keys=[new(0,1.0),new(30,1.5)]}
-                ]
-            },
-            CameraCuts=[new DccCameraCut(0,30,"MainCam",55f)],
-            AudioTracks=Clips
-        };
-
-        var Realtime=DccVideoExporter.ExportWithRenderer(Project,Fps:10,Width:24,Height:16,Language:"ja",Mode:DccVideoRenderMode.RealtimeGame);
-        var PathTraced=DccVideoExporter.ExportWithRenderer(Project,Fps:10,Width:24,Height:16,Language:"ja",Mode:DccVideoRenderMode.PathTracingHighQuality);
-        var PathTracedAgain=DccVideoExporter.ExportWithRenderer(Project,Fps:10,Width:24,Height:16,Language:"ja",Mode:DccVideoRenderMode.PathTracingHighQuality);
-
-        Assert.Equal("SoftwareSceneRenderer",PathTraced.RendererName);
-        Assert.NotEqual(Realtime.Package.DeterministicHash,PathTraced.Package.DeterministicHash);
-        Assert.Equal(PathTraced.Package.DeterministicHash,PathTracedAgain.Package.DeterministicHash);
-
-        var TempDir=Path.Combine(Path.GetTempPath(),"aige_batch3_"+Guid.NewGuid().ToString("N"));
-        try{
-            var Written=DccVideoFileWriter.WriteRenderedPackageToDirectory(PathTraced,TempDir,TryMuxMp4:false);
-            Assert.Equal(PathTraced.Package.Frames.Count,Written.FramePngPaths.Count);
-            Assert.True(File.Exists(Written.AudioWavPath));
-            var WavBytes=File.ReadAllBytes(Written.AudioWavPath);
-            // ステレオ 2ch PCM WAV ヘッダ検証
-            Assert.Equal((short)2,BinaryPrimitives.ReadInt16LittleEndian(WavBytes.AsSpan(22,2)));
-            var ManifestJson=File.ReadAllText(Written.ManifestPath,Encoding.UTF8);
-            Assert.Contains("\"renderSource\": \"SoftwareSceneRenderer\"",ManifestJson);
-            Assert.Contains("\"audioChannels\": 2",ManifestJson);
-            Assert.Contains("\"audioTrackCount\": 3",ManifestJson);
-            Assert.Contains("\"duckingApplied\": true",ManifestJson);
-        }finally{
-            try{Directory.Delete(TempDir,recursive:true);}catch{}
-        }
     }
 
     private sealed class StubPoseHandler(Func<HttpRequestMessage,HttpResponseMessage> Responder):HttpMessageHandler{

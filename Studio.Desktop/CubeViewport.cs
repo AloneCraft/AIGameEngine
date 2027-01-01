@@ -115,23 +115,34 @@ internal sealed unsafe partial class CubeViewport:WebGpuCanvasElement{
         foreach(var Other in this.Followers){Other.HighlightNode(Index);}
         this.Invalidate();
     }
+    /// <summary>シーンの光の代わりに使う、太陽・空・霧・露出。形と影の範囲は、元のシーンのまま。</summary>
+    private ScenePreviewGeometry? Look;
+    internal void ShowLook(ScenePreviewGeometry? Lights){
+        this.Look=Lights;
+        this.ShadowDirty=true;
+        foreach(var Other in this.Followers){Other.ShowLook(Lights);}
+        this.Invalidate();
+    }
+    /// <summary>カメラから見た、右と上への揺れ（m）。</summary>
+    internal Vector2 Shake{
+        get;
+        set{
+            if(field==value){return;}
+            field=value;
+            this.Invalidate();
+        }
+    }
     private float TimelineFovScale;
     private float TimelineSunScale=1f;
 
     internal void ApplyTimelinePreview(float? FovDegrees,float? SunScale){
         if(FovDegrees is { } Fov){
-            var Clamped=Math.Clamp(Fov,15f,120f);
+            var Clamped=Math.Clamp(Fov,5f,170f);
             this.TimelineFovScale=1f/MathF.Tan(Clamped*MathF.PI/360f);
         }else{
             this.TimelineFovScale=0f;
         }
         this.TimelineSunScale=SunScale is { } Scale?Math.Clamp(Scale,0f,8f):1f;
-        this.Invalidate();
-        this.ViewChanged?.Invoke();
-    }
-
-    internal void ApplyLookdevPreview(float SunIntensity){
-        this.TimelineSunScale=Math.Clamp(SunIntensity,0.1f,8f);
         this.Invalidate();
         this.ViewChanged?.Invoke();
     }
@@ -150,7 +161,11 @@ internal sealed unsafe partial class CubeViewport:WebGpuCanvasElement{
         return this.Lens.Ray(this.Position,Right,Up,Forward,new((float)((Point.X-this.ActualWidth*.5)/Height),(float)((this.ActualHeight*.5-Point.Y)/Height)));
     }
 
-    internal Point? ProjectStagePoint(double R,double U,double F){
+    internal Point? ProjectStagePoint(double R,double U,double F)=>
+        this.ProjectBeyondStage(R,U,F) is {At:var At}&&At.X>=0&&At.X<=this.ActualWidth&&At.Y>=0&&At.Y<=this.ActualHeight?At:null;
+
+    /// <summary>画面の外にある点も、画面を広げた場所として返す。カメラの後ろなら null。</summary>
+    internal (Point At,float Depth)? ProjectBeyondStage(double R,double U,double F){
         if(this.ActualWidth<=0||this.ActualHeight<=0){return null;}
         var (Right,Up,Forward)=this.ViewAxes();
         var Offset=new Vector3((float)(R-this.Position.X),(float)(U-this.Position.Y),(float)(F-this.Position.Z));
@@ -159,7 +174,7 @@ internal sealed unsafe partial class CubeViewport:WebGpuCanvasElement{
         var PerMetre=this.ActualHeight/this.Lens.SpanAt(Depth);
         var X=this.ActualWidth*.5+Vector3.Dot(Offset,Right)*PerMetre;
         var Y=this.ActualHeight*.5-Vector3.Dot(Offset,Up)*PerMetre;
-        return X>=0&&X<=this.ActualWidth&&Y>=0&&Y<=this.ActualHeight?new Point(X,Y):null;
+        return (new Point(X,Y),Depth);
     }
 
     private (Vector3 Right,Vector3 Up,Vector3 Forward) ViewAxes(){
@@ -606,6 +621,11 @@ internal sealed unsafe partial class CubeViewport:WebGpuCanvasElement{
         if(this.Lens.IsFlat){Move=Vector3.Zero;}
         this.Position+=Move;
         this.PreviousFrame=Now;
+        var Rest=this.Position;
+        if(this.Shake!=Vector2.Zero){
+            var (Right,Up,_)=this.ViewAxes();
+            this.Position+=Right*this.Shake.X+Up*this.Shake.Y;
+        }
         var Live=this.Moment;
         this.Drawing?.Invoke(Live,(int)FullWidth,(int)FullHeight);
         this.UploadPicture(Context);
@@ -623,6 +643,7 @@ internal sealed unsafe partial class CubeViewport:WebGpuCanvasElement{
                 this.PictureLens=null;
             }
         }
+        this.Position=Rest;
         this.Count(Started,Width,Height);
         if(this.Animate||(this.Held&~FlightKeys.Fast)!=FlightKeys.None||this.Flight.IsMoving){this.Invalidate();}
         if(Move!=Vector3.Zero){this.ViewChanged?.Invoke();}
@@ -631,12 +652,13 @@ internal sealed unsafe partial class CubeViewport:WebGpuCanvasElement{
     private void DrawFrame(WebGpuCanvasContext Context,uint Width,uint Height,double Now){
         var Api=Context.Api;
         var Lighting=this.SceneLighting;
+        var Light=this.Look??Lighting;
         var Toward=this.TowardLight;
-        var SkyShade=Lighting?.SkyShade(Toward)??Vector3.One;
+        var SkyShade=Light?.SkyShade(Toward)??Vector3.One;
         var Projection=Lighting?.ShadowProjection(Toward)??Matrix4x4.Identity;
         var HasShadow=this.ShowsShadows&&Lighting?.ShadowBiasMeters is not null;
         var Mode=this.ShowsPicture?ViewShading.Lit:this.Shading;
-        var ShowsSky=this.ShowsSky&&Lighting?.AtmosphereRadiance is not null&&Mode is ViewShading.Lit or ViewShading.Unlit or ViewShading.LightOnly;
+        var ShowsSky=this.ShowsSky&&Light?.AtmosphereRadiance is not null&&Mode is ViewShading.Lit or ViewShading.Unlit or ViewShading.LightOnly;
         var Bias=HasShadow?Lighting!.ShadowBiasMeters!.Value/(2.1f*Lighting.Radius):0;
         var Moving=this.Moving;
         var Motion=UiMotion.Now;
@@ -673,10 +695,12 @@ internal sealed unsafe partial class CubeViewport:WebGpuCanvasElement{
         var DisplayMode=0;
         var Backdrop=new Color(.10,.18,.24,0);
         if(this.SceneLighting!=null){
-            DisplayMode=this.ShowsPicture?3:Lighting?.UseUnrealFilmic==true?2:1;
+            DisplayMode=this.ShowsPicture?3:Light?.UseUnrealFilmic==true?2:1;
             // 空のないシーンの背景も、ゲームの背景と同じ光にする。log2(1+光) で書く。
             Backdrop=new(.0732,.1289,.2456,0);
         }
+        var Fog=Light?.Fog??Vector3.Zero;
+        var FogHere=Fog.X*MathF.Pow(2,Math.Clamp(-Fog.Y*(this.Position.Y-Fog.Z),-20,20));
         // System.Numerics の行ベクトル行列を WGSL の列順にそのまま渡す。
         var Camera=stackalloc Vector4[]{
             new(this.Yaw,this.Pitch,(float)Width/Height,this.Animate?(float)Now*.55f:.42f),new(this.Position,this.Lens.Scale),
@@ -684,8 +708,8 @@ internal sealed unsafe partial class CubeViewport:WebGpuCanvasElement{
             new(Projection.M21,Projection.M22,Projection.M23,Projection.M24),
             new(Projection.M31,Projection.M32,Projection.M33,Projection.M34),
             new(Projection.M41,Projection.M42,Projection.M43,Projection.M44),
-            new((Lighting?.SunRadiance??new Vector3(.64f))*this.TimelineSunScale,Bias),new((Lighting?.SkyRadiance??new Vector3(.36f))*SkyShade,HasShadow?1:0),
-            new((Lighting?.AtmosphereRadiance??Vector3.Zero)*SkyShade,DisplayMode),
+            new((Light?.SunRadiance??new Vector3(.64f))*this.TimelineSunScale,Bias),new((Light?.SkyRadiance??new Vector3(.36f))*SkyShade,HasShadow?1:0),
+            new((Light?.AtmosphereRadiance??Vector3.Zero)*SkyShade,DisplayMode),
             new(Toward,ShowsSky?1:0),
             Chosen.Length>0?new(this.SelectedNode,this.ChosenLastNode,Dragged.X,Dragged.Y):new(-2,-1,Dragged.X,Dragged.Y),
             new(CueAxis,this.Marks.CueMode=="Scale"?2:this.Marks.CueMode=="Rotation"?1:0),
@@ -694,9 +718,9 @@ internal sealed unsafe partial class CubeViewport:WebGpuCanvasElement{
             new(Moved.M31,Moved.M32,Moved.M33,Moved.M34),new(Moved.M41,Moved.M42,Moved.M43,Moved.M44),
             new(Shape.Center,Half,Search),new(this.OutlineFlow,Shape.Periods,Scale,this.Marks.Cue==null?0:1),
             // 動きを止める設定では、白い破線の代わりに 1 本の明るい線にする。
-            new(UiMotion.Enabled?0:1,Landing,0,0),
+            new(UiMotion.Enabled?0:1,Landing,FogHere,Fog.Y),
             default,default,default,default,default,default,default,default,default,default,default,default,default,default,default,default,
-            Lighting?.Metering is {} Metering?new(Metering,1):default,
+            Light?.Metering is {} Metering?new(Metering,1):default,
             new((float)Mode,this.Lens.Height,Height/(float)Context.PixelHeight,0),
             new(this.ShownDepths(),0,0),
         };
@@ -745,7 +769,7 @@ internal sealed unsafe partial class CubeViewport:WebGpuCanvasElement{
                     Api.RenderPassEncoderEnd(Pass);
                 }finally{Api.RenderPassEncoderRelease(Pass);}
             }
-            if(Lighting?.Metering!=null&&!this.ShowsPicture){this.MeterExposure(Api,Encoder,Width,Height);}
+            if(Light?.Metering!=null&&!this.ShowsPicture){this.MeterExposure(Api,Encoder,Width,Height);}
             var Low=Vector2.Clamp(Shape.Low-new Vector2(Search),Vector2.Zero,this.Marks.Size);
             var High=Vector2.Clamp(Shape.High+new Vector2(Search+1),Vector2.Zero,this.Marks.Size);
             this.RenderMarks(Api,Encoder,Chosen,((uint)Low.X,(uint)Low.Y,(uint)High.X-(uint)Low.X,(uint)High.Y-(uint)Low.Y));

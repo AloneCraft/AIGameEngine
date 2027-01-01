@@ -1,22 +1,38 @@
 using System.Text;
 using System.Text.Json;
+using System.Text.RegularExpressions;
 
 namespace AIGameEngine.Authoring;
 
 /// <summary>名前を変えた結果。場所はゲームのフォルダーからの相対パス。</summary>
 /// <param name="Updated">参照を書き換えたファイル。</param>
 /// <param name="Mentions">書き換えた後も、古い名前が残っているファイル。名前を組み立てて参照している所かもしれない。</param>
-public sealed record FileRenamed(string Path,string[] Updated,string[] Mentions);
+/// <param name="Moved">名前を変えた全部のファイル。編集データと、そこから書き出した物は、まとめて変わる。</param>
+public sealed record FileRenamed(string Path,string[] Updated,string[] Mentions,(string From,string To)[] Moved);
 
 public sealed partial class GameWorkspace{
     private const long LargestReferrer=8*1024*1024;
 
-    /// <summary>画面で名前を隠し、名前を変えても保つ、ファイル名の後ろの部分。</summary>
+    /// <summary>画面で名前を隠し、名前を変えても保つ、ファイル名の後ろの部分。編集データは「名前.種類.json」なので、種類も含む。</summary>
     internal static string NameSuffix(string FileName){
-        foreach(var Compound in new[]{".material.json",".vfx.json"}){
-            if(FileName.Length>Compound.Length&&FileName.EndsWith(Compound,StringComparison.OrdinalIgnoreCase)){return FileName[^Compound.Length..];}
-        }
+        if(KindPattern().Match(FileName) is {Success:true,Index:>0} Kind){return Kind.Value;}
         return System.IO.Path.GetExtension(FileName);
+    }
+    /// <summary>「v2」のような番号は種類とみなさない。</summary>
+    [GeneratedRegex(@"\.([a-z]{2,}|a11y)\.json$",RegexOptions.IgnoreCase|RegexOptions.CultureInvariant)]private static partial Regex KindPattern();
+
+    /// <summary>
+    /// 一緒に名前を変えるファイル。道具は、編集データと同じ名前で、形や絵を隣へ書き出す。
+    /// 片方だけ変えると、続きから編集したときに古い名前の物が書き出される。
+    /// </summary>
+    private static string[] Companions(string Root,string Folder,string FileName){
+        var Stem=FileName[..^NameSuffix(FileName).Length];
+        var Same=Directory.EnumerateFiles(System.IO.Path.Combine(Root,Folder))
+            .Select(static PathName=>System.IO.Path.GetFileName(PathName))
+            .Where(Found=>string.Equals(Found[..^NameSuffix(Found).Length],Stem,StringComparison.OrdinalIgnoreCase)&&CanRenameFile(Folder+Found))
+            .ToArray();
+        if(!Same.Any(static Found=>NameSuffix(Found) is {} Suffix&&KindPattern().IsMatch(Suffix)&&!Suffix.Equals(".material.json",StringComparison.OrdinalIgnoreCase))){return [];}
+        return Same.Where(Found=>!string.Equals(Found,FileName,StringComparison.OrdinalIgnoreCase)).Order(StringComparer.Ordinal).ToArray();
     }
 
     /// <summary>ゲームの仕組みが名前で探すファイルと、道具が管理する置き場は、名前を変えない。</summary>
@@ -30,7 +46,7 @@ public sealed partial class GameWorkspace{
     }
 
     /// <summary>
-    /// ファイルの名前を変える。後ろの部分は保つ。場所を書いて参照している文字のファイルと、隣の .meta も一緒に直す。
+    /// ファイルの名前を変える。後ろの部分は保つ。編集データと、同じ名前の書き出した物は、まとめて変える。場所を書いて参照している文字のファイルと、隣の .meta も一緒に直す。
     /// 途中で失敗したら、元に戻す。
     /// </summary>
     public FileRenamed RenameFile(string Name,string Relative,string NewName){
@@ -47,14 +63,18 @@ public sealed partial class GameWorkspace{
         var Suffix=NameSuffix(FileName);
         var Folder=Relative[..^FileName.Length];
         var Next=Folder+Stem+Suffix;
-        if(Next==Relative){return new(Relative,[],[]);}
-        var New=Inside(Root,Next);
+        if(Next==Relative){return new(Relative,[],[],[]);}
         var CaseOnly=string.Equals(Next,Relative,StringComparison.OrdinalIgnoreCase);
-        if(!CaseOnly&&(File.Exists(New)||Directory.Exists(New)||File.Exists(New+".meta"))){throw new IOException("同じ名前のファイルがあります。 "+Stem+Suffix);}
+        var Group=new List<(string From,string To)>{(Relative,Next)};
+        Group.AddRange(Companions(Root,Folder,FileName).Select(Found=>(Folder+Found,Folder+Stem+NameSuffix(Found))));
+        foreach(var (_,To) in Group){
+            var New=Inside(Root,To);
+            if(!CaseOnly&&(File.Exists(New)||Directory.Exists(New)||File.Exists(New+".meta"))){throw new IOException("同じ名前のファイルがあります。 "+To[Folder.Length..]);}
+        }
 
         using var Lease=WorkspaceLock.AcquireEditLock(Root);
         var OldStem=FileName[..^Suffix.Length];
-        var Forms=new[]{(Relative,Next),(Escaped(Relative),Escaped(Next))};
+        var Forms=Group.SelectMany(static Pair=>new[]{Pair,(From:Escaped(Pair.From),To:Escaped(Pair.To))}).Distinct().ToArray();
         var Edits=new List<(string Path,byte[] Before,byte[] After)>();
         var Updated=new List<string>();
         var Mentions=new List<string>();
@@ -73,11 +93,15 @@ public sealed partial class GameWorkspace{
                 Edits.Add((PathName,Before,After));
                 Updated.Add(Shown);
             }
-            if(OldStem.Length>1&&ContainsWord(Changed.Replace(Next,""),OldStem)){Mentions.Add(Shown);}
+            if(OldStem.Length>1&&ContainsWord(Group.Aggregate(Changed,static(Left,Pair)=>Left.Replace(Pair.To,"")),OldStem)){Mentions.Add(Shown);}
         }
 
-        var Moves=new List<(string From,string To)>{(Old,New)};
-        if(File.Exists(Old+".meta")){Moves.Add((Old+".meta",New+".meta"));}
+        var Moves=new List<(string From,string To)>();
+        foreach(var (From,To) in Group){
+            var (Left,Right)=(Inside(Root,From),Inside(Root,To));
+            Moves.Add((Left,Right));
+            if(File.Exists(Left+".meta")){Moves.Add((Left+".meta",Right+".meta"));}
+        }
         var Moved=0;
         var Written=0;
         try{
@@ -95,8 +119,14 @@ public sealed partial class GameWorkspace{
             for(var Index=Written-1;Index>=0;Index--){Replace(Edits[Index].Path,Edits[Index].Before);}
             throw;
         }
-        string Renamed(string Path)=>Path==Relative?Next:Path==Relative+".meta"?Next+".meta":Path;
-        return new(Next,Updated.Select(Renamed).ToArray(),Mentions.Select(Renamed).ToArray());
+        string Renamed(string Path){
+            foreach(var (From,To) in Group){
+                if(Path==From){return To;}
+                if(Path==From+".meta"){return To+".meta";}
+            }
+            return Path;
+        }
+        return new(Next,Updated.Select(Renamed).ToArray(),Mentions.Select(Renamed).ToArray(),Group.ToArray());
     }
 
     private static string Inside(string Root,string Relative){
@@ -122,7 +152,7 @@ public sealed partial class GameWorkspace{
         foreach(var Entry in new DirectoryInfo(Folder).EnumerateFileSystemInfos()){
             if(Entry.Name.StartsWith('.')||(Entry.Attributes&FileAttributes.ReparsePoint)!=0){continue;}
             if(Entry is FileInfo File){
-                if(File.Length<=LargestReferrer&&File.Extension.ToLowerInvariant() is ".json" or ".cs" or ".cgesurface" or ".cgeui" or ".cgeuitheme" or ".cgeplaces" or ".meta" or ".hlsl" or ".hlsli" or ".csproj"){
+                if(File.Length<=LargestReferrer&&File.Extension.ToLowerInvariant() is ".json" or ".cs" or ".cgesurface" or ".cgeui" or ".cgeuitheme" or ".cgeplaces" or ".cgemap" or ".cgetileset" or ".cgeasset" or ".meta" or ".hlsl" or ".hlsli" or ".csproj"){
                     yield return File.FullName;
                 }
             }else if(Entry.Name is not ("bin" or "obj" or "Generated")){

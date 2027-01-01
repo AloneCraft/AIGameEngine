@@ -165,6 +165,7 @@ public sealed partial class StudioPage{
             this.ExpandedScene=(Doc.Text,Expanded);
             this.SceneGeometry=Geometry;
             this.NavigationPreview.ShowScene(Geometry,Frame);
+            this.ApplyLook();
             this.HideInViews();
             this.HighlightSceneNode();
             this.SceneNotice.Text=Geometry.MissingAssets>0?$"読み込めないモデル {Geometry.MissingAssets} 件":
@@ -212,6 +213,11 @@ public sealed partial class StudioPage{
         this.Code.Focus(FocusState.Programmatic);
     }
     private void SetViewportMode(bool Show)=>this.SetCenter(Show?Center.Scene:Center.Code);
+    /// <summary>シーンの変更を 3D 画面に見せる。同じ場所で道具か地図を使っている間は、続きを作れるように、タブを替えない。</summary>
+    private void ShowEditedScene(){
+        if(!this.AtHome&&this.Docks.Layout.GroupOf(ViewportPane)?.Active is {} Front&&(Front==MapTabPane||IsToolPane(Front))){return;}
+        this.SetViewportMode(true);
+    }
     private void SetCenter(Center Shown){
         this.ShowHome(false);
         if(Shown==Center.Scene){this.Docks.Show(ViewportPane);return;}

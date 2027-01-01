@@ -9,6 +9,9 @@ internal sealed class AssetGltf(JsonObject Model,byte[] Binary){
     private const int MaxSize=256*1024*1024;
     private static JsonArray ArrayOf(JsonObject Document,string Name)=>Document[Name] as JsonArray??[];
 
+    /// <summary>材質を分けて持てる部分の数。</summary>
+    internal int PartCount=>ArrayOf(Model,"meshes").OfType<JsonObject>().Sum(static Mesh=>ArrayOf(Mesh,"primitives").Count);
+
     internal static AssetGltf Read(string PathName){
         if(new FileInfo(PathName).Length>MaxSize){throw new InvalidDataException("モデルが 256 MiB を超えています。");}
         var Data=File.ReadAllBytes(PathName);

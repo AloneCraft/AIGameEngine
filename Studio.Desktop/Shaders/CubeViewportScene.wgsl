@@ -4,6 +4,7 @@ struct Camera {
     // chosen は光を出す物の番号の範囲と、ドラッグで動かす物の番号の範囲。
     chosen: vec4f, cueAxis: vec4f, cueSide: vec4f, cueCenter: vec4f, moved: mat4x4f,
     // outline は中心、線の半分の太さ、探す画素数。flow は流れ、模様の数、画素の倍率、面の光の強さ。
+    // shade.z は霧の濃さ（カメラの高さでの値）、shade.w は高さで霧が薄くなる割合。
     outline: vec4f, flow: vec4f, shade: vec4f, arc: array<vec4f,16>, exposure: vec4f,
     // 見え方の種類、平行投影で写す高さ（透視は 0）、描いた細かさ（画面の画素に対する割合）。
     lens: vec4f,
@@ -146,6 +147,7 @@ struct Pixel { @location(0) color: vec4f, @builtin(frag_depth) depth: f32 }
     var surface=albedo;
     if(mode>2.5 && mode<3.5){surface=vec3f(.5);}
     var color=surface*(camera.sky.xyz+camera.sun.xyz*direct*visibility);
+    if(camera.shade.z>0){color=mix(fogColor(),color,fogLeft(v.near));}
     // 光を当てない種類は、見せたい画面の色を線形の光に戻して書く。
     if(mode>.5 && mode<1.5){color=albedo;}
     if(mode>3.5 && mode<4.5){color=srgbToLinear(facing*.5+.5);}
@@ -154,6 +156,15 @@ struct Pixel { @location(0) color: vec4f, @builtin(frag_depth) depth: f32 }
     // 選択の光は露出の計測に混ぜない。強さだけを A に書き、露出を合わせた後の線形の光に足す。
     if(v.selected!=0u){pixel.color.a=2+passing(v.near);}
     return pixel;
+}
+// 遠くの空と同じ色にする。空のないシーンでは、物に当たる空の光を使う。
+fn fogColor() -> vec3f { return select(camera.sky.xyz,camera.atmosphere.xyz*.8,any(camera.atmosphere.xyz>vec3f(0))); }
+// カメラから見た位置までの間に、霧を抜けて届く光の割合。濃さは高さ 1 m ごとに 2^(-割合) 倍になる。
+fn fogLeft(away:vec3f) -> f32 {
+    let rise=camera.shade.w*away.y*.6931472;
+    var mean=1.;
+    if(abs(rise)>.001){mean=(1-exp(-clamp(rise,-20.,20.)))/rise;}
+    return exp(-camera.shade.z*length(away)*max(mean,0));
 }
 @fragment fn wire_fs(v:Vertex) -> Pixel {
     var pixel=encodePixel(srgbToLinear(mix(linearToSrgb(clamp(v.color,vec3f(0),vec3f(1))),vec3f(1),.35)),v.distance);

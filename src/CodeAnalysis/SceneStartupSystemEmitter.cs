@@ -86,7 +86,7 @@ internal static class SceneStartupSystemEmitter{
     /// (<c>Bootstrap</c>コンポーネントとは無関係)で表現する — 複数シーンが互いに独立して
     /// 一度だけ走れるようにするため。Reflection・<c>object[]</c>・Boxingはいずれも使わない。
     /// </summary>
-    internal static void EmitHiddenSystem(SourceProductionContext Context,SceneEmitModel Scene){
+    internal static void EmitHiddenSystem(SourceProductionContext Context,SceneEmitModel Scene,IReadOnlyList<SceneEmitModel>Scenes){
         if(!Scene.CanEmit){
             return;
         }
@@ -105,6 +105,23 @@ internal static class SceneStartupSystemEmitter{
         Lines.Add("            return;");
         Lines.Add("        }");
         Lines.Add("        Done = true;");
+
+        // 速さの測定で選んだレベルは、CGE_AUTOMATION_LEVEL_AT のシーンの場所で読み込む。
+        // CGE_AUTOMATION_LEVEL_REPLACE が 1 なら、そのシーンは読み込まない。起動時に読み込むシーンは、選んでも読み込み方が変わらない。
+        var Levels=Scenes.Where(static Other=>!Other.IsStartupScene).ToArray();
+        if(Levels.Length>0){
+            Lines.Add($"        if (global::System.Environment.GetEnvironmentVariable(\"CGE_AUTOMATION_LEVEL_AT\") == \"{Scene.ClassFullyQualifiedName}\") {{");
+            Lines.Add("            switch (global::System.Environment.GetEnvironmentVariable(\"CGE_AUTOMATION_LEVEL\")) {");
+            foreach(var Level in Levels){
+                Lines.Add($"                case \"{Level.ClassFullyQualifiedName}\": State.World.InstantiateSceneDeferred<{Level.GlobalQualifiedName}>(); break;");
+            }
+            Lines.Add("                default: throw new global::System.InvalidOperationException(\"CGE_AUTOMATION_LEVEL のシーンがありません。\");");
+            Lines.Add("            }");
+            Lines.Add("            if (global::System.Environment.GetEnvironmentVariable(\"CGE_AUTOMATION_LEVEL_REPLACE\") == \"1\") {");
+            Lines.Add("                return;");
+            Lines.Add("            }");
+            Lines.Add("        }");
+        }
 
         // State.Worldはget-onlyプロパティなのでrefを取れない。InstantiateScene<TScene>()は
         // Worldのインスタンスメソッドなのでプロパティの値に対して呼べる。Worldのフィールドはすべて

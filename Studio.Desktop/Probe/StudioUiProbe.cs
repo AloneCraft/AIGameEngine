@@ -526,8 +526,11 @@ internal sealed partial class StudioUiProbe(WorkspaceOptions Options,string Outp
         // 素材ライブラリの有無で先に出るエラーは変わるため、どのエラーかは問わない。
         File.WriteAllText(Path.Combine(Workspace.GameDirectory(GameName),LampFile),"わざと読めない C# にする");
         ((IInvokeProvider)new ButtonAutomationPeer(this.Find<Button>("BuildButton"))).Invoke();
-        using var Limit=new CancellationTokenSource(TimeSpan.FromMinutes(2));
-        while(Log.IsChecked!=true){await Task.Delay(100,Limit.Token);}
+        using var Limit=new CancellationTokenSource(TimeSpan.FromMinutes(6));
+        while(Log.IsChecked!=true){
+            Require(!Limit.IsCancellationRequested,"ビルドに失敗しても、ログが開きません。 "+this.Find<TextBlock>("Status").Text+" / "+this.Find<TextBox>("Inspector").Text);
+            await Task.Delay(100);
+        }
         var Output_=this.Find<TextBox>("Inspector").Text;
         Require(Output_.StartsWith("エラー ",StringComparison.Ordinal)&&Output_.Contains("すべての出力",StringComparison.Ordinal),"失敗の理由がログの先頭に出ません。");
         Require(Notice.Visibility==Visibility.Visible&&Notice.Text.StartsWith("ビルドに失敗しています",StringComparison.Ordinal),

@@ -1,6 +1,7 @@
 using System.Numerics;
 using System.Security.Cryptography;
 using System.Text;
+using System.Text.Json;
 
 namespace AIGameEngine.Authoring.Dcc;
 
@@ -21,11 +22,25 @@ public sealed record DccMaterialLayer(
     float Opacity);
 
 public sealed class DccMaterialRecipe{
+    public const string Folder="Assets/Materials";
+    public const string Suffix=".matlayers.json";
+
     public required string Name{get;set;}
     public string PhysicsMaterialTag{get;set;}="Default";
     public string AudioMaterialTag{get;set;}="Default";
+    /// <summary>影の塗り分け。0 はなめらか、2 は明るい所と影、3 はもっと濃い影も足す。</summary>
     public int ToonSteps{get;set;}
     public List<DccMaterialLayer> Layers{get;set;}=[];
+
+    public string ToJson()=>JsonSerializer.Serialize(this,DccShapeJsonContext.Default.DccMaterialRecipe);
+
+    public static DccMaterialRecipe ReadJson(string Json){
+        ArgumentNullException.ThrowIfNull(Json);
+        var Recipe=JsonSerializer.Deserialize(Json,DccShapeJsonContext.Default.DccMaterialRecipe)
+            ??throw new InvalidDataException("材質の編集データではありません。");
+        if(Recipe.Layers.Count==0){throw new InvalidDataException("材質の層が 1 つもありません。");}
+        return Recipe;
+    }
 }
 
 public readonly record struct DccSurfaceSample(float Curvature,float AmbientOcclusion,Vector3 WorldNormal);
@@ -75,6 +90,53 @@ public static class DccMaterialCompiler{
             EmitWgsl(Recipe,LayerCount),
             EmitGlsl(Recipe,LayerCount));
     }
+
+    /// <summary>
+    /// 層を重ねる計算を、ゲームの材質として書き出す。角と、くぼみは、画面の中で面の向きがどう変わるかから求める。
+    /// 平らな面どうしが直角に合わさる角のように、面の向きが急に変わる所には出ない。
+    /// </summary>
+    public static DccSurfaceProgram BuildSurface(DccMaterialRecipe Recipe){
+        ArgumentNullException.ThrowIfNull(Recipe);
+        var Writer=new DccSurfaceWriter("//@lighting Lit\n");
+        Writer.Line("float bend=LayerBend(m);");
+        Writer.Line("float3 color=0.5;");
+        Writer.Line("float3 light=0.0;");
+        Writer.Line("float2 finish=float2(0.5,0.0);");
+        for(var Index=0;Index<Recipe.Layers.Count;Index++){
+            var Layer=Recipe.Layers[Index];
+            var Color=Writer.Color("LayerColor"+Index,Layer.BaseLinearColor);
+            var Glow=Writer.Color("LayerGlow"+Index,Layer.EmissiveLinear);
+            var Finish=Writer.Value("LayerFinish"+Index,Layer.Roughness,Layer.Metallic,Layer.Opacity);
+            var Weight="weight"+Index;
+            if(Index==0&&Layer.MaskSource==DccMaskSource.Uniform){Writer.Line($"float {Weight}=1.0;");}
+            else{Writer.Line($"float {Weight}=saturate({SurfaceMask(Layer.MaskSource)}*{Finish}.z);");}
+            Writer.Line($"color=lerp(color,{Color},{Weight});");
+            Writer.Line($"light=lerp(light,{Glow},{Weight});");
+            Writer.Line($"finish=lerp(finish,{Finish}.xy,{Weight});");
+        }
+        Writer.Line("o.BaseColor=saturate(color);");
+        Writer.Line("o.Roughness=saturate(finish.x);");
+        Writer.Line("o.Metallic=saturate(finish.y);");
+        Writer.Line("o.Emissive=light;");
+        return Writer.Build("""
+            // 面の曲がり（1/m）。ふくらんだ所は正、くぼんだ所は負。
+            float LayerBend(MaterialInputs m){
+                float3 placeX=ddx(m.WorldPosition);
+                float3 placeY=ddy(m.WorldPosition);
+                float turn=dot(ddx(m.Normal),placeX)+dot(ddy(m.Normal),placeY);
+                return turn/max(dot(placeX,placeX)+dot(placeY,placeY),1e-10);
+            }
+
+            """.Replace("\r\n","\n",StringComparison.Ordinal));
+    }
+
+    private static string SurfaceMask(DccMaskSource Source)=>Source switch{
+        DccMaskSource.Uniform=>"1.0",
+        DccMaskSource.Curvature=>"saturate(bend*0.25)",
+        DccMaskSource.AmbientOcclusion=>"saturate(-bend*0.25)",
+        DccMaskSource.UpNormal=>"saturate(m.Normal.y)",
+        _=>throw new ArgumentOutOfRangeException(nameof(Source))
+    };
 
     private static float EvaluateMask(DccMaskSource Source,DccSurfaceSample Sample){
         return Source switch{

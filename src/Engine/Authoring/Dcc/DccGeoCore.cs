@@ -74,6 +74,9 @@ public abstract class DccSdfNode{
 
 public sealed record DccMeshValidation(bool IsClosedManifold,int OpenEdgeCount,int NonManifoldEdgeCount,double SignedVolume);
 
+/// <summary>1 つの色で塗る形。<see cref="LinearColor"/> は線形の色。</summary>
+public sealed record DccMeshPart(string Name,DccMeshData Mesh,Vector3 LinearColor,float Roughness=0.9f);
+
 public sealed class DccMeshData{
     public required Vector3[] Positions{get;init;}
     public required Vector3[] Normals{get;init;}
@@ -81,6 +84,27 @@ public sealed class DccMeshData{
     public required int[] Indices{get;init;}
 
     public int TriangleCount=>this.Indices.Length/3;
+
+    /// <summary>指定した三角形と、それが使う頂点だけの形。</summary>
+    public DccMeshData Subset(IReadOnlyList<int> Chosen){
+        var Slots=new Dictionary<int,int>();
+        var Sources=new List<int>();
+        var Kept=new int[Chosen.Count];
+        for(var I=0;I<Chosen.Count;I++){
+            if(!Slots.TryGetValue(Chosen[I],out var Slot)){
+                Slot=Sources.Count;
+                Slots.Add(Chosen[I],Slot);
+                Sources.Add(Chosen[I]);
+            }
+            Kept[I]=Slot;
+        }
+        return new DccMeshData{
+            Positions=[..Sources.Select(Source=>this.Positions[Source])],
+            Normals=[..Sources.Select(Source=>this.Normals[Source])],
+            Uvs=[..Sources.Select(Source=>this.Uvs[Source])],
+            Indices=Kept
+        };
+    }
 
     public DccMeshValidation ValidateManifold(){
         var EdgeCounts=new Dictionary<(int A,int B),int>();
@@ -225,7 +249,8 @@ public static class DccSdfMesher{
                     CellVertex[CellIndex(X,Y,Z)]=Positions.Count;
                     Positions.Add(Pos);
                     Normals.Add(Normal);
-                    Uvs.Add(new Vector2((Pos.X-BoundsMin.X)/Size.X,(Pos.Y-BoundsMin.Y)/Size.Y));
+                    //画像の行は上から下へ進むので、形の上を 0 にする。逆にすると、画像が上下さかさまに貼られる
+                    Uvs.Add(new Vector2((Pos.X-BoundsMin.X)/Size.X,(BoundsMin.Y+Size.Y-Pos.Y)/Size.Y));
                 }
             }
         }
@@ -314,6 +339,10 @@ public static class DccCurveTube{
         if(Radius<=0f||RadialSegments<3){
             throw new ArgumentOutOfRangeException(nameof(Radius));
         }
+        ControlPoints=WithoutRepeats(ControlPoints,Radius*0.05f);
+        if(ControlPoints.Count<2){
+            throw new InvalidOperationException("カーブの点がすべて同じ場所にあります。離れた点を 2 つ以上置いてください。");
+        }
         var Positions=new List<Vector3>();
         var Normals=new List<Vector3>();
         var Uvs=new List<Vector2>();
@@ -327,7 +356,12 @@ public static class DccCurveTube{
                 if(Index==ControlPoints.Count-1){
                     Tangent=Vector3.Normalize(ControlPoints[Index]-ControlPoints[Index-1]);
                 }else{
-                    Tangent=Vector3.Normalize(ControlPoints[Index+1]-ControlPoints[Index-1]);
+                    var Across=ControlPoints[Index+1]-ControlPoints[Index-1];
+                    if(Across.LengthSquared()<=1e-8f){
+                        //来た道をそのまま戻る所は、来た向きを使う
+                        Across=ControlPoints[Index]-ControlPoints[Index-1];
+                    }
+                    Tangent=Vector3.Normalize(Across);
                 }
             }
             Tangents[Index]=Tangent;
@@ -391,5 +425,14 @@ public static class DccCurveTube{
             Uvs=[..Uvs],
             Indices=[..Indices]
         };
+    }
+
+    /// <summary>続けて同じ場所にある点は、向きを決められないので 1 つにまとめる。</summary>
+    private static List<Vector3> WithoutRepeats(IReadOnlyList<Vector3> Points,float Nearest){
+        var Kept=new List<Vector3>(Points.Count);
+        foreach(var Point in Points){
+            if(Kept.Count==0||Vector3.Distance(Kept[^1],Point)>Nearest){Kept.Add(Point);}
+        }
+        return Kept;
     }
 }
