@@ -26,6 +26,7 @@ public sealed partial class StudioPage:Page{
         this.Options=Options;
         this.Workspace=Options.Open();
         this.InitializeComponent();
+        this.InitializeLanguage();
         this.InitializeDocks();
         this.InitializeShell();
         this.ShowLanguage();

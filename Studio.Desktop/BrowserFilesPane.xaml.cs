@@ -12,6 +12,7 @@ public sealed partial class BrowserFilesPane:UserControl{
 
     public BrowserFilesPane(){
         this.InitializeComponent();
+        ScreenText.Apply(this.Content);
         this.UpdateControls(false);
         this.Loaded+=this.LoadFiles;
         this.Editor.TextChanged+=(_,_)=>this.ShowUnsaved();

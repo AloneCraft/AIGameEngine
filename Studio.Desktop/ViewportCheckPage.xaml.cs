@@ -66,6 +66,7 @@ public sealed partial class ViewportCheckPage:Page{
 
     public ViewportCheckPage(){
         this.InitializeComponent();
+        ScreenText.Apply(this.Content);
         this.Viewport=new CubeViewport{
             HorizontalAlignment=HorizontalAlignment.Stretch,
             VerticalAlignment=VerticalAlignment.Stretch,

@@ -14,6 +14,17 @@ public sealed record StudioLanguage(string Code,string OwnName,IReadOnlyList<str
     ];
     /// <summary>知らない名前と未設定は日本語。</summary>
     public static StudioLanguage Of(string? Code)=>All.FirstOrDefault(Item=>Item.Code==Code)??All[0];
+    /// <summary>
+    /// 画面の文は、<see cref="All"/> の順に <c>¦</c> で区切って、その場に並べて書く（<c>保存¦Save¦Guardar¦保存¦저장</c>）。この言語の分を返す。
+    /// 区切りのない文と、数がそろわない文は、そのまま返す。
+    /// </summary>
+    public string Pick(string Text){
+        var Parts=Text.Split('¦');
+        if(Parts.Length!=All.Count){return Text;}
+        var At=0;
+        while(All[At].Code!=this.Code){At++;}
+        return Parts[At];
+    }
     /// <summary><paramref name="Display"/> の言語で書いた呼び名。</summary>
     public string NameIn(StudioLanguage Display){
         var At=0;

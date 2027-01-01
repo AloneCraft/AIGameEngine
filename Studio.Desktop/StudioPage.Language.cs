@@ -5,10 +5,18 @@ namespace AIGameEngine.Studio;
 
 /// <summary>
 /// 表示言語のメニュー。閉じた状態は国旗と今の言語、開くと各言語を「今の言語で書いた呼び名」と「その言語自身の呼び名」で並べる。
-/// 今は、C# のコメントに書いた部品と値の名前と説明が切り替わる。
+/// 切り替わるのは、画面の定義に書いた文と、C# のコメントに書いた部品と値の名前と説明。コードで組み立てる文は、まだ日本語。
 /// </summary>
 public sealed partial class StudioPage{
     private StudioLanguage DisplayLanguage=StudioLanguage.Of(StudioSettings.Language);
+
+    private readonly ScreenText FixedText=new();
+
+    /// <summary>画面の定義に書いた文を、今の言語にする。部品が動く前（<c>InitializeComponent</c> の直後）に呼ぶ。</summary>
+    private void InitializeLanguage(){
+        this.FixedText.Collect(this.Content);
+        this.FixedText.Show(this.DisplayLanguage);
+    }
 
     private void ShowLanguage(){
         var Current=this.DisplayLanguage;
@@ -39,6 +47,9 @@ public sealed partial class StudioPage{
         this.DisplayLanguage=Chosen;
         StudioSettings.Language=Chosen.Code;
         this.ShowLanguage();
+        this.FixedText.Show(Chosen);
+        foreach(var (Pane,Item) in this.PaneItems){Ui.SetLabel(Item,this.Docks.TitleOf(Pane));}
+        this.Docks.Refresh();
         //書きかけの値を保存してから、詳細の欄を作り直す。
         if(this.ActiveNodeId is {} Id){
             this.FlushInspector();
