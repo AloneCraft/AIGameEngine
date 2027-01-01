@@ -62,11 +62,12 @@ public sealed partial class StudioPage{
         var Members=Component["members"] as JsonObject??new JsonObject();
         var Declared=this.Catalog?.Component(Type);
         var Body=new StackPanel{Spacing=UiScale.Gap};
-        var Card=new Expander{Header=Name,Content=Body,IsExpanded=Open||this.OpenParts.Contains(Name)};
+        var Card=new Expander{Header=Declared?.NameIn(this.DisplayLanguage.Code)??Name,Content=Body,IsExpanded=Open||this.OpenParts.Contains(Name)};
         Card.RegisterPropertyChangedCallback(Expander.IsExpandedProperty,(_,_)=>{
             if(Card.IsExpanded){this.OpenParts.Add(Name);UiMotion.Enter(Body,SlideMs,-6);}else{this.OpenParts.Remove(Name);}
         });
-        ToolTipService.SetToolTip(Card,Type);
+        var About=Declared?.SummaryIn(this.DisplayLanguage.Code);
+        ToolTipService.SetToolTip(Card,About==null?Type:Type+"\n"+About);
         this.ComponentCards.Children.Add(Card);
         var Head=new DetailLine{Key=Name,Root=Card,Cells=[new(()=>SectionHead(Card))],Section=Card,IsPart=true};
         this.Lines.Add(Head);
@@ -152,10 +153,10 @@ public sealed partial class StudioPage{
         var Row=new Grid{ColumnSpacing=UiScale.Gap};
         Row.ColumnDefinitions.Add(new(){Width=new GridLength(2,GridUnitType.Star)});
         Row.ColumnDefinitions.Add(new(){Width=new GridLength(3,GridUnitType.Star)});
-        var Label=Ui.Line(FieldIcon(Type),Member.Name);
+        var Label=Ui.Line(FieldIcon(Type),Member.NameIn(this.DisplayLanguage.Code));
         Label.Margin=new Thickness(1+Depth*8,0,0,0);
         Label.Background=Ui.Brush("UiClear");
-        ToolTipService.SetToolTip(Label,Describe(Member,Type,Value.Default(At)));
+        ToolTipService.SetToolTip(Label,this.Describe(Member,Type,Value.Default(At)));
         if(Type.IsNumber||Type.IsUnit&&Type.Members.Count==1){
             // 数値 1 つの行は欄に余裕がある。似た名前を見分けられるよう、名前が入りきるまで名前の側を広げる。
             Row.ColumnDefinitions[0].Width=GridLength.Auto;
@@ -418,9 +419,9 @@ public sealed partial class StudioPage{
         return Sync;
     }
 
-    private static string Describe(FieldMember Member,FieldType Type,JsonNode? Default){
+    private string Describe(FieldMember Member,FieldType Type,JsonNode? Default){
         var Text=(Type.Name+" "+Member.Name).Trim();
-        if(Member.Summary is {} Summary){Text+="\n"+Summary;}
+        if(Member.SummaryIn(this.DisplayLanguage.Code) is {} Summary){Text+="\n"+Summary;}
         if(Default==null){return Text;}
         return Text+"\n既定値 "+Plain(Default);
         static string Plain(JsonNode Value)=>Value switch{

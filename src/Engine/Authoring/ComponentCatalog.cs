@@ -26,11 +26,33 @@ public sealed record FieldType(FieldKind Kind,string Name,IReadOnlyList<string> 
     /// <summary>数値を 1 個だけ持つ型。<c>Illuminance</c> の <c>Lux</c> のように、名前が単位を表す。</summary>
     public bool IsUnit=>this.Kind==FieldKind.Group&&this.Members.Count==1&&this.Members[0].Type.IsNumber;
     public bool IsNumber=>this.Kind is FieldKind.Number or FieldKind.Integer;
+    /// <summary>言語ごとの名前と説明。</summary>
+    public LanguageText Text{get;init;}=LanguageText.None;
+    /// <summary>画面に出す名前。その言語の名前がなければ API 名。</summary>
+    public string NameIn(string Language)=>this.Text.Name(Language)??this.Name;
+    public string? SummaryIn(string Language)=>this.Text.Summary(Language);
 }
 
 /// <summary>部品や型が持つ 1 つの値。</summary>
 /// <param name="Default">C# の既定値。分からないときは null。</param>
-public sealed record FieldMember(string Name,FieldType Type,string? Summary,JsonNode? Default);
+public sealed record FieldMember(string Name,FieldType Type,string? Summary,JsonNode? Default){
+    /// <summary>言語ごとの名前と説明。</summary>
+    public LanguageText Text{get;init;}=LanguageText.None;
+    /// <summary>画面に出す名前。その言語の名前がなければ API 名。</summary>
+    public string NameIn(string Language)=>this.Text.Name(Language)??this.Name;
+    public string? SummaryIn(string Language)=>this.Text.Summary(Language)??this.Summary;
+}
+
+/// <summary>C# のコメントに書いた、言語ごとの名前と説明。</summary>
+public sealed record LanguageText(JsonObject? Names,JsonObject? Summaries,string? Japanese){
+    public static readonly LanguageText None=new(null,null,null);
+    public string? Name(string Language)=>(string?)this.Names?[Language];
+    /// <summary>その言語の説明。なければ英語、次に日本語。</summary>
+    public string? Summary(string Language)=>
+        (Language=="ja"?this.Japanese:null)??(string?)this.Summaries?[Language]??(string?)this.Summaries?["en"]??this.Japanese;
+    internal static LanguageText Of(JsonNode? Schema)=>
+        new(Schema?["x-names"] as JsonObject,Schema?["x-summaries"] as JsonObject,(string?)Schema?["x-summary"]);
+}
 
 /// <summary>
 /// ゲームのビルドが C# の型から作る <c>.cge/scene.schema.json</c> を読み、部品の値の名前、順序、種類、既定値を引く。
@@ -100,9 +122,9 @@ public sealed class ComponentCatalog{
             return new(FieldKind.Unknown,Name,[],[]);
         }
         var Members=Properties.Select(Pair=>new FieldMember(Pair.Key,this.Read(Pair.Value),
-            (string?)Pair.Value?["x-summary"],Pair.Value?["default"])).ToArray();
+            (string?)Pair.Value?["x-summary"],Pair.Value?["default"]){Text=LanguageText.Of(Pair.Value)}).ToArray();
         this.Reading.Remove(Key);
-        var Made=new FieldType(FieldKind.Group,Name,[],Members);
+        var Made=new FieldType(FieldKind.Group,Name,[],Members){Text=LanguageText.Of(this.Definitions[Key])};
         this.Cache[Key]=Made;
         return Made;
     }

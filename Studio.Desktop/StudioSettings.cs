@@ -32,6 +32,12 @@ internal static class StudioSettings{
         get=>Read()[TextPercentKey] is JsonValue Value&&Value.TryGetValue<int>(out var Percent)?Percent:100;
     }
 
+    /// <summary>表示言語（<c>ja</c>、<c>en</c> など）。まだ選んでいなければ null。</summary>
+    internal static string? Language{
+        get=>Text(Read()["language"]);
+        set=>Save("language",value??"");
+    }
+
     /// <summary>選択、フォーカス、動作中を動きで示すか。</summary>
     internal static bool Motion{
         get=>Read()[MotionKey] is not JsonValue Value||!Value.TryGetValue<bool>(out var On)||On;

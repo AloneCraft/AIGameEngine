@@ -23,7 +23,7 @@
             <Grid Grid.Column="1">
                 <Grid.RowDefinitions><RowDefinition x:Name="TitleRow" Height="34"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
                 <Grid ColumnSpacing="2">
-                    <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*" MinWidth="48"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                    <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*" MinWidth="48"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
                     <StackPanel x:Name="MenuBar" Orientation="Horizontal" Spacing="2">
                         <Button x:Name="FileMenuButton" Style="{StaticResource UiBarItem}" ui:Ui.Label="ファイル" Click="OpenBarMenu"/>
                         <Button x:Name="EditMenuButton" Style="{StaticResource UiBarItem}" ui:Ui.Label="編集" Click="OpenBarMenu"/>
@@ -34,8 +34,9 @@
                     </StackPanel>
                     <Border x:Name="DragRoom" Grid.Column="1" Background="{StaticResource UiVoid}"/>
                     <Button x:Name="GameButton" Grid.Column="2" Style="{StaticResource UiBarItem}" ui:Ui.Icon="game" ui:Ui.Label="ゲームを開く・作る" ToolTipService.ToolTip="ホームでゲームを選ぶ" Click="OpenStart"/>
+                    <Button x:Name="LanguageButton" Grid.Column="3" Style="{StaticResource UiBarItem}" ToolTipService.ToolTip="表示言語" Click="OpenLanguageMenu"/>
                     <!-- 窓のボタンは、重ねて出す画面の上にも出すため、別の場所で描く。ここは場所だけを空ける。 -->
-                    <Border x:Name="WindowButtonsRoom" Grid.Column="3" Width="0"/>
+                    <Border x:Name="WindowButtonsRoom" Grid.Column="4" Width="0"/>
                 </Grid>
                 <StackPanel Grid.Row="1" Orientation="Horizontal" Spacing="1">
                     <ToggleButton x:Name="HomeTab" Style="{StaticResource UiDockTab}" ui:Ui.Icon="home" AutomationProperties.Name="ホーム" ToolTipService.ToolTip="ホーム" Click="ChooseHome"/>
@@ -464,6 +465,7 @@
             <TextBlock x:Name="MotionReason" Margin="1" MaxWidth="300" TextWrapping="Wrap" Foreground="{StaticResource UiSub}" Visibility="Collapsed" Text="Windows の「アニメーション効果」がオフなので、止めています。Windows でオンにすると動きます。"/>
             <CheckBox x:Name="Audio" ui:Ui.Icon="sound" ui:Ui.Label="操作音" IsChecked="True"/>
         </StackPanel>
+        <StackPanel x:Name="LanguageMenu" Spacing="2" Background="{StaticResource UiVoid}" Padding="1" HorizontalAlignment="Left" VerticalAlignment="Top" Visibility="Collapsed"/>
         <StackPanel x:Name="ToolMenu" Spacing="2" Background="{StaticResource UiVoid}" Padding="1" HorizontalAlignment="Left" VerticalAlignment="Top" Visibility="Collapsed">
             <Button x:Name="ToolFindAllButton" Style="{StaticResource UiMenuItem}" ui:Ui.Icon="search" ui:Ui.Label="全ツール・DCC を検索" ui:Ui.Note="F1" Click="OpenFind"/>
             <Border Style="{StaticResource UiMenuDivider}"/>

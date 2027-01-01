@@ -28,6 +28,7 @@ public sealed partial class StudioPage:Page{
         this.InitializeComponent();
         this.InitializeDocks();
         this.InitializeShell();
+        this.ShowLanguage();
         this.InitializeViewport();
         this.InitializeViewportBar();
         this.SizeNodeHead();

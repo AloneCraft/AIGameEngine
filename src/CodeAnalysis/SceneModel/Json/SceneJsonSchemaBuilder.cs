@@ -132,44 +132,42 @@ internal static class SceneJsonSchemaBuilder{
                 var Schema=ValueSchema(Member.Type,Compilation,Definitions,Defined);
                 Properties.Add(MemberKey,Annotated(AngleNote(Member.Symbol) is {Length:>0}Note?Described(Schema,Note.TrimEnd()):Schema,Member.Symbol,MemberKey));
             }
-            Definitions.Add(Key,SceneJsonOut.Object(Multiline:true)
+            Definitions.Add(Key,AddLanguageTexts(SceneJsonOut.Object(Multiline:true)
                 .Add("type",SceneJsonOut.String("object"))
                 .Add("additionalProperties",SceneJsonOut.Boolean(false))
-                .Add("properties",Properties));
+                .Add("properties",Properties),Type));
         }
         return SceneJsonOut.Object().Add("$ref",SceneJsonOut.String("#/definitions/"+Key));
     }
     /// <summary>
-    /// Studio の詳細の欄だけが使う情報を足す。JSON Schema の検査には影響しない。<c>x-summary</c> は C# の説明文、<c>x-member</c> は
+    /// 宣言の上のコメントから、名前と説明を足す。<c>x-summary</c> は日本語の説明、<c>x-summaries</c> はほかの言語の説明、<c>x-names</c> は画面に出す名前。
+    /// </summary>
+    private static SceneJsonOut AddLanguageTexts(SceneJsonOut Schema,ISymbol Symbol){
+        var Comment=LanguageTexts.CommentOf(Symbol);
+        var Summaries=SceneJsonOut.Object();
+        var HasOther=false;
+        foreach(var (Language,Text) in LanguageTexts.Read(Comment,"summary")){
+            if(Language==LanguageTexts.DefaultLanguage){Schema.Add("x-summary",SceneJsonOut.String(Text));}
+            else{Summaries.Add(Language,SceneJsonOut.String(Text));HasOther=true;}
+        }
+        if(HasOther){Schema.Add("x-summaries",Summaries);}
+        var Names=SceneJsonOut.Object();
+        var HasName=false;
+        foreach(var (Language,Text) in LanguageTexts.Read(Comment,"name")){Names.Add(Language,SceneJsonOut.String(Text));HasName=true;}
+        if(HasName){Schema.Add("x-names",Names);}
+        return Schema;
+    }
+    /// <summary>
+    /// Studio の詳細の欄だけが使う情報を足す。JSON Schema の検査には影響しない。<c>x-member</c> は
     /// JSON の名前と違うときの C# の名前、<c>x-angle</c> は角度の C# 側の単位。既定値（<c>default</c>）は、ビルド後に <c>Cge scene-schema</c> が足す。
     /// </summary>
     private static SceneJsonOut Annotated(SceneJsonOut Schema,ISymbol Symbol,string Key){
-        if(SummaryOf(Symbol) is {Length:>0}Summary){Schema.Add("x-summary",SceneJsonOut.String(Summary));}
+        AddLanguageTexts(Schema,Symbol);
         if(Key!=Symbol.Name){Schema.Add("x-member",SceneJsonOut.String(Symbol.Name));}
         if(SceneJsonSceneAnalyzer.AngleUnitOf(Symbol) is {}Unit){
             Schema.Add("x-angle",SceneJsonOut.String(Unit==SceneAngleUnit.Radians?"radians":"degrees"));
         }
         return Schema;
-    }
-    /// <summary>
-    /// C# の <c>summary</c> を 1 行の文にする。ゲームは XML 文書を出力しない設定でビルドするため、コンパイラーは説明文を普通のコメントとして扱う。
-    /// その場合は宣言の前にあるコメントから読む。
-    /// </summary>
-    private static string SummaryOf(ISymbol Symbol){
-        var Text=Symbol.GetDocumentationCommentXml()??string.Empty;
-        if(Text.Length==0){
-            var Declaration=Symbol.DeclaringSyntaxReferences.FirstOrDefault()?.GetSyntax()
-                .AncestorsAndSelf().FirstOrDefault(static Node=>Node is Microsoft.CodeAnalysis.CSharp.Syntax.MemberDeclarationSyntax);
-            if(Declaration is null||Symbol is IParameterSymbol){return string.Empty;}
-            Text=string.Join("\n",Declaration.GetLeadingTrivia().ToFullString().Split('\n')
-                .Select(static Line=>Line.Trim()).Where(static Line=>Line.StartsWith("///",StringComparison.Ordinal)).Select(static Line=>Line.Substring(3)));
-        }
-        var Summary=System.Text.RegularExpressions.Regex.Match(Text,"<summary>(.*?)</summary>",System.Text.RegularExpressions.RegexOptions.Singleline).Groups[1].Value;
-        // <see cref="T:Name.Space.Type"/> は、最後の名前だけを残す。
-        Summary=System.Text.RegularExpressions.Regex.Replace(Summary,"<[a-z]+ (?:cref|langword|name|href)=\"(?:[^\"]*[.:])?([^\".:]+)\"\\s*/>","$1");
-        Summary=System.Text.RegularExpressions.Regex.Replace(Summary,"<[^>]+>",string.Empty);
-        Summary=System.Text.RegularExpressions.Regex.Replace(Summary,"\\s*\n\\s*",string.Empty);
-        return Summary.Replace("&lt;","<").Replace("&gt;",">").Replace("&quot;","\"").Replace("&amp;","&").Trim();
     }
     /// <summary>ADR-0074：C# の単位にかかわらず、角度メンバーの値はドキュメント内で回転数。</summary>
     private static string AngleNote(ISymbol Symbol)=>

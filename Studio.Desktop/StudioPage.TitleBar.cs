@@ -26,7 +26,7 @@ public sealed partial class StudioPage{
     /// <summary>道具の列などのボタンから開くメニュー。</summary>
     private (Button Opener,StackPanel Menu)[] ButtonMenus=>[(this.TargetButton,this.TargetMenu),(this.SceneAddButton,this.SceneAddMenu),(this.SceneMoreButton,this.SceneMoreMenu),(this.CodeMenuButton,this.CodeMenu),
         (this.CameraButton,this.CameraMenu),(this.SpeedButton,this.SpeedMenu),(this.ShadingButton,this.ShadingMenu),(this.ShowButton,this.ShowMenuPanel),
-        (this.ScalabilityButton,this.ScalabilityMenu),(this.ViewMoreButton,this.ViewMenu),(this.LayoutButton,this.LayoutMenu)];
+        (this.ScalabilityButton,this.ScalabilityMenu),(this.ViewMoreButton,this.ViewMenu),(this.LayoutButton,this.LayoutMenu),(this.LanguageButton,this.LanguageMenu)];
 
     /// <summary>窓を画面に出す前に呼ぶ。Windows 以外では OS の帯を残し、窓のボタンは出さない。</summary>
     public void AttachWindow(Window Window){
