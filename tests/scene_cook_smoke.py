@@ -12,8 +12,8 @@ import sys
 import tempfile
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
-CLI = ROOT / "tools/Cook.Cli/Cook.Cli.csproj"
-MODULES = {name: ROOT / f"plugins/{name}/Cook/{name}.Cook.csproj" for name in ("Navigation", "Destruction")}
+TOOL = ROOT / "Studio.Desktop/Studio.Desktop.csproj"
+COOKERS = {"Navigation": "NavMesh", "Destruction": "Fracture"}
 TRANSFORM = "AIGameEngine.Entities.Transform"
 COLLIDER = "AIGameEngine.Runtime.Physics.Collider"
 BOUNDS = "AIGameEngine.Navigation.NavMeshBounds"
@@ -53,17 +53,17 @@ def run(*command: object) -> subprocess.CompletedProcess:
 
 
 def target(project: pathlib.Path) -> pathlib.Path:
-    return pathlib.Path(run("dotnet", "msbuild", project, "-getProperty:TargetPath", "-p:Configuration=Release").stdout.strip())
+    return pathlib.Path(run("dotnet", "msbuild", project, "-getProperty:TargetPath", "-p:Configuration=Debug").stdout.strip())
 
 
 def main() -> None:
-    projects = [CLI, *MODULES.values()]
     if "--no-build" not in sys.argv:
-        for project in projects:
-            built = run("dotnet", "build", project, "-c", "Release", "-m:1", "-nologo", "-v:q")
-            assert built.returncode == 0, output(built)[-4000:]
-    cli, *modules = [target(project) for project in projects]
-    dll = dict(zip(MODULES, modules))
+        built = run("dotnet", "build", TOOL, "-c", "Debug", "-m:4", "-nologo", "-v:q", "-nodeReuse:false")
+        assert built.returncode == 0, output(built)[-4000:]
+    tool = target(TOOL)
+
+    def bake(plugin: str, source: object, out: pathlib.Path, project: pathlib.Path) -> subprocess.CompletedProcess:
+        return run("dotnet", tool, "--cook", "cook", tool.with_name("Engine.dll"), source, out, "--cooker", COOKERS[plugin], "--project", project)
 
     with tempfile.TemporaryDirectory(prefix="scene-cook-") as folder:
         def cook(case: str, plugin: str, name: str, scenes: dict) -> tuple:
@@ -74,7 +74,7 @@ def main() -> None:
                 path.write_text(json.dumps(document, ensure_ascii=False), encoding="utf-8")
             out = project / f"out-{plugin}-{name}"
             out.mkdir(parents=True)
-            result = run("dotnet", cli, "cook", dll[plugin], project / f"Scenes/{name}.json", out, "--project", project)
+            result = bake(plugin, project / f"Scenes/{name}.json", out, project)
             files = {path.name: path.read_bytes() for path in (out / FOLDERS[plugin]).glob("*")} if (out / FOLDERS[plugin]).is_dir() else {}
             return result, files
 
@@ -142,7 +142,7 @@ def main() -> None:
             listed = project / "list.txt"
             listed.write_text("".join(f"{project / 'Scenes' / name}.json\n" for name in names), encoding="utf-8")
             out = project / f"out-list-{code}"
-            result = run("dotnet", cli, "cook", dll["Destruction"], f"@{listed}", out, "--project", project)
+            result = bake("Destruction", f"@{listed}", out, project)
             assert result.returncode == code and ("DST009" in output(result)) == bool(code), output(result)
             written = {path.name: path.read_bytes() for path in (out / FOLDERS["Destruction"]).glob("*")}
             alone = {path.name: path.read_bytes() for name in ("Crate", "Yard") for path in (project / f"out-Destruction-{name}" / FOLDERS["Destruction"]).glob("*")}

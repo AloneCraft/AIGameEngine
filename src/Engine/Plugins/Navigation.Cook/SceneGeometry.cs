@@ -1,6 +1,4 @@
-using System.Numerics;
 using System.Text.Json;
-using AIGameEngine.Content.Models;
 using AIGameEngine.Cooking;
 using AIGameEngine.Numerics;
 namespace AIGameEngine.Navigation.Cook;
@@ -16,20 +14,23 @@ internal sealed class NavVolume(string Id,string Scene,Logical.Vector3 Min,Logic
 internal readonly record struct NavTriangle(Logical.Vector3 A,Logical.Vector3 B,Logical.Vector3 C);
 /// <summary>
 /// シーンの JSON から、ナビメッシュに要る2つを取り出す: 領域(<c>AIGameEngine.Navigation.NavMeshBounds</c>)と、静的な衝突形状。
-/// 衝突形状は物理と同じ元から取る: <c>StaticMesh</c>と<c>StaticMeshCollider</c>を持つノードの三角形(glTF のノードの変換も含め、世界の変換で置く)と、
-/// <c>RigidBody</c>を持たない<c>Collider</c>の箱。<c>RigidBody</c>を持つノード(動く物)とトリガーは含めない。球・カプセル・凸形状の<c>Collider</c>は読まずに、メッセージにする。
+/// 衝突形状は物理と同じ元から取る: <c>StaticMeshCollider</c>を持つ<c>StaticMesh</c>・<c>PrimitiveMesh</c>・<c>PlacedMeshes</c>の三角形(ノードの世界の変換で置く)と、
+/// <c>RigidBody</c>を持たない<c>Collider</c>(箱、球、カプセル、ファイルに書いた凸の形)。<c>RigidBody</c>を持つノード(動く物)とトリガーは含めない。
+/// 物理で当たるのに読めない物は、必ずメッセージにする。
 /// </summary>
-internal sealed class SceneGeometry{
+internal sealed partial class SceneGeometry{
     private const string TransformType="AIGameEngine.Entities.Transform";
     private const string StaticMeshType="AIGameEngine.Runtime.Windows.StaticMesh";
+    private const string PrimitiveMeshType="AIGameEngine.Runtime.Windows.PrimitiveMesh";
+    private const string PlacedMeshesType="AIGameEngine.Runtime.Windows.PlacedMeshes";
     private const string StaticMeshColliderType="AIGameEngine.Runtime.Physics.StaticMeshCollider";
     private const string ColliderType="AIGameEngine.Runtime.Physics.Collider";
     private const string RigidBodyType="AIGameEngine.Runtime.Physics.RigidBody";
+    /// <summary>物理では当たるが、ここでは読めない部品。</summary>
+    private static readonly string[]UnreadColliderTypes=["AIGameEngine.Runtime.Windows.TerrainCollider","AIGameEngine.Runtime.Windows.TileMapCollider"];
     internal const string BoundsType="AIGameEngine.Navigation.NavMeshBounds";
     private readonly string ProjectDirectory;
     private readonly string?ContentDirectory;
-    private readonly Dictionary<string,(Vector3[]Positions,int[]Indices)>Meshes=new(StringComparer.OrdinalIgnoreCase);
-    private readonly HashSet<string>MissingMeshes=new(StringComparer.OrdinalIgnoreCase);
     private SceneGeometry(string ProjectDirectory,string?ContentDirectory){
         this.ProjectDirectory=ProjectDirectory;
         this.ContentDirectory=ContentDirectory;
@@ -86,8 +87,13 @@ internal sealed class SceneGeometry{
                     continue;
                 }
                 foreach(var Problem in Problems){Geometry.Messages.Add($"{Path.GetFileName(Scene)}: warning NAV014: A placed scene adds no collision: {Problem}");}
+                if(Own){
+                    // 領域の外の形は貯めないので、先に領域だけを読む。
+                    if(!Geometry.TryReadNode(RootNode,LogicalAffineTransform.Identity,Path.GetFileName(Scene),true,out Error)){return false;}
+                    Geometry.MeasureReach();
+                }
                 var KeepTriangles=Geometry.Triangles.Count;
-                if(!Geometry.TryReadNode(RootNode,LogicalAffineTransform.Identity,Path.GetFileName(Scene),Own,out Error)){
+                if(!Geometry.TryReadNode(RootNode,LogicalAffineTransform.Identity,Path.GetFileName(Scene),false,out Error)){
                     if(Own){return false;}
                     // 別のシーンの不備はそのシーンのビルドの診断が報告する。ここでは、そのシーンの形状を足さずに警告だけ出す。
                     Geometry.Triangles.RemoveRange(KeepTriangles,Geometry.Triangles.Count-KeepTriangles);
@@ -102,7 +108,8 @@ internal sealed class SceneGeometry{
         }
         return true;
     }
-    private bool TryReadNode(JsonElement Node,LogicalAffineTransform Parent,string Scene,bool Own,out string Error){
+    /// <param name="Volumes">true なら領域だけ、false なら衝突形状だけを読む。</param>
+    private bool TryReadNode(JsonElement Node,LogicalAffineTransform Parent,string Scene,bool Volumes,out string Error){
         Error=string.Empty;
         Dictionary<string,JsonElement>Components=new(StringComparer.Ordinal);
         if(Node.TryGetProperty("components",out var List)&&List.ValueKind==JsonValueKind.Array){
@@ -120,23 +127,12 @@ internal sealed class SceneGeometry{
                 return false;
             }
         }
-        if(Own&&Components.TryGetValue(BoundsType,out var Bounds)){
-            if(!this.TryReadVolume(Bounds,World,Scene,Name!,out Error)){return false;}
-        }
-        var Dynamic=Components.TryGetValue(RigidBodyType,out _);
-        if(!Dynamic){
-            if(Components.TryGetValue(StaticMeshType,out var Mesh)&&Components.TryGetValue(StaticMeshColliderType,out var MeshCollider)){
-                var AssetPath=ReadStringMember(MeshCollider,"CollisionMeshPath");
-                if(string.IsNullOrEmpty(AssetPath)){AssetPath=ReadStringMember(Mesh,"AssetPath");}
-                if(AssetPath is not null&&!this.TryAddMesh(AssetPath,World,Scene,Name!,out Error)){return false;}
-            }
-            if(Components.TryGetValue(ColliderType,out var Collider)){
-                if(!this.TryAddCollider(Collider,World,Scene,Name!,out Error)){return false;}
-            }
-        }
+        if(Volumes){
+            if(Components.TryGetValue(BoundsType,out var Bounds)&&!this.TryReadVolume(Bounds,World,Scene,Name!,out Error)){return false;}
+        }else if(!this.TryReadShapes(Components,World,Scene,Name!,out Error)){return false;}
         if(Node.TryGetProperty("children",out var Children)&&Children.ValueKind==JsonValueKind.Array){
             foreach(var Child in Children.EnumerateArray()){
-                if(Child.ValueKind==JsonValueKind.Object&&!this.TryReadNode(Child,World,Scene,Own,out Error)){return false;}
+                if(Child.ValueKind==JsonValueKind.Object&&!this.TryReadNode(Child,World,Scene,Volumes,out Error)){return false;}
             }
         }
         return true;
@@ -236,82 +232,4 @@ internal sealed class SceneGeometry{
     private static LogicalScalar Larger(LogicalScalar A,LogicalScalar B)=>A>B?A:B;
     /// <summary>ファイル名になるので、英数字と <c>-_.</c> だけ。</summary>
     internal static bool IsValidId(string Id)=>Id.Length is >0 and <=64&&Id.All(static Character=>char.IsAsciiLetterOrDigit(Character)||Character is '-' or '_' or '.')&&Id[0]!='.';
-    private bool TryAddMesh(string AssetPath,LogicalAffineTransform World,string Scene,string Name,out string Error){
-        Error=string.Empty;
-        var FullPath=Path.GetFullPath(Path.Combine(this.ProjectDirectory,AssetPath.Replace('/',Path.DirectorySeparatorChar)));
-        if(!this.Meshes.TryGetValue(FullPath,out var Mesh)){
-            var SourceUri=Path.GetRelativePath(this.ProjectDirectory,FullPath).Replace('\\','/');
-            try{
-                if(this.ContentDirectory is null){throw new InvalidDataException("The model artifact directory was not supplied to navigation cooking.");}
-                using var Bundle=ModelAssetBundle.OpenAsync(this.ContentDirectory,SourceUri).GetAwaiter().GetResult();
-                var Geometry=ModelGeometry.FlattenStatic(Bundle);Mesh=([..Geometry.Positions],[..Geometry.Indices]);
-            }
-            // ModelAssetBundle は、索引に無いモデルを FileNotFoundException(FileName はそのモデル)で知らせる。他の I/O の失敗は NAV006 のまま。
-            catch(FileNotFoundException Missing)when(string.Equals(Missing.FileName,SourceUri,StringComparison.Ordinal)){this.MissingMeshes.Add(AssetPath);return true;}
-            catch(Exception Failure)when(Failure is IOException or InvalidDataException or ArgumentException or InvalidOperationException){
-                Error=$"{Scene}: error NAV006: The saved mesh '{AssetPath}' of '{Name}' could not be loaded: {Failure.Message}";return false;
-            }
-            this.Meshes[FullPath]=Mesh;
-        }
-        var Vertices=new Logical.Vector3[Mesh.Positions.Length];
-        for(var Index=0;Index<Vertices.Length;Index++){
-            var Local=Mesh.Positions[Index];
-            if(!LogicalScalar.TryFromSingle(Local.X,out var R)||!LogicalScalar.TryFromSingle(Local.Y,out var U)||!LogicalScalar.TryFromSingle(Local.Z,out var F)
-                ||!World.TryTransformPoint(new Logical.Vector3(R,U,F),out Vertices[Index])){
-                Error=$"{Scene}: error NAV007: The mesh '{AssetPath}' of '{Name}' does not fit the coordinate range at its placement.";
-                return false;
-            }
-        }
-        // 鏡のような変換(負の拡縮)は巻き順を逆にするので、外向きの法線を保つために向きを戻す。
-        var Mirrored=IsMirrored(World);
-        for(var Index=0;Index+2<Mesh.Indices.Length;Index+=3){
-            var A=Vertices[Mesh.Indices[Index]];
-            var B=Vertices[Mesh.Indices[Index+1]];
-            var C=Vertices[Mesh.Indices[Index+2]];
-            if(!Logical.Vector3.Cross(B-A,C-A).LengthSquared.IsZero){this.Triangles.Add(Mirrored?new NavTriangle(A,C,B):new NavTriangle(A,B,C));}
-        }
-        return true;
-    }
-    /// <summary>基底の向きが逆(行列式が負)か。</summary>
-    internal static bool IsMirrored(LogicalAffineTransform World)=>
-        Logical.Vector3.Dot(World.RAxis,Logical.Vector3.Cross(World.UAxis,World.FAxis))<LogicalScalar.Zero;
-    private bool TryAddCollider(JsonElement Members,LogicalAffineTransform World,string Scene,string Name,out string Error){
-        Error=string.Empty;
-        if(Members.ValueKind==JsonValueKind.Object&&Members.TryGetProperty("IsTrigger",out var Trigger)&&Trigger.ValueKind==JsonValueKind.True){return true;}
-        var Shape=Members.ValueKind==JsonValueKind.Object&&Members.TryGetProperty("Shape",out var ShapeElement)&&ShapeElement.ValueKind==JsonValueKind.String?ShapeElement.GetString():"Box";
-        if(Shape!="Box"){
-            this.Messages.Add($"{Scene}: warning NAV008: The {Shape} collider of '{Name}' adds no navigation geometry (only boxes and static meshes are read).");
-            return true;
-        }
-        var Center=Logical.Vector3.Zero;
-        var Half=new Logical.Vector3(LogicalScalar.One/LogicalScalar.FromInt64(2),LogicalScalar.One/LogicalScalar.FromInt64(2),LogicalScalar.One/LogicalScalar.FromInt64(2));
-        if(Members.ValueKind==JsonValueKind.Object){
-            if((Members.TryGetProperty("Center",out var CenterElement)&&!TryReadVector(CenterElement,Center,out Center))
-                ||(Members.TryGetProperty("HalfExtents",out var HalfElement)&&!TryReadVector(HalfElement,Half,out Half))){
-                Error=$"{Scene}: error NAV005: The Collider of '{Name}' has an unreadable Center or HalfExtents.";
-                return false;
-            }
-        }
-        var Local=new Logical.Vector3[8];
-        var Corners=new Logical.Vector3[8];
-        for(var Index=0;Index<8;Index++){
-            Local[Index]=Center+new Logical.Vector3((Index&1)==0?-Half.R:Half.R,(Index&2)==0?-Half.U:Half.U,(Index&4)==0?-Half.F:Half.F);
-            if(!World.TryTransformPoint(Local[Index],out Corners[Index])){
-                Error=$"{Scene}: error NAV007: The Collider of '{Name}' does not fit the coordinate range at its placement.";
-                return false;
-            }
-        }
-        // 箱の 6 面(各面を 2 枚の三角形)。法線が外を向く巻き順にそろえる(上向き・下向きを見分けるため)。
-        var Mirrored=IsMirrored(World);
-        int[][]Faces=[[0,1,3,2],[4,5,7,6],[0,1,5,4],[2,3,7,6],[0,2,6,4],[1,3,7,5]];
-        foreach(var Face in Faces){
-            var FaceCenter=(Local[Face[0]]+Local[Face[1]]+Local[Face[2]]+Local[Face[3]])/LogicalScalar.FromInt64(4);
-            var Normal=Logical.Vector3.Cross(Local[Face[1]]-Local[Face[0]],Local[Face[2]]-Local[Face[0]]);
-            var Reverse=(Logical.Vector3.Dot(Normal,FaceCenter-Center)<LogicalScalar.Zero)!=Mirrored;
-            int[]Order=Reverse?[Face[0],Face[3],Face[2],Face[1]]:Face;
-            this.Triangles.Add(new NavTriangle(Corners[Order[0]],Corners[Order[1]],Corners[Order[2]]));
-            this.Triangles.Add(new NavTriangle(Corners[Order[0]],Corners[Order[2]],Corners[Order[3]]));
-        }
-        return true;
-    }
 }

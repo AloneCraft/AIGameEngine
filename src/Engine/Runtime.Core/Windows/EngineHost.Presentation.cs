@@ -315,11 +315,16 @@ public sealed partial class EngineHost{
             :RuntimeAutomation.FixedFrameTime(this.FixedTicks);
         this.CloudClock.Advance(Time.Item1,Time.Item2);
         this.LastFrameSeconds=Time.Item2>0?(float)Time.Item1/Time.Item2:0f;
+        // 移植先は画面を OS から受け取り、エディターと、画面の仕組みの無い環境は、ウィンドウを持たない。
+        if(!this.IsPortable&&this.ExternalSurface is null&&RuntimePlatformRegistry.Current is not HeadlessRuntimePlatform){
+            this.ScreenWatch.Advance(this.LastFrameSeconds,this.Window is not null,this.Renderer is not null);
+        }
         return Time;
     }
     /// <summary>雲の移動に使うゲーム時間（ADR-0078/M0110）。各フレームの経過時間を使うため、自動実行時の雲はどのアダプターでも同じになる。</summary>
     private EnvironmentClock CloudClock;
     private float LastFrameSeconds;
+    private ScreenWatch ScreenWatch;
 
     /// <summary>1フレームを表示する。自動検証が規定フレーム数に達したらfalseを返し、ループ終了を要求する。</summary>
     internal bool Present(){
