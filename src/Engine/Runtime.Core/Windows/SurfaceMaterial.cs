@@ -119,6 +119,11 @@ public struct SurfaceMaterial(){
     /// 計算へ渡す値。<c>名前=1,0.5,0;絵の名前=Assets/絵.png</c> のように <c>;</c> で区切る。書かない値は、計算のファイルの既定値になる。
     /// </summary>
     public string?ProgramValues="";
+    /// <summary>
+    /// 半透明とデカールを描く順番。大きいほど後に描き、上に重なる。同じ値なら、半透明は遠い物から描く。デカールは、いつも半透明より先に描く。
+    /// <see cref="Program"/> があっても使う。
+    /// </summary>
+    public int SortOrder=0;
 }
 public struct SurfaceMaterialRuntime:IRuntimeComponent<SurfaceMaterial>{
     internal bool Applied;
@@ -139,8 +144,8 @@ public sealed class SurfaceTextures{
         if(this.Surfaces.TryGetValue(Path,out var Known)){return Known;}
         SurfaceMaterial?Read=null;
         try{
-            if(GameFiles.Read(Path) is{}Bytes){Read=MeshMaterials.Read(Bytes);}else{this.DiagnosticList.Add($"The material '{Path}' was not found.");}
-        }catch(Exception Error) when(Error is System.Text.Json.JsonException or IOException or UnauthorizedAccessException){
+            Read=MeshMaterials.Read(Path,GameFiles.Read);
+        }catch(Exception Error) when(Error is System.Text.Json.JsonException or InvalidDataException or IOException or UnauthorizedAccessException){
             this.DiagnosticList.Add($"The material '{Path}' could not be read: {Error.Message}");
         }
         this.Surfaces.Add(Path,Read);
@@ -272,6 +277,7 @@ public sealed class SurfaceTextures{
 
     internal StageMaterialCreateInfo ToStage(in SurfaceMaterial Value){
         var Created=this.ToStageMaterial(in Value);
+        if(Value.SortOrder!=0&&Created.Surface is{}Surface){Created=Created with{Surface=Surface with{SortOrder=Value.SortOrder}};}
         if(Created.Surface is{Outline:not null,DrawsOutline:false}){
             this.Report($"The outline of a surface (Blend {Value.Blend}, Program '{Value.Program}') is not drawn: translucent surfaces, decals and material programs that move vertices or cut pixels have none.");
         }

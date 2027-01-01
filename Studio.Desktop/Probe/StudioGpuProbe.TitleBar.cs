@@ -38,6 +38,21 @@ internal sealed partial class StudioGpuProbe{
         foreach(var Name in new[]{"FileMenuButton","HelpMenuButton","GameButton","HomeTab"}){this.RequireArea(Name,Client,Y:.7);}
         foreach(var Name in AtHome?[]:new[]{"LevelTab","ViewportTab","RunGameButton"}){this.RequireArea(Name,Client,Y:.7);}
         this.RequireWindowButtons();
+        this.RequireResizeGrip();
+    }
+    /// <summary>窓が「ここは何か」の問い合わせに、辺と角を広げて答える。最大化している間は、答えない。</summary>
+    private void RequireResizeGrip(){
+        var Handle=FileChooser.HandleOf(this.Window);
+        var (At,Size)=(this.Window!.AppWindow.Position,this.Window.AppWindow.Size);
+        var Maximized=((OverlappedPresenter)this.Window.AppWindow.Presenter).State==OverlappedPresenterState.Maximized;
+        var Scale=this.Find<Grid>("Root").XamlRoot!.RasterizationScale;
+        int Pixels(double Value)=>(int)Math.Round(Value*Scale);
+        var (Middle,Edge,Corner)=(At.Y+Size.Height/2,Pixels(10),Pixels(20));
+        foreach(var (X,Y,Expected) in new[]{(At.X+Edge,Middle,10),(At.X+Size.Width-1-Edge,Middle,11),(At.X+Size.Width/2,At.Y+Size.Height-1-Edge,15),
+            (At.X+Corner,At.Y+Size.Height-1-Corner,16),(At.X+Size.Width-1-Corner,At.Y+Size.Height-1-Corner,17),(At.X+Pixels(16),Middle,1)}){
+            var Answer=(int)SendMessage(Handle,0x0084,0,(nint)((Y<<16)|(X&0xFFFF)));
+            Require((Answer is >=10 and <=17)==(!Maximized&&Expected!=1)&&(Maximized||Answer==Expected),$"窓の ({X},{Y}) の答えが {Answer} です。期待は {Expected} です。");
+        }
     }
     private void RequireWindowButtons(){
         this.RequireArea("MinimizeWindowButton",MinimizeButton);

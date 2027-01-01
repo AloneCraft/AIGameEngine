@@ -321,8 +321,9 @@ public sealed partial class StudioPage{
     }
     private void PickInView(CubeViewport View,PointerRoutedEventArgs Args){
         var Point=Args.GetCurrentPoint(View);
-        if(!Point.Properties.IsLeftButtonPressed||View.PickNode(Point.Position) is not {} Id){return;}
-        this.SelectNode(Id);
+        if(!Point.Properties.IsLeftButtonPressed){return;}
+        if(View.PickNode(Point.Position) is {} Id){this.SelectNode(Id);}
+        else{this.ClearSelection();}
         View.InputHost.Focus(FocusState.Pointer);
     }
 }

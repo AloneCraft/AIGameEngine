@@ -25,11 +25,9 @@ public sealed partial class StudioPage{
             if(this.TryBeginViewportDirectEdit(Args,Point.Position)){return;}
             if(this.SceneGeometry==null){return;}
             if(this.BeginSunDrag(Args,Point.Position)||this.BeginGizmoDrag(Args,Point.Position)){return;}
-            var Id=this.NavigationPreview.PickNode(Point.Position);
-            if(Id!=null){
-                this.SelectNode(Id);
-                this.NavigationPreview.InputHost.Focus(FocusState.Pointer);
-            }
+            if(this.NavigationPreview.PickNode(Point.Position) is {} Id){this.SelectNode(Id);}
+            else{this.ClearSelection();}
+            this.NavigationPreview.InputHost.Focus(FocusState.Pointer);
         };
         this.NavigationPreview.InputHost.PointerReleased+=this.EndGizmoDrag;
         this.NavigationPreview.InputHost.PointerMoved+=this.MoveGizmo;
@@ -93,7 +91,14 @@ public sealed partial class StudioPage{
 
     /// <summary>選択中のノードへシーンビューのカメラをフォーカスする。</summary>
     private bool FocusSelectedNode(){
-        if(!this.ViewportVisible||this.SceneGeometry is not {} Scene){return false;}
+        if(!this.ViewportVisible){
+            this.Status.Text="ビューポートを表示していないので、フォーカスできません。";
+            return false;
+        }
+        if(this.SceneGeometry is not {} Scene){
+            this.Status.Text="場面を読み込み中なので、まだフォーカスできません。";
+            return false;
+        }
         if(this.ActiveNodeId is not {} Id){
             this.Status.Text="フォーカスする物をアウトライナーか 3D 画面で選んでください。";
             return false;
@@ -108,6 +113,7 @@ public sealed partial class StudioPage{
             this.Status.Text=$"{this.NodeDisplayName(Id)} にフォーカスしました";
             return true;
         }
+        this.Status.Text=$"{this.NodeDisplayName(Id)} には形も位置もないので、フォーカスできません。";
         return false;
     }
 

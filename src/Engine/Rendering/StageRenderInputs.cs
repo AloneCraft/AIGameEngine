@@ -86,6 +86,8 @@ public enum StageSurfaceBlend:uint{
 /// <summary>普通の不透明な表面に無い性質（<see cref="StageMaterialCreateInfo.Surface"/>）。どの値も 0 なら、その性質は使わない。</summary>
 public sealed record StageSurface{
     public StageSurfaceBlend Blend{get;init;}
+    /// <summary>半透明とデカールを描く順番。大きいほど後に描き、上に重なる。</summary>
+    public int SortOrder{get;init;}
     /// <summary>裏からも見えるか。裏では法線を裏返して光を当てる。false なら裏の面を描かない。</summary>
     public bool TwoSided{get;init;}
     /// <summary>濃さ（0〜1）。半透明とデカールで使う。</summary>
