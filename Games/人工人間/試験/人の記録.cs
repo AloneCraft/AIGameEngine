@@ -48,6 +48,8 @@ public class 人の記録 {
                 Assert.True(起きた("犯罪")>0);
                 Assert.Equal(記録.Sum(static 月=>月.犯罪),起きた("犯罪"));
                 Assert.Equal(記録.Sum(static 月=>月.検挙),起きた("検挙"));
+                Assert.Equal(記録.Sum(static 月=>月.起訴),起きた("起訴"));
+                Assert.Equal(記録.Sum(static 月=>月.解雇),起きた("解雇"));
             }
             {
                 // いなくなった人には、その後の出来事がない

@@ -10,12 +10,26 @@ internal readonly record struct 犯罪の条件(double 収入,int 年齢,double 
 /// </summary>
 internal static class 犯罪の決まり {
     internal const int 責任を問われる年齢=14;
+    /// <summary>これより若い人は、捕まっても前科がつかない（少年法）。</summary>
+    internal const int 前科がつく年齢=20;
+    /// <summary>検挙された大人が起訴される割合。千分率。ここから下の 4 つは仮定である。</summary>
+    internal const int 起訴の割合=333;
+    /// <summary>起訴された時に働いている人が、仕事を失う割合。千分率。</summary>
+    internal const int 解雇の割合=500;
+    /// <summary>前科のある人の応募が、断られる割合。千分率。</summary>
+    internal const int 不採用の割合=500;
+    private const int 前科のある人の収入=850;
     /// <summary>収入のない人も、家族や公の支えで暮らすとみなす、下の限り。</summary>
     internal const double 暮らしの下限=50;
     private const double 得る額=10,罰の固定分=10,罰の収入の割合=0.3,残る下限=10;
     private const double 知能の効き=0.2,衝動性の効き=0.2,動機の効き=0.2;
     private const double 損得の効き=10,家族の効き=0.5,町の効き=0.3,指示の効き=3;
     private const int 若さが消える年齢=40;
+
+    internal static int 雇った時の収入(int 月の収入,bool 前科){
+        if(!前科){ return 月の収入; }
+        return (int)((long)月の収入*前科のある人の収入/1000);
+    }
 
     /// <summary>犯罪をした時の得の見込みから、まじめに暮らす得を引いた値。お金の得は、対数で数える。</summary>
     internal static double 損得(in 犯罪の条件 条件,double 検挙率){

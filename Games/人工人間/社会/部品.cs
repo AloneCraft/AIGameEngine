@@ -68,6 +68,8 @@ public struct 仕事 {
     public byte 産業;
     /// <summary>主に仕事をしている。偽なら、家事や学校のかたわらに働く。</summary>
     public bool 主に仕事;
+    /// <summary>起訴されたことがある。就職で不利になる。</summary>
+    public bool 前科;
 }
 
 public struct 学び {
@@ -131,6 +133,8 @@ public struct 犯罪の記録 {
     public int 番号;
     public int 月;
     public bool 検挙;
+    public bool 起訴;
+    public bool 解雇;
     public Entity 前;
 }
 
@@ -156,6 +160,8 @@ public struct 月の記録 {
     public int 転出;
     public int 犯罪;
     public int 検挙;
+    public int 起訴;
+    public int 解雇;
     /// <summary>転入の見込みがあったが、18 歳未満の 1 人だけの転入は、まだ表せないので入れなかった数。</summary>
     public int 入れなかった転入;
     public int 交際;

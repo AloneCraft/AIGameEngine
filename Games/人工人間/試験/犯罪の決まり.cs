@@ -5,6 +5,17 @@ namespace 試験;
 public class 犯罪の決まり {
     private static readonly 犯罪の条件 ふつう=new(200,40,0,0,0,false,0,0);
 
+    [Fact]public void 雇った時の収入(){
+        {
+            // 前科がなければ、そのまま
+            Assert.Equal(200_000,人工人間.犯罪の決まり.雇った時の収入(200_000,false));
+        }
+        {
+            // 前科があると、低い
+            Assert.Equal(170_000,人工人間.犯罪の決まり.雇った時の収入(200_000,true));
+        }
+    }
+
     [Fact]public void 損得(){
         var 元=人工人間.犯罪の決まり.損得(ふつう,0.34);
         {

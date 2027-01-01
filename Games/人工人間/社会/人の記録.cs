@@ -70,6 +70,8 @@ internal sealed class 変化を追う {
         foreach(var 一つ in 犯罪.Take(犯罪.Count-this.前の犯罪の数).OrderBy(static 一つ=>一つ.番号)){
             起きた(new(月,一つ.番号,"犯罪",null,null,-1));
             if(一つ.検挙){ 起きた(new(月,一つ.番号,"検挙",null,null,-1)); }
+            if(一つ.起訴){ 起きた(new(月,一つ.番号,"起訴",null,null,-1)); }
+            if(一つ.解雇){ 起きた(new(月,一つ.番号,"解雇",null,null,-1)); }
         }
         this.前の犯罪の数=犯罪.Count;
         static string 去り方(故人 記録){

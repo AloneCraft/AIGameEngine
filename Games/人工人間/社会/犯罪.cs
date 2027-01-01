@@ -5,7 +5,7 @@ namespace 人工人間.社会;
 
 /// <summary>
 /// 毎月、だれが犯罪をし、捕まるかを決める。始めの月の件数が市の傾向に合うようにし、その後は、人の収入、年齢、性質、まわりが変われば件数も変わる。
-/// 犯罪は記録するだけで、まだ収入や仕事には返さない。
+/// 起訴された大人は前科がつき、仕事を失うことがある。その後の就職の不利は、仕事を決める処理が扱う。
 /// </summary>
 [SystemPhase(SystemPhase.FixedSimulation),RunsAfter(typeof(施設に入る人を決める))]
 internal struct 犯罪をするか決める:ISystem {
@@ -73,7 +73,7 @@ internal struct 犯罪をするか決める:ISystem {
         this.基準+=this.しやすさ(身元,暮らし,遺伝,(int)State.FixedTick,State);
     }
 
-    public void Update(in 身元 身元,in 暮らし 暮らし,in 遺伝 遺伝,in State State){
+    public void Update(in 身元 身元,in 暮らし 暮らし,in 遺伝 遺伝,ref 仕事 仕事,in State State){
         if(!this.有効()){ return; }
         if(this.市.犯罪の基準<=0){ this.市.犯罪の基準=this.基準; }
         var 月=(int)State.FixedTick;
@@ -85,10 +85,26 @@ internal struct 犯罪をするか決める:ISystem {
         var 乱数=決まり.くじ(this.市.種,用途.犯罪,身元.番号,月);
         if(乱数.整数(動態の率.目盛)>=(int)(Math.Min(1,見込み)*動態の率.目盛)){ return; }
         var 検挙=乱数.整数(動態の率.目盛)<(int)(率.検挙率*動態の率.目盛);
-        this.市.最後の犯罪=State.World.CreateDeferred(new 犯罪の記録{ 番号=身元.番号,月=月,検挙=検挙,前=this.市.最後の犯罪 });
+        var 起訴=検挙&&身元.年齢(月)>=犯罪の決まり.前科がつく年齢&&乱数.整数(1000)<犯罪の決まり.起訴の割合;
+        var 解雇=起訴&&仕事.状態==(byte)仕事の状態.働く&&乱数.整数(1000)<犯罪の決まり.解雇の割合;
+        this.市.最後の犯罪=State.World.CreateDeferred(new 犯罪の記録{ 番号=身元.番号,月=月,検挙=検挙,起訴=起訴,解雇=解雇,前=this.市.最後の犯罪 });
         var 記録=State.World.月の記録を読む(this.市.最後の記録);
         記録.犯罪++;
         if(検挙){ 記録.検挙++; }
+        if(起訴){
+            記録.起訴++;
+            仕事.前科=true;
+        }
+        if(解雇){
+            仕事.状態=(byte)仕事の状態.探す;
+            仕事.最後の収入=仕事.月の収入;
+            仕事.月の収入=0;
+            仕事.始めた月=月;
+            記録.解雇++;
+            記録.辞めた++;
+            記録.働く--;
+            記録.探す++;
+        }
         State.World.書く(this.市.最後の記録,記録);
         State.World.書く(this.市の印,this.市);
     }
