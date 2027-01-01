@@ -1,0 +1,122 @@
+{
+  "$schema": "../.cge/scene.schema.json",
+  "schemaVersion": 3,
+  "namespace": "CameraCutProbe.Scenes",
+  "className": "Lvl_CameraCutProbe",
+  "startupOrder": 1,
+  "root": {
+    "id": "f6a6010e-92c4-5308-85ac-7b6aa2ed336f",
+    "name": "Level",
+    "components": [
+      {
+        "type": "AIGameEngine.Runtime.Lighting.PostProcessVolume",
+        "members": {
+          "ExposureMethod": "Manual",
+          "MinEv100": 7,
+          "MaxEv100": 7,
+          "ExposureCompensation": 0,
+          "ToneMapper": "Legacy",
+          "BloomIntensity": 0
+        }
+      }
+    ],
+    "children": [
+      {
+        "id": "93505f8d-60b1-5a4b-b91d-8b88286acf57",
+        "name": "Floor",
+        "components": [
+          {
+            "type": "AIGameEngine.Entities.Transform",
+            "members": {
+              "Position": {
+                "R": 0,
+                "U": -0.5,
+                "F": 0
+              },
+              "Scale": {
+                "R": 100,
+                "U": 1,
+                "F": 100
+              }
+            }
+          },
+          {
+            "type": "AIGameEngine.Runtime.Windows.PrimitiveMesh",
+            "members": {
+              "Type": "Box"
+            }
+          },
+          {
+            "type": "AIGameEngine.Runtime.Windows.PrimitiveMaterial",
+            "members": {
+              "ColorR": 0.7,
+              "ColorG": 0.7,
+              "ColorB": 0.7,
+              "Roughness": 1
+            }
+          }
+        ],
+        "children": []
+      },
+      {
+        "id": "724efb0c-eddf-5e23-aafb-25a45b9a5f08",
+        "name": "Sun",
+        "components": [
+          {
+            "type": "AIGameEngine.Entities.Transform",
+            "members": {
+              "Rotation": {
+                "EulerRuf": {
+                  "R": 0.125,
+                  "U": 0,
+                  "F": 0
+                }
+              }
+            }
+          },
+          {
+            "type": "AIGameEngine.Runtime.Lighting.DirectionalLight",
+            "members": {
+              "Color": {
+                "R": 1,
+                "G": 1,
+                "B": 1
+              },
+              "Illuminance": {
+                "Lux": 200
+              }
+            }
+          }
+        ],
+        "children": []
+      },
+      {
+        "id": "19bf2f55-f1ba-5eb3-a2df-9f08c73a4b68",
+        "name": "Camera",
+        "components": [
+          {
+            "type": "AIGameEngine.Entities.Transform",
+            "members": {
+              "Position": {
+                "R": 0,
+                "U": 2,
+                "F": 0
+              }
+            }
+          },
+          {
+            "type": "AIGameEngine.Runtime.Windows.Camera",
+            "members": {
+              "Active": true
+            }
+          },
+          {
+            "type": "CameraCutProbe.ProbeCamera",
+            "members": {}
+          }
+        ],
+        "children": []
+      }
+    ]
+  }
+}

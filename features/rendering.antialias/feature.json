@@ -161,6 +161,59 @@
           "value": 8
         }
       ]
+    },
+    {
+      "id": "build-cut-game",
+      "stage": 1,
+      "purpose": "カメラが飛ぶゲームのビルドが通る（Windows）",
+      "run": [
+        "dotnet",
+        "build",
+        "tests/CameraCutProbe/CameraCutProbe.csproj",
+        "--nologo",
+        "-m:4",
+        "-nodeReuse:false"
+      ],
+      "timeoutSeconds": 1500
+    },
+    {
+      "id": "camera-cut",
+      "stage": 3,
+      "purpose": "カメラが向きを変えずに離れた場所へ飛んだとき、前の場所の絵が残らない（Windows と GPU）",
+      "needs": [
+        "build-probe",
+        "build-cut-game"
+      ],
+      "run": [
+        "dotnet",
+        "tests/Engine.Tests/bin/Debug/net10.0-windows10.0.19041.0/Engine.Tests.dll",
+        "--engine-probe",
+        "antialias.camera-cut",
+        "{measure}"
+      ],
+      "timeoutSeconds": 300,
+      "expect": [
+        {
+          "measure": "floorLevels",
+          "op": "ge",
+          "value": 30
+        },
+        {
+          "measure": "jumpMaximumLevels",
+          "op": "le",
+          "value": 2
+        },
+        {
+          "measure": "firstFrameMaximumLevels",
+          "op": "le",
+          "value": 2
+        },
+        {
+          "measure": "secondFrameMaximumLevels",
+          "op": "le",
+          "value": 2
+        }
+      ]
     }
   ]
 }

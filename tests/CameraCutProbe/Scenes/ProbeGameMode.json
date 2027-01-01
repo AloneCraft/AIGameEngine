@@ -1,0 +1,28 @@
+{
+  "$schema": "../.cge/scene.schema.json",
+  "schemaVersion": 3,
+  "namespace": "CameraCutProbe.Scenes",
+  "className": "ProbeGameMode",
+  "startupOrder": 0,
+  "root": {
+    "id": "47476e2d-019e-53d9-bb23-036d7a528649",
+    "name": "GameMode",
+    "components": [
+      {
+        "type": "AIGameEngine.Runtime.Windows.AppHost",
+        "members": {
+          "Title": "Camera Cut Probe",
+          "Width": 480,
+          "Height": 270
+        }
+      },
+      {
+        "type": "AIGameEngine.Runtime.Windows.Level",
+        "members": {
+          "ShaderArtifactPath": "Shaders/Stage.cgeshaderartifact"
+        }
+      }
+    ],
+    "children": []
+  }
+}

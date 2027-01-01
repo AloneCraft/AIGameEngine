@@ -1,6 +1,7 @@
 using System.Numerics;
 using AIGameEngine.Rendering;
 using AIGameEngine.Rendering.Pipeline;
+using AIGameEngine.Rendering.View;
 using AIGameEngine.ShaderArtifacts;
 using TerraFX.Interop.DirectX;
 using TerraFX.Interop.Windows;
@@ -36,6 +37,8 @@ public sealed unsafe partial class StageRenderer{
     private Matrix4x4 PreviousEffectViewProjection;
     private uint EffectHistoryFrame;
     private bool HasEffectHistory;
+    /// <summary>前のコマで、描画空間の原点（カメラ）が動いた距離（m）。</summary>
+    private float EarlierOriginMove;
     /// <summary>描く場所をずらす点の数。1 画素の中をむらなく覆う列（Halton）を、この数で繰り返す。</summary>
     private const uint ViewShiftCount=16;
     /// <summary>視点が止まっている間と動いている間に、平均するコマの数の上限。</summary>
@@ -106,7 +109,10 @@ public sealed unsafe partial class StageRenderer{
         Effects.EnsureSize(this.Width,this.Height,this.WaitForGpuIdle);
         if(Settings.Kernel is{}Kernel){Effects.EnsureWaves(Kernel,this.WaitForGpuIdle);}
         var ToPrevious=Matrix4x4.CreateTranslation(Settings.OriginMovedMeters);
-        var MotionUsable=Settings.NeedsMotion&&this.HasEffectHistory&&this.EffectHistoryFrame+1==(uint)this.FramesRendered&&float.IsFinite(Settings.OriginMovedMeters.LengthSquared());
+        var OriginMove=Settings.OriginMovedMeters.Length();
+        var MotionUsable=Settings.NeedsMotion&&this.HasEffectHistory&&this.EffectHistoryFrame+1==(uint)this.FramesRendered&&float.IsFinite(OriginMove)
+            &&!CameraCut.Happened(OriginMove,this.EarlierOriginMove);
+        this.EarlierOriginMove=OriginMove;
         var FogUsable=Settings.HasVolumetricFog&&this.EnvironmentSettings.Fog is not null;
         if(FogUsable||MotionUsable){
             var Barrier=D3D12_RESOURCE_BARRIER.InitTransition(this.SceneDistanceBuffer,D3D12_RESOURCE_STATE_RENDER_TARGET,D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE);
