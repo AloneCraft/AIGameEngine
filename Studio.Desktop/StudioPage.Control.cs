@@ -21,12 +21,15 @@ public sealed partial class StudioPage{
     private sealed record ControlItem(string Kind,string Name,string Value,FrameworkElement Element);
 
     //命令を実行している間と、その命令で窓を閉じることになったときに真。
-    private bool Answering,ClosesAfterAnswer;
+    private int Answering;
+    private bool ClosesAfterAnswer;
 
     /// <summary>窓を閉じる。コマンドで閉じるときは、返事が届くまで待つ。</summary>
     private void CloseHost(){
-        if(this.Answering){
+        if(this.Answering>0){
             this.ClosesAfterAnswer=true;
+            // AI が返事を待っていると、いつまでも閉じない。
+            this.AiStop?.Cancel();
             this.Status.Text="閉じます。";
             return;
         }
@@ -67,13 +70,13 @@ public sealed partial class StudioPage{
         var Done=new TaskCompletionSource<(bool,string)>(TaskCreationOptions.RunContinuationsAsynchronously);
         if(!this.DispatcherQueue.TryEnqueue(async()=>{
             (bool,string) Reply;
-            this.Answering=true;
+            this.Answering++;
             try{
                 Reply=(true,await Answer());
             }catch(global::System.Exception Error)when(!global::AIGameEngine.Contracts.ExceptionGuard.IsFatal(Error)){
                 Reply=(false,Error.Message);
             }
-            this.Answering=false;
+            this.Answering--;
             Done.SetResult(Reply);
         })){Done.SetResult((false,"Studio は終了処理中です。"));}
         return Done.Task;
@@ -163,7 +166,9 @@ public sealed partial class StudioPage{
                 return JsonSerializer.Serialize(new{
                     game=this.Game,
                     status=this.Status.Text,
-                    working=this.IsWorking,
+                    working=this.IsWorking||this.AiRunning,
+                    asking=this.AiAsk!=null,
+                    guide=this.Guide==null?null:this.GuideTitle.Text+"\n"+this.GuideText.Text,
                     reviewing=this.Reviewing,
                     reviewPending=this.ReviewDecision!=null,
                     history=Tail
@@ -221,12 +226,13 @@ public sealed partial class StudioPage{
     /// <summary>利用者が触れる部品。確認や「探す」を出している間は、その中だけ。外へ出した窓の中も含む。</summary>
     private List<ControlItem> ControlItems(bool WithText){
         var Items=new List<ControlItem>();
-        if(new FrameworkElement[]{this.MapAskLayer,this.FindSheet}.FirstOrDefault(static Sheet=>Sheet.Visibility==Visibility.Visible) is {} Sheet){
+        if(new FrameworkElement[]{this.AiAskLayer,this.MapAskLayer,this.FindSheet}.FirstOrDefault(static Sheet=>Sheet.Visibility==Visibility.Visible) is {} Sheet){
             Visit(Sheet);
             return Items;
         }
         Visit(this);
         foreach(var Outside in this.Docks.OutsideRoots){Visit(Outside);}
+        foreach(var Small in this.OpenPopups()){Visit(Small);}
         return Items;
         void Visit(DependencyObject Node){
             if(Node is UIElement{Visibility:Visibility.Collapsed}){return;}
@@ -245,7 +251,8 @@ public sealed partial class StudioPage{
                 Items.Add(Found);
                 //窓のタブの中には、閉じるボタンがある。
                 if(Node is ToggleButton&&ButtonIn(Node) is {} Close){Items.Add(new("押す",NameOf(Close),"",Close));}
-                return;
+                //選んでいる行だけは、中の部品（名前を変える欄、表示の切り替えなど）も使える。
+                if(Node is not ListViewItem{IsSelected:true}){return;}
             }
             var Count=VisualTreeHelper.GetChildrenCount(Node);
             for(var Index=0;Index<Count;Index++){Visit(VisualTreeHelper.GetChild(Node,Index));}

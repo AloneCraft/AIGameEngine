@@ -324,7 +324,11 @@
                             <TextBlock x:Name="AiTotalText" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" Foreground="{StaticResource UiSub}"/>
                             <Button x:Name="AiLogButton" Grid.Column="1" ui:Ui.Icon="log" ui:Ui.Label="記録" ToolTipService.ToolTip="AI と道具（MCP）のやり取りを、縮めずに出力ログへ出す" Click="ShowAiLog"/>
                         </Grid>
-                        <TextBox x:Name="Prompt" Grid.Row="2" Style="{StaticResource UiArea}" Background="{StaticResource UiCell}" PlaceholderText="例：石柱と材質とBGMをセットで作って（Ctrl+Enter で送信）" ToolTipService.ToolTip="通常のゲーム編集に加え、「石柱と材質とBGMをセットで作って」「元に戻して」「やり直して」「AI案を取り消して」や /dcc model|material|sprite|music|timeline|style|optimize|undo|redo|undo-ai をそのまま実行できます。" AutomationProperties.Name="AI への指示" TextWrapping="Wrap" MaxHeight="160" PreviewKeyDown="PromptKeyDown"/>
+                        <Grid Grid.Row="2" ColumnSpacing="2">
+                            <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                            <TextBox x:Name="Prompt" Style="{StaticResource UiArea}" Background="{StaticResource UiCell}" PlaceholderText="例：石柱と材質とBGMをセットで作って（Ctrl+Enter で送信）" ToolTipService.ToolTip="通常のゲーム編集に加え、「石柱と材質とBGMをセットで作って」「元に戻して」「やり直して」「AI案を取り消して」や /dcc model|material|sprite|music|timeline|style|optimize|undo|redo|undo-ai をそのまま実行できます。" AutomationProperties.Name="AI への指示" TextWrapping="Wrap" MaxHeight="160" PreviewKeyDown="PromptKeyDown"/>
+                            <ToggleButton x:Name="AiTeachButton" Grid.Column="1" VerticalAlignment="Stretch" ui:Ui.Icon="help" ui:Ui.Label="直接" ToolTipService.ToolTip="「直接」は AI がその場で操作する。押して「教える」にすると、画面の上で手順を順に示す" Click="ChangeTeaching"/>
+                        </Grid>
                         <Grid x:Name="SendRow" Grid.Row="3" ColumnSpacing="2" SizeChanged="ArrangeSendRow">
                             <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
                             <Grid.ColumnDefinitions><ColumnDefinition Width="*" MinWidth="64"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
@@ -555,6 +559,7 @@
         </StackPanel>
         <StackPanel x:Name="HelpMenu" Spacing="2" Background="{StaticResource UiVoid}" Padding="1" HorizontalAlignment="Left" VerticalAlignment="Top" Visibility="Collapsed">
             <Button Style="{StaticResource UiMenuItem}" ui:Ui.Icon="keyboard" ui:Ui.Label="キー操作の一覧" Click="OpenHelp"/>
+            <Button Style="{StaticResource UiMenuItem}" ui:Ui.Icon="log" ui:Ui.Label="AI ができなかった依頼" Click="ShowAiMissing"/>
         </StackPanel>
         <StackPanel x:Name="TargetMenu" Spacing="2" Background="{StaticResource UiVoid}" Padding="1" HorizontalAlignment="Left" VerticalAlignment="Top" Visibility="Collapsed">
             <Button Style="{StaticResource UiMenuItem}" Tag="Windows" ui:Ui.Icon="windows" ui:Ui.Label="Windows" ui:Ui.Note="D3D12" Click="ChooseTarget"/>
@@ -673,6 +678,20 @@
     </Grid>
     </Grid>
     </ContentControl>
+    <Grid x:Name="AiAskLayer" Visibility="Collapsed" Background="{StaticResource UiShade}" KeyDown="AiAskKeyDown">
+        <StackPanel MaxWidth="660" Margin="16" VerticalAlignment="Center" Spacing="2" Background="{StaticResource UiVoid}" Padding="1">
+            <Grid Background="{StaticResource UiPanel}" Padding="1" ColumnSpacing="2">
+                <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                <ui:UiIcon Kind="ai"/><TextBlock Grid.Column="1" Text="AI の操作を確認" Style="{StaticResource UiTitleText}" VerticalAlignment="Center"/>
+            </Grid>
+            <TextBlock x:Name="AiAskText" Margin="1" TextWrapping="Wrap"/>
+            <Grid ColumnSpacing="2" MaxWidth="{ThemeResource UiDialogTwo}">
+                <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                <Button x:Name="AiAskRefuse" Style="{StaticResource UiDialogButton}" ui:Ui.Icon="close" ui:Ui.Label="断る" Click="RefuseAi"/>
+                <Button x:Name="AiAskAllow" Grid.Column="1" Style="{StaticResource UiDialogPrimary}" ui:Ui.Icon="check" ui:Ui.Label="許す" Click="AllowAi"/>
+            </Grid>
+        </StackPanel>
+    </Grid>
     <!-- AI の作業中は画面の操作を受けないので、止めるボタンは外に置く。 -->
     <Button x:Name="AiStopButton" Visibility="Collapsed" HorizontalAlignment="Right" VerticalAlignment="Bottom" Style="{StaticResource UiPrimary}" ui:Ui.Icon="stop" ui:Ui.Label="AI を中止" ToolTipService.ToolTip="AI の作業を止める。ゲームは変わらない" Click="StopAi"/>
     <Grid x:Name="MapAskLayer" Visibility="Collapsed" Background="{StaticResource UiShade}" KeyDown="MapAskKeyDown">
@@ -701,6 +720,22 @@
         <Rectangle x:Name="RowLight" Visibility="Collapsed"/>
         <Rectangle x:Name="BusyLight" Visibility="Collapsed"/>
         <Rectangle x:Name="FocusRing" StrokeThickness="2" Visibility="Collapsed"/>
+    </Canvas>
+    <!-- やり方の案内。枠の中と周りの入力は、下の部品へ通す。 -->
+    <Canvas x:Name="GuideLayer" Visibility="Collapsed">
+        <Rectangle x:Name="GuideRing" Stroke="{StaticResource UiWarn}" StrokeThickness="2" IsHitTestVisible="False"/>
+        <Border x:Name="GuideCard" MaxWidth="420" Background="{StaticResource UiWarn}" Padding="1">
+            <StackPanel Spacing="2" Background="{StaticResource UiVoid}" Padding="1">
+                <TextBlock x:Name="GuideTitle" Style="{StaticResource UiTitleText}" TextTrimming="CharacterEllipsis"/>
+                <TextBlock x:Name="GuideText" TextWrapping="Wrap"/>
+                <StackPanel Orientation="Horizontal" Spacing="2">
+                    <Button x:Name="GuideBack" ui:Ui.Icon="back" ui:Ui.Label="戻る" Click="GuideBackPressed"/>
+                    <Button x:Name="GuideNext" ui:Ui.Icon="forward" ui:Ui.Label="次へ" Click="GuideNextPressed"/>
+                    <Button x:Name="GuideTake" ui:Ui.Icon="ai" ui:Ui.Label="代わりにやって" Click="GuideTakeOver"/>
+                    <Button x:Name="GuideStop" ui:Ui.Icon="close" ui:Ui.Label="やめる" Click="GuideStopPressed"/>
+                </StackPanel>
+            </StackPanel>
+        </Border>
     </Canvas>
     </Grid>
 </Page>

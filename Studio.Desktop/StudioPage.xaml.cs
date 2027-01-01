@@ -138,11 +138,13 @@ public sealed partial class StudioPage:Page{
         var Dialog=new UiDialog{XamlRoot=this.DialogRoot,Title="ZIP を開く",
             Content=Input,PrimaryButtonText="取り込む",CloseButtonText="戻る",IsPrimaryButtonEnabled=false};
         Input.TextChanged+=(_,_)=>Dialog.IsPrimaryButtonEnabled=!string.IsNullOrWhiteSpace(Input.Text);
+        var Locked=false;
         try{
             if(await Dialog.ShowAsync()!=ContentDialogResult.Primary){return;}
             this.SavePending();
             var PathName=Path.GetFullPath(Input.Text.Trim().Trim('"'));
-            this.WorkArea.IsEnabled=false;
+            this.LockWork();
+            Locked=true;
             this.Status.Text="ZIP を取り込んでいます…";
             var Token=this.Lifetime.Token;
             var Progress=new Progress<int>(Percent=>this.Status.Text=$"ZIP を取り込んでいます · {Percent}%");
@@ -155,7 +157,9 @@ public sealed partial class StudioPage:Page{
             this.Status.Text=Imported.Name+" を取り込みました。";
             this.Feedback("saved",this.StatusPanel);
         }catch(global::System.Exception Error)when(!global::AIGameEngine.Contracts.ExceptionGuard.IsFatal(Error)){this.ShowError(Error);}
-        finally{this.WorkArea.IsEnabled=true;}
+        finally{
+            if(Locked){this.UnlockWork();}
+        }
     }
 
     /// <summary>切り替えられたときは真。失敗したときは元のゲームのまま、理由を下段に出す。</summary>
@@ -358,17 +362,17 @@ public sealed partial class StudioPage:Page{
     }
     private async Task Run(object Sender,Func<string,Task> Work){
         if(this.Game==null){this.Status.Text="ゲームを開いてください。";return;}
+        var Locked=false;
         try{
             this.SavePending();
             this.Feedback("click",(FrameworkElement)Sender);
-            this.WorkspaceGrid.IsHitTestVisible=false;
-            this.WorkArea.IsEnabled=false;
+            this.LockWork();
+            Locked=true;
             this.Working=true;
             await Work(this.Game);
         }catch(global::System.Exception Error)when(!global::AIGameEngine.Contracts.ExceptionGuard.IsFatal(Error)){this.ShowError(Error);}
         finally{
-            this.WorkArea.IsEnabled=true;
-            this.WorkspaceGrid.IsHitTestVisible=true;
+            if(Locked){this.UnlockWork();}
             // 失敗の印は、次の操作まで残す。
             if(this.StatusIcon.Kind=="error"){this.IsWorking=false;}else{this.Working=false;}
         }

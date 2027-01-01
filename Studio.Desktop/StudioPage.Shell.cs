@@ -277,6 +277,7 @@ public sealed partial class StudioPage{
         try{
             Entry.RequireUsable();
             Entry.Run();
+            this.GuideActionRun(Entry.Label);
         }catch(global::System.Exception Error)when(!global::AIGameEngine.Contracts.ExceptionGuard.IsFatal(Error)){this.ShowError(Error);}
     }
     private void FindClicked(object Sender,ItemClickEventArgs Args)=>this.RunFound(Args.ClickedItem);

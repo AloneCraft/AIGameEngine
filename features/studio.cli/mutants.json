@@ -122,9 +122,9 @@
   {
     "id": "busy-locks-exit",
     "breaks": "作業中に画面全体を無効にして、閉じる操作と確認も使えなくする",
-    "file": "Studio.Desktop/StudioPage.xaml.cs",
-    "find": "            this.WorkspaceGrid.IsHitTestVisible=false;\n            this.WorkArea.IsEnabled=false;",
-    "replace": "            this.WorkspaceGrid.IsHitTestVisible=false;\n            this.IsEnabled=false;",
+    "file": "Studio.Desktop/StudioPage.Ai.Drive.cs",
+    "find": "        this.WorkspaceGrid.IsHitTestVisible=false;\n        this.WorkArea.IsEnabled=false;",
+    "replace": "        this.WorkspaceGrid.IsHitTestVisible=false;\n        this.IsEnabled=false;",
     "caughtBy": [
       "busy"
     ]

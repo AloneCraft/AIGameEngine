@@ -61,7 +61,8 @@ internal sealed class StudioLink(string Pipe){
 /// <summary>作者が見ている Studio の画面を動かす道具。ゲームのファイルは変えない。</summary>
 [McpServerToolType]
 internal sealed class StudioTools(StudioLink Studio){
-    internal const string Prefix="studio_",PrepareCommand="prepare",ViewCommand="view",MoveCommand="move",PlaceCommand="place",SelectCommand="select";
+    internal const string Prefix="studio_",PrepareCommand="prepare",ViewCommand="view",MoveCommand="move",PlaceCommand="place",SelectCommand="select",
+        ListCommand="list",LookCommand="look",DoCommand="do",ClickCommand="click",SetCommand="set",DrawCommand="draw",GuideCommand="guide",MissingCommand="missing";
 
     private static string Number(float Value)=>Value.ToString("R",System.Globalization.CultureInfo.InvariantCulture);
 
@@ -83,4 +84,38 @@ internal sealed class StudioTools(StudioLink Studio){
 
     [McpServerTool(Name="studio_select_node"),Description("Select a node of the open scene in Studio by its stable ID (see scene_outline), and optionally move the editor camera so that it fills the view.")]
     public Task<string> SelectNode(string id,CancellationToken token,bool focus=true)=>Studio.Ask(token,SelectCommand,id,focus?"true":"false");
+
+    [McpServerTool(Name="studio_list_actions",ReadOnly=true),Description("List what can be operated in Studio now: every named action (menus, tools, panes) and every button, field, choice and row on the screen with its value. Filter with words to keep it short. Call again after opening a pane or menu, because the screen changes.")]
+    public Task<string> ListActions(CancellationToken token,[Description("Words that must appear in the name, separated by spaces. Empty lists everything.")]string words="")=>Studio.Ask(token,ListCommand,words);
+
+    [McpServerTool(Name="studio_look",ReadOnly=true),Description("Take a picture of the Studio window to see what the author sees. Costs many tokens; use it only when names and values are not enough.")]
+    public async Task<ImageContentBlock> Look(CancellationToken token){
+        var Name=await Studio.Ask(token,LookCommand);
+        try{return ImageContentBlock.FromBytes(await File.ReadAllBytesAsync(Name,token),"image/png");}
+        finally{File.Delete(Name);}
+    }
+
+    [McpServerTool(Name="studio_run_action"),Description("Run a named action from studio_list_actions on the author's Studio, for example undo, save, run the game, open a pane or a tool. Waits for it and returns the status line. Studio asks the author first when it may not be undoable. This works on the real game, not the work copy.")]
+    public Task<string> RunAction([Description("The exact action name.")]string action,CancellationToken token)=>Studio.Ask(token,DoCommand,action);
+
+    [McpServerTool(Name="studio_click"),Description("Press a button or select a row on the author's Studio screen. Studio asks the author first when it may not be undoable. This works on the real game, not the work copy.")]
+    public Task<string> Click([Description("The exact control name, or #number from the latest studio_list_actions.")]string control,CancellationToken token)=>Studio.Ask(token,ClickCommand,control);
+
+    [McpServerTool(Name="studio_set_value"),Description("Put a value into a field, number, choice or toggle on the author's Studio screen. This works on the real game, not the work copy.")]
+    public Task<string> SetValue([Description("The exact control name, or #number from the latest studio_list_actions.")]string control,[Description("The new value as text; true or false for a toggle.")]string value,CancellationToken token)=>Studio.Ask(token,SetCommand,control,value);
+
+    [McpServerTool(Name="studio_draw_map"),Description("Drag the current tool of the open map editor from one cell to another (the same cell twice is a click). Open it first with the action 地図を編集.")]
+    public Task<string> DrawMap(int x,int y,int toX,int toY,CancellationToken token)
+        =>Studio.Ask(token,[DrawCommand,..new[]{x,y,toX,toY}.Select(static At=>At.ToString(System.Globalization.CultureInfo.InvariantCulture))]);
+
+    internal sealed record GuideStep(
+        [property:Description("The exact action or control name to point at, from studio_list_actions. Empty only when the step is not a press, such as dragging in the 3D view. Never name a menu or button that the list did not show.")]string action,
+        [property:Description("What to do, in the author's words, one short sentence.")]string say);
+
+    [McpServerTool(Name="studio_guide"),Description("Teach the author how to do it with their own mouse. After your reply ends, Studio points at each control in turn and goes on when the author uses it; it finds the menu that holds an action by itself, so do not add steps for opening menus. Use this when the author asks how to do something. Look up the names with studio_list_actions first. Give all steps in one call; a new call replaces the earlier one.")]
+    public Task<string> Guide([Description("Short title of what the author will learn.")]string title,GuideStep[] steps,CancellationToken token)
+        =>Studio.Ask(token,[GuideCommand,title,..steps.SelectMany(static Step=>new[]{Step.action??"",Step.say??""})]);
+
+    [McpServerTool(Name="studio_report_missing"),Description("Record a request that no tool could do, so that the missing operation can be added later. Call it whenever you have to answer that something cannot be done.")]
+    public Task<string> ReportMissing([Description("What the author asked for.")]string request,[Description("Which operation is missing or why it failed.")]string reason,CancellationToken token)=>Studio.Ask(token,MissingCommand,request,reason);
 }
