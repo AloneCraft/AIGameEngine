@@ -334,6 +334,15 @@ internal sealed partial class StudioUiProbe(WorkspaceOptions Options,string Outp
         await this.CheckIcons();
         // メニューを開くと次の配置が重くなるので、滑らかさを測る試験の後に置く。
         await this.CheckSystemMotion();
+        // 行の下の空いた所を押すと、選択が外れて詳細が空になる。
+        var List=this.Place(Nodes);
+        var Blank=new Windows.Foundation.Point(List.Left+List.Width/2,List.Bottom-4);
+        await this.Hold(Blank,Blank);
+        await this.Release();
+        await Task.Delay(200);
+        Require(Nodes.SelectedItem==null&&this.Find<StackPanel>("ComponentCards").Children.Count==0,"何もない所を押しても、選択が外れません。");
+        Nodes.SelectedItem=Nodes.Items.Cast<Grid>().Single(Row=>((SceneEntry)Row.Tag).Id=="lamp");
+        await Task.Delay(200);
         var Cards=this.Find<StackPanel>("ComponentCards").Children.Cast<Expander>().ToArray();
         Require(Cards.Select(Card=>(string)Card.Header).SequenceEqual(["Transform","ProbeLamp"]),"部品の並びが一致しません。");
         Cards[1].IsExpanded=true;

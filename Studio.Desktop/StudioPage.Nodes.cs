@@ -201,6 +201,29 @@ public sealed partial class StudioPage{
         this.Nodes.ScrollIntoView(Node.Row);
     }
 
+    /// <summary>何もない所を押したときに、選択を外す。欄に入力中の値は、先に反映する。</summary>
+    private void ClearSelection(){
+        if(this.ActiveNodeId==null){return;}
+        try{this.FlushInspector();}catch(global::System.Exception Error)when(!global::AIGameEngine.Contracts.ExceptionGuard.IsFatal(Error)){
+            this.ShowError(Error);
+            return;
+        }
+        if(this.SelectedOutline!=null){this.SelectedOutline.Visibility=Visibility.Collapsed;}
+        this.SelectedOutline=null;
+        this.ChangingNode=true;
+        try{this.Nodes.SelectedItem=null;}
+        finally{this.ChangingNode=false;}
+        this.ClearInspector();
+    }
+
+    /// <summary>アウトライナーの、行もスクロールバーもない所を押したら、選択を外す。</summary>
+    private void NodesTapped(object Sender,TappedRoutedEventArgs Args){
+        for(var Part=Args.OriginalSource as DependencyObject;Part!=null&&Part!=this.Nodes;Part=Microsoft.UI.Xaml.Media.VisualTreeHelper.GetParent(Part)){
+            if(Part is ListViewItem or Microsoft.UI.Xaml.Controls.Primitives.ScrollBar){return;}
+        }
+        this.ClearSelection();
+    }
+
     private bool FocusNodes(){
         this.UpdateLayout();
         if(this.Nodes.SelectedItem is {} Selected){

@@ -84,6 +84,7 @@ public sealed partial class StudioPage{
         this.PreviewKeyDown+=this.ShellKeyDown;
         this.AddHandler(KeyDownEvent,new KeyEventHandler(this.ShellKeyFallback),handledEventsToo:true);
         this.Nodes.PreviewKeyDown+=this.NodesKeyDown;
+        this.Nodes.Tapped+=this.NodesTapped;
         this.NodeSearch.PreviewKeyDown+=this.NodeSearchKeyDown;
         this.ComponentView.PreviewKeyDown+=this.DetailKeyDown;
         this.ComponentView.GotFocus+=this.DetailGotFocus;

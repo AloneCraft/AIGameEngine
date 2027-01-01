@@ -25,11 +25,9 @@ public sealed partial class StudioPage{
             if(this.TryBeginViewportDirectEdit(Args,Point.Position)){return;}
             if(this.SceneGeometry==null){return;}
             if(this.BeginSunDrag(Args,Point.Position)||this.BeginGizmoDrag(Args,Point.Position)){return;}
-            var Id=this.NavigationPreview.PickNode(Point.Position);
-            if(Id!=null){
-                this.SelectNode(Id);
-                this.NavigationPreview.InputHost.Focus(FocusState.Pointer);
-            }
+            if(this.NavigationPreview.PickNode(Point.Position) is {} Id){this.SelectNode(Id);}
+            else{this.ClearSelection();}
+            this.NavigationPreview.InputHost.Focus(FocusState.Pointer);
         };
         this.NavigationPreview.InputHost.PointerReleased+=this.EndGizmoDrag;
         this.NavigationPreview.InputHost.PointerMoved+=this.MoveGizmo;
