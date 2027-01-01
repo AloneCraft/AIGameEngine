@@ -90,9 +90,7 @@ public static class DccCharacterScene{
                 Gone.Add(Name);
                 return;
             }
-            Children.Add(new(Name,[SceneEditing.TransformComponent(0,0,0),SceneEditing.GeneratedComponent("AIGameEngine.Runtime.Windows.SkinnedCloth",new(){["Asset"]=Asset}),Colored(Hex,0.85f),
-                // エンジンは SkinnedCloth だけの物を 2 コマ目から描かない。何も生やさない髪を添えると、描き続ける。
-                SceneEditing.GeneratedComponent(HairType,new(){["Strands"]=0,["RootRadius"]=0})],[]));
+            Children.Add(new(Name,[SceneEditing.TransformComponent(0,0,0),SceneEditing.GeneratedComponent("AIGameEngine.Runtime.Windows.SkinnedCloth",new(){["Asset"]=Asset}),Colored(Hex,0.85f)],[]));
         }
     }
 
