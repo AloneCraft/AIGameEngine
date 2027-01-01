@@ -14,7 +14,7 @@ public sealed partial class GarmentSimulation{
     private readonly record struct Link(int A,int B,float Length);
     /// <summary>点 <paramref name="Tip"/> と、向かいの辺の上の点（A に <paramref name="Share"/>、B に残り）の間隔。</summary>
     private readonly record struct Strut(int Tip,int A,int B,float Share,float Length);
-    /// <summary>この刻みで布が当たる形。</summary>
+    /// <summary>このフレームの終わりに布が当たる形。<paramref name="Carried"/> なら体に付いて動き、<paramref name="Back"/> で前のフレームの場所へ戻る。</summary>
     private readonly record struct Shape(Vector3 Start,Vector3 End,float StartRadius,float EndRadius,Vector3 Half,Quaternion Turn,Matrix4x4 Back,Vector3 Velocity,bool Carried);
     private readonly ClothGarment Asset;
     private readonly float[]Loose;
@@ -261,7 +261,7 @@ public sealed partial class GarmentSimulation{
             foreach(ref readonly var Strut in this.Struts.AsSpan()){this.Hold(in Strut,Area);}
             this.Limit(Settings,Step,Passes);
             this.Separate(Settings);
-            this.Touch(Settings,Step,Steps);
+            this.Touch(Settings,Step,Along,Steps);
             this.Cover();
         }
         // 1 つの組を離すと隣の組が少し戻るので、最後にもう一度そろえる。
@@ -376,8 +376,16 @@ public sealed partial class GarmentSimulation{
             if(Length<Point.BackRadius&&Length>1e-9f){this.Next[Index]=Centre+Away*(Point.BackRadius/Length);}
         }
     }
-    private void Touch(in GarmentSettings Settings,float Step,int Steps){
-        foreach(var Shape in this.Shapes){
+    /// <summary>体に付いた形を、フレームの途中の場所へ戻す。終わりの場所へ一度に飛ばすと、布を飛び越えて反対側へ押し出す。</summary>
+    private static Shape Midway(in Shape Shape,float Along){
+        if(!Shape.Carried||Along>=1f){return Shape;}
+        var Turn=Shape.Turn;
+        if(Shape.Half!=Vector3.Zero&&Matrix4x4.Decompose(Shape.Back,out _,out var Before,out _)){Turn=Quaternion.Slerp(Quaternion.Normalize(Before*Turn),Turn,Along);}
+        return Shape with{Start=Vector3.Lerp(Vector3.Transform(Shape.Start,Shape.Back),Shape.Start,Along),End=Vector3.Lerp(Vector3.Transform(Shape.End,Shape.Back),Shape.End,Along),Turn=Turn};
+    }
+    private void Touch(in GarmentSettings Settings,float Step,float Along,int Steps){
+        foreach(var Final in this.Shapes){
+            var Shape=Midway(in Final,Along);
             for(var Index=0;Index<this.Next.Length;Index++){
                 if(this.Loose[Index]==0f){continue;}
                 var Point=this.Next[Index];
