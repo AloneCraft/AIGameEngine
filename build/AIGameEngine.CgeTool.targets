@@ -23,6 +23,20 @@
              RemoveProperties="$(CgeToolRemoveProperties)"
              BuildInParallel="false" />
   </Target>
+  <!--
+    道具は上の理由で作り直さないので、元のコードの方が新しいときは、そのことを知らせる。道具の中身は Engine.dll にある。
+    Studio.Desktop.dll の時刻では比べない。エンジンのメソッドの中だけが変わると、Studio.Desktop.dll は作り直されず、古いままに見える。
+    警告にはしない。ゲームは警告を誤りとして扱うので、組み立てが止まってしまう。
+  -->
+  <Target Name="_CgeFindToolSources" Condition="'$(CgeEngineMode)' != 'Package' and '$(DesignTimeBuild)' != 'true'">
+    <ItemGroup>
+      <_CgeToolSource Include="$(MSBuildThisFileDirectory)..\src\Engine\**\*.cs" Exclude="$(MSBuildThisFileDirectory)..\src\Engine\bin\**;$(MSBuildThisFileDirectory)..\src\Engine\obj\**" />
+    </ItemGroup>
+  </Target>
+  <Target Name="_CgeTellStaleCgeTool" AfterTargets="_CgeEnsureCgeTool" DependsOnTargets="_CgeFindToolSources" Condition="'$(CgeEngineMode)' != 'Package' and '$(DesignTimeBuild)' != 'true'"
+          Inputs="@(_CgeToolSource)" Outputs="$([System.IO.Path]::GetDirectoryName('$(CgeToolDll)'))\Engine.dll">
+    <Message Importance="high" Text="道具が古い: エンジンのコードの方が新しいため、焼き込みに直しが入りません。Studio を閉じて、dotnet build Studio.Desktop/Studio.Desktop.csproj -c $(Configuration) で作り直してください。" />
+  </Target>
   <!-- DXC はアプリ本体と同じ場所から読み込むため Windows のシェーダー処理では apphost を使う。 -->
   <Target Name="_CgeResolveShaderTool" DependsOnTargets="_CgeEnsureCgeTool">
     <PropertyGroup>
