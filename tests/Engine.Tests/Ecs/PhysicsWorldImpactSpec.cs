@@ -924,6 +924,38 @@ public sealed class PhysicsWorldImpactSpec{
     }
 
     [Fact]
+    public void ComputeStateHash(){
+        static ulong Hash(PhysicsBodyDescription Body){
+            var World=new DeterministicPhysicsWorld();
+            Assert.Equal(PhysicsUpdateStatus.Success,World.Upsert(Body));
+            return World.ComputeStateHash();
+        }
+        var Body=Sphere(new Entity(1,1),LogicalScalar.One,LogicalScalar.One,default,default);
+        {
+            //同じ状態なら同じ値
+            Assert.Equal(Hash(Body),Hash(Body));
+        }
+        {
+            //位置、速度、角速度、向きのどれか1つの成分が違えば、違う値
+            var Half=LogicalScalar.FromRatio(1,2);
+            Logical.Vector3[]Axes=[Logical.Vector3.UnitR,Logical.Vector3.UnitU,Logical.Vector3.UnitF];
+            List<ulong>Hashes=[Hash(Body)];
+            foreach(var Axis in Axes){
+                Hashes.Add(Hash(Body with{Position=Axis}));
+                Hashes.Add(Hash(Body with{Velocity=new PhysicsVelocity{Linear=Axis}}));
+                Hashes.Add(Hash(Body with{Velocity=new PhysicsVelocity{Angular=Axis}}));
+                Hashes.Add(Hash(Body with{Rotation=new LogicalQuaternion(Axis*Half)}));
+            }
+            Assert.Equal(Hashes.Count,Hashes.Distinct().Count());
+        }
+        {
+            //虚部が同じで実部の符号だけが違う向きも、違う値
+            var Half=LogicalScalar.FromRatio(1,2);
+            Assert.NotEqual(Hash(Body with{Rotation=new(Half,Half,Half,Half)}),Hash(Body with{Rotation=new(Half,Half,Half,-Half)}));
+        }
+    }
+
+    [Fact]
     public void CachedSubQuantumImpulseResumesAccumulatingAndExplicitVelocityClearsIt(){
         var Mass=GiantMass();
         var BodyId=new Entity(1,1);

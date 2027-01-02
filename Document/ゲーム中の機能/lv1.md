@@ -32,7 +32,7 @@
 | 計算した画素を画像へ書く | `EngineHost.Canvases.Write（名前、幅、高さ、画素）`、`SurfaceMaterial（capture:名前）` |
 | GPU の計算（大きな格子や、たくさんの粒の見た目） | `EngineHost.Compute（Program、Run、Copy、Picture、Read）`、計算の素材 `.cgecompute`。Windows だけ。機種で細かい桁が変わるので、遊びの結果には使わない |
 | 煙や雲の中身を材質で決める | 材質の計算の `//@blend Volume`（`Extinction` が濃さ）。箱の中を進んで足し、影も落とす。Windows だけ |
-| 材質から、近くの面までの距離を読む（物の近くの汚れ、水際の泡） | 材質の計算の [`Texture3D<float> 名前[4] : register(t0, space2)`](../../src/Contracts/ShaderArtifacts/MaterialProgramDocument.cs)。シーンに `GlobalDistanceField` を置いたときだけ読める。遠さは、粗い段の升 4 個分で頭打ちになる。Windows だけ |
+| 材質から、近くの面までの距離を読む（物の近くの汚れ、水際の泡） | 材質の計算の [`Texture3D<float> 名前[4] : register(t0, space2)`](../../src/CodeAnalysis/Contracts/ShaderArtifacts/MaterialProgramDocument.cs)。シーンに `GlobalDistanceField` を置いたときだけ読める。遠さは、粗い段の升 4 個分で頭打ちになる。Windows だけ |
 | 世界の中に置く画面（看板や操作盤） | `EngineHost.Panels.Open（名前、幅、高さ）、SurfaceMaterial（capture:名前）` |
 | 画面 UI の後ろをぼかす箱と、材質で塗る絵 | `ScreenImage（BackdropBlur、Material）、ScreenSnapshot（capture:名前）` |
 | 彫り込み（視差） | `SurfaceMaterial（HeightMap、HeightDepth）` |

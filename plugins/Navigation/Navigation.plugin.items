@@ -45,23 +45,21 @@
     <PropertyGroup Condition="'@(CgeNavigationScene)' != ''">
       <CgeCookCli>$(CgeToolDll)</CgeCookCli>
       <CgeNavigationCookModule>$([System.IO.Path]::GetDirectoryName('$(CgeToolDll)'))\Engine.dll</CgeNavigationCookModule>
-      <CgeNavigationCookArgs>--cooker NavMesh</CgeNavigationCookArgs>
-      <CgeNavigationCookCommand>dotnet &quot;$(CgeCookCli)&quot; --cook</CgeNavigationCookCommand>
     </PropertyGroup>
   </Target>
 
   <Target Name="_CgeRunNavigationCook" DependsOnTargets="CgePrepareModels;_CgeFindNavigationScenes;_CgeBuildNavigationTools" Condition="'$(DesignTimeBuild)' != 'true'"
-          Inputs="@(AdditionalFiles);$(CgeCookCli);$(CgeNavigationCookModule)" Outputs="$(CgeNavigationCookDirectory).stamp">
+          Inputs="@(AdditionalFiles);$(CgeCookCli);$(CgeToolCodeDlls);$(CgeNavigationCookModule)" Outputs="$(CgeNavigationCookDirectory).stamp">
     <PropertyGroup>
-      <CgeNavigationCookCommand Condition="'$(CgeNavigationCookCommand)' == ''">dotnet &quot;$(CgeCookCli)&quot;</CgeNavigationCookCommand>
+      <CgeNavigationCookCommand Condition="'$(CgeNavigationCookCommand)' == ''">dotnet &quot;$(CgeCookCli)&quot; --cook</CgeNavigationCookCommand>
     </PropertyGroup>
     <RemoveDir Condition="'@(CgeNavigationScene)' != ''" Directories="$(CgeNavigationCookDirectory)" />
     <MakeDir Condition="'@(CgeNavigationScene)' != ''" Directories="$(CgeNavigationCookDirectory)" />
     <!-- One process cooks every scene: starting it and reading the scenes that others place costs more than most cooks. -->
     <WriteLinesToFile Condition="'@(CgeNavigationScene)' != ''" File="$(CgeNavigationCookDirectory).scenes.txt" Lines="@(CgeNavigationScene->'%(FullPath)')" Overwrite="true" />
-    <Exec Condition="'@(CgeNavigationScene)' != ''" Command="$(CgeNavigationCookCommand) cook &quot;$(CgeNavigationCookModule)&quot; &quot;@$(CgeNavigationCookDirectory).scenes.txt&quot; &quot;$(CgeNavigationCookDirectory)&quot; --project &quot;$(MSBuildProjectDirectory)&quot; --content-root &quot;$(CgeModelCookDirectory)&quot; $(CgeNavigationCookArgs)" />
+    <Exec Condition="'@(CgeNavigationScene)' != ''" Command="$(CgeNavigationCookCommand) cook &quot;$(CgeNavigationCookModule)&quot; &quot;@$(CgeNavigationCookDirectory).scenes.txt&quot; &quot;$(CgeNavigationCookDirectory)&quot; --project &quot;$(MSBuildProjectDirectory)&quot; --content-root &quot;$(CgeModelCookDirectory)&quot; --cooker NavMesh" />
     <!-- Studio runs the same command again when only scenes changed (Authoring/BakeCommand.cs): the tool, the module, the output directory, "each" (one run per scene) or "list" (one run with @list.txt) as the Exec above does, then the other arguments. -->
-    <WriteLinesToFile Condition="'@(CgeNavigationScene)' != ''" File="$(CgeNavigationCookDirectory).command.txt" Lines="$(CgeCookCli);$(CgeNavigationCookModule);$(CgeNavigationCookDirectory);list;--project;$(MSBuildProjectDirectory);--content-root;$(CgeModelCookDirectory)" Overwrite="true" />
+    <WriteLinesToFile Condition="'@(CgeNavigationScene)' != ''" File="$(CgeNavigationCookDirectory).command.txt" Lines="$(CgeCookCli);$(CgeNavigationCookModule);$(CgeNavigationCookDirectory);list;--project;$(MSBuildProjectDirectory);--content-root;$(CgeModelCookDirectory);--cooker;NavMesh" Overwrite="true" />
     <Touch Files="$(CgeNavigationCookDirectory).stamp" AlwaysCreate="true" Time="$(_CgeNavigationCookStarted)" />
   </Target>
 

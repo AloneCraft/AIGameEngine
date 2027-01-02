@@ -244,7 +244,7 @@ internal static partial class GravityProbe{
                 Position=new(Start,3,0);
                 State=new(){Mode=CharacterMotionMode.Falling};
             }
-            Hashes.Add(Mix(Mix(Mix(StateHash(World),Position),State.Velocity),(ulong)State.Mode));
+            Hashes.Add(Mix(Mix(Mix(World.ComputeStateHash(),Position),State.Velocity),(ulong)State.Mode));
         }
         World.ReleaseWorkers();
         return Hashes;
@@ -295,21 +295,10 @@ internal static partial class GravityProbe{
         var Hashes=new List<ulong>();
         for(var Tick=1;Tick<=Ticks;Tick++){
             Step(World,(ulong)Tick);
-            Hashes.Add(StateHash(World));
+            Hashes.Add(World.ComputeStateHash());
         }
         if(Last){World.ReleaseWorkers();}
         return Hashes;
-    }
-
-    /// <summary>世界のハッシュには姿勢と角速度が入らないので、全部の物の状態を足す。</summary>
-    private static ulong StateHash(DeterministicPhysicsWorld World){
-        var Hash=World.ComputeStateHash();
-        for(var Index=1;Index<=World.BodyCount;Index++){
-            if(!World.TryGetBodyState(new Entity(Index,1),out var Body)){throw new InvalidOperationException("剛体の状態を読めません。");}
-            Hash=Mix(Mix(Mix(Hash,Body.Position),Body.Velocity.Linear),Body.Velocity.Angular);
-            Hash=Mix(Mix(Hash,new Logical.Vector3(Body.Rotation.R,Body.Rotation.U,Body.Rotation.F)),Body.IsSleeping?1UL:0UL);
-        }
-        return Hash;
     }
 
     private static ulong Mix(ulong Hash,Logical.Vector3 Value)=>Mix(Mix(Mix(Hash,Value.R),Value.U),Value.F);

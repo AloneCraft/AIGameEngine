@@ -4,7 +4,7 @@
       <CgeTileSource Include="Data\LDEM_64.IMG" Name="moon-height" Raw="23040x11520:int16:le" Scale="0.5" Bounds="0,360,90,-90" />
     Optional metadata: Name (output file name, default the source name), Raw, Scale, Offset, Bounds, Projection (equirectangular | planar),
     Encoding (float32 | unorm16 | unorm8), Tile (tile size). Each source is compiled with `Cge content compile-tiles` only when it is newer
-    than its output, into obj\cge-content\tiles, and the index (*.cgetiles) and pack (*.cgetilepack) are copied to Content\Tiles.
+    than its output (or the tool or the metadata changed), into obj\cge-content\tiles, and the index (*.cgetiles) and pack (*.cgetilepack) are copied to Content\Tiles.
     The compiler reads the source a band of rows at a time, so the source may be larger than memory.
   -->
   <Target Name="_CgeBuildTileTools" DependsOnTargets="_CgeEnsureCgeTool" Condition="'$(CgeEngineMode)' == 'Source' and '$(DesignTimeBuild)' != 'true' and '@(CgeTileSource)' != ''" />
@@ -23,30 +23,33 @@
         <Options Condition="'%(_CgeTileJob.Raw)' != ''">--raw %(_CgeTileJob.Raw) </Options>
       </_CgeTileJob>
       <_CgeTileJob>
-        <Options Condition="'%(_CgeTileJob.Scale)' != ''">%(Options)--scale %(_CgeTileJob.Scale) </Options>
+        <Options Condition="'%(_CgeTileJob.Scale)' != ''">%(_CgeTileJob.Options)--scale %(_CgeTileJob.Scale) </Options>
       </_CgeTileJob>
       <_CgeTileJob>
-        <Options Condition="'%(_CgeTileJob.Offset)' != ''">%(Options)--offset %(_CgeTileJob.Offset) </Options>
+        <Options Condition="'%(_CgeTileJob.Offset)' != ''">%(_CgeTileJob.Options)--offset %(_CgeTileJob.Offset) </Options>
       </_CgeTileJob>
       <_CgeTileJob>
-        <Options Condition="'%(_CgeTileJob.Bounds)' != ''">%(Options)--bounds %(_CgeTileJob.Bounds) </Options>
+        <Options Condition="'%(_CgeTileJob.Bounds)' != ''">%(_CgeTileJob.Options)--bounds %(_CgeTileJob.Bounds) </Options>
       </_CgeTileJob>
       <_CgeTileJob>
-        <Options Condition="'%(_CgeTileJob.Projection)' != ''">%(Options)--projection %(_CgeTileJob.Projection) </Options>
+        <Options Condition="'%(_CgeTileJob.Projection)' != ''">%(_CgeTileJob.Options)--projection %(_CgeTileJob.Projection) </Options>
       </_CgeTileJob>
       <_CgeTileJob>
-        <Options Condition="'%(_CgeTileJob.Encoding)' != ''">%(Options)--encoding %(_CgeTileJob.Encoding) </Options>
+        <Options Condition="'%(_CgeTileJob.Encoding)' != ''">%(_CgeTileJob.Options)--encoding %(_CgeTileJob.Encoding) </Options>
       </_CgeTileJob>
       <_CgeTileJob>
-        <Options Condition="'%(_CgeTileJob.Tile)' != ''">%(Options)--tile %(_CgeTileJob.Tile) </Options>
+        <Options Condition="'%(_CgeTileJob.Tile)' != ''">%(_CgeTileJob.Options)--tile %(_CgeTileJob.Tile) </Options>
+        <OptionsFile>%(_CgeTileJob.Index).options</OptionsFile>
       </_CgeTileJob>
     </ItemGroup>
+    <!-- 大きさや範囲の指定は元のファイルに現れない。指定を書き残し、変わったら作り直す。 -->
+    <MakeDir Directories="$(CgeTileCookDirectory)" />
+    <WriteLinesToFile File="%(_CgeTileJob.OptionsFile)" Lines="options %(_CgeTileJob.Options)" Overwrite="true" WriteOnlyWhenDifferent="true" />
   </Target>
   <Target Name="CgeCompileTiles" BeforeTargets="AssignTargetPaths" DependsOnTargets="_CgeBuildTileTools;_CgeTileOutputs"
     Condition="'$(CgeGameProject)' == 'true' and '$(DesignTimeBuild)' != 'true' and '@(CgeTileSource)' != ''"
-    Inputs="@(_CgeTileJob)" Outputs="%(_CgeTileJob.Index)">
-    <Error Condition="!Exists('$(CgeToolDll)')" Text="The CGE tile compiler (tools/Cge) is missing from the selected engine installation." />
-    <MakeDir Directories="$(CgeTileCookDirectory)" />
+    Inputs="@(_CgeTileJob);%(_CgeTileJob.OptionsFile);$(CgeToolDll);$(CgeToolCodeDlls)" Outputs="%(_CgeTileJob.Index)">
+    <Error Condition="!Exists('$(CgeToolDll)')" Text="The CGE tile compiler (tools/SdkTool) is missing from the selected engine installation." />
     <Exec Command="$(CgeToolCommand) content compile-tiles &quot;%(_CgeTileJob.FullPath)&quot; &quot;%(_CgeTileJob.Index)&quot; %(_CgeTileJob.Options)" />
   </Target>
   <Target Name="_CgeCopyTiles" AfterTargets="CgeCompileTiles" Condition="'$(CgeGameProject)' == 'true' and '$(DesignTimeBuild)' != 'true' and '@(CgeTileSource)' != ''">

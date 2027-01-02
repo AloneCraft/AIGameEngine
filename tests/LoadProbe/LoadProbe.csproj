@@ -1,0 +1,17 @@
+<Project>
+  <!-- tests/ の下でも、ゲームとして ECS のコードを生成する。 -->
+  <PropertyGroup>
+    <CgeTestProject>false</CgeTestProject>
+  </PropertyGroup>
+  <Import Project="Sdk.props" Sdk="Microsoft.NET.Sdk" />
+  <!-- 1 フレームの時間と確保量を測るための場面。箱の山、破壊、人の多い場面を持つ。tests/frame_cost.py が、窓を出さずに動かして測る。 -->
+  <PropertyGroup>
+    <CgePlugins>Destruction</CgePlugins>
+  </PropertyGroup>
+  <Import Project="..\..\build\AIGameEngine.Game.props" />
+  <PropertyGroup>
+    <RootNamespace>LoadProbe</RootNamespace>
+    <AssemblyName>LoadProbe</AssemblyName>
+  </PropertyGroup>
+  <Import Project="Sdk.targets" Sdk="Microsoft.NET.Sdk" />
+</Project>

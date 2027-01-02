@@ -33,7 +33,7 @@
 
 ## 現行の構成
 
-[ゲームプロジェクトの生成処理](../../../tools/ProjectTemplates/GameProjectGenerator.cs#L104) は一つのプロジェクトで出力先を切り替える。[Studio の実行先一覧](../../../Studio.Desktop/StudioPage.xaml#L22) では Android と Webブラウザーに通常版と事前コンパイル版（AOT）がある。今回決めた出力先は 3 系統であり、コンパイル方式は各系統の設定として扱える。
+[ゲームプロジェクトの生成処理](../../../src/Engine/Authoring/ToolsShared/GameProjectGenerator.cs) は一つのプロジェクトで出力先を切り替える。[Studio の実行先一覧](../../../Studio.Desktop/StudioPage.xaml#L22) では Android と Webブラウザーに通常版と事前コンパイル版（AOT）がある。今回決めた出力先は 3 系統であり、コンパイル方式は各系統の設定として扱える。
 
 [Studio 自体のプロジェクト](../../../Studio.Desktop/Studio.Desktop.csproj) にはデスクトップ版とブラウザー版の構成がある。[ゲーム実行ボタンの有効化条件](../../../Studio.Desktop/StudioPage.xaml.cs#L36) には Windows の判定がある。これらはソース上で確認した構成で、各組み合わせの実機動作は未検証。
 

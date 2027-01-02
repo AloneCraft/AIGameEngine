@@ -1,11 +1,12 @@
 using System.Diagnostics;
+using System.Runtime.CompilerServices;
 using AIGameEngine.Runtime.Windows;
 namespace AIGameEngine.Runtime.Android;
 /// <summary>
 /// Android でゲームの生成済み Main を専用スレッドで動かし、<see cref="GameActivity"/>へ実行状態を提供する。
 /// 描画は GLSurfaceView のスレッドが担当し、入力は PortableInput を通してゲームへ渡す。
-/// Android の SDK はアプリをライブラリとしてコンパイルするので、Main を呼ぶ人がいない。生成された入口が、アセンブリを
-/// 読み込んだときに<see cref="SetEntryPoint"/>で Main を渡す。
+/// Android の SDK はアプリをライブラリとしてコンパイルするので、Main を呼ぶ人がいない。生成された入口が、ゲームの dll の
+/// 初期化のときに<see cref="SetEntryPoint"/>で Main を渡す。
 /// </summary>
 public static class AndroidGameHost{
     private const long FrameMilliseconds=16;
@@ -37,6 +38,7 @@ public static class AndroidGameHost{
     /// <summary>生成された入口が、ゲームの Main を渡す。[GameSystem] が無いゲームでは呼ばれない。</summary>
     public static void SetEntryPoint(Action Main){
         ArgumentNullException.ThrowIfNull(Main);
+        RuntimeResourceLoader.Game=Main.Method.Module.Assembly;
         lock(Gate){EntryPoint=Main;}
     }
     /// <summary>
@@ -50,6 +52,7 @@ public static class AndroidGameHost{
             if(GameThread is{IsAlive:true}){return;}
             if(EntryPoint is not{}Main){
                 FailureStorage="The game has no entry point. Add a [GameSystem] with an [Update] method so the build generates Main.";
+                global::Android.Util.Log.Error("AIGameEngine",FailureStorage);
                 return;
             }
             Interlocked.Exchange(ref FrameCountStorage,0);
@@ -61,6 +64,17 @@ public static class AndroidGameHost{
             Clock.Restart();
             GameThread=new Thread(()=>Run(Main)){IsBackground=true,Name="CgeGameLoop"};
             GameThread.Start();
+        }
+    }
+    /// <summary>
+    /// ゲームの dll の初期化を動かし、<see cref="SetEntryPoint"/>を呼ばせる。画面の部品は、この dll にある。そのため、
+    /// ゲームの dll は読み込まれていても、まだ誰も使っておらず、初期化が動いていない。
+    /// 素材もゲームの dll から探すので、素材を開く前に呼ぶ。
+    /// </summary>
+    internal static void WakeGame(){
+        var Own=typeof(AndroidGameHost).Assembly.GetName().Name;
+        foreach(var Loaded in AppDomain.CurrentDomain.GetAssemblies()){
+            if(Loaded.GetReferencedAssemblies().Any(Name=>Name.Name==Own)){RuntimeHelpers.RunModuleConstructor(Loaded.ManifestModule.ModuleHandle);}
         }
     }
     /// <summary>ゲームのループに終わるよう頼む。ループは次のフレームの初めに止まる。</summary>

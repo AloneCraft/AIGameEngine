@@ -33,9 +33,9 @@
 
 土台になるものは既にある。
 
-- [保存の検知](../../Authoring/AssetSourceWatcher.cs)：書き込みが落ち着くまで待ち、同じ依頼をまとめる。
-- [取り込み器の共通の形](../../src/Cooking/AssetImporter.cs)：必要な外部ツールと、その版の範囲を宣言できる。
-- [常駐プログラムとの通信](../../tools/Bridge.Hosting/BridgeServerHost.cs)：名前付きパイプで要求と応答をやり取りする。段 4 に使えるかは試作で確かめる。
+- [保存の検知](../../src/Engine/Authoring/AssetSourceWatcher.cs)：書き込みが落ち着くまで待ち、同じ依頼をまとめる。
+- [取り込み器の共通の形](../../src/Engine/Cooking/AssetImporter.cs)：必要な外部ツールと、その版の範囲を宣言できる。
+- [常駐プログラムとの通信](../../src/Engine/Authoring/BridgeHosting/BridgeServerHost.cs)：名前付きパイプで要求と応答をやり取りする。段 4 に使えるかは試作で確かめる。
 
 ## 守ること（案）
 

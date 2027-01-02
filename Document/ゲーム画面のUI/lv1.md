@@ -27,7 +27,7 @@
 
 | 項目 | 今の状態 |
 | --- | --- |
-| UI の作り方 | 画面ファイルを出す [`UiScreen`](../../src/Runtime.Ui/UiScreen.cs) を使う。前にあった `UiPanel`、`UiElement`、`UiKit` は[消した](前の部品から移す/lv2.md) |
+| UI の作り方 | 画面ファイルを出す [`UiScreen`](../../src/Engine/Runtime.Ui/UiScreen.cs) を使う。前にあった `UiPanel`、`UiElement`、`UiKit` は[消した](前の部品から移す/lv2.md) |
 | 見た目の分離 | 並べ方、色、字体、寸法、動きは、[`.cgeuitheme`](../../src/Engine/Core/Ui/UiLook.cs)（`cge-ui-theme/2`）に書く。C# には書かない |
 | 書き間違い | [ゲームのビルド](実装と段階/lv2.md#書き間違いを見つける)が見つけて止まる。前の形式 `cge-ui-theme/1` のファイルも、場所と直し方を出して止める |
 | 選択の移動 | `UiScreen` は、[操作の表](操作と状態/lv2.md#意味の操作)のとおりに動く |
