@@ -83,6 +83,7 @@ public sealed class DccTimelineDocument{
         if(File_.LengthTicks<=0){throw new InvalidDataException("演出の長さが 0 以下です。");}
         if(File_.ScalarTracks.Any(static Track=>string.IsNullOrWhiteSpace(Track.TargetPath)||Track.Keys.Any(static Key=>!double.IsFinite(Key.Value)))){throw new InvalidDataException("キーの中身が正しくありません。");}
         if(File_.Roles?.Any(static Role=>string.IsNullOrWhiteSpace(Role?.Name))==true){throw new InvalidDataException("名前のない役があります。");}
+        if(File_.Roles?.Any(static Role=>Role.Turn is {} Turn&&(Turn.Length!=3||!Turn.All(double.IsFinite)))==true){throw new InvalidDataException("役の向きには 3 つの数が要ります。");}
         var Result=new DccTimelineDocument{
             Sequence=new(){SequenceId=File_.SequenceId,LengthTicks=File_.LengthTicks,ScalarTracks=File_.ScalarTracks,Notifies=File_.Notifies},
             VideoWidth=File_.VideoWidth,

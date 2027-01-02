@@ -1,10 +1,10 @@
 [
   {
     "id": "same-mark",
-    "breaks": "同じ名前の物に、同じ目印を付ける",
+    "breaks": "同じ名前の物を、同じ役にする",
     "file": "src/Engine/Authoring/Dcc/DccTimelineRoles.cs",
-    "find": "        if(Marks.Contains(Role)){\n            Role=Free(Role);",
-    "replace": "        if(Marks.Contains(Role)){\n            Note=\"\";",
+    "find": "                var Next=$\"{Name} {Number}\";",
+    "replace": "                var Next=Name;\n                if(Number==2){return Next;}",
     "caughtBy": [
       "roles",
       "screen"

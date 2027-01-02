@@ -35,6 +35,7 @@ public sealed partial class StudioPage{
     /// <summary>保存してある中身か、空の演出に替える。</summary>
     private void ReplaceTimeline(DccTimelineDocument Next){
         this.Dcc.Timeline=Next;
+        this.ChosenPlayer=null;
         this.Dcc.TimelineKept=Next.ToJson();
         this.Dcc.TimelineBar?.MarkKept();
         this.ShowTimelineDocument();
@@ -180,13 +181,14 @@ public sealed partial class StudioPage{
     /// <summary>演出を保存し、シーンを開いていれば置く。したことと、動かない物の理由を返す。</summary>
     private string WriteTimeline(DccTimelineDocument Document,bool KeepsChoice){
         var Directory=this.CurrentGameDirectory();
+        this.RenewTimeline(Document);
         var Saved=DccAssetBridge.SaveTimelineAsset(Directory,Document);
         var Notes=Saved.Notes;
         string Where;
         try{
             (string Text,string Id) Put(Document Scene){
-                var Result=DccTimelineScene.Place(Scene,Directory,Document,Saved,this.CurrentViewPose(),this.Workspace.EngineRoot);
-                Notes=Result.Notes;
+                var Result=DccTimelineScene.Place(Scene,Directory,Document,Saved,this.CurrentViewPose(),this.Workspace.EngineRoot,this.TimelinePlayerIn(Scene.Text)??this.ChosenPlayer);
+                (Notes,this.ChosenPlayer)=(Result.Notes,Result.Id);
                 return (Result.Text,Result.Id);
             }
             var Title=$"演出「{Document.Sequence.SequenceId}」";
@@ -199,6 +201,13 @@ public sealed partial class StudioPage{
             Where="シーンには置けませんでした。"+Error.Message;
         }
         return Joined($"保存しました · {Saved.Saved.RelativePath} · {Where}",Notes);
+    }
+
+    /// <summary>古いファイルを今の形にしてから書く。書きかけで読めないシーンなら、手本の向きは次の保存で覚える。</summary>
+    private void RenewTimeline(DccTimelineDocument Document){
+        var Scene=this.PeekScene()?.Text;
+        try{DccTimelineCast.Renew(Document,Scene,this.TimelinePlayerIn(Scene));}
+        catch(Exception Error)when(Error is InvalidDataException or InvalidOperationException){DccTimelineCast.Renew(Document,null,null);}
     }
 
     private static string Joined(string Text,IReadOnlyList<string> Notes){

@@ -6,7 +6,7 @@ namespace AIGameEngine.Studio;
 public sealed partial class StudioPage{
     private DccCapturePane CreateCapturePane(){
         var Mine=this.Dcc;
-        return new(this.CurrentGameDirectory,this.ReadOpenScene,()=>Mine.Timeline,()=>this.TimelineTick,this.ShowAppliedTimeline,this.ApplyDialogueToTimeline,Text=>this.Status.Text=Text,()=>this.DccFilesWritten("実写演技・会話の保存"));
+        return new(this.CurrentGameDirectory,this.ReadOpenScene,()=>Mine.Timeline,()=>this.TimelineTick,this.TimelinePlayerIn,this.ShowAppliedTimeline,this.ApplyDialogueToTimeline,Text=>this.Status.Text=Text,()=>this.DccFilesWritten("実写演技・会話の保存"));
     }
 
     private void ShowAppliedTimeline(string What,string Summary){
@@ -23,6 +23,7 @@ public sealed partial class StudioPage{
         Cutscene.Document.Rename(Name);
         (Cutscene.Document.VideoWidth,Cutscene.Document.VideoHeight)=(this.Timeline.VideoWidth,this.Timeline.VideoHeight);
         this.Dcc.Timeline=Cutscene.Document;
+        this.ChosenPlayer=null;
         this.ShowTimelineDocument();
         this.Dcc.TimelineBar!.StartAs(Name);
         this.ShowAppliedTimeline("会話から演出を作成: "+Name,Cutscene.Summary);

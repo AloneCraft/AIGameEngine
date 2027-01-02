@@ -11,17 +11,33 @@ public sealed class SequenceAsset{
     private sealed record Track(string Node,SequenceProperty Property,Key[]Keys);
     private readonly Track[]Tracks;
     public LogicalScalar Length{get;}
-    private SequenceAsset(LogicalScalar Length,Track[]Tracks){this.Length=Length;this.Tracks=Tracks;}
+    /// <summary>向きのキーがない役の、手本の向き。</summary>
+    private readonly Dictionary<string,LogicalQuaternion>Turns;
+    private Dictionary<string,Opening>?Openings;
+    private SequenceAsset(LogicalScalar Length,Track[]Tracks,Dictionary<string,LogicalQuaternion>Turns){this.Length=Length;this.Tracks=Tracks;this.Turns=Turns;}
     public static SequenceAsset Parse(string Json){
         try{
             using var Document=JsonDocument.Parse(Json);
             var Root=Document.RootElement;
             var Length=Number(Root.GetProperty("length"));
             if(Length<=LogicalScalar.Zero){throw new InvalidDataException("The length of a sequence must be greater than 0.");}
-            return new(Length,[.. Root.GetProperty("tracks").EnumerateArray().Select(static Item=>ReadTrack(Item))]);
+            return new(Length,[.. Root.GetProperty("tracks").EnumerateArray().Select(static Item=>ReadTrack(Item))],ReadTurns(Root));
         }
         catch(Exception Failure) when(Failure is JsonException or KeyNotFoundException or InvalidOperationException or FormatException){throw new InvalidDataException("The sequence is not valid: "+Failure.Message);}
     }
+    private static Dictionary<string,LogicalQuaternion>ReadTurns(JsonElement Root){
+        var Result=new Dictionary<string,LogicalQuaternion>(StringComparer.Ordinal);
+        if(!Root.TryGetProperty("roles",out var Roles)){return Result;}
+        foreach(var Role in Roles.EnumerateArray()){
+            if(!Role.TryGetProperty("turn",out var Turn)){continue;}
+            if(Turn.GetArrayLength()!=3||!TryTurn(new(Number(Turn[0]),Number(Turn[1]),Number(Turn[2])),out var Way)){throw new InvalidDataException("The turn of a sequence role needs 3 numbers.");}
+            Result[Role.GetProperty("name").GetString()??string.Empty]=Way;
+        }
+        return Result;
+    }
+    /// <summary>回転数（R、U、F）から向きを作る。</summary>
+    internal static bool TryTurn(Logical.Vector3 Turns,out LogicalQuaternion Result)=>LogicalQuaternion.TryFromEulerRuf(Turns*Tau,out Result);
+    private static readonly LogicalScalar Tau=LogicalScalar.FromSingle(MathF.Tau);
     private static Track ReadTrack(JsonElement Source){
         var Name=Source.GetProperty("property").GetString();
         if(!Enum.TryParse<SequenceProperty>(Name,true,out var Property)||!Enum.IsDefined(Property)){throw new InvalidDataException($"A sequence track has the unknown property '{Name}'.");}
@@ -58,6 +74,30 @@ public sealed class SequenceAsset{
             var Weight=Shape((Time-From.Time)/(To.Time-From.Time),To.Ease);
             Write(Track.Node,Track.Property,new(From.Value.Number+(To.Value.Number-From.Value.Number)*Weight,null));
         }
+    }
+    /// <summary>0 秒の、手本の姿のうち、時間割から分かる分。</summary>
+    private struct Opening{
+        internal Logical.Vector3?Position;
+        internal LogicalQuaternion?Rotation;
+        internal Logical.Vector3?Scale;
+    }
+    /// <summary>0 秒の、手本の姿。時間割から分からない分は <paramref name="Own"/> にする。</summary>
+    internal SequencePose OpeningOf(string Node,in SequencePose Own){
+        if(this.Openings is null){
+            this.Openings=new(StringComparer.Ordinal);
+            foreach(var (Name,Turn) in this.Turns){this.Openings[Name]=new(){Rotation=Turn};}
+            this.Evaluate(LogicalScalar.Zero,this.Open);
+        }
+        this.Openings.TryGetValue(Node,out var Known);
+        return new(Known.Position??Own.Position,Known.Rotation??Own.Rotation,Known.Scale??Own.Scale);
+    }
+    private void Open(string Node,SequenceProperty Property,SequenceValue Value){
+        this.Openings!.TryGetValue(Node,out var Known);
+        if(Property==SequenceProperty.Position){Known.Position=Value.Number;}
+        else if(Property==SequenceProperty.Scale){Known.Scale=Value.Number;}
+        else if(Property==SequenceProperty.Rotation&&TryTurn(Value.Number,out var Turn)){Known.Rotation=Turn;}
+        else{return;}
+        this.Openings[Node]=Known;
     }
     private static LogicalScalar Shape(LogicalScalar Weight,Ease Ease){
         var Rest=LogicalScalar.One-Weight;

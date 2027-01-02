@@ -29,9 +29,10 @@ public sealed partial class StudioPage{
         List<string> Problems=[..Runtime.Skipped,..Audio.Problems];
         DccTimelineMoment.FeelCues(this.TimelineSequence,this.CurrentGameDirectory(),Problems);
         if(this.ReadOpenScene() is {} Scene){
-            var Known=DccTimelineScene.Targets(Scene);
+            var Player=this.TimelinePlayerIn(Scene);
+            var Known=DccTimelineScene.Targets(Scene,Player);
             foreach(var Name in Runtime.Targets.Except(Runtime.Cameras)){
-                if(DccTimelineScene.PlaceOf(Scene,Name)==null){Problems.Add($"「{Name}」がシーンにありません");}
+                if(DccTimelineScene.PlaceOf(Scene,Name,Player)==null){Problems.Add($"「{Name}」の相手がシーンにいないため、動きません");}
             }
             foreach(var Name in Runtime.Cameras){
                 if(!Known.Any(Target=>Target.IsCamera&&Target.Name==Name)){Problems.Add($"カメラ「{Name}」はまだシーンにありません。「保存して置く」で置きます");}
@@ -65,7 +66,7 @@ public sealed partial class StudioPage{
             if(!OperatingSystem.IsWindows()){throw new PlatformNotSupportedException("動画の書き出しは、Windows 版の Studio で使えます。");}
             if(this.Timeline.IsEmpty){throw new InvalidOperationException("まだ何も入っていません。キー、カット、合図、音のどれかを足してください。");}
             var (Game,Scene,Document)=(this.Game!,this.RequireOpenScene(),DccTimelineDocument.ReadJson(this.Timeline.ToJson()));
-            var ScenePath=this.Current?.Path;
+            var (ScenePath,Player)=(this.Current?.Path,this.TimelinePlayerIn(Scene));
             if(ScenePath==null||!IsScenePath(ScenePath)){ScenePath=this.OpenScenePath!;}
             var Directory=this.CurrentGameDirectory();
             var (Position,Rotation)=this.NavigationPreview.ViewPose;
@@ -78,7 +79,7 @@ public sealed partial class StudioPage{
             var Written=await Task.Run(()=>{
                 using var Renderer=new TimelineFrameRenderer(ViewHost,new(Version,SceneName(Scene)),Text=>SceneComposition.Expand(Text,Directory),Usual,Stop.Token);
                 return DccTimelineVideo.Write(Document,Scene,Directory,Output,VideoFps,Renderer.Render,
-                    Done=>this.DispatcherQueue.TryEnqueue(()=>{if(this.VideoStop==Stop){this.TimelineSummary.Text=$"動画を描いています… {Done} / {Count} 枚";}}),Stop.Token);
+                    Done=>this.DispatcherQueue.TryEnqueue(()=>{if(this.VideoStop==Stop){this.TimelineSummary.Text=$"動画を描いています… {Done} / {Count} 枚";}}),Stop.Token,PlayerId:Player);
             });
             this.VideoStop=null;
             var Mp4="MP4 も作りました";

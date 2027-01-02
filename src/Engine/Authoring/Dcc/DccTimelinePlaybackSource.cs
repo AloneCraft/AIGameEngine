@@ -59,6 +59,7 @@ public sealed class TimelineStage{
     internal void Begin(ulong Tick){
         if(this.Seen==Tick){return;}
         this.Seen=Tick;
+        this.Players.Clear();
         this.WasSwitching=this.Switching;
         this.Switching=false;
         this.Starting=false;
@@ -80,7 +81,8 @@ public struct TimelineWatch:ISystem{
         Stage.Begin(State.FixedTick);
         Sequence.Time.TryToSingle(out var Seconds);
         Sequence.Speed.TryToSingle(out var Speed);
-        Stage.Players[Sequence.Asset]=(Sequence.Playing,Seconds,Speed);
+        // 同じ時間割を何か所にも置いたら、流れている物の時刻で鳴らす。
+        if(Sequence.Playing||!Stage.Players.ContainsKey(Sequence.Asset)){Stage.Players[Sequence.Asset]=(Sequence.Playing,Seconds,Speed);}
         if(Sequence.Playing&&Playback.SwitchCamera){Stage.Switch();}
     }
 }

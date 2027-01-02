@@ -58,7 +58,7 @@
 | 体格の違う体へ動きを移す（リターゲット） | `AnimationPlayer（RetargetFrom、RetargetJoints）` |
 | 目で追い、手を伸ばす（制御リグ） | `RigGoal、JointAttachment` |
 | 動きを選んで歩く（モーションマッチング） | `MotionMatching` |
-| 決めた時刻に動かす演出（シーケンサー） | `Sequence、SequenceTarget` |
+| 決めた時刻に動かす演出（シーケンサー） | `Sequence、SequenceRole、SequenceTarget` |
 | [力が抜ける体（ラグドールと物理アニメ）](#ラグドールの強さ) | `Ragdoll（Active、Root、RootMoves、Joints、Weight、Strength）` |
 | 揺れる髪（球から生やす形と、毛筋の素材 `.cgehair` の形） | `Hair` |
 | 状態で行動を選ぶ（状態木） | `StateTree` |

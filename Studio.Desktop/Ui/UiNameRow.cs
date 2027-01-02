@@ -46,6 +46,7 @@ public sealed partial class UiNameRow:UserControl{
     internal static string ComponentIcon(string Type)=>Type[(Type.LastIndexOf('.')+1)..] switch{
         "Transform"=>"move",
         "Sequence"=>"timeline",
+        "SequenceRole"=>"person",
         "PlayerStart"=>"flag",
         "Terrain"=>"ramp",
         "ParticleBurst"=>"motion",
