@@ -6,6 +6,7 @@ using AIGameEngine.Editor;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Media.Animation;
+using static AIGameEngine.Contracts.UiText;
 
 namespace AIGameEngine.Studio;
 
@@ -39,6 +40,7 @@ public sealed partial class StudioPage:Page{
         this.InitializeDcc();
         this.InitializeContent();
         this.InitializeHome();
+        this.InitializeLanguage();
         this.ShowDocks();
         //開けないゲームを自動で選ぶと、何も操作していないのにエラーが出るので、前に開いたゲームか、開ける最初のゲームを選ぶ。
         if(InitialGame is null){
@@ -86,10 +88,10 @@ public sealed partial class StudioPage:Page{
         //地図は別の画面で保存する。地図が未保存の間は「すべて保存済み」と出さない。
         var Map=this.MapEditor is {HasUnsaved:true};
         var Sequence=this.Dcc.TimelineBar is {IsChanged:true};
-        var (Icon,Label)=("check","すべて保存済み");
-        if(Sequence){(Icon,Label)=("save","演出が未保存");}
-        if(Map){(Icon,Label)=("save","地図が未保存");}
-        if(Unsaved){(Icon,Label)=("save","未保存");}
+        var (Icon,Label)=("check",T("すべて保存済み","All saved","Todo guardado","已全部保存","모두 저장됨"));
+        if(Sequence){(Icon,Label)=("save",T("演出が未保存","Sequence unsaved","Secuencia sin guardar","演出未保存","연출 저장 안 됨"));}
+        if(Map){(Icon,Label)=("save",T("地図が未保存","Map unsaved","Mapa sin guardar","地图未保存","지도 저장 안 됨"));}
+        if(Unsaved){(Icon,Label)=("save",T("未保存","Unsaved","Sin guardar","未保存","저장 안 됨"));}
         Ui.SetIcon(this.SavedStatus,Icon);
         Ui.SetLabel(this.SavedStatus,Label);
     }

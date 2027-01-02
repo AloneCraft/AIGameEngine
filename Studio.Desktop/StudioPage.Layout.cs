@@ -1,6 +1,7 @@
 using Microsoft.UI.Xaml.Automation;
 using AIGameEngine.Authoring;
 using Windows.System;
+using static AIGameEngine.Contracts.UiText;
 
 namespace AIGameEngine.Studio;
 
@@ -169,7 +170,7 @@ public sealed partial class StudioPage{
             this.HideInViews();
             this.HighlightSceneNode();
             this.ShowTimelineAfterEdit();
-            this.SceneNotice.Text=Geometry.MissingAssets>0?$"読み込めないモデル {Geometry.MissingAssets} 件":
+            this.SceneNotice.Text=Geometry.MissingAssets>0?T($"読み込めないモデル {Geometry.MissingAssets} 件",$"Models that could not be loaded: {Geometry.MissingAssets}",$"Modelos que no se pudieron cargar: {Geometry.MissingAssets}",$"无法读取的模型：{Geometry.MissingAssets}",$"읽을 수 없는 모델 {Geometry.MissingAssets}개"):
                 Geometry.IsPlaceholder?(Geometry.PlaceholderSummary is {Length:>0} Summary
                     ?$"メッシュなし · 仮マーカー表示（{Summary}）"
                     :"メッシュなし · 仮マーカー表示"):

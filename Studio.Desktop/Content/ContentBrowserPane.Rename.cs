@@ -1,6 +1,7 @@
 using Microsoft.UI.Xaml.Automation;
 using Microsoft.UI.Xaml.Input;
 using Windows.System;
+using static AIGameEngine.Contracts.UiText;
 
 namespace AIGameEngine.Studio;
 
@@ -39,7 +40,7 @@ public sealed partial class ContentBrowserPane{
         var FileName=Item.Path[(Item.Path.LastIndexOf('/')+1)..];
         var Stem=FileName[..^AIGameEngine.Authoring.GameWorkspace.NameSuffix(FileName).Length];
         var Input=new TextBox{Text=Stem,FontSize=UiScale.Small,Background=Ui.Brush("UiVioletDim")};
-        AutomationProperties.SetName(Input,"名前");
+        AutomationProperties.SetName(Input,T("名前","Name","Nombre","名称","이름"));
         var Place=Texts.Children.IndexOf(Label);
         Label.Visibility=Visibility.Collapsed;
         Texts.Children.Insert(Place,Input);

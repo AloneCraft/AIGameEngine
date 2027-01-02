@@ -1,6 +1,7 @@
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using AIGameEngine.Authoring;
+using static AIGameEngine.Contracts.UiText;
 
 namespace AIGameEngine.Studio;
 
@@ -37,7 +38,7 @@ public sealed partial class StudioPage{
         this.ComponentCards.Children.Clear();
         this.EntityTitle.Text="";
         this.EntityHead.Visibility=Visibility.Collapsed;
-        this.CatalogNotice.Text="シーンか一覧から、編集するものを選んでください。";
+        this.CatalogNotice.Text=T("シーンか一覧から、編集するものを選んでください。","Select something in the scene or the list to edit.","Selecciona en la escena o en la lista lo que quieras editar.","请从场景或列表中选择要编辑的内容。","씬이나 목록에서 편집할 것을 선택하세요.");
         this.CatalogNotice.Visibility=Visibility.Visible;
         this.AllowBoxCollider(false);
         this.InspectEntityBlenderObject(null);

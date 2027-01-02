@@ -1,5 +1,6 @@
 using Microsoft.UI.Xaml.Automation;
 using Microsoft.UI.Xaml.Input;
+using static AIGameEngine.Contracts.UiText;
 
 namespace AIGameEngine.Studio;
 
@@ -8,13 +9,13 @@ namespace AIGameEngine.Studio;
 /// ここで変える設定は画面だけのもので、シーンには保存しない。
 /// </summary>
 public sealed partial class StudioPage{
-    private static readonly (ViewKind Kind,string Icon,string Label)[] CameraNames=[
-        (ViewKind.Perspective,"camera","パースペクティブ"),(ViewKind.Top,"down","上"),(ViewKind.Bottom,"sdk","下"),
-        (ViewKind.Left,"forward","左"),(ViewKind.Right,"back","右"),(ViewKind.Front,"person","前"),(ViewKind.Back,"user","後ろ"),
+    private static (ViewKind Kind,string Icon,string Label)[] CameraNames=>[
+        (ViewKind.Perspective,"camera",T("パースペクティブ","Perspective","Perspectiva","透视","원근")),(ViewKind.Top,"down",T("上","Top","Arriba","顶","위")),(ViewKind.Bottom,"sdk",T("下","Bottom","Abajo","底","아래")),
+        (ViewKind.Left,"forward",T("左","Left","Izquierda","左","왼쪽")),(ViewKind.Right,"back",T("右","Right","Derecha","右","오른쪽")),(ViewKind.Front,"person",T("前","Front","Frente","前","앞")),(ViewKind.Back,"user",T("後ろ","Back","Atrás","后","뒤")),
     ];
-    private static readonly (ViewShading Shading,string Icon,string Label)[] ShadingNames=[
-        (ViewShading.Lit,"lit","ライティングあり"),(ViewShading.Unlit,"bulb","ライティングなし"),(ViewShading.Wire,"wire","ワイヤーフレーム"),
-        (ViewShading.LightOnly,"light","ライティングのみ"),(ViewShading.Normal,"move","ワールド法線"),(ViewShading.Depth,"layers","シーンの深度"),
+    private static (ViewShading Shading,string Icon,string Label)[] ShadingNames=>[
+        (ViewShading.Lit,"lit",T("ライティングあり","Lit","Con iluminación","带光照","라이팅 적용")),(ViewShading.Unlit,"bulb",T("ライティングなし","Unlit","Sin iluminación","无光照","라이팅 없음")),(ViewShading.Wire,"wire",T("ワイヤーフレーム","Wireframe","Malla alámbrica","线框","와이어프레임")),
+        (ViewShading.LightOnly,"light",T("ライティングのみ","Lighting only","Solo iluminación","仅光照","라이팅만")),(ViewShading.Normal,"move",T("ワールド法線","World normals","Normales del mundo","世界法线","월드 노멀")),(ViewShading.Depth,"layers",T("シーンの深度","Scene depth","Profundidad de escena","场景深度","씬 깊이")),
     ];
     private static readonly float[] SpeedSteps=[.1f,.25f,.5f,1,2,4,8,16];
     private static readonly int[] DetailSteps=[50,75,100,150,200];
@@ -47,8 +48,8 @@ public sealed partial class StudioPage{
                 this.ViewChosen();
             });
         }
-        foreach(var Speed in SpeedSteps){this.SpeedItems[Speed]=this.AddChoice(this.SpeedMenu,"speed",Speed+" 倍",()=>this.SetCameraSpeed(Speed));}
-        this.SpeedMenu.Children.Add(new TextBlock{Text="右ドラッグの間にホイールを回しても変わります。",Margin=new Thickness(1),MaxWidth=UiScale.Size(236),
+        foreach(var Speed in SpeedSteps){this.SpeedItems[Speed]=this.AddChoice(this.SpeedMenu,"speed",T($"{Speed} 倍",$"{Speed}×",$"{Speed}×",$"{Speed} 倍",$"{Speed}배"),()=>this.SetCameraSpeed(Speed));}
+        this.SpeedMenu.Children.Add(new TextBlock{Text=T("右ドラッグの間にホイールを回しても変わります。","You can also turn the wheel while right-dragging.","También puedes girar la rueda mientras arrastras con el botón derecho.","右键拖动时滚动滚轮也可以改变。","우클릭 드래그 중에 휠을 돌려도 바뀝니다."),Margin=new Thickness(1),MaxWidth=UiScale.Size(236),
             TextWrapping=TextWrapping.Wrap,Foreground=Ui.Brush("UiSub")});
         foreach(var Percent in DetailSteps){
             this.DetailItems[Percent]=this.AddChoice(this.ResolutionChoices,"size",Percent+"%",()=>{
@@ -57,14 +58,14 @@ public sealed partial class StudioPage{
                 this.ShowViewButtons();
             });
         }
-        this.AddFlag("sky","空",()=>View.ShowsSky,On=>EachView(Item=>Item.ShowsSky=On));
-        this.AddFlag("bulb","影",()=>View.ShowsShadows,On=>EachView(Item=>Item.ShowsShadows=On));
-        this.AddFlag("target","選んだ物の枠",()=>View.ShowsOutline,On=>EachView(Item=>Item.ShowsOutline=On));
-        this.AddFlag("move","移動・回転・拡縮のつまみ",()=>this.ShowsGizmo,On=>{
+        this.AddFlag("sky",T("空","Sky","Cielo","天空","하늘"),()=>View.ShowsSky,On=>EachView(Item=>Item.ShowsSky=On));
+        this.AddFlag("bulb",T("影","Shadows","Sombras","阴影","그림자"),()=>View.ShowsShadows,On=>EachView(Item=>Item.ShowsShadows=On));
+        this.AddFlag("target",T("選んだ物の枠","Selection outline","Contorno de selección","所选对象轮廓","선택 항목 테두리"),()=>View.ShowsOutline,On=>EachView(Item=>Item.ShowsOutline=On));
+        this.AddFlag("move",T("移動・回転・拡縮のつまみ","Move / rotate / scale gizmo","Manipulador de mover, rotar y escalar","移动·旋转·缩放控制柄","이동·회전·크기 조절 핸들"),()=>this.ShowsGizmo,On=>{
             this.ShowsGizmo=On;
             this.DrawGizmo();
         });
-        foreach(var (Count,Icon,Label) in new[]{(1,"maximize","1 画面"),(2,"panel","2 画面（左右）"),(4,"quad","4 画面")}){
+        foreach(var (Count,Icon,Label) in new[]{(1,"maximize",T("1 画面","1 view","1 vista","1 画面","1 화면")),(2,"panel",T("2 画面（左右）","2 views (side by side)","2 vistas (lado a lado)","2 画面（左右）","2 화면 (좌우)")),(4,"quad",T("4 画面","4 views","4 vistas","4 画面","4 화면"))}){
             this.LayoutItems[Count]=this.AddChoice(this.LayoutMenu,Icon,Label,()=>this.SetViewCount(Count));
         }
         View.Speed=StudioSettings.CameraSpeed;
@@ -74,7 +75,7 @@ public sealed partial class StudioPage{
                 if(MathF.Abs(SpeedSteps[Index]-View.Speed)<MathF.Abs(SpeedSteps[At]-View.Speed)){At=Index;}
             }
             this.SetCameraSpeed(SpeedSteps[Math.Clamp(At+Step,0,SpeedSteps.Length-1)]);
-            this.Status.Text="カメラの速さ "+View.Speed+" 倍";
+            this.Status.Text=T($"カメラの速さ {View.Speed} 倍",$"Camera speed {View.Speed}×",$"Velocidad de cámara {View.Speed}×",$"相机速度 {View.Speed} 倍",$"카메라 속도 {View.Speed}배");
         };
         this.FieldOfView.ValueChanged+=(_,Args)=>{
             this.FieldOfViewText.Text=Args.NewValue+"°";
@@ -124,9 +125,9 @@ public sealed partial class StudioPage{
         this.PlaceViewTools(Narrow);
         var Camera=CameraNames.First(Item=>Item.Kind==View.Kind);
         var Shading=ShadingNames.First(Item=>Item.Shading==View.Shading);
-        Show(this.CameraButton,Camera.Icon,Camera.Label,Wide,"カメラの種類："+Camera.Label);
-        Show(this.ShadingButton,Shading.Icon,Shading.Label,Wide,"見え方："+Shading.Label);
-        Show(this.SpeedButton,"speed",View.Speed.ToString("0.##"),!Narrow,"カメラの速さ："+View.Speed+" 倍");
+        Show(this.CameraButton,Camera.Icon,Camera.Label,Wide,T($"カメラの種類：{Camera.Label}",$"Camera type: {Camera.Label}",$"Tipo de cámara: {Camera.Label}",$"相机类型：{Camera.Label}",$"카메라 종류: {Camera.Label}"));
+        Show(this.ShadingButton,Shading.Icon,Shading.Label,Wide,T($"見え方：{Shading.Label}",$"View mode: {Shading.Label}",$"Modo de vista: {Shading.Label}",$"显示方式：{Shading.Label}",$"보기 방식: {Shading.Label}"));
+        Show(this.SpeedButton,"speed",View.Speed.ToString("0.##"),!Narrow,T($"カメラの速さ：{View.Speed} 倍",$"Camera speed: {View.Speed}×",$"Velocidad de cámara: {View.Speed}×",$"相机速度：{View.Speed} 倍",$"카메라 속도: {View.Speed}배"));
         foreach(var (Kind,Item) in this.CameraItems){Item.IsChecked=Kind==View.Kind;}
         foreach(var (Mode,Item) in this.ShadingItems){Item.IsChecked=Mode==View.Shading;}
         foreach(var (Speed,Item) in this.SpeedItems){Item.IsChecked=Speed==View.Speed;}
@@ -136,7 +137,7 @@ public sealed partial class StudioPage{
         this.FieldOfView.IsEnabled=View.Kind==ViewKind.Perspective;
         var Large=this.ViewCount>1?false:this.Docks.IsAlone||this.LastViewCount>1;
         Ui.SetIcon(this.MaximizeViewButton,Large?"restore":"maximize");
-        ToolTipService.SetToolTip(this.MaximizeViewButton,Large?"元の並びに戻す":"ビューポートを最大化");
+        ToolTipService.SetToolTip(this.MaximizeViewButton,Large?T("元の並びに戻す","Restore layout","Restaurar disposición","恢复原布局","원래 배치로"):T("ビューポートを最大化","Maximize viewport","Maximizar la vista","最大化视口","뷰포트 최대화"));
 
         static void Show(Button Target,string Icon,string Label,bool Wide,string Name){
             Ui.SetIcon(Target,Icon);
@@ -164,10 +165,10 @@ public sealed partial class StudioPage{
     /// <summary>ゲームと同じ表示では出せない見え方を選んでいる理由。なければ空。</summary>
     private string LightViewReason(){
         var View=this.NavigationPreview;
-        if(View.Kind!=ViewKind.Perspective){return "パースペクティブ以外のカメラでは、軽い表示にします。";}
-        if(View.Shading!=ViewShading.Lit){return "このビューモードでは、軽い表示にします。";}
-        if(!View.ShowsSky||!View.ShowsShadows){return "空か影を消している間は、軽い表示にします。";}
-        if(this.HiddenIds.Count>0){return "隠した物がある間は、軽い表示にします。";}
+        if(View.Kind!=ViewKind.Perspective){return T("パースペクティブ以外のカメラでは、軽い表示にします。","Non-perspective cameras use the light view.","Las cámaras sin perspectiva usan la vista ligera.","透视以外的相机使用轻量显示。","원근 이외의 카메라는 가벼운 표시를 씁니다.");}
+        if(View.Shading!=ViewShading.Lit){return T("このビューモードでは、軽い表示にします。","This view mode uses the light view.","Este modo de vista usa la vista ligera.","此视图模式使用轻量显示。","이 뷰 모드는 가벼운 표시를 씁니다.");}
+        if(!View.ShowsSky||!View.ShowsShadows){return T("空か影を消している間は、軽い表示にします。","The light view is used while sky or shadows are hidden.","Se usa la vista ligera mientras el cielo o las sombras están ocultos.","关闭天空或阴影时使用轻量显示。","하늘이나 그림자를 끈 동안은 가벼운 표시를 씁니다.");}
+        if(this.HiddenIds.Count>0){return T("隠した物がある間は、軽い表示にします。","The light view is used while objects are hidden.","Se usa la vista ligera mientras haya objetos ocultos.","有隐藏对象时使用轻量显示。","숨긴 오브젝트가 있는 동안은 가벼운 표시를 씁니다.");}
         return this.LookNotice();
     }
     private void ViewChosen(){
@@ -213,7 +214,7 @@ public sealed partial class StudioPage{
     private void RedoFromMenu(object Sender,RoutedEventArgs Args)=>this.Command(Sender,()=>this.RedoSceneEdit());
     private void RenameFromMenu(object Sender,RoutedEventArgs Args){
         if(this.ActiveNodeId==null){
-            this.Status.Text="名前を変える物をアウトライナーか 3D 画面で選んでください。";
+            this.Status.Text=T("名前を変える物をアウトライナーか 3D 画面で選んでください。","Select the object to rename in the Outliner or 3D view.","Selecciona en el esquema o la vista 3D el objeto a renombrar.","请在大纲或 3D 视图中选择要重命名的对象。","이름을 바꿀 오브젝트를 아웃라이너나 3D 화면에서 선택하세요.");
             return;
         }
         this.ShowPane(OutlinerPane);
@@ -235,20 +236,20 @@ public sealed partial class StudioPage{
         }
         this.NavigationPreview.TakeStats();
         this.PicturesSeen=this.RunningView?.Pictures??0;
-        this.StatsText.Text="測っています…";
+        this.StatsText.Text=T("測っています…","Measuring…","Midiendo…","测量中…","측정 중…");
         this.StatsTimer.Start();
     }
     /// <summary>この 1 秒の結果を書く。3D 画面は、変わったときだけ描くので、止まっている間は 0 枚になる。</summary>
     private void ShowStats(){
         if(!this.ViewportVisible){return;}
         var (Frames,Milliseconds,Width,Height)=this.NavigationPreview.TakeStats();
-        var Text=Frames==0?"変化がないので、描いていません":$"画面 {Frames} 枚/秒 · 準備 {Milliseconds:0.0} ms";
+        var Text=Frames==0?T("変化がないので、描いていません","Not drawing: nothing changed","Sin cambios: no se dibuja","没有变化，未绘制","변화가 없어 그리지 않습니다"):T($"画面 {Frames} 枚/秒 · 準備 {Milliseconds:0.0} ms",$"Screen {Frames} fps · setup {Milliseconds:0.0} ms",$"Pantalla {Frames} fps · preparación {Milliseconds:0.0} ms",$"画面 {Frames} 帧/秒 · 准备 {Milliseconds:0.0} ms",$"화면 {Frames} fps · 준비 {Milliseconds:0.0} ms");
         if(this.NavigationPreview.ShowsPicture&&this.RunningView is {} View){
-            Text+=$"\nゲームの絵 {Math.Max(0,View.Pictures-this.PicturesSeen)} 枚/秒";
+            Text+=T($"\nゲームの絵 {Math.Max(0,View.Pictures-this.PicturesSeen)} 枚/秒",$"\nGame image {Math.Max(0,View.Pictures-this.PicturesSeen)} fps",$"\nImagen del juego {Math.Max(0,View.Pictures-this.PicturesSeen)} fps",$"\n游戏画面 {Math.Max(0,View.Pictures-this.PicturesSeen)} 帧/秒",$"\n게임 화면 {Math.Max(0,View.Pictures-this.PicturesSeen)} fps");
             this.PicturesSeen=View.Pictures;
         }
-        Text+=$"\n{Width} × {Height} 画素";
-        if(this.SceneGeometry is {} Scene){Text+=$" · 物 {Scene.Instances.Length} · 三角形 {Scene.TriangleCount:N0}";}
+        Text+=T($"\n{Width} × {Height} 画素",$"\n{Width} × {Height} pixels",$"\n{Width} × {Height} píxeles",$"\n{Width} × {Height} 像素",$"\n{Width} × {Height} 픽셀");
+        if(this.SceneGeometry is {} Scene){Text+=T($" · 物 {Scene.Instances.Length} · 三角形 {Scene.TriangleCount:N0}",$" · objects {Scene.Instances.Length} · triangles {Scene.TriangleCount:N0}",$" · objetos {Scene.Instances.Length} · triángulos {Scene.TriangleCount:N0}",$" · 对象 {Scene.Instances.Length} · 三角形 {Scene.TriangleCount:N0}",$" · 오브젝트 {Scene.Instances.Length} · 삼각형 {Scene.TriangleCount:N0}");}
         this.StatsText.Text=Text;
     }
 
@@ -291,7 +292,7 @@ public sealed partial class StudioPage{
         Added.HideNodes(this.HiddenIndexes());
         if(this.SceneGeometry is {} Scene&&this.ActiveNodeId is {} Id){Added.HighlightNode(Array.IndexOf(Scene.Nodes,Id));}
         var Name=CameraNames.First(Item=>Item.Kind==Kind);
-        AutomationProperties.SetName(Added.InputHost,"シーンビューポート（"+Name.Label+"）");
+        AutomationProperties.SetName(Added.InputHost,T($"シーンビューポート（{Name.Label}）",$"Scene viewport ({Name.Label})",$"Vista de escena ({Name.Label})",$"场景视口（{Name.Label}）",$"씬 뷰포트 ({Name.Label})"));
         Added.InputHost.PointerPressed+=(_,Args)=>this.PickInView(Added,Args);
         var Label=new Border{Background=Ui.Tint("#17151D"),Opacity=.85,Padding=new Thickness(6,3,6,3),Margin=new Thickness(1),IsHitTestVisible=false,
             HorizontalAlignment=HorizontalAlignment.Left,VerticalAlignment=VerticalAlignment.Top,Child=new TextBlock{Text=Name.Label,Foreground=Ui.Tint("#D8D2E8")}};

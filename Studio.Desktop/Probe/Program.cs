@@ -214,6 +214,13 @@ internal static class Program{
             }
             return Environment.ExitCode;
         }
+        // 表示言語を切り替えて画面を撮る。
+        if(Args.Contains("--studio-language")){
+            UiConsistencyExploratoryProbe.Prepare(Options.Games);
+            UnoPlatformHostBuilder.Create().App(()=>new LanguageMenuProbe(Options,Output))
+                .UseHeadless(Host=>Host.WithSize(1280,800)).Build().Run();
+            return Environment.ExitCode;
+        }
         // 窓の並びを選ぶ、戻す、名前を付けて残す。
         if(Args.Contains("--dock-presets")){
             UiConsistencyExploratoryProbe.Prepare(Options.Games);
