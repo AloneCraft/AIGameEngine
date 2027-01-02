@@ -215,6 +215,9 @@ public sealed unsafe partial class StageRenderer:IDisposable{
     private ID3D12Resource*SceneDistanceBuffer;
     private ID3D12DescriptorHeap*HdrSrvHeap;
     private ID3D12Resource*ShadowAtlas;
+    /// <summary>今のアトラスを作ったときの、段付きの影の 1 段の細かさ。アトラスの高さはこれで決まる。</summary>
+    private int ShadowAtlasCascadeResolution=DirectionalShadowCascades.ResolutionPixels;
+    private int ShadowAtlasHeight=>DirectionalShadowCascades.AtlasHeightPixels(this.ShadowAtlasCascadeResolution);
     private readonly ID3D12CommandAllocator*[]CommandAllocators=new ID3D12CommandAllocator*[FrameCount];
     private ID3D12GraphicsCommandList*CommandList;
     private ID3D12Fence*Fence;

@@ -1150,7 +1150,8 @@ float ComputeAtlasShadowProjected(float3 projected, float2 tileUv, float4 uvScal
     // The Stage shadow pixel shader stores log depth. Apply the bias in projected depth first.
     float z = saturate(projected.z - bias);
     float comparisonDepth = EncodeComparisonDepth(z);
-    float2 texel = 1.0 / 4096.0;
+    // 幅は 4096。枠は正方形なので、高さは枠の UV の比から求まる（Stage の ShadowAtlasExtent と同じ）。
+    float2 texel = 1.0 / float2(4096.0, round(4096.0 * uvScaleOffset.x / uvScaleOffset.y));
     float2 tileMin = uvScaleOffset.zw + texel * 0.5;
     float2 tileMax = uvScaleOffset.zw + uvScaleOffset.xy - texel * 0.5;
     float visibility = 0.0;
@@ -1172,7 +1173,7 @@ float CascadedShadow(float3 worldPosition, float3 normal, float biasMeters)
         float3 offset = worldPosition - sphere.xyz;
         if (dot(offset, offset) < sphere.w * sphere.w * 0.96)
         {
-            float texelWorld = 2.0 * sphere.w / 512.0;
+            float texelWorld = 2.0 * sphere.w / (4096.0 * CascadeUvScaleOffsets[cascade].x);
             float4 shadowPosition = mul(float4(worldPosition + normal * (texelWorld * 1.5), 1.0), CascadeViewProjection[cascade]);
             float3 projected = shadowPosition.xyz / max(shadowPosition.w, 1e-5);
             float2 tileUv = projected.xy * float2(0.5, -0.5) + 0.5;

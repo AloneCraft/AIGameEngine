@@ -236,7 +236,7 @@ public static class PhysicalLightBudget{
     }
 }
 /// <summary>
-/// 固定サイズ4096×4096アトラス内にある、実サイズ1024×1024のタイル1つ。タイル番号は行優先で、左から右、上から下の順にする。ピクセル矩形と UV 矩形を明示するため、将来の GPU
+/// シャドウアトラスの中のタイル1つ。ポイント、スポット、面の光は、上側の4096×4096にある1024×1024のタイルを使う。太陽の段付きの影のタイルは <see cref="DirectionalShadowCascades.TileFor"/> が決める。タイル番号は行優先で、左から右、上から下の順にする。ピクセル矩形と UV 矩形を明示するため、将来の GPU
 /// アップローダーは割り当て順を再解釈せず、この CPU 計画を利用できる。
 /// </summary>
 public readonly record struct ShadowAtlasTile(
@@ -245,11 +245,12 @@ public readonly record struct ShadowAtlasTile(
     int Y,
     int Width,
     int Height){
-    public Vector4 UvScaleOffset=>new(
+    /// <summary>高さ <paramref name="AtlasHeight"/> のアトラスの中の、このタイルの UV の大きさと位置。</summary>
+    public Vector4 UvScaleOffsetIn(int AtlasHeight)=>new(
         (float)this.Width/PhysicalShadowAtlasPlan.AtlasSizePixels,
-        (float)this.Height/PhysicalShadowAtlasPlan.AtlasSizePixels,
+        (float)this.Height/AtlasHeight,
         (float)this.X/PhysicalShadowAtlasPlan.AtlasSizePixels,
-        (float)this.Y/PhysicalShadowAtlasPlan.AtlasSizePixels);
+        (float)this.Y/AtlasHeight);
     public static ShadowAtlasTile FromIndex(int TileIndex){
         if((uint)TileIndex>=(uint)PhysicalShadowAtlasPlan.TileCount){
             throw new ArgumentOutOfRangeException(nameof(TileIndex),
