@@ -1,114 +1,88 @@
-using System.Buffers.Binary;
-using System.IO.Compression;
 using System.Numerics;
 namespace AIGameEngine.TemplateCharacter;
 
 /// <summary>ゲームに入れる前に形を見るための、簡単な絵。左から正面・斜め・横・背面、下段は顔と手の拡大。</summary>
-internal static class Preview{
+internal sealed class Preview{
     private const int Width=1800;
     private const int Height=1500;
+    private static readonly Vector3 Background=new(0.32f,0.34f,0.37f);
+    private static readonly Vector3 Light=Vector3.Normalize(new(-0.45f,0.75f,0.6f));
+    private static readonly Vector3 Halfway=Vector3.Normalize(Light+Vector3.UnitZ);
+    private readonly Vector3[] color=new Vector3[Width*Height];
+
+    private Preview(){
+        Array.Fill(this.color,Background);
+    }
 
     public static void Write(string Path,IReadOnlyList<(Paint Paint,Mesh Mesh)> Groups,Vector3 Head,Vector3 Hand){
-        var Color=new Vector3[Width*Height];
-        Array.Fill(Color,new(0.32f,0.34f,0.37f));
         var Middle=new Vector3(0,0.98f,0);
-        Draw(0,0,450,900,0,0,Middle,430);
-        Draw(450,0,450,900,0.6f,0.15f,Middle,430);
-        Draw(900,0,450,900,MathF.PI/2,0,Middle,430);
-        Draw(1350,0,450,900,MathF.PI,0,Middle,430);
-        Draw(0,900,600,600,0.35f,0,Head,1250);
-        Draw(600,900,600,600,-0.9f,0.9f,Middle,420);
-        Draw(1200,900,600,600,0.9f,0.1f,Hand,2400);
-        Save(Path,Color);
+        View[] Views=[
+            new(0,0,450,900,0,0,Middle,430),
+            new(450,0,450,900,0.6f,0.15f,Middle,430),
+            new(900,0,450,900,MathF.PI/2,0,Middle,430),
+            new(1350,0,450,900,MathF.PI,0,Middle,430),
+            new(0,900,600,600,0.35f,0,Head,1250),
+            new(600,900,600,600,-0.9f,0.9f,Middle,420),
+            new(1200,900,600,600,0.9f,0.1f,Hand,2400),
+        ];
+        var Picture=new Preview();
+        foreach(var View in Views){
+            Picture.Draw(View,Groups);
+        }
+        Png.Write(Path,Picture.color,Width,Height);
+    }
 
-        void Draw(int Left,int Top,int Wide,int Tall,float Yaw,float Pitch,Vector3 Target,float Scale){
-            var Turn=Matrix4x4.CreateRotationY(-Yaw)*Matrix4x4.CreateRotationX(Pitch);
-            var Depth=new float[Wide*Tall];
-            Array.Fill(Depth,float.MinValue);
-            var Light=Vector3.Normalize(new(-0.45f,0.75f,0.6f));
-            foreach(var (Paint,Mesh) in Groups){
-                var Points=Mesh.Vertices.ConvertAll(V=>Vector3.Transform(V.Position-Target,Turn));
-                var Normals=Mesh.Vertices.ConvertAll(V=>Vector3.TransformNormal(V.Normal,Turn));
-                for(var Index=0;Index<Mesh.Indices.Count;Index+=3){
-                    int I=Mesh.Indices[Index],J=Mesh.Indices[Index+1],K=Mesh.Indices[Index+2];
-                    Vector2 A=Screen(Points[I]),B=Screen(Points[J]),C=Screen(Points[K]);
-                    var Area=(B.X-A.X)*(C.Y-A.Y)-(B.Y-A.Y)*(C.X-A.X);
-                    // 裏向きの面を描かないので、面の向きの間違いが穴として見える。
-                    if(Area>=0){
-                        continue;
-                    }
-                    var X0=Math.Max((int)MathF.Min(A.X,MathF.Min(B.X,C.X)),0);
-                    var X1=Math.Min((int)MathF.Max(A.X,MathF.Max(B.X,C.X))+1,Wide-1);
-                    var Y0=Math.Max((int)MathF.Min(A.Y,MathF.Min(B.Y,C.Y)),0);
-                    var Y1=Math.Min((int)MathF.Max(A.Y,MathF.Max(B.Y,C.Y))+1,Tall-1);
-                    for(var Y=Y0;Y<=Y1;Y++){
-                        for(var X=X0;X<=X1;X++){
-                            var P=new Vector2(X,Y);
-                            var U=((C.X-B.X)*(P.Y-B.Y)-(C.Y-B.Y)*(P.X-B.X))/Area;
-                            var V=((A.X-C.X)*(P.Y-C.Y)-(A.Y-C.Y)*(P.X-C.X))/Area;
-                            var W=1-U-V;
-                            if(U<-0.001f||V<-0.001f||W<-0.001f){
-                                continue;
-                            }
-                            var Z=Points[I].Z*U+Points[J].Z*V+Points[K].Z*W;
-                            if(Z<=Depth[X+Y*Wide]){
-                                continue;
-                            }
-                            Depth[X+Y*Wide]=Z;
-                            var N=Vector3.Normalize(Normals[I]*U+Normals[J]*V+Normals[K]*W);
-                            var Shine=MathF.Pow(MathF.Max(Vector3.Dot(N,Vector3.Normalize(Light+Vector3.UnitZ)),0),40)*(1-Paint.Roughness)*0.5f;
-                            var Lit=MathF.Max(Vector3.Dot(N,Light),0)*0.95f+0.22f+N.Y*0.1f;
-                            Color[Left+X+(Top+Y)*Width]=Paint.Color*Lit+new Vector3(Shine)+Paint.Glow;
-                        }
-                    }
-                }
+    private void Draw(View View,IReadOnlyList<(Paint Paint,Mesh Mesh)> Groups){
+        var Turn=Matrix4x4.CreateRotationY(-View.Yaw)*Matrix4x4.CreateRotationX(View.Pitch);
+        var Depth=new float[View.Width*View.Height];
+        Array.Fill(Depth,float.MinValue);
+        foreach(var (Paint,Mesh) in Groups){
+            var Corners=Mesh.Vertices.ConvertAll(Vertex=>new Corner(Vector3.Transform(Vertex.Position-View.Target,Turn),Vector3.TransformNormal(Vertex.Normal,Turn)));
+            for(var Index=0;Index<Mesh.Indices.Count;Index+=3){
+                this.Fill(View,Depth,Paint,Corners[Mesh.Indices[Index]],Corners[Mesh.Indices[Index+1]],Corners[Mesh.Indices[Index+2]]);
             }
-
-            Vector2 Screen(Vector3 Point)=>new(Wide/2f+Point.X*Scale,Tall/2f-Point.Y*Scale);
         }
     }
 
-    private static void Save(string Path,Vector3[] Color){
-        var Rows=new byte[Height*(Width*3+1)];
-        for(var Y=0;Y<Height;Y++){
-            for(var X=0;X<Width;X++){
-                var Value=Vector3.Clamp(Color[X+Y*Width],Vector3.Zero,Vector3.One);
-                var At=Y*(Width*3+1)+1+X*3;
-                Rows[At]=(byte)(MathF.Pow(Value.X,1/2.2f)*255);
-                Rows[At+1]=(byte)(MathF.Pow(Value.Y,1/2.2f)*255);
-                Rows[At+2]=(byte)(MathF.Pow(Value.Z,1/2.2f)*255);
-            }
+    private void Fill(View View,float[] Depth,Paint Paint,Corner I,Corner J,Corner K){
+        Vector2 A=View.Screen(I.Position),B=View.Screen(J.Position),C=View.Screen(K.Position);
+        var Area=(B.X-A.X)*(C.Y-A.Y)-(B.Y-A.Y)*(C.X-A.X);
+        // 裏向きの面を描かないので、面の向きの間違いが穴として見える。
+        if(Area>=0){
+            return;
         }
-        using var Packed=new MemoryStream();
-        using(var Zip=new ZLibStream(Packed,CompressionLevel.Optimal,true)){
-            Zip.Write(Rows);
-        }
-        var Header=new byte[13];
-        BinaryPrimitives.WriteInt32BigEndian(Header,Width);
-        BinaryPrimitives.WriteInt32BigEndian(Header.AsSpan(4),Height);
-        Header[8]=8;
-        Header[9]=2;
-        using var Output=File.Create(Path);
-        Output.Write([137,80,78,71,13,10,26,10]);
-        Chunk("IHDR",Header);
-        Chunk("IDAT",Packed.ToArray());
-        Chunk("IEND",[]);
-
-        void Chunk(string Name,byte[] Data){
-            byte[] Body=[..System.Text.Encoding.ASCII.GetBytes(Name),..Data];
-            var Number=new byte[4];
-            BinaryPrimitives.WriteInt32BigEndian(Number,Data.Length);
-            Output.Write(Number);
-            Output.Write(Body);
-            var Check=uint.MaxValue;
-            foreach(var Byte in Body){
-                Check^=Byte;
-                for(var Bit=0;Bit<8;Bit++){
-                    Check=(Check&1)!=0?Check>>1^0xEDB88320:Check>>1;
+        var Low=Vector2.Min(A,Vector2.Min(B,C));
+        var High=Vector2.Max(A,Vector2.Max(B,C));
+        int X0=Math.Max((int)Low.X,0),X1=Math.Min((int)High.X+1,View.Width-1);
+        int Y0=Math.Max((int)Low.Y,0),Y1=Math.Min((int)High.Y+1,View.Height-1);
+        for(var Y=Y0;Y<=Y1;Y++){
+            for(var X=X0;X<=X1;X++){
+                var U=((C.X-B.X)*(Y-B.Y)-(C.Y-B.Y)*(X-B.X))/Area;
+                var V=((A.X-C.X)*(Y-C.Y)-(A.Y-C.Y)*(X-C.X))/Area;
+                var W=1-U-V;
+                if(U<-0.001f||V<-0.001f||W<-0.001f){
+                    continue;
                 }
+                var Z=I.Position.Z*U+J.Position.Z*V+K.Position.Z*W;
+                if(Z<=Depth[X+Y*View.Width]){
+                    continue;
+                }
+                Depth[X+Y*View.Width]=Z;
+                this.color[View.Left+X+(View.Top+Y)*Width]=Shade(Paint,Vector3.Normalize(I.Normal*U+J.Normal*V+K.Normal*W));
             }
-            BinaryPrimitives.WriteUInt32BigEndian(Number,~Check);
-            Output.Write(Number);
         }
+    }
+
+    private static Vector3 Shade(Paint Paint,Vector3 Normal){
+        var Shine=MathF.Pow(MathF.Max(Vector3.Dot(Normal,Halfway),0),40)*(1-Paint.Roughness)*0.5f;
+        var Lit=MathF.Max(Vector3.Dot(Normal,Light),0)*0.95f+0.22f+Normal.Y*0.1f;
+        return Paint.Color*Lit+new Vector3(Shine)+Paint.Glow;
+    }
+
+    private readonly record struct Corner(Vector3 Position,Vector3 Normal);
+
+    /// <summary>絵の中の1こま。置く場所と大きさ、見る向き、中心に写す点、1メートルあたりの画素の数。</summary>
+    private sealed record View(int Left,int Top,int Width,int Height,float Yaw,float Pitch,Vector3 Target,float Scale){
+        public Vector2 Screen(Vector3 Point)=>new(this.Width/2f+Point.X*this.Scale,this.Height/2f-Point.Y*this.Scale);
     }
 }
