@@ -66,6 +66,7 @@ public sealed partial class BuiltInGltfImporter:IAssetImporter{
         }
         var Nodes=ImmutableArray.CreateBuilder<InterchangeNode>();
         var NodeMap=new Dictionary<Node,int>();
+        var NameCounts=new Dictionary<string,int>(StringComparer.Ordinal);
         foreach(var Root in (Model.DefaultScene??throw new InvalidDataException("IMP101: glTF has no default scene.")).VisualChildren){AddNode(Root,-1,true);}
         foreach(var Node in Model.LogicalNodes){EnsureNode(Node);}
         void EnsureNode(Node Source){
@@ -78,13 +79,17 @@ public sealed partial class BuiltInGltfImporter:IAssetImporter{
             if(!Matrix4x4.Decompose(Source.LocalMatrix,out var Scale,out var Rotation,out var Translation)){throw new InvalidDataException("IMP101: a glTF node transform cannot be represented as translation, rotation and scale.");}
             var Index=Nodes.Count;
             NodeMap.Add(Source,Index);
+            // 形を材質ごとに分けた子に付ける、親の名前。同じ名前の親には、取り込みの後の段と同じ番号を付け、子の名前が重ならないようにする。
+            var Owner=string.IsNullOrWhiteSpace(Source.Name)?"node"+Source.LogicalIndex:Source.Name;
+            var Repeat=NameCounts[Owner]=NameCounts.GetValueOrDefault(Owner)+1;
+            if(Repeat>1){Owner+="~"+Repeat;}
             IReadOnlyList<MeshPrimitive>?Primitives=Render?Source.Mesh?.Primitives.Where(MeshIndices.ContainsKey).ToArray():null;
             var Single=Primitives?.Count==1?Primitives[0]:null;
             Nodes.Add(new(Source.Name??string.Empty,Parent,new(Translation,Rotation,Scale,InheritMode.Normal),Single is null?-1:MeshIndices[Single],Single is null?[]:[Single.Material?.LogicalIndex??Model.LogicalMaterials.Count],Single is null?-1:Source.Skin?.LogicalIndex??-1,-1,-1,InterchangeNodeFlags.None,[],[]));
             if(Primitives is{Count:>1}){
                 for(var PrimitiveIndex=0;PrimitiveIndex<Primitives.Count;PrimitiveIndex++){
                     var Primitive=Primitives[PrimitiveIndex];
-                    Nodes.Add(new($"primitive{PrimitiveIndex}",Index,InterchangeTransform.Identity,MeshIndices[Primitive],[Primitive.Material?.LogicalIndex??Model.LogicalMaterials.Count],Source.Skin?.LogicalIndex??-1,-1,-1,InterchangeNodeFlags.None,[],[]));
+                    Nodes.Add(new($"{Owner}/primitive{PrimitiveIndex}",Index,InterchangeTransform.Identity,MeshIndices[Primitive],[Primitive.Material?.LogicalIndex??Model.LogicalMaterials.Count],Source.Skin?.LogicalIndex??-1,-1,-1,InterchangeNodeFlags.None,[],[]));
                 }
             }
             if(Render){foreach(var Child in Source.VisualChildren){AddNode(Child,Index,true);}}

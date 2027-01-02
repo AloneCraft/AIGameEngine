@@ -3,15 +3,24 @@ using System.Text.Json;
 using AIGameEngine.Contracts;
 namespace AIGameEngine.Content.Models;
 public sealed record ModelContentEntry(string SourceUri,string Asset,string Name,ContentArtifactKind Kind,string Uri,string Hash,string Address,int EnvelopeBytes,bool LastKnownGood);
-/// <summary>ビルドツールとランタイムローダーで共有する、ソースセレクターから厳密なアーティファクトへのマッピング。</summary>
+/// <summary>
+/// ビルドツールとランタイムローダーで共有する、ソースセレクターから厳密なアーティファクトへのマッピング。
+/// ファイルには、元のファイルごとに分けて置く（<see cref="ModelContentCatalog"/>）。
+/// </summary>
 public sealed class ModelContentIndex:IContentArtifactLocator{
     private const string Schema="cge-content-index/1";
-    private const int MaximumBytes=16*1024*1024;
+    /// <summary>目録のファイル 1 個の大きさの上限。</summary>
+    internal const int MaximumBytes=64*1024*1024;
+    /// <summary>元のファイル 1 個から作る中身の数の上限。モデル 1 個が持てる依存先の数に、モデル自身を足した数。</summary>
+    internal const int MaximumSourceEntries=65536;
+    /// <summary>ゲーム全体の中身の数の上限。</summary>
+    internal const int MaximumEntries=1024*1024;
     private readonly ImmutableDictionary<AssetArtifactReference,Hash256>ByReference;
     public ImmutableArray<ModelContentEntry>Entries{get;}
     public ModelContentIndex(IEnumerable<ModelContentEntry>Entries){
         var Ordered=Entries.OrderBy(E=>E.SourceUri,StringComparer.Ordinal).ThenBy(E=>E.Uri,StringComparer.Ordinal).ToImmutableArray();
-        if(Ordered.Length>65535){throw new InvalidDataException("Content index entry limit exceeded.");}
+        Require("ゲーム全体のモデルの中身",Ordered.Length,MaximumEntries);
+        foreach(var Source in Ordered.GroupBy(static Entry=>Entry.SourceUri)){RequireSource(Source.Key,Source.Count());}
         var Builder=ImmutableDictionary.CreateBuilder<AssetArtifactReference,Hash256>();
         var Keys=new HashSet<AssetKey>();
         var Ids=new Dictionary<string,AssetId>(StringComparer.Ordinal);
@@ -27,6 +36,11 @@ public sealed class ModelContentIndex:IContentArtifactLocator{
         this.Entries=Ordered;
         this.ByReference=Builder.ToImmutable();
     }
+    /// <summary>数が上限を超えていれば、種類、今の数、上限を 1 つの文にして断る。</summary>
+    internal static void Require(string Kind,long Count,long Maximum){
+        if(Count>Maximum){throw new InvalidDataException(string.Create(System.Globalization.CultureInfo.InvariantCulture,$"IMP803: {Kind}が {Count:N0} で、上限の {Maximum:N0} を超えています。"));}
+    }
+    internal static void RequireSource(string SourceUri,long Count)=>Require("「"+SourceUri+"」から作る中身の数",Count,MaximumSourceEntries);
     public bool TryResolve(AssetArtifactReference Reference,out Hash256 Address)=>this.ByReference.TryGetValue(Reference,out Address);
     public AssetArtifactReference Resolve(string SourceUri,ContentArtifactKind Kind,string?Name=null){
         var Matches=this.Entries.Where(E=>E.SourceUri==SourceUri&&E.Kind==Kind&&(Name is null||E.Name==Name)).Take(2).ToArray();
@@ -36,11 +50,11 @@ public sealed class ModelContentIndex:IContentArtifactLocator{
     }
     public byte[]Write(){
         var Bytes=JsonSerializer.SerializeToUtf8Bytes(new IndexDocument(Schema,this.Entries),ModelContentIndexJsonContext.Default.IndexDocument);
-        if(Bytes.Length>MaximumBytes){throw new InvalidDataException("Content index exceeds its byte limit.");}
+        Require("モデルの目録のバイト数",Bytes.Length,MaximumBytes);
         return Bytes;
     }
     public static ModelContentIndex Read(byte[]Bytes){
-        if(Bytes.Length>MaximumBytes){throw new InvalidDataException("Content index exceeds its byte limit.");}
+        Require("モデルの目録のバイト数",Bytes.Length,MaximumBytes);
         try{
             var Document=JsonSerializer.Deserialize(Bytes,ModelContentIndexJsonContext.Default.IndexDocument)??throw new InvalidDataException("Missing content index.");
             if(Document.Schema!=Schema||Document.Entries.IsDefault){throw new InvalidDataException("Unsupported content index schema.");}

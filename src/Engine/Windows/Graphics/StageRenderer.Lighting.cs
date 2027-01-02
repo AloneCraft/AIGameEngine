@@ -240,6 +240,7 @@ public sealed unsafe partial class StageRenderer{
         var ComparisonChanged=this.ShadowSettings.Compare!=(Settings.DirectionalShadows?.Compare??false);
         if(Settings.DirectionalShadows is {}ShadowPolicy&&(ShadowPolicy.Compare||ShadowPolicy.Mode==DirectionalShadowMode.Virtual)){this.EnsureShadowPageResources(ShadowPolicy.PageBudget);}
         this.EnvironmentSettings=Settings;
+        this.EnsureShadowAtlas();
         this.PrepareEffectPictures();
         if(ComparisonChanged&&this.RetainedViewSource.HasValue){this.SetViewSource(this.RetainedViewSource);}
         this.WriteExposure(this.FrameIndex,this.CurrentCameraEv100);
@@ -676,7 +677,7 @@ public sealed unsafe partial class StageRenderer{
         for(var Cascade=0;Cascade<Cascades.Count;Cascade++){
             var ViewProjection=Cascades[Cascade].ViewProjection;
             var Sphere=new Vector4(Cascades[Cascade].Center,Cascades[Cascade].Radius);
-            var UvScaleOffset=Cascades[Cascade].Tile.UvScaleOffset;
+            var UvScaleOffset=Cascades[Cascade].Tile.UvScaleOffsetIn(this.ShadowAtlasHeight);
             Unsafe.CopyBlock(Slot+FrameCascadeViewProjectionOffset+(uint)(Cascade*64),&ViewProjection,(uint)sizeof(Matrix4x4));
             Unsafe.CopyBlock(Slot+FrameCascadeSpheresOffset+(uint)(Cascade*16),&Sphere,(uint)sizeof(Vector4));
             Unsafe.CopyBlock(Slot+FrameCascadeUvScaleOffsetsOffset+(uint)(Cascade*16),&UvScaleOffset,(uint)sizeof(Vector4));
@@ -863,7 +864,7 @@ public sealed unsafe partial class StageRenderer{
         }
         AreaShadowProjectionGpuData Data=new(){
             ViewProjection=ViewProjection,
-            UvScaleOffset=Tile.UvScaleOffset,
+            UvScaleOffset=Tile.UvScaleOffsetIn(this.ShadowAtlasHeight),
         };
         byte*Destination=this.AreaShadowProjectionFrameSlot(FrameIndex)
             +((uint)ProjectionIndex*AreaShadowProjectionStride);
@@ -901,7 +902,7 @@ public sealed unsafe partial class StageRenderer{
         }
         PointShadowProjectionGpuData Data=new(){
             ViewProjection=ViewProjection,
-            UvScaleOffset=Tile.UvScaleOffset,
+            UvScaleOffset=Tile.UvScaleOffsetIn(this.ShadowAtlasHeight),
         };
         byte*Destination=this.PointShadowProjectionFrameSlot(FrameIndex)
             +((uint)ProjectionIndex*PointShadowProjectionStride);
@@ -918,7 +919,7 @@ public sealed unsafe partial class StageRenderer{
         }
         SpotShadowProjectionGpuData Data=new(){
             ViewProjection=ViewProjection,
-            UvScaleOffset=Tile.UvScaleOffset,
+            UvScaleOffset=Tile.UvScaleOffsetIn(this.ShadowAtlasHeight),
         };
         byte*Destination=this.SpotShadowProjectionFrameSlot(FrameIndex)
             +((uint)ProjectionIndex*SpotShadowProjectionStride);
@@ -1006,7 +1007,7 @@ public sealed unsafe partial class StageRenderer{
         this.CommandList->IASetPrimitiveTopology(D3D_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
         if(this.DirectionalShadowIndex>=0){
             for(var Cascade=0;Cascade<DirectionalShadowCascades.Count;Cascade++){
-                this.RenderShadowAtlasProjection(new ShadowAtlasProjection(DirectionalShadowCascades.TileFor(Cascade),CascadeConstantSlot(Cascade)),ShadowDsv);
+                this.RenderShadowAtlasProjection(new ShadowAtlasProjection(DirectionalShadowCascades.TileFor(Cascade,this.ShadowAtlasCascadeResolution),CascadeConstantSlot(Cascade)),ShadowDsv);
             }
         }
         foreach(ShadowAtlasProjection Projection in this.PointShadowAtlasProjections){

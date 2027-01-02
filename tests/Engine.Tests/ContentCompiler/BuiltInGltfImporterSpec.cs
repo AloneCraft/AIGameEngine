@@ -57,7 +57,37 @@ public sealed class BuiltInGltfImporterSpec:IDisposable{
         return Result.Document!.Materials.Single();
     }
 
+    /// <summary>三角形 1 枚を、2 つの材質で持つ形。<paramref name="Names"/> ごとに 1 つずつ置く。</summary>
+    private async Task<(InterchangeDocument Source,ModelImportPipelineResult Normalized)>ImportParts(params string?[]Names){
+        var Bytes=new float[]{0,0,0,1,0,0,0,1,0}.SelectMany(BitConverter.GetBytes).ToArray();
+        string Node(string? Name,int Index)=>"{"+(Name is null?"":$"\"name\":\"{Name}\",")+$"\"mesh\":{Index}}}";
+        string Shape(int Index)=>$"{{\"name\":\"形{Index}\",\"primitives\":[{{\"attributes\":{{\"POSITION\":0}},\"material\":0}},{{\"attributes\":{{\"POSITION\":0}},\"material\":1}}]}}";
+        var Text="""
+        {"asset":{"version":"2.0"},"scene":0,"scenes":[{"nodes":[@ROOTS@]}],"nodes":[@NODES@],"meshes":[@MESHES@],"materials":[{"name":"壁"},{"name":"窓"}],
+         "buffers":[{"byteLength":36,"uri":"data:application/octet-stream;base64,@DATA@"}],"bufferViews":[{"buffer":0,"byteOffset":0,"byteLength":36}],
+         "accessors":[{"bufferView":0,"componentType":5126,"count":3,"type":"VEC3","min":[0,0,0],"max":[1,1,0]}]}
+        """.Replace("@ROOTS@",string.Join(',',Enumerable.Range(0,Names.Length))).Replace("@NODES@",string.Join(',',Names.Select(Node)))
+            .Replace("@MESHES@",string.Join(',',Enumerable.Range(0,Names.Length).Select(Shape))).Replace("@DATA@",Convert.ToBase64String(Bytes));
+        File.WriteAllText(Path.Combine(this.Folder,"parts.gltf"),Text,new UTF8Encoding(false));
+        var Context=new Context{Folder=this.Folder};
+        var Result=await new BuiltInGltfImporter().ImportAsync(new(default,"parts.gltf",Path.Combine(this.Folder,"parts.gltf"),this.Folder,Context.Options,this.Folder),Context,CancellationToken.None);
+        return (Result.Document!,ModelImportPipeline.Normalize(Result.Document!));
+    }
+
     [Fact]public async Task ImportAsync(){
+        {
+            //材質を 2 つ以上持つ形から作る子に、親の名前を付ける。自分で付けた名前を、自分で重なりとして知らせない
+            var (_,Normalized)=await this.ImportParts("家","塀","門");
+            Assert.Equal(["家","家/primitive0","家/primitive1","塀","塀/primitive0","塀/primitive1","門","門/primitive0","門/primitive1"],Normalized.Document!.Nodes.Select(static Node=>Node.Name));
+            Assert.DoesNotContain(Normalized.Diagnostics,static Diagnostic=>Diagnostic.Code=="IMP151");
+        }
+        {
+            //元のファイルで親の名前が重なるか無いときは、親の分だけを知らせ、子の分は知らせない
+            var (_,Normalized)=await this.ImportParts("家","家",null,null);
+            Assert.Equal(["家","家/primitive0","家/primitive1","家~2","家~2/primitive0","家~2/primitive1"],Normalized.Document!.Nodes.Take(6).Select(static Node=>Node.Name));
+            Assert.Equal("Disambiguated node '家' as '家~2'.",Assert.Single(Normalized.Diagnostics,static Diagnostic=>Diagnostic.Code=="IMP151").Message);
+            Assert.Equal(2,Normalized.Diagnostics.Count(static Diagnostic=>Diagnostic.Code=="IMP150"));
+        }
         {
             //床の格子は、エンジンの名前でも、前の名前でも読む
             foreach(var Key in new[]{"CGE_world_grid","AIGE_world_grid"}){

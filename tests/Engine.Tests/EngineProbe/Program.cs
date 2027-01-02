@@ -46,6 +46,7 @@ internal static class Program{
         ["rendering.pixel-look-scroll"]=PixelLookProbe.Scroll,
         ["rendering.pixel-look-web"]=PixelLookProbe.Web,
         ["rendering.toon"]=ToonProbe.Windows,
+        ["lighting.sun-shadow"]=SunShadowProbe.Windows,
         ["sample.side-scroller-web"]=SideScrollerProbe.Web,
         ["fluid.dam"]=WaterProbe.Dam,
         ["fluid.still"]=WaterProbe.Still,

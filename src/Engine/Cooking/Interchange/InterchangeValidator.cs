@@ -15,7 +15,12 @@ public static class InterchangeValidator{
             Error("IMP101","Artifact input must be in engine space, metres and top-left UVs.");
         }
         if(!float.IsFinite(Document.Space.MetersPerUnit)||Document.Space.MetersPerUnit<=0f){Error("IMP102","MetersPerUnit must be finite and positive.");}
-        if(Document.Nodes.Length>1000000||Document.Meshes.Length>65535||Document.Materials.Length>65535||Document.Textures.Length>65535||Document.Clips.Length>65535||Document.Skeletons.Length>65535||Document.Skins.Length>65535||Document.Images.Length>65535||Document.Lights.Length>65535||Document.Cameras.Length>65535){Error("IMP803","Interchange object limit exceeded.");}
+        foreach(var (Kind,Count,Maximum) in new[]{
+            ("部品（ノード）",Document.Nodes.Length,1000000),("形（メッシュ）",Document.Meshes.Length,65535),("材質",Document.Materials.Length,65535),("テクスチャ",Document.Textures.Length,65535),
+            ("動き",Document.Clips.Length,65535),("骨組み",Document.Skeletons.Length,65535),("スキン",Document.Skins.Length,65535),("画像",Document.Images.Length,65535),
+            ("光",Document.Lights.Length,65535),("カメラ",Document.Cameras.Length,65535)}){
+            if(Count>Maximum){Error("IMP803",string.Create(System.Globalization.CultureInfo.InvariantCulture,$"{Kind}が {Count:N0} 個あり、上限の {Maximum:N0} 個を超えています。"));}
+        }
         for(var Index=0;Index<Document.Nodes.Length;Index++){
             var Node=Document.Nodes[Index];
             if(Node.ParentIndex<-1||Node.ParentIndex>=Index){Error("IMP103",$"Node {Index} parent must precede its child.");}

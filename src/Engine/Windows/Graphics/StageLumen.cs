@@ -1010,6 +1010,8 @@ internal sealed unsafe partial class StageLumen:IDisposable{
         }
         return Result;
     }
+    /// <summary>影のアトラスを作り直したときに呼ぶ。新しいアトラスが前と同じ番地に置かれても、記述子を書き直す。</summary>
+    internal void ForgetShadowAtlas()=>this.DescribedShadowAtlas=0;
     /// <summary>変化したレンダラー所有リソースのディスクリプターを書き込む（GPUがアイドル、またはまだ読み込まれていないとき）。</summary>
     private void DescribeExternal(in LumenComputeBindings Bindings){
         for(var Level=0;Level<GlobalDistanceFieldSettings.MaximumClipmapCount;Level++){

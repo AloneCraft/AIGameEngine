@@ -36,8 +36,8 @@ public sealed class ModelProjectCompiler(string ProjectDirectory,string CookTool
         var Cache=Path.Combine(this.ProjectDirectory,"obj","cge-content");Directory.CreateDirectory(Cache);
         var OutputIdentity=Hash256.Compute(Encoding.UTF8.GetBytes(this.ContentDirectory));
         using var Gate=new FileStream(Path.Combine(Cache,"models-"+OutputIdentity+".lock"),FileMode.OpenOrCreate,FileAccess.ReadWrite,FileShare.None);
-        var IndexPath=Path.Combine(this.ContentDirectory,"content-index.json");
-        var Previous=File.Exists(IndexPath)?ModelContentIndex.Read(await File.ReadAllBytesAsync(IndexPath,CancellationToken)):new ModelContentIndex([]);
+        var IndexPath=Path.Combine(this.ContentDirectory,ModelContentCatalog.FileName);
+        var Previous=File.Exists(IndexPath)?await ModelContentCatalog.ReadAsync(IndexPath,CancellationToken):new ModelContentIndex([]);
         string RootOf(string Source){
             if(!string.IsNullOrEmpty(TemplateRoot)&&Path.GetFullPath(Source).StartsWith(Path.Combine(Path.GetFullPath(TemplateRoot),"Assets")+Path.DirectorySeparatorChar,StringComparison.OrdinalIgnoreCase)){return TemplateRoot;}
             return this.ProjectDirectory;

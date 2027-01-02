@@ -1,0 +1,28 @@
+{
+  "$schema": "../.cge/scene.schema.json",
+  "schemaVersion": 3,
+  "namespace": "SunShadowProbe.Scenes",
+  "className": "ProbeGameMode",
+  "startupOrder": 0,
+  "root": {
+    "id": "f3adb8d7-7ae3-57bd-b3ab-cf7c59ffb6da",
+    "name": "GameMode",
+    "components": [
+      {
+        "type": "AIGameEngine.Runtime.Windows.AppHost",
+        "members": {
+          "Title": "Sun Shadow Probe",
+          "Width": 640,
+          "Height": 360
+        }
+      },
+      {
+        "type": "AIGameEngine.Runtime.Windows.Level",
+        "members": {
+          "ShaderArtifactPath": "Shaders/Stage.cgeshaderartifact"
+        }
+      }
+    ],
+    "children": []
+  }
+}

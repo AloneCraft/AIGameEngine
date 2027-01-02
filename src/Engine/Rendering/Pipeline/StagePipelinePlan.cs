@@ -83,7 +83,8 @@ public enum StageSceneHold:byte{
 /// <param name="RenderHeight">3D 内部描画バッファの高さ（ピクセル）。</param>
 /// <param name="OutputWidth">出力バックバッファの幅（ピクセル）。</param>
 /// <param name="OutputHeight">出力バックバッファの高さ（ピクセル）。</param>
-/// <param name="ShadowAtlasSize">シャドウアトラスの 1 辺の長さ（ピクセル）。</param>
+/// <param name="ShadowAtlasSize">シャドウアトラスの幅（ピクセル）。</param>
+/// <param name="ShadowAtlasHeight">シャドウアトラスの高さ（ピクセル）。段付きの影を細かくすると、幅より大きくなる。</param>
 public readonly record struct StageFrameInputs(
     RenderPresentationMode PresentationMode,
     bool HasSelection,
@@ -95,7 +96,8 @@ public readonly record struct StageFrameInputs(
     uint RenderHeight=1,
     uint OutputWidth=1,
     uint OutputHeight=1,
-    uint ShadowAtlasSize=PhysicalShadowAtlasPlan.AtlasSizePixels);
+    uint ShadowAtlasSize=PhysicalShadowAtlasPlan.AtlasSizePixels,
+    uint ShadowAtlasHeight=PhysicalShadowAtlasPlan.AtlasSizePixels);
 /// <summary>計画のキャッシュのキー。</summary>
 /// <param name="Inputs">描画面の今の状態。</param>
 /// <param name="Capture">検証用にフレームを読み戻すか。</param>
@@ -197,10 +199,11 @@ public static class StagePipelinePlanner{
         var OutputWidth=Math.Max(1u,Inputs.OutputWidth);
         var OutputHeight=Math.Max(1u,Inputs.OutputHeight);
         var ShadowSize=Math.Max(1u,Inputs.ShadowAtlasSize);
+        var ShadowHeight=Math.Max(1u,Inputs.ShadowAtlasHeight);
         // 使わない資源を登録すると検証で誤りになる。使うパスが来た時に登録する。
         var HdrDesc=RenderResourceDescriptor.Texture(RenderWidth,RenderHeight,"rgba16f");
         var BackBufferDesc=RenderResourceDescriptor.Texture(OutputWidth,OutputHeight,"rgba8");
-        var ShadowAtlas=new Lazy<RenderResourceHandle<StageShadowAtlasResource>>(()=>Builder.Import<StageShadowAtlasResource>("ShadowAtlas",RenderResourceDescriptor.Texture(ShadowSize,ShadowSize,"d32")));
+        var ShadowAtlas=new Lazy<RenderResourceHandle<StageShadowAtlasResource>>(()=>Builder.Import<StageShadowAtlasResource>("ShadowAtlas",RenderResourceDescriptor.Texture(ShadowSize,ShadowHeight,"d32")));
         var LumenHistory=new Lazy<RenderResourceHandle<StageLumenHistoryResource>>(()=>Builder.Import<StageLumenHistoryResource>("LumenHistory",HdrDesc));
         var Exposure=new Lazy<RenderResourceHandle<StageExposureResource>>(()=>Builder.Import<StageExposureResource>("Exposure",RenderResourceDescriptor.Buffer(16)));
         var HdrColor=new Lazy<RenderResourceHandle<StageHdrColorResource>>(()=>Builder.Import<StageHdrColorResource>("HdrColor",HdrDesc));

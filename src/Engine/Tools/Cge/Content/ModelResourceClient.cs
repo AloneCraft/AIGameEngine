@@ -10,6 +10,8 @@ public sealed class ModelResourceClient(string CookToolPath,string ModulePath,st
     private readonly string ProjectDirectory=Path.GetFullPath(ProjectDirectory);
     private readonly string CacheDirectory=Path.GetFullPath(CacheDirectory);
     public async Task<ImmutableArray<PreparedModelArtifact>>PrepareAsync(AssetId AssetId,InterchangeDocument Document,Hash256 SourceHash,Hash256 OptionsHash,string ToolVersion,bool Verify=false,CancellationToken CancellationToken=default){
+        // 材質ごとに、中身を 1 個以上作る。多すぎる物は、時間のかかる準備を始める前に断る。
+        ModelArtifactPreparation.RequireCount(Document,Document.Materials.Length);
         if(Document.Materials.IsEmpty){return [];}
         var Owned=Path.GetFullPath(Path.Combine(this.CacheDirectory,"model-resources",Guid.NewGuid().ToString("N")));
         if(!Owned.StartsWith(this.CacheDirectory.TrimEnd(Path.DirectorySeparatorChar)+Path.DirectorySeparatorChar,StringComparison.OrdinalIgnoreCase)){throw new InvalidOperationException("IMP903: model resource work directory escapes its cache.");}

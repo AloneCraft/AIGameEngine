@@ -13,7 +13,7 @@ internal static class ImportWorker{
         return JsonSerializer.Serialize(new{Schema="cge-import-module/1",Importers=Host.Importers.Select(Importer=>Importer.Descriptor),Processors=Host.Processors.Select(Processor=>Processor.Descriptor)});
     }
     internal static async Task<int>RunAsync(string ModulePath,string RequestPath,string ResultPath,CancellationToken CancellationToken){
-        var Diagnostics=new List<ImportDiagnostic>();
+        var Diagnostics=new ImportDiagnosticList();
         ImportFileContext?Context=null;
         string?OutputPath=null;
         try{
@@ -48,31 +48,24 @@ internal static class ImportWorker{
             var SourceUri=Path.GetRelativePath(Path.GetFullPath(Request.ProjectDirectory),Source).Replace('\\','/');
             var Document=await Host.ImportAsync(Request.ImporterIdentity,new(Asset,SourceUri,Source,Path.GetFullPath(Request.ProjectDirectory),ResolvedOptions,Scratch),Context,CancellationToken);
             CancellationToken.ThrowIfCancellationRequested();
-            if(Document is not null&&!Diagnostics.Any(D=>D.Severity==ImportSeverity.Error)){
+            if(Document is not null&&!Diagnostics.Failed){
                 var Data=InterchangeCodec.Write(Document with{Provenance=Document.Provenance with{SourceUri=SourceUri,ImporterIdentity=Request.ImporterIdentity,ReadSet=[..Context.ReadSet.Order(StringComparer.Ordinal)]}});
                 Directory.CreateDirectory(Path.GetDirectoryName(Output)!);
                 await WriteAtomicAsync(Output,Data,CancellationToken);
                 OutputPath=Output;
             }
-            else if(!Diagnostics.Any(D=>D.Severity==ImportSeverity.Error)){
-                AddDiagnostic(Diagnostics,new(ImportSeverity.Error,"IMP101",Request.ImporterIdentity,ImportPhase.Read,"Importer returned no document.",new(SourceUri)));
+            else if(!Diagnostics.Failed){
+                Diagnostics.Add(new(ImportSeverity.Error,"IMP101",Request.ImporterIdentity,ImportPhase.Read,"Importer returned no document.",new(SourceUri)));
             }
         }catch(OperationCanceledException){
-            AddDiagnostic(Diagnostics,new(ImportSeverity.Error,"IMP802","cge.worker@1",ImportPhase.Worker,"Import cancelled.",new(RequestPath)));
+            Diagnostics.Add(new(ImportSeverity.Error,"IMP802","cge.worker@1",ImportPhase.Worker,"Import cancelled.",new(RequestPath)));
         }catch(Exception Error) when(Error is not OutOfMemoryException){
             var Code=Error.Message.StartsWith("IMP",StringComparison.Ordinal)&&Error.Message.Length>=6&&Error.Message.AsSpan(3,3).ToArray().All(char.IsAsciiDigit)?Error.Message[..6]:"IMP801";
-            AddDiagnostic(Diagnostics,new(ImportSeverity.Error,Code,"cge.worker@1",ImportPhase.Worker,Error.Message,new(RequestPath)));
+            Diagnostics.Add(new(ImportSeverity.Error,Code,"cge.worker@1",ImportPhase.Worker,Error.Message,new(RequestPath)));
         }
-        var Result=new ImportWorkerResult(OutputPath is not null,OutputPath,Context is null?[]:[..Context.ReadSet.Order(StringComparer.Ordinal)],[..Diagnostics.Take(256)]);
+        var Result=new ImportWorkerResult(OutputPath is not null,OutputPath,Context is null?[]:[..Context.ReadSet.Order(StringComparer.Ordinal)],Diagnostics.ToImmutable());
         await WriteAtomicAsync(ResultPath,JsonSerializer.SerializeToUtf8Bytes(Result),CancellationToken.None);
         return Result.Success?0:1;
-    }
-    internal static void AddDiagnostic(List<ImportDiagnostic>Diagnostics,ImportDiagnostic Diagnostic){
-        if(Diagnostics.Count<256){Diagnostics.Add(Diagnostic);}
-        else if(Diagnostic.Severity==ImportSeverity.Error){
-            var Replace=Diagnostics.FindLastIndex(Existing=>Existing.Severity!=ImportSeverity.Error);
-            if(Replace>=0){Diagnostics[Replace]=Diagnostic;}
-        }
     }
     private static async Task WriteAtomicAsync(string PathValue,byte[]Bytes,CancellationToken CancellationToken){
         var Full=Path.GetFullPath(PathValue);
@@ -89,9 +82,9 @@ internal static class ImportWorker{
 /// <summary>M0114 の直接アダプター向けの読み取りセットとパス制限。ツール/入れ子のサービスは明示的に利用できない。</summary>
 internal sealed class ImportFileContext:IImportContext{
     private readonly string Root;
-    private readonly List<ImportDiagnostic>Diagnostics;
+    private readonly ImportDiagnosticList Diagnostics;
     internal HashSet<string>ReadSet{get;}=new(StringComparer.Ordinal);
-    internal ImportFileContext(string ProjectDirectory,IReadOnlyDictionary<string,string>Options,List<ImportDiagnostic>Diagnostics){
+    internal ImportFileContext(string ProjectDirectory,IReadOnlyDictionary<string,string>Options,ImportDiagnosticList Diagnostics){
         this.Root=Path.TrimEndingDirectorySeparator(Path.GetFullPath(ProjectDirectory));
         this.Options=Options;
         this.Diagnostics=Diagnostics;
@@ -101,7 +94,7 @@ internal sealed class ImportFileContext:IImportContext{
     public IProgress<ImportProgress>Progress{get;}=new NullProgress();
     public IReadOnlyList<HumanoidProfile>HumanoidProfiles=>[];
     public IReadOnlyList<ExporterProfile>ExporterProfiles=>[];
-    public void Report(ImportDiagnostic Diagnostic)=>ImportWorker.AddDiagnostic(this.Diagnostics,Diagnostic);
+    public void Report(ImportDiagnostic Diagnostic)=>this.Diagnostics.Add(Diagnostic);
     internal string Resolve(string ProjectRelativePath){
         var Full=Path.GetFullPath(Path.IsPathRooted(ProjectRelativePath)?ProjectRelativePath:Path.Combine(this.Root,ProjectRelativePath));
         var Prefix=this.Root.TrimEnd(Path.DirectorySeparatorChar)+Path.DirectorySeparatorChar;
