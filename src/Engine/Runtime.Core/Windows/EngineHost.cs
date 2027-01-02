@@ -154,7 +154,6 @@ public sealed partial class EngineHost:IDisposable,IAsyncDisposable,IPhysicsHost
     public WorldCellStreamingService?WorldStreaming{get;private set;}
     public ReferenceFrameSnapshot FrameSnapshot=>this.FrameGraphStorage.Current;
     public IReadOnlyList<AudioSourceSnapshot>AudioSources=>this.AudioSourcesStorage;
-    public AudioMixer Audio=>this.EnsureAudioOutput().Mixer;
     private Audio?SoundStorage;
     /// <summary>ゲームコードが効果音を鳴らす入口(ADR-0077)。System の引数に <c>Audio</c> と書くと、これが渡される。</summary>
     public Audio Sound=>this.SoundStorage??=new Audio(this);

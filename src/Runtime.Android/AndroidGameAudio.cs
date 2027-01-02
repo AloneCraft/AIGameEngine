@@ -7,11 +7,9 @@ using AIGameEngine.Runtime.Windows;
 namespace AIGameEngine.Runtime.Android;
 
 internal sealed class AndroidGameAudio:IAudioOutput{
-    private readonly AudioMixer MixerStorage=new(AudioMixFormat.Default);
     private readonly List<(AudioTrack Track,long Until)> Voices=[];
     private const int VoiceLimit=16;
 
-    public AudioMixer Mixer=>this.MixerStorage;
     public IAudioStreamOutput?StreamOutput=>null;
     public int OneShotsStarted{get;private set;}
     public int TracksStarted=>0;
