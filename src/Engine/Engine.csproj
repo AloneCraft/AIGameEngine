@@ -10,6 +10,9 @@
     <NoWarn>$(NoWarn);NU1701;CA1416</NoWarn>
     <!-- 編集画面と「実行」は Debug の dll を使う。固定小数点の計算は、最適化しないと何倍も遅いので、エンジンだけは Debug でも最適化する。エンジンの中を 1 行ずつ追うときは -p:Optimize=false を付ける。 -->
     <Optimize>true</Optimize>
+    <!-- Studio が部品と値の表示名の訳を読むので、説明コメントを XML に出す。説明の書き忘れや参照の間違いは、今までどおり調べない。 -->
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <NoWarn>$(NoWarn);CS0419;CS1570;CS1571;CS1572;CS1573;CS1574;CS1580;CS1581;CS1584;CS1587;CS1589;CS1591;CS1592;CS1658;CS1723;CS1734;CS1735</NoWarn>
   </PropertyGroup>
   <ItemGroup>
     <!-- MCP の起動部分は ASP.NET の部品で動く。ブラウザー版では使わない。 -->

@@ -11,28 +11,80 @@ namespace AIGameEngine.Runtime.Animation;
 /// その動きを姿勢に写す。<see cref="Strength"/> を上げると、物理で押されながら動きを追いかける（物理アニメ）。
 /// Entity 自身の場所は動かない。
 /// </summary>
+/// <name ja="ラグドール" en="Ragdoll" es="Ragdoll" zh="布娃娃" ko="랙돌"/>
 [SceneComponentOrder(SceneComponentCategory.Rendering,9)]
 public struct Ragdoll(){
+    /// <name ja="有効" en="Active" es="Activo" zh="启用" ko="활성"/>
     public bool Active=false;
     /// <summary>物理で動かし始める関節。空なら体の全部。<c>spine</c> なら上半身だけになり、その関節自身は動きに付いたままになる。</summary>
+    /// <name ja="起点の関節" en="Root joint" es="Articulación raíz" zh="根关节" ko="루트 관절"/>
+    /// <summary xml:lang="en">Joint where physics starts. Empty means the whole body. <c>spine</c> gives only the upper body, and that joint itself stays attached to the motion.</summary>
+    /// <summary xml:lang="es">Articulación donde empieza la física. Si está vacío, es todo el cuerpo. Con <c>spine</c> solo la parte superior, y esa articulación sigue unida a la animación.</summary>
+    /// <summary xml:lang="zh">开始用物理驱动的关节。留空表示全身。填 <c>spine</c> 则只有上半身，该关节本身仍跟随动作。</summary>
+    /// <summary xml:lang="ko">물리로 움직이기 시작하는 관절. 비우면 몸 전체. <c>spine</c>이면 상반신만 되며, 그 관절 자체는 움직임에 붙어 있습니다.</summary>
     public string Root="";
     /// <summary><see cref="Root"/> の関節自身も物理で動かす。親の関節を動きに付いた留め具にして、そこからぶら下げる。</summary>
+    /// <name ja="起点も動かす" en="Simulate root joint" es="Simular la raíz" zh="根关节也模拟" ko="루트 관절도 시뮬레이션"/>
+    /// <summary xml:lang="en">Also moves the <see cref="Root"/> joint itself by physics, using its parent joint as a fastener that follows the motion and hanging from it.</summary>
+    /// <summary xml:lang="es">También mueve por física la propia articulación <see cref="Root"/>, usando la articulación padre como anclaje que sigue la animación, del que cuelga.</summary>
+    /// <summary xml:lang="zh">让 <see cref="Root"/> 关节本身也由物理驱动。以父关节作为跟随动作的固定点，从那里垂挂。</summary>
+    /// <summary xml:lang="ko"><see cref="Root"/> 관절 자체도 물리로 움직입니다. 부모 관절을 움직임에 붙은 고정구로 삼아 거기에 매답니다.</summary>
     public bool RootMoves=false;
     /// <summary>物理の姿勢を混ぜる割合（0～1）。0 なら、剛体は動くが見た目は動きのまま。</summary>
+    /// <name ja="ウェイト" en="Weight" es="Peso" zh="权重" ko="가중치"/>
+    /// <summary xml:lang="en">Blend ratio of the physics pose (0 to 1). At 0 the bodies move but the appearance follows the motion.</summary>
+    /// <summary xml:lang="es">Proporción de mezcla de la pose física (de 0 a 1). Con 0 los cuerpos se mueven, pero se ve la animación.</summary>
+    /// <summary xml:lang="zh">混合物理姿势的比例（0～1）。为 0 时刚体仍在运动，但外观保持动作。</summary>
+    /// <summary xml:lang="ko">물리 포즈를 섞는 비율(0~1). 0이면 강체는 움직이지만 겉모습은 움직임 그대로입니다.</summary>
     public float Weight=1f;
     /// <summary>剛体を作る関節の名前を「|」で区切って並べる。空なら骨格の形から選ぶ。</summary>
+    /// <name ja="剛体を作る関節" en="Simulated joints" es="Articulaciones simuladas" zh="模拟关节" ko="시뮬레이션 관절"/>
+    /// <summary xml:lang="en">Names of joints that get rigid bodies, separated by "|". Empty picks them from the skeleton shape.</summary>
+    /// <summary xml:lang="es">Nombres de las articulaciones con cuerpo rígido, separados por «|». Si está vacío, se eligen según la forma del esqueleto.</summary>
+    /// <summary xml:lang="zh">用“|”分隔、要创建刚体的关节名称。留空则根据骨骼形状选择。</summary>
+    /// <summary xml:lang="ko">강체를 만들 관절 이름을 「|」로 구분해 나열합니다. 비우면 스켈레톤 모양에서 고릅니다.</summary>
     public string Joints="";
     /// <summary>動きを追いかける強さ（0～1）。0 なら力が抜けた体。</summary>
+    /// <name ja="追従の強さ" en="Drive strength" es="Fuerza de seguimiento" zh="驱动强度" ko="추종 강도"/>
+    /// <summary xml:lang="en">Strength of following the motion (0 to 1). 0 is a limp body.</summary>
+    /// <summary xml:lang="es">Fuerza con la que sigue la animación (de 0 a 1). Con 0 el cuerpo queda sin fuerza.</summary>
+    /// <summary xml:lang="zh">跟随动作的强度（0～1）。为 0 时身体完全无力。</summary>
+    /// <summary xml:lang="ko">움직임을 따라가는 강도(0~1). 0이면 힘이 빠진 몸.</summary>
     public LogicalScalar Strength=LogicalScalar.Zero;
     /// <summary>体全体の重さ（kg）。</summary>
+    /// <name ja="体重" en="Mass" es="Masa" zh="质量" ko="질량"/>
+    /// <summary xml:lang="en">Total body weight (kg).</summary>
+    /// <summary xml:lang="es">Peso total del cuerpo (kg).</summary>
+    /// <summary xml:lang="zh">整个身体的重量（kg）。</summary>
+    /// <summary xml:lang="ko">몸 전체의 무게(kg).</summary>
     public LogicalScalar Mass=LogicalScalar.FromInt64(60);
     /// <summary>骨の太さ（骨の長さに対する割合）。</summary>
+    /// <name ja="骨の太さ" en="Bone thickness" es="Grosor de los huesos" zh="骨骼粗细" ko="뼈 두께"/>
+    /// <summary xml:lang="en">Bone thickness (relative to bone length).</summary>
+    /// <summary xml:lang="es">Grosor de los huesos (proporción respecto a su longitud).</summary>
+    /// <summary xml:lang="zh">骨骼粗细（相对于骨骼长度的比例）。</summary>
+    /// <summary xml:lang="ko">뼈의 굵기(뼈 길이에 대한 비율).</summary>
     public float Thickness=0.22f;
     /// <summary>関節が開ける角度。</summary>
+    /// <name ja="曲がる角度の上限" en="Swing limit" es="Límite de balanceo" zh="摆动限制" ko="스윙 제한"/>
+    /// <summary xml:lang="en">Angle a joint can open.</summary>
+    /// <summary xml:lang="es">Ángulo que puede abrirse una articulación.</summary>
+    /// <summary xml:lang="zh">关节可张开的角度。</summary>
+    /// <summary xml:lang="ko">관절이 벌어질 수 있는 각도.</summary>
     [Angle(AngleUnit.Radians)]public LogicalScalar SwingLimit=LogicalScalar.ParseInvariant("0.9");
     /// <summary>体どうしはぶつけず、この層の物として扱う。</summary>
+    /// <name ja="物理レイヤー" en="Physics layer" es="Capa de física" zh="物理层" ko="물리 레이어"/>
+    /// <summary xml:lang="en">Bodies of the same figure do not collide with each other; they are treated as objects of this layer.</summary>
+    /// <summary xml:lang="es">Las partes del cuerpo no chocan entre sí y se tratan como objetos de esta capa.</summary>
+    /// <summary xml:lang="zh">身体各部分之间不发生碰撞，按此层的物体处理。</summary>
+    /// <summary xml:lang="ko">몸끼리는 부딪히지 않으며, 이 레이어의 물체로 취급합니다.</summary>
     public PhysicsLayer Layer=new(30);
     /// <summary>物理から動きへ戻る時間（秒）。</summary>
+    /// <name ja="戻りの秒数" en="Blend out time" es="Tiempo de retorno" zh="恢复混合时间" ko="복귀 블렌드 시간"/>
+    /// <summary xml:lang="en">Time to return from physics to the motion (seconds).</summary>
+    /// <summary xml:lang="es">Tiempo para volver de la física a la animación (segundos).</summary>
+    /// <summary xml:lang="zh">从物理回到动作的时间（秒）。</summary>
+    /// <summary xml:lang="ko">물리에서 움직임으로 돌아오는 시간(초).</summary>
     public float BlendSeconds=0.5f;
 }
 public struct RagdollRuntime:IRuntimeComponent<Ragdoll>{

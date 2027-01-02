@@ -7,13 +7,29 @@ namespace AIGameEngine.Navigation;
 /// 歩く者どうしが、ぶつかる前によけ合う（群衆の回避）。<see cref="NavAgent"/> と同じ Entity に付ける。付けた者だけが、よけて、よけられる。
 /// 近くの者の速さから、ぶつかるまでの時間を見積もり、行きたい向きにいちばん近くて安全な向きへ歩く。相手も半分よけるとみなす。
 /// </summary>
+/// <name ja="群衆の回避" en="Crowd avoidance" es="Evitación de multitudes" zh="人群规避" ko="군중 회피"/>
 [SceneComponentOrder(SceneComponentCategory.Gameplay,32)]
 public struct CrowdAvoidance(){
     /// <summary>体の半径（m）。少し大きくすると、間を空けて歩く。</summary>
+    /// <name ja="体の半径" en="Body radius" es="Radio del cuerpo" zh="身体半径" ko="몸 반경"/>
+    /// <summary xml:lang="en">Body radius (m). A slightly larger value keeps some space while walking.</summary>
+    /// <summary xml:lang="es">Radio del cuerpo (m). Con un valor algo mayor se camina dejando espacio.</summary>
+    /// <summary xml:lang="zh">身体半径（m）。设得稍大一些，行走时会留出间距。</summary>
+    /// <summary xml:lang="ko">몸의 반경(m). 조금 크게 하면 간격을 두고 걷습니다.</summary>
     public LogicalScalar Radius=LogicalScalar.FromRatio(45,100);
     /// <summary>何秒先までのぶつかりを気にするか。</summary>
+    /// <name ja="予測する秒数" en="Time horizon" es="Horizonte temporal" zh="预测时间" ko="예측 시간"/>
+    /// <summary xml:lang="en">How many seconds ahead to watch for collisions.</summary>
+    /// <summary xml:lang="es">Con cuántos segundos de antelación se tienen en cuenta los choques.</summary>
+    /// <summary xml:lang="zh">考虑多少秒以内的碰撞。</summary>
+    /// <summary xml:lang="ko">몇 초 앞의 충돌까지 신경 쓸지 정합니다.</summary>
     public LogicalScalar Horizon=LogicalScalar.FromInt64(2);
     /// <summary>大きいほど、相手がよけてくれるのを待つ（0～1）。</summary>
+    /// <name ja="優先度" en="Priority" es="Prioridad" zh="优先级" ko="우선순위"/>
+    /// <summary xml:lang="en">The larger it is, the more it waits for others to move aside (0 to 1).</summary>
+    /// <summary xml:lang="es">Cuanto mayor, más espera a que los demás se aparten (de 0 a 1).</summary>
+    /// <summary xml:lang="zh">值越大，越等待对方避让（0～1）。</summary>
+    /// <summary xml:lang="ko">클수록 상대가 비켜 주기를 기다립니다(0~1).</summary>
     public LogicalScalar Priority=LogicalScalar.FromRatio(1,2);
 }
 public struct CrowdAvoidanceRuntime:IRuntimeComponent<CrowdAvoidance>{

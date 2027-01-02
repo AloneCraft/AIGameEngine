@@ -5,13 +5,26 @@ using AIGameEngine.Numerics;
 namespace AIGameEngine.Effects;
 
 /// <summary>煙と熱が出る所。場所が中に入っている <see cref="Smoke"/> の箱の、すべてに効く。</summary>
+/// <name ja="煙の出口" en="Smoke source" es="Fuente de humo" zh="烟雾源" ko="연기 소스"/>
 [SceneComponentOrder(SceneComponentCategory.Rendering,34)]
 public struct SmokeSource(){
+    /// <name ja="半径" en="Radius" es="Radio" zh="半径" ko="반경"/>
     public float Radius=0.25f;
     /// <summary>1 秒に足す煙と熱の量。</summary>
+    /// <name ja="煙の量" en="Smoke amount" es="Cantidad de humo" zh="烟量" ko="연기량"/>
+    /// <summary xml:lang="en">Amount of smoke and heat added per second.</summary>
+    /// <summary xml:lang="es">Cantidad de humo y calor que se añade por segundo.</summary>
+    /// <summary xml:lang="zh">每秒添加的烟和热量。</summary>
+    /// <summary xml:lang="ko">1초에 더하는 연기와 열의 양.</summary>
     public float Smoke=4f;
+    /// <name ja="熱の量" en="Heat amount" es="Cantidad de calor" zh="热量" ko="열량"/>
     public float Heat=6f;
     /// <summary>+U の向きへ吹き出す速さ（m/s）。</summary>
+    /// <name ja="噴出速度" en="Emission speed" es="Velocidad de emisión" zh="喷出速度" ko="분출 속도"/>
+    /// <summary xml:lang="en">Speed blown out toward +U (m/s).</summary>
+    /// <summary xml:lang="es">Velocidad de expulsión hacia +U (m/s).</summary>
+    /// <summary xml:lang="zh">朝 +U 方向喷出的速度（m/s）。</summary>
+    /// <summary xml:lang="ko">+U 방향으로 뿜어내는 속도(m/s).</summary>
     public float Speed=1.5f;
 }
 

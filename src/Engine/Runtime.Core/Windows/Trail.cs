@@ -5,15 +5,33 @@ using AIGameEngine.Numerics;
 using AIGameEngine.Runtime.Animation;
 namespace AIGameEngine.Runtime.Windows;
 /// <summary>動いた跡を残す帯（リボン）。Entity が通った所を、<see cref="Seconds"/> 秒の間つなぐ。帯はいつも見る人の方へ面を向ける。色と透け方は <see cref="PrimitiveMaterial"/> か <see cref="SurfaceMaterial"/> で決める。</summary>
+/// <name ja="軌跡" en="Trail" es="Estela" zh="拖尾" ko="트레일"/>
 [SceneComponentOrder(SceneComponentCategory.Rendering,15)]
 public struct Trail(){
     /// <summary>false にすると、今ある跡だけが消えるまで残る。</summary>
+    /// <summary xml:lang="en">When set to false, only the existing trail remains until it disappears.</summary>
+    /// <summary xml:lang="es">Si es false, solo queda la estela actual hasta que desaparece.</summary>
+    /// <summary xml:lang="zh">设为 false 时，仅保留现有轨迹直到消失。</summary>
+    /// <summary xml:lang="ko">false로 하면 지금 있는 자취만 사라질 때까지 남는다.</summary>
+    /// <name ja="発生中" en="Emitting" es="Emitiendo" zh="发射中" ko="방출 중"/>
     public bool Emitting=true;
+    /// <name ja="残る時間（秒）" en="Lifetime (s)" es="Duración (s)" zh="持续时间（秒）" ko="지속 시간(초)"/>
     public float Seconds=0.6f;
     /// <summary>帯を作る点の数（2～256）。</summary>
+    /// <summary xml:lang="en">Number of points forming the ribbon (2 to 256).</summary>
+    /// <summary xml:lang="es">Número de puntos que forman la cinta (2 a 256).</summary>
+    /// <summary xml:lang="zh">构成带子的点数（2～256）。</summary>
+    /// <summary xml:lang="ko">띠를 만드는 점의 수(2～256).</summary>
+    /// <name ja="点の数" en="Point count" es="Número de puntos" zh="点数" ko="점 개수"/>
     public int Points=40;
     /// <summary>今いる所と、いちばん古い所の幅（m）。</summary>
+    /// <summary xml:lang="en">Width at the current position and at the oldest position (m).</summary>
+    /// <summary xml:lang="es">Anchura en la posición actual y en la más antigua (m).</summary>
+    /// <summary xml:lang="zh">当前位置与最旧位置的宽度（米）。</summary>
+    /// <summary xml:lang="ko">지금 있는 곳과 가장 오래된 곳의 너비(m).</summary>
+    /// <name ja="始点の幅（m）" en="Start width (m)" es="Anchura inicial (m)" zh="起始宽度（米）" ko="시작 너비(m)"/>
     public float StartWidth=0.12f;
+    /// <name ja="終点の幅（m）" en="End width (m)" es="Anchura final (m)" zh="末端宽度（米）" ko="끝 너비(m)"/>
     public float EndWidth=0f;
 }
 public struct TrailRuntime:IRuntimeComponent<Trail>{

@@ -5,11 +5,22 @@ using AIGameEngine.Numerics;
 namespace AIGameEngine.Effects;
 
 /// <summary>水が出る所。近くの <see cref="Liquid"/> の箱の、すべてに効く。注ぐ量は、箱の <see cref="Liquid.Pouring"/> で決める。</summary>
+/// <name ja="水の出口" en="Liquid source" es="Fuente de líquido" zh="液体源" ko="액체 소스"/>
 [SceneComponentOrder(SceneComponentCategory.Rendering,34)]
 public struct LiquidSource(){
     /// <summary>出口の半径（m）。</summary>
+    /// <name ja="半径" en="Radius" es="Radio" zh="半径" ko="반경"/>
+    /// <summary xml:lang="en">Radius of the outlet (m).</summary>
+    /// <summary xml:lang="es">Radio de la salida (m).</summary>
+    /// <summary xml:lang="zh">出口半径（m）。</summary>
+    /// <summary xml:lang="ko">출구의 반경(m).</summary>
     public float Radius=0.06f;
     /// <summary>+U の向きへ出る速さ（m/s）。下へ注ぐには、物を逆さにするか、負にする。</summary>
+    /// <name ja="噴出速度" en="Flow speed" es="Velocidad de salida" zh="流出速度" ko="분출 속도"/>
+    /// <summary xml:lang="en">Speed out toward +U (m/s). To pour downward, turn the object upside down or make it negative.</summary>
+    /// <summary xml:lang="es">Velocidad de salida hacia +U (m/s). Para verter hacia abajo, pon el objeto boca abajo o usa un valor negativo.</summary>
+    /// <summary xml:lang="zh">朝 +U 方向流出的速度（m/s）。要向下倾倒，可将物体倒置或设为负值。</summary>
+    /// <summary xml:lang="ko">+U 방향으로 나오는 속도(m/s). 아래로 붓려면 물체를 거꾸로 하거나 음수로 합니다.</summary>
     public float Speed=-1f;
 }
 

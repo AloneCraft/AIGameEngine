@@ -12,6 +12,9 @@ public enum EngineExecutionMode{
 public interface IArchetype{
 }
 
+/// <name ja="エンティティ" en="Entity" es="Entidad" zh="实体" ko="엔티티"/>
+/// <name of="Index" ja="番号" en="Index" es="Índice" zh="索引" ko="인덱스"/>
+/// <name of="Generation" ja="世代" en="Generation" es="Generación" zh="代次" ko="세대"/>
 public readonly record struct Entity(int Index,uint Generation){
     public Entity(int Index):this(Index,1){}
     public int Id=>this.Index;

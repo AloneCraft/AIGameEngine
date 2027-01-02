@@ -24,28 +24,71 @@ public enum ClothPin{
 /// 風（<see cref="Wind"/> と、場面の <see cref="WindSource"/>）と重力で揺れ、<see cref="SoftCollider"/> と床（<see cref="Ground"/>）に当たる。両面から見えるようにするには、<see cref="SurfaceMaterial"/> の両面を使う。
 /// 見た目だけで、ゲームの状態には影響しない。
 /// </summary>
+/// <name ja="布" en="Cloth" es="Tela" zh="布料" ko="천"/>
 [SceneComponentOrder(SceneComponentCategory.Rendering,13)]
 public struct Cloth(){
+    /// <name ja="幅" en="Width" es="Ancho" zh="宽度" ko="너비"/>
     public float Width=2f;
+    /// <name ja="高さ" en="Height" es="Alto" zh="高度" ko="높이"/>
     public float Height=2f;
     /// <summary>横と縦の点の数（3～96）。</summary>
+    /// <summary xml:lang="en">Number of points across and down (3 to 96).</summary>
+    /// <summary xml:lang="es">Número de puntos a lo ancho y a lo alto (3 a 96).</summary>
+    /// <summary xml:lang="zh">横向和纵向的点数（3～96）。</summary>
+    /// <summary xml:lang="ko">가로와 세로의 점 수(3~96).</summary>
+    /// <name ja="横の点の数" en="Columns" es="Columnas" zh="列数" ko="열 수"/>
     public int Columns=33;
+    /// <name ja="縦の点の数" en="Rows" es="Filas" zh="行数" ko="행 수"/>
     public int Rows=33;
+    /// <name ja="留め方" en="Pin" es="Fijación" zh="固定方式" ko="고정 방식"/>
     public ClothPin Pin=ClothPin.TopEdge;
     /// <summary>伸びにくさ（0～1）と、曲がりにくさ（0～1）。</summary>
+    /// <summary xml:lang="en">Resistance to stretching (0 to 1) and to bending (0 to 1).</summary>
+    /// <summary xml:lang="es">Resistencia al estiramiento (0 a 1) y a la flexión (0 a 1).</summary>
+    /// <summary xml:lang="zh">抗拉伸程度（0～1）和抗弯曲程度（0～1）。</summary>
+    /// <summary xml:lang="ko">늘어나기 어려운 정도(0~1)와 구부러지기 어려운 정도(0~1).</summary>
+    /// <name ja="伸びにくさ" en="Stretch stiffness" es="Rigidez al estiramiento" zh="拉伸刚度" ko="신장 강성"/>
     public float Stiffness=1f;
+    /// <name ja="曲がりにくさ" en="Bending stiffness" es="Rigidez a la flexión" zh="弯曲刚度" ko="굽힘 강성"/>
     public float BendStiffness=0.1f;
     /// <summary>揺れが止まる強さ（1 秒あたり）。</summary>
+    /// <summary xml:lang="en">How strongly the swinging dies down (per second).</summary>
+    /// <summary xml:lang="es">Intensidad con la que se detiene el balanceo (por segundo).</summary>
+    /// <summary xml:lang="zh">摆动停止的强度（每秒）。</summary>
+    /// <summary xml:lang="ko">흔들림이 멈추는 강도(초당).</summary>
+    /// <name ja="減衰" en="Damping" es="Amortiguación" zh="阻尼" ko="감쇠"/>
     public float Damping=0.6f;
+    /// <name ja="重力の倍率" en="Gravity scale" es="Escala de gravedad" zh="重力缩放" ko="중력 배율"/>
     public float Gravity=1f;
     /// <summary>風の速さ（m/s、世界の向き）と、むら（0～1）。</summary>
+    /// <summary xml:lang="en">Wind speed (m/s, world direction) and its unevenness (0 to 1).</summary>
+    /// <summary xml:lang="es">Velocidad del viento (m/s, dirección en el mundo) y su irregularidad (0 a 1).</summary>
+    /// <summary xml:lang="zh">风速（m/s，世界方向）和不均匀度（0～1）。</summary>
+    /// <summary xml:lang="ko">바람의 속도(m/s, 월드 방향)와 불규칙함(0~1).</summary>
+    /// <name ja="風の速さ" en="Wind velocity" es="Velocidad del viento" zh="风速" ko="바람 속도"/>
     public Vector3 Wind=Vector3.Zero;
+    /// <name ja="風のむら" en="Gust" es="Ráfagas" zh="阵风" ko="돌풍"/>
     public float Gust=0.5f;
     /// <summary>押しのける物との隙間（m）。</summary>
+    /// <summary xml:lang="en">Gap to objects that push the cloth away (m).</summary>
+    /// <summary xml:lang="es">Separación respecto a los objetos que apartan la tela (m).</summary>
+    /// <summary xml:lang="zh">与推开布料的物体之间的间隙（m）。</summary>
+    /// <summary xml:lang="ko">밀어내는 물체와의 간격(m).</summary>
+    /// <name ja="隙間" en="Collision thickness" es="Grosor de colisión" zh="碰撞厚度" ko="충돌 두께"/>
     public float Thickness=0.02f;
     /// <summary>床の高さ（Entity の場所から上へ、m）。</summary>
+    /// <summary xml:lang="en">Floor height (m, upward from the entity's position).</summary>
+    /// <summary xml:lang="es">Altura del suelo (m, hacia arriba desde la posición de la entidad).</summary>
+    /// <summary xml:lang="zh">地面高度（从 Entity 位置向上，m）。</summary>
+    /// <summary xml:lang="ko">바닥 높이(Entity 위치에서 위로, m).</summary>
+    /// <name ja="床の高さ" en="Ground height" es="Altura del suelo" zh="地面高度" ko="바닥 높이"/>
     public float Ground=-1000f;
     /// <summary>触れた物の上でのすべりにくさ（0～1）。</summary>
+    /// <summary xml:lang="en">How hard it is to slide on a touched object (0 to 1).</summary>
+    /// <summary xml:lang="es">Resistencia a deslizarse sobre un objeto tocado (0 a 1).</summary>
+    /// <summary xml:lang="zh">在接触物体上的不易滑动程度（0～1）。</summary>
+    /// <summary xml:lang="ko">닿은 물체 위에서 미끄러지기 어려운 정도(0~1).</summary>
+    /// <name ja="摩擦" en="Friction" es="Fricción" zh="摩擦力" ko="마찰"/>
     public float Friction=0.4f;
 }
 public struct ClothRuntime:IRuntimeComponent<Cloth>{

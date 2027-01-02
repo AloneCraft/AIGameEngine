@@ -6,24 +6,49 @@ namespace AIGameEngine.Runtime.Windows;
 /// 近づくと場面を読み込み、離れると片付ける場所。読み込んだ場面の根は、この Entity の場所に置く。
 /// 名前は、始めに <see cref="SceneStreaming.Register{TScene}"/> で場面と結び付ける。
 /// </summary>
+/// <name ja="読み込み区域" en="Streamed scene" es="Escena en streaming" zh="流送场景" ko="스트리밍 씬"/>
 [SceneComponentOrder(SceneComponentCategory.Spatial,40)]
 public struct StreamedScene(){
     /// <summary>読み込む場面の名前。</summary>
+    /// <summary xml:lang="en">Name of the scene to load.</summary>
+    /// <summary xml:lang="es">Nombre de la escena que se carga.</summary>
+    /// <summary xml:lang="zh">要加载的场景名称。</summary>
+    /// <summary xml:lang="ko">불러올 씬 이름.</summary>
+    /// <name ja="場面の名前" en="Scene" es="Escena" zh="场景" ko="씬"/>
     public string Scene="";
     /// <summary>見る物がこの距離（m）より近づくと読み込む。</summary>
+    /// <summary xml:lang="en">Loads when the viewer comes closer than this distance (m).</summary>
+    /// <summary xml:lang="es">Se carga cuando el observador se acerca a menos de esta distancia (m).</summary>
+    /// <summary xml:lang="zh">观察者靠近到此距离（m）以内时加载。</summary>
+    /// <summary xml:lang="ko">보는 대상이 이 거리(m)보다 가까워지면 불러옵니다.</summary>
+    /// <name ja="読み込む距離" en="Load distance" es="Distancia de carga" zh="加载距离" ko="로드 거리"/>
     public float LoadDistance=40f;
     /// <summary>この距離（m）より離れると片付ける。<see cref="LoadDistance"/> より小さければ、同じ値として扱う。</summary>
+    /// <summary xml:lang="en">Unloads when farther than this distance (m). If smaller than <see cref="LoadDistance"/>, it is treated as the same value.</summary>
+    /// <summary xml:lang="es">Se descarga al alejarse más de esta distancia (m). Si es menor que <see cref="LoadDistance"/>, se trata como el mismo valor.</summary>
+    /// <summary xml:lang="zh">离开超过此距离（m）时卸载。小于 <see cref="LoadDistance"/> 时按相同值处理。</summary>
+    /// <summary xml:lang="ko">이 거리(m)보다 멀어지면 정리합니다. <see cref="LoadDistance"/>보다 작으면 같은 값으로 봅니다.</summary>
+    /// <name ja="片付ける距離" en="Unload distance" es="Distancia de descarga" zh="卸载距离" ko="언로드 거리"/>
     public float UnloadDistance=50f;
     /// <summary>空でなければ、同じ名前の <see cref="DataLayer"/> が入っている間だけ読み込む。</summary>
+    /// <summary xml:lang="en">If not empty, loads only while a <see cref="DataLayer"/> of the same name is on.</summary>
+    /// <summary xml:lang="es">Si no está vacío, solo se carga mientras haya activado un <see cref="DataLayer"/> con el mismo nombre.</summary>
+    /// <summary xml:lang="zh">不为空时，仅在同名 <see cref="DataLayer"/> 启用期间加载。</summary>
+    /// <summary xml:lang="ko">비어 있지 않으면 같은 이름의 <see cref="DataLayer"/>가 켜져 있는 동안에만 불러옵니다.</summary>
+    /// <name ja="データレイヤー" en="Data layer" es="Capa de datos" zh="数据层" ko="데이터 레이어"/>
     public string Layer="";
 }
 /// <summary>場面の組み合わせを切り替える札。同じ名前の札が 1 つでも入っていれば、その層は入っている。</summary>
+/// <name ja="データレイヤー" en="Data layer" es="Capa de datos" zh="数据层" ko="데이터 레이어"/>
 [SceneComponentOrder(SceneComponentCategory.Spatial,41)]
 public struct DataLayer(){
+    /// <name ja="名前" en="Name" es="Nombre" zh="名称" ko="이름"/>
     public string Name="";
+    /// <name ja="有効" en="Enabled" es="Activada" zh="启用" ko="사용"/>
     public bool On=true;
 }
 /// <summary>この Entity の近くも読み込む。1 つも無ければ、カメラの場所から決める。</summary>
+/// <name ja="読み込みの中心" en="Streaming source" es="Origen de streaming" zh="流送源" ko="스트리밍 소스"/>
 [SceneComponentOrder(SceneComponentCategory.Spatial,42)]
 public struct StreamingSource;
 /// <summary><see cref="StreamedScene"/> の今の様子。</summary>

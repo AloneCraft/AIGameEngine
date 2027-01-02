@@ -8,17 +8,40 @@ namespace AIGameEngine.Runtime.Windows;
 /// 世界の中に立つ、厚みのある文字。+F へ向かって見ると正しく読める。照明と影を受け、ほかの物に隠れる。色と質感は同じ Entity の <see cref="PrimitiveMaterial"/> で決める。
 /// 文字列を変えると形を作り直す。毎フレーム変わる長い文には <see cref="ScreenText"/> のほうが軽い。光る材質にすると、文字の表面だけが光る。
 /// </summary>
+/// <name ja="3D テキスト" en="3D text" es="Texto 3D" zh="3D 文本" ko="3D 텍스트"/>
 [SceneComponentOrder(SceneComponentCategory.Rendering,6)]
 public struct WorldText(){
+    /// <name ja="テキスト" en="Text" es="Texto" zh="文本" ko="텍스트"/>
     public string Text="";
     /// <summary>焼き付け済みの字体。<see cref="ScreenText.Font"/> と同じ道を書く。</summary>
+    /// <summary xml:lang="en">Baked font. Write the same path as <see cref="ScreenText.Font"/>.</summary>
+    /// <summary xml:lang="es">Fuente precocinada. Se escribe la misma ruta que en <see cref="ScreenText.Font"/>.</summary>
+    /// <summary xml:lang="zh">已烘焙的字体。填写与 <see cref="ScreenText.Font"/> 相同的路径。</summary>
+    /// <summary xml:lang="ko">구워 둔 글꼴. <see cref="ScreenText.Font"/>와 같은 경로를 쓴다.</summary>
+    /// <name ja="フォント" en="Font" es="Fuente" zh="字体" ko="폰트"/>
     public string Font=ScreenUi.RobotoRegular;
     /// <summary>1 em の高さ（m）。</summary>
+    /// <summary xml:lang="en">Height of 1 em (m).</summary>
+    /// <summary xml:lang="es">Altura de 1 em (m).</summary>
+    /// <summary xml:lang="zh">1 em 的高度（米）。</summary>
+    /// <summary xml:lang="ko">1 em의 높이(m).</summary>
+    /// <name ja="文字の高さ（m）" en="Text size (m)" es="Tamaño de texto (m)" zh="文字大小（米）" ko="글자 크기(m)"/>
     public float Size=0.5f;
     /// <summary>厚み（m）。</summary>
+    /// <summary xml:lang="en">Thickness (m).</summary>
+    /// <summary xml:lang="es">Grosor (m).</summary>
+    /// <summary xml:lang="zh">厚度（米）。</summary>
+    /// <summary xml:lang="ko">두께(m).</summary>
+    /// <name ja="厚み（m）" en="Depth (m)" es="Profundidad (m)" zh="厚度（米）" ko="두께(m)"/>
     public float Depth=0.05f;
     /// <summary>空の行の高さ（m）。段落の間を変える。0 なら、ほかの行と同じ。</summary>
+    /// <summary xml:lang="en">Height of an empty line (m). Changes the space between paragraphs. 0 means the same as other lines.</summary>
+    /// <summary xml:lang="es">Altura de una línea vacía (m). Cambia el espacio entre párrafos. Con 0 es igual que las demás.</summary>
+    /// <summary xml:lang="zh">空行的高度（米）。用于改变段落间距。为 0 时与其他行相同。</summary>
+    /// <summary xml:lang="ko">빈 줄의 높이(m). 문단 사이를 바꾼다. 0이면 다른 줄과 같다.</summary>
+    /// <name ja="空行の高さ（m）" en="Empty line height (m)" es="Altura de línea vacía (m)" zh="空行高度（米）" ko="빈 줄 높이(m)"/>
     public float EmptyLineHeight=0f;
+    /// <name ja="揃え" en="Alignment" es="Alineación" zh="对齐方式" ko="정렬"/>
     public TextAlignment Alignment=TextAlignment.Center;
 }
 public struct WorldTextRuntime:IRuntimeComponent<WorldText>{

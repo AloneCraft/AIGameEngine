@@ -14,36 +14,98 @@ namespace AIGameEngine.Runtime.Windows;
 /// <see cref="JointAttachment"/> を付けた Entity の子に置くと、体の動きに付いて動く。色と質感は <see cref="PrimitiveMaterial"/> か <see cref="SurfaceMaterial"/> で決める。
 /// 全部の毛を計算せず、一部の「芯」の毛を動かして、残りはそれにならう。見た目だけで、ゲームの状態には影響しない。
 /// </summary>
+/// <name ja="髪の毛" en="Hair" es="Pelo" zh="毛发" ko="헤어"/>
 [SceneComponentOrder(SceneComponentCategory.Rendering,10)]
 public struct Hair(){
     public const int MaximumStrands=HairStrands.MaximumStrands;
     /// <summary>毛筋の素材（.cgehair）の道。決めたときは、長さ・節の数・生える範囲・うねりは素材の形で決まり、下の値は使わない。</summary>
+    /// <summary xml:lang="en">Path of the hair strand asset (.cgehair). When set, length, segment count, growth area and waviness come from the asset shape, and the values below are not used.</summary>
+    /// <summary xml:lang="es">Ruta del recurso de mechones (.cgehair). Si se indica, la longitud, los segmentos, la zona de crecimiento y la ondulación vienen del recurso y los valores de abajo no se usan.</summary>
+    /// <summary xml:lang="zh">发丝资产（.cgehair）的路径。指定后，长度、节数、生长范围和卷曲由资产形状决定，下面的值不使用。</summary>
+    /// <summary xml:lang="ko">머리카락 가닥 애셋(.cgehair)의 경로. 지정하면 길이, 마디 수, 자라는 범위, 웨이브는 애셋 형태로 정해지며 아래 값은 쓰지 않습니다.</summary>
+    /// <name ja="毛筋の素材" en="Hair asset" es="Recurso de pelo" zh="毛发资产" ko="헤어 애셋"/>
     public string Asset="";
     /// <summary>毛の数。素材の毛のほうが少なければ、素材の数になる。0 なら生えない（あとから素材を付けるとき）。</summary>
+    /// <summary xml:lang="en">Number of hairs. If the asset has fewer, its count is used. 0 grows none (when attaching an asset later).</summary>
+    /// <summary xml:lang="es">Número de cabellos. Si el recurso tiene menos, se usa su número. Con 0 no crece ninguno (para añadir un recurso después).</summary>
+    /// <summary xml:lang="zh">毛发数量。资产中的毛发较少时使用资产的数量。为 0 时不生长（之后再添加资产时）。</summary>
+    /// <summary xml:lang="ko">머리카락 수. 애셋의 머리카락이 더 적으면 애셋의 수가 됩니다. 0이면 나지 않습니다(나중에 애셋을 붙일 때).</summary>
+    /// <name ja="毛の数" en="Strand count" es="Número de cabellos" zh="发丝数" ko="가닥 수"/>
     public int Strands=3000;
     /// <summary>動きを計算する毛の数。</summary>
+    /// <summary xml:lang="en">Number of hairs whose motion is computed.</summary>
+    /// <summary xml:lang="es">Número de cabellos cuyo movimiento se calcula.</summary>
+    /// <summary xml:lang="zh">计算运动的毛发数量。</summary>
+    /// <summary xml:lang="ko">움직임을 계산하는 머리카락 수.</summary>
+    /// <name ja="芯の毛の数" en="Guide count" es="Número de guías" zh="引导线数量" ko="가이드 수"/>
     public int Guides=150;
     /// <summary>1 本の節の数。</summary>
+    /// <summary xml:lang="en">Number of segments per hair.</summary>
+    /// <summary xml:lang="es">Número de segmentos por cabello.</summary>
+    /// <summary xml:lang="zh">每根的节数。</summary>
+    /// <summary xml:lang="ko">한 가닥의 마디 수.</summary>
+    /// <name ja="節の数" en="Segments" es="Segmentos" zh="分段数" ko="마디 수"/>
     public int Segments=10;
+    /// <name ja="長さ" en="Length" es="Longitud" zh="长度" ko="길이"/>
     public float Length=0.35f;
     /// <summary>長さのばらつき（割合）。</summary>
+    /// <summary xml:lang="en">Variation of length (ratio).</summary>
+    /// <summary xml:lang="es">Variación de la longitud (proporción).</summary>
+    /// <summary xml:lang="zh">长度的偏差（比例）。</summary>
+    /// <summary xml:lang="ko">길이의 편차(비율).</summary>
+    /// <name ja="長さのばらつき" en="Length jitter" es="Variación de longitud" zh="长度随机性" ko="길이 편차"/>
     public float LengthJitter=0.2f;
+    /// <name ja="頭の半径" en="Head radius" es="Radio de la cabeza" zh="头部半径" ko="머리 반지름"/>
     public float RootRadius=0.14f;
     /// <summary>生える範囲。上（+U）からの角度。</summary>
+    /// <summary xml:lang="en">Growth area. Angle from the top (+U).</summary>
+    /// <summary xml:lang="es">Zona de crecimiento. Ángulo desde arriba (+U).</summary>
+    /// <summary xml:lang="zh">生长范围。从顶部（+U）起的角度。</summary>
+    /// <summary xml:lang="ko">자라는 범위. 위(+U)에서부터의 각도.</summary>
+    /// <name ja="生える範囲" en="Coverage" es="Cobertura" zh="覆盖范围" ko="덮는 범위"/>
     [Angle(AngleUnit.Radians)]public float Coverage=1.7f;
+    /// <name ja="根元の太さ" en="Root width" es="Grosor en la raíz" zh="发根宽度" ko="뿌리 굵기"/>
     public float RootWidth=0.0022f;
+    /// <name ja="毛先の太さ" en="Tip width" es="Grosor en la punta" zh="发梢宽度" ko="끝 굵기"/>
     public float TipWidth=0.0006f;
     /// <summary>生えた形へ戻る強さ（0～1）。1 なら揺れない（眉やまつ毛）。</summary>
+    /// <summary xml:lang="en">Strength of returning to the grown shape (0 to 1). 1 means no swinging (eyebrows and eyelashes).</summary>
+    /// <summary xml:lang="es">Fuerza para volver a la forma original (0 a 1). Con 1 no se balancea (cejas y pestañas).</summary>
+    /// <summary xml:lang="zh">恢复生长形状的强度（0～1）。为 1 时不摆动（眉毛和睫毛）。</summary>
+    /// <summary xml:lang="ko">자란 형태로 돌아가는 강도(0~1). 1이면 흔들리지 않습니다(눈썹과 속눈썹).</summary>
+    /// <name ja="戻る強さ" en="Stiffness" es="Rigidez" zh="刚度" ko="강성"/>
     public float Stiffness=0.25f;
     /// <summary>揺れが止まる強さ（0～1）。</summary>
+    /// <summary xml:lang="en">How strongly the swinging dies down (0 to 1).</summary>
+    /// <summary xml:lang="es">Intensidad con la que se detiene el balanceo (0 a 1).</summary>
+    /// <summary xml:lang="zh">摆动停止的强度（0～1）。</summary>
+    /// <summary xml:lang="ko">흔들림이 멈추는 강도(0~1).</summary>
+    /// <name ja="減衰" en="Damping" es="Amortiguación" zh="阻尼" ko="감쇠"/>
     public float Damping=0.08f;
     /// <summary>1 本ずつのうねりの大きさ（m）。</summary>
+    /// <summary xml:lang="en">Size of the waviness of each hair (m).</summary>
+    /// <summary xml:lang="es">Tamaño de la ondulación de cada cabello (m).</summary>
+    /// <summary xml:lang="zh">每根毛发卷曲的大小（m）。</summary>
+    /// <summary xml:lang="ko">가닥마다의 웨이브 크기(m).</summary>
+    /// <name ja="うねり" en="Curl" es="Rizo" zh="卷曲" ko="컬"/>
     public float Curl=0.01f;
     /// <summary>風の速さ（m/s、世界の向き）。場面の <see cref="WindSource"/> の風も、これに足す。</summary>
+    /// <summary xml:lang="en">Wind speed (m/s, world direction). The wind of the scene's <see cref="WindSource"/> is added to this.</summary>
+    /// <summary xml:lang="es">Velocidad del viento (m/s, dirección en el mundo). Se le suma el viento de <see cref="WindSource"/> de la escena.</summary>
+    /// <summary xml:lang="zh">风速（m/s，世界方向）。场景中 <see cref="WindSource"/> 的风也会叠加。</summary>
+    /// <summary xml:lang="ko">바람의 속도(m/s, 월드 방향). 씬의 <see cref="WindSource"/> 바람도 여기에 더합니다.</summary>
+    /// <name ja="風 R" en="Wind R" es="Viento R" zh="风 R" ko="바람 R"/>
     public float WindR=0f;
+    /// <name ja="風 U" en="Wind U" es="Viento U" zh="风 U" ko="바람 U"/>
     public float WindU=0f;
+    /// <name ja="風 F" en="Wind F" es="Viento F" zh="风 F" ko="바람 F"/>
     public float WindF=0f;
     /// <summary>重力の倍率。</summary>
+    /// <summary xml:lang="en">Gravity multiplier.</summary>
+    /// <summary xml:lang="es">Multiplicador de gravedad.</summary>
+    /// <summary xml:lang="zh">重力倍率。</summary>
+    /// <summary xml:lang="ko">중력 배율.</summary>
+    /// <name ja="重力の倍率" en="Gravity scale" es="Escala de gravedad" zh="重力缩放" ko="중력 배율"/>
     public float Gravity=1f;
 }
 public struct HairRuntime:IRuntimeComponent<Hair>{

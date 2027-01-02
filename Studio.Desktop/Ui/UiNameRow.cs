@@ -5,13 +5,13 @@ namespace AIGameEngine.Studio;
 /// <summary>名前だけの一覧の 1 行。種類に合うアイコンを付け、ファイルは名前を先に、フォルダーを後ろに薄く出す。</summary>
 public sealed partial class UiNameRow:UserControl{
     public static readonly DependencyProperty ValueProperty=DependencyProperty.Register(
-        nameof(Value),typeof(string),typeof(UiNameRow),new PropertyMetadata("",(Target,_)=>((UiNameRow)Target).Draw()));
+        nameof(Value),typeof(object),typeof(UiNameRow),new PropertyMetadata("",(Target,_)=>((UiNameRow)Target).Draw()));
     private string Kind="file";
 
     public UiNameRow()=>this.IsTabStop=false;
 
-    public string Value{
-        get=>(string)this.GetValue(ValueProperty);
+    public object Value{
+        get=>this.GetValue(ValueProperty);
         set=>this.SetValue(ValueProperty,value);
     }
     /// <summary>一覧の種類。<c>file</c>、<c>game</c>、<c>template</c>、<c>component</c>、<c>group</c> のどれか。</summary>
@@ -21,14 +21,15 @@ public sealed partial class UiNameRow:UserControl{
     }
 
     private void Draw(){
-        var Text=this.Value??"";
+        var Text=this.Value?.ToString()??"";
+        var Shown=this.Value is UiTitle Title?Title.Label:Text;
         if(this.Kind!="file"){
             this.Content=Ui.Line(this.Kind switch{
                 "template"=>TemplateIcon(Text),
                 "component"=>ComponentIcon(Text),
                 "group"=>"struct",
                 _=>"game",
-            },Text);
+            },Shown);
             return;
         }
         var Folder=Path.GetDirectoryName(Text)?.Replace('\\','/');
@@ -81,7 +82,7 @@ public sealed partial class UiNameRow:UserControl{
         var Icon=NodeIcon(Types,HasChildren);
         if(Icon=="folder"){return T("フォルダー","Folder","Carpeta","文件夹","폴더");}
         var Found=Types.FirstOrDefault(Type=>ComponentIcon(Type)==Icon);
-        return Found==null?T("アクター","Actor","Actor","Actor","액터"):Found[(Found.LastIndexOf('.')+1)..];
+        return Found==null?T("アクター","Actor","Actor","Actor","액터"):AIGameEngine.Authoring.ComponentCatalog.LabelOf(Found);
     }
 
     internal static string FileIcon(string PathName)=>Path.GetExtension(PathName).ToLowerInvariant() switch{
@@ -90,4 +91,8 @@ public sealed partial class UiNameRow:UserControl{
         ".json"=>"json",
         _=>"file",
     };
+}
+/// <summary>見出しの名前。<see cref="Name"/> は API の名前で、絵はこれで選ぶ。画面には <see cref="Label"/> を出す。</summary>
+internal sealed record UiTitle(string Name,string Label){
+    public override string ToString()=>this.Name;
 }

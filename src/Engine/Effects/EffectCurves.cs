@@ -9,10 +9,21 @@ namespace AIGameEngine.Effects;
 /// 点は「寿命の割合 値」をカンマで並べて書き、間は直線で結ぶ。例: <c>"0 0.03, 1 0"</c>。数 1 つなら、ずっとその値になる。
 /// 点の数や形を変えても、GPU の計算は翻訳し直さない。
 /// </summary>
+/// <name ja="寿命で変わる値" en="Value over life" es="Valor a lo largo de la vida" zh="随生命周期变化的值" ko="수명에 따른 값"/>
 public struct OverLife{
     /// <summary>値の曲線。「寿命の割合 値」をカンマで並べる。例: "0 0.03, 1 0"。数 1 つなら一定。</summary>
+    /// <name ja="曲線" en="Curve" es="Curva" zh="曲线" ko="커브"/>
+    /// <summary xml:lang="en">Value curve: "life ratio value" pairs separated by commas, e.g. "0 0.03, 1 0". A single number is constant.</summary>
+    /// <summary xml:lang="es">Curva de valores: pares «fracción de vida valor» separados por comas, p. ej. "0 0.03, 1 0". Un solo número es constante.</summary>
+    /// <summary xml:lang="zh">数值曲线：用逗号分隔的“生命周期比例 值”，例如 "0 0.03, 1 0"。只写一个数则保持不变。</summary>
+    /// <summary xml:lang="ko">값의 커브. '수명 비율 값'을 쉼표로 나열합니다. 예: "0 0.03, 1 0". 수가 하나면 일정합니다.</summary>
     public string?Keys;
     /// <summary>粒ごとにばらつかせるときの、上の端の曲線。空なら、ばらつかない。</summary>
+    /// <name ja="上限の曲線" en="Upper curve" es="Curva superior" zh="上限曲线" ko="상한 커브"/>
+    /// <summary xml:lang="en">Upper curve used to vary values per particle. Empty means no variation.</summary>
+    /// <summary xml:lang="es">Curva del extremo superior para variar por partícula. Si está vacía no hay variación.</summary>
+    /// <summary xml:lang="zh">让各粒子产生差异时的上端曲线。留空则没有差异。</summary>
+    /// <summary xml:lang="ko">입자마다 다르게 할 때의 위쪽 끝 커브. 비우면 차이가 없습니다.</summary>
     public string?High;
 
     public static implicit operator OverLife(float Value)=>new(){Keys=CurveTable.Text(Value)};
@@ -25,10 +36,21 @@ public struct OverLife{
 }
 
 /// <summary><see cref="OverLife"/> の、数 3 つの版。色や向きに使う。点は「寿命の割合 X Y Z」と書く。例: <c>"0 1 0.6 0.2, 1 0 0 0"</c>。</summary>
+/// <name ja="寿命で変わる3つの値" en="Vector over life" es="Vector a lo largo de la vida" zh="随生命周期变化的向量" ko="수명에 따른 벡터"/>
 public struct OverLife3{
     /// <summary>値の曲線。「寿命の割合 X Y Z」をカンマで並べる。例: "0 1 0.6 0.2, 1 0 0 0"。数 3 つなら一定。</summary>
+    /// <name ja="曲線" en="Curve" es="Curva" zh="曲线" ko="커브"/>
+    /// <summary xml:lang="en">Value curve: "life ratio X Y Z" entries separated by commas, e.g. "0 1 0.6 0.2, 1 0 0 0". Three numbers alone are constant.</summary>
+    /// <summary xml:lang="es">Curva de valores: entradas «fracción de vida X Y Z» separadas por comas, p. ej. "0 1 0.6 0.2, 1 0 0 0". Solo tres números son constantes.</summary>
+    /// <summary xml:lang="zh">数值曲线：用逗号分隔的“生命周期比例 X Y Z”，例如 "0 1 0.6 0.2, 1 0 0 0"。只写三个数则保持不变。</summary>
+    /// <summary xml:lang="ko">값의 커브. '수명 비율 X Y Z'를 쉼표로 나열합니다. 예: "0 1 0.6 0.2, 1 0 0 0". 수가 셋이면 일정합니다.</summary>
     public string?Keys;
     /// <summary>粒ごとにばらつかせるときの、上の端の曲線。空なら、ばらつかない。</summary>
+    /// <name ja="上限の曲線" en="Upper curve" es="Curva superior" zh="上限曲线" ko="상한 커브"/>
+    /// <summary xml:lang="en">Upper curve used to vary values per particle. Empty means no variation.</summary>
+    /// <summary xml:lang="es">Curva del extremo superior para variar por partícula. Si está vacía no hay variación.</summary>
+    /// <summary xml:lang="zh">让各粒子产生差异时的上端曲线。留空则没有差异。</summary>
+    /// <summary xml:lang="ko">입자마다 다르게 할 때의 위쪽 끝 커브. 비우면 차이가 없습니다.</summary>
     public string?High;
 
     public static implicit operator OverLife3(Vector3 Value)=>new(){Keys=CurveTable.Text(Value)};

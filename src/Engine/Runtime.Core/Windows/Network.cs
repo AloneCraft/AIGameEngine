@@ -18,22 +18,53 @@ public enum NetworkRole:byte{
 /// 通信の口 1 つ。同じ <see cref="Session"/> の番号の <see cref="Replicated"/> を写す。1 つのプログラムの中に、親機と子機の両方を置いてもよい。
 /// 既定では、この PC の中だけで通信する。
 /// </summary>
+/// <name ja="通信の口" en="Network session" es="Sesión de red" zh="网络会话" ko="네트워크 세션"/>
 [SceneComponentOrder(SceneComponentCategory.Spatial,50)]
 public struct NetworkSession(){
+    /// <name ja="番号" en="Session" es="Sesión" zh="会话编号" ko="세션 번호"/>
     public int Session=1;
+    /// <name ja="役割" en="Role" es="Rol" zh="角色" ko="역할"/>
     public NetworkRole Role=NetworkRole.Off;
     /// <summary>子機がつなぐ先。IP アドレスで書く。</summary>
+    /// <summary xml:lang="en">Destination a client connects to. Written as an IP address.</summary>
+    /// <summary xml:lang="es">Destino al que se conecta el cliente. Se escribe como dirección IP.</summary>
+    /// <summary xml:lang="zh">子机连接的目标。用 IP 地址填写。</summary>
+    /// <summary xml:lang="ko">클라이언트가 접속할 곳. IP 주소로 씁니다.</summary>
+    /// <name ja="接続先" en="Address" es="Dirección" zh="地址" ko="주소"/>
     public string Address="127.0.0.1";
+    /// <name ja="ポート" en="Port" es="Puerto" zh="端口" ko="포트"/>
     public int Port=47800;
     /// <summary>親機が、ほかの PC からも受け取る。</summary>
+    /// <summary xml:lang="en">The host also receives from other PCs.</summary>
+    /// <summary xml:lang="es">El anfitrión también recibe desde otros PC.</summary>
+    /// <summary xml:lang="zh">主机也接收来自其他 PC 的数据。</summary>
+    /// <summary xml:lang="ko">호스트가 다른 PC에서도 받습니다.</summary>
+    /// <name ja="他の PC を受ける" en="Accept remote" es="Aceptar remotos" zh="接受远程连接" ko="원격 허용"/>
     public bool AcceptRemote=false;
     /// <summary>1 秒に姿を送る回数。</summary>
+    /// <summary xml:lang="en">Number of times per second the pose is sent.</summary>
+    /// <summary xml:lang="es">Número de veces por segundo que se envía la pose.</summary>
+    /// <summary xml:lang="zh">每秒发送姿态的次数。</summary>
+    /// <summary xml:lang="ko">1초에 자세를 보내는 횟수.</summary>
+    /// <name ja="毎秒の送信回数" en="Send rate" es="Frecuencia de envío" zh="发送频率" ko="전송 빈도"/>
     public float SendRate=20f;
     /// <summary>子機が見せる姿を遅らせる時間（秒）。間を補って、動きを滑らかにする。</summary>
+    /// <summary xml:lang="en">Time by which the client delays the shown pose (seconds). Interpolates to smooth motion.</summary>
+    /// <summary xml:lang="es">Tiempo que el cliente retrasa la pose mostrada (segundos). Interpola para suavizar el movimiento.</summary>
+    /// <summary xml:lang="zh">子机延迟显示姿态的时间（秒）。通过插值使运动平滑。</summary>
+    /// <summary xml:lang="ko">클라이언트가 보여 주는 자세를 늦추는 시간(초). 사이를 보간해 움직임을 부드럽게 합니다.</summary>
+    /// <name ja="表示の遅れ" en="Display delay" es="Retardo de visualización" zh="显示延迟" ko="표시 지연"/>
     public float ShowDelay=0.12f;
     /// <summary>試すための遅れ・ばらつき（秒）と、欠ける割合（0～1）。送る側で起こす。</summary>
+    /// <summary xml:lang="en">Delay and jitter (seconds) and loss ratio (0 to 1) for testing. Applied on the sending side.</summary>
+    /// <summary xml:lang="es">Retardo, variación (segundos) y proporción de pérdida (0 a 1) para pruebas. Se aplican en el emisor.</summary>
+    /// <summary xml:lang="zh">用于测试的延迟、抖动（秒）和丢包比例（0～1）。在发送端产生。</summary>
+    /// <summary xml:lang="ko">시험용 지연·흔들림(초)과 손실 비율(0~1). 보내는 쪽에서 발생시킵니다.</summary>
+    /// <name ja="試験の遅れ" en="Test delay" es="Retardo de prueba" zh="测试延迟" ko="테스트 지연"/>
     public float TestDelay=0f;
+    /// <name ja="試験のばらつき" en="Test jitter" es="Variación de prueba" zh="测试抖动" ko="테스트 지터"/>
     public float TestJitter=0f;
+    /// <name ja="試験の欠ける割合" en="Test loss" es="Pérdida de prueba" zh="测试丢包率" ko="테스트 손실률"/>
     public float TestLoss=0f;
 }
 /// <summary>口の今の様子。</summary>
@@ -49,12 +80,24 @@ public struct NetworkSessionState:IRuntimeComponent<NetworkSession>{
 /// <summary>
 /// 親機から子機へ、場所・向き・値を写す物。親機の側と子機の側で、同じ <see cref="Id"/> を付ける。
 /// </summary>
+/// <name ja="通信で写す物" en="Replicated" es="Replicado" zh="复制对象" ko="복제 대상"/>
 [SceneComponentOrder(SceneComponentCategory.Spatial,51)]
 public struct Replicated(){
     /// <summary>どの口で写すか。<see cref="NetworkSession.Session"/> の番号。</summary>
+    /// <summary xml:lang="en">Which port replicates it. The number of <see cref="NetworkSession.Session"/>.</summary>
+    /// <summary xml:lang="es">Por qué puerta se replica. El número de <see cref="NetworkSession.Session"/>.</summary>
+    /// <summary xml:lang="zh">通过哪个通信口复制。<see cref="NetworkSession.Session"/> 的编号。</summary>
+    /// <summary xml:lang="ko">어느 통신구로 복제할지. <see cref="NetworkSession.Session"/>의 번호.</summary>
+    /// <name ja="口の番号" en="Session" es="Sesión" zh="会话编号" ko="세션 번호"/>
     public int Session=1;
+    /// <name ja="ID" en="ID" es="ID" zh="ID" ko="ID"/>
     public int Id=1;
     /// <summary>一緒に写す、ゲームの値。</summary>
+    /// <summary xml:lang="en">Game value replicated together.</summary>
+    /// <summary xml:lang="es">Valor del juego que se replica a la vez.</summary>
+    /// <summary xml:lang="zh">一起复制的游戏数值。</summary>
+    /// <summary xml:lang="ko">함께 복제하는 게임 값.</summary>
+    /// <name ja="値" en="Value" es="Valor" zh="值" ko="값"/>
     public long Value=0;
 }
 /// <summary>写しの今の様子。</summary>

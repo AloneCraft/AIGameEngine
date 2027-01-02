@@ -344,7 +344,7 @@ internal sealed partial class StudioUiProbe(WorkspaceOptions Options,string Outp
         Nodes.SelectedItem=Nodes.Items.Cast<Grid>().Single(Row=>((SceneEntry)Row.Tag).Id=="lamp");
         await Task.Delay(200);
         var Cards=this.Find<StackPanel>("ComponentCards").Children.Cast<Expander>().ToArray();
-        Require(Cards.Select(Card=>(string)Card.Header).SequenceEqual(["Transform","ProbeLamp"]),"部品の並びが一致しません。");
+        Require(Cards.Select(Card=>Card.Header.ToString()).SequenceEqual(["Transform","ProbeLamp"]),"部品の並びが一致しません。");
         Cards[1].IsExpanded=true;
         await Task.Delay(60);
         await this.Picture("detail-100");
@@ -352,7 +352,7 @@ internal sealed partial class StudioUiProbe(WorkspaceOptions Options,string Outp
         foreach(var Text in new[]{"Enabled","Power","Lux","Color","Mode","Label"}){Require(Texts.Contains(Text),"詳細に "+Text+" がありません。");}
         Require(Texts.Any(Text=>Text.StartsWith("OldName は C# にありません",StringComparison.Ordinal)),"C# にない値が示されません。");
         Require(!AssetReferenceProbe.Descendants(Cards[0]).OfType<TextBlock>().Any(Text=>Text.Text=="Frame")
-            &&!AssetReferenceProbe.Descendants(Cards[0]).OfType<Expander>().Any(Section=>(string?)Section.Header=="Frame"),"識別用の値が画面に出ています。");
+            &&!AssetReferenceProbe.Descendants(Cards[0]).OfType<Expander>().Any(Section=>Section.Header?.ToString()=="Frame"),"識別用の値が画面に出ています。");
         Require((string?)this.Named<ComboBox>("Mode").SelectedItem=="Blink"&&this.Named<CheckBox>("Enabled").IsChecked==true
             &&this.Named<TextBox>("Power.Lux").Text=="800"&&this.Named<TextBox>("Flicker.Steps").Text=="4","C# の既定値と保存した値が欄に出ません。");
         Require(this.Named<TextBox>("Position.R").Text=="0","小さい値が 3 桁で表示されません。");

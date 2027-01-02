@@ -17,20 +17,40 @@ public enum SpriteFacing:byte{
 /// <summary>
 /// 1 枚の絵の板。絵は同じ Entity の <see cref="SurfaceMaterial"/> で決める。1 枚の画像に並べたコマを、順に見せて動かせる。Entity の場所が、絵の下の真ん中。
 /// </summary>
+/// <name ja="スプライト" en="Sprite" es="Sprite" zh="精灵" ko="스프라이트"/>
 [SceneComponentOrder(SceneComponentCategory.Rendering,22)]
 public struct Sprite(){
+    /// <name ja="幅" en="Width" es="Ancho" zh="宽度" ko="너비"/>
     public float Width=1f;
+    /// <name ja="高さ" en="Height" es="Alto" zh="高度" ko="높이"/>
     public float Height=1f;
     /// <summary>画像に並んでいるコマの、横と縦の数。</summary>
+    /// <summary xml:lang="en">Number of frames across and down in the image.</summary>
+    /// <summary xml:lang="es">Número de fotogramas a lo ancho y a lo alto de la imagen.</summary>
+    /// <summary xml:lang="zh">图像中横向和纵向排列的帧数。</summary>
+    /// <summary xml:lang="ko">이미지에 배열된 프레임의 가로와 세로 수.</summary>
+    /// <name ja="横のコマ数" en="Columns" es="Columnas" zh="列数" ko="열 수"/>
     public int Columns=1;
+    /// <name ja="縦のコマ数" en="Rows" es="Filas" zh="行数" ko="행 수"/>
     public int Rows=1;
     /// <summary>始めのコマの番号（左上が 0、右へ、次の段へ）と、使うコマの数。</summary>
+    /// <summary xml:lang="en">Number of the first frame (top left is 0, rightward, then the next row) and number of frames used.</summary>
+    /// <summary xml:lang="es">Número del primer fotograma (arriba a la izquierda es 0, hacia la derecha y luego la fila siguiente) y cantidad de fotogramas usados.</summary>
+    /// <summary xml:lang="zh">起始帧编号（左上为 0，向右，再到下一行）和使用的帧数。</summary>
+    /// <summary xml:lang="ko">시작 프레임 번호(왼쪽 위가 0, 오른쪽으로, 다음 줄로)와 사용하는 프레임 수.</summary>
+    /// <name ja="始めのコマ" en="First frame" es="Primer fotograma" zh="起始帧" ko="시작 프레임"/>
     public int First=0;
+    /// <name ja="コマの数" en="Frame count" es="Número de fotogramas" zh="帧数" ko="프레임 수"/>
     public int Count=1;
+    /// <name ja="毎秒のコマ数" en="Frames per second" es="Fotogramas por segundo" zh="每秒帧数" ko="초당 프레임 수"/>
     public float FramesPerSecond=0f;
+    /// <name ja="繰り返す" en="Loop" es="Bucle" zh="循环" ko="반복"/>
     public bool Loop=true;
+    /// <name ja="左右反転" en="Flip X" es="Voltear X" zh="水平翻转" ko="좌우 반전"/>
     public bool FlipX=false;
+    /// <name ja="上下反転" en="Flip Y" es="Voltear Y" zh="垂直翻转" ko="상하 반전"/>
     public bool FlipY=false;
+    /// <name ja="向き" en="Facing" es="Orientación" zh="朝向" ko="방향"/>
     public SpriteFacing Facing=SpriteFacing.Fixed;
 }
 public struct SpriteRuntime:IRuntimeComponent<Sprite>{
@@ -43,14 +63,28 @@ public struct SpriteRuntime:IRuntimeComponent<Sprite>{
 /// <summary>
 /// 絵のタイルを文字で並べた面。1 文字が 1 マスで、<see cref="Symbols"/> の何番目の文字かが、画像の中のタイルの番号になる。Entity の場所が左下の角、右が +R、上が +U、表は -F。
 /// </summary>
+/// <name ja="タイルマップ" en="Tile map" es="Mapa de mosaicos" zh="瓦片地图" ko="타일 맵"/>
 [SceneComponentOrder(SceneComponentCategory.Rendering,23)]
 public struct TileMap(){
     /// <summary>上の段から順に、<c>/</c> で区切って書く。空白と、<see cref="Symbols"/> に無い文字のマスは空く。</summary>
+    /// <summary xml:lang="en">Written from the top row, separated by <c>/</c>. Spaces and characters not in <see cref="Symbols"/> leave the cell empty.</summary>
+    /// <summary xml:lang="es">Se escribe desde la fila superior, separando con <c>/</c>. Los espacios y los caracteres que no están en <see cref="Symbols"/> dejan la celda vacía.</summary>
+    /// <summary xml:lang="zh">从最上面一行开始按顺序书写，用 <c>/</c> 分隔。空格和 <see cref="Symbols"/> 中没有的字符所在格子为空。</summary>
+    /// <summary xml:lang="ko">위 줄부터 순서대로 <c>/</c>로 구분해 쓴다. 공백과 <see cref="Symbols"/>에 없는 문자의 칸은 비워진다.</summary>
+    /// <name ja="タイルの並び" en="Tiles" es="Mosaicos" zh="瓦片排列" ko="타일 배치"/>
     public string Tiles="";
+    /// <name ja="タイルの文字" en="Symbols" es="Símbolos" zh="瓦片符号" ko="타일 문자"/>
     public string Symbols="";
+    /// <name ja="タイルの大きさ" en="Tile size" es="Tamaño de mosaico" zh="瓦片大小" ko="타일 크기"/>
     public float TileSize=1f;
     /// <summary>画像に並んでいるタイルの、横と縦の数。</summary>
+    /// <summary xml:lang="en">Number of tiles arranged horizontally and vertically in the image.</summary>
+    /// <summary xml:lang="es">Número de mosaicos en horizontal y vertical dentro de la imagen.</summary>
+    /// <summary xml:lang="zh">图像中横向和纵向排列的瓦片数量。</summary>
+    /// <summary xml:lang="ko">이미지에 배치된 타일의 가로와 세로 개수.</summary>
+    /// <name ja="画像の列数" en="Image columns" es="Columnas de la imagen" zh="图像列数" ko="이미지 열 수"/>
     public int Columns=1;
+    /// <name ja="画像の行数" en="Image rows" es="Filas de la imagen" zh="图像行数" ko="이미지 행 수"/>
     public int Rows=1;
 }
 public struct TileMapRuntime:IRuntimeComponent<TileMap>{
@@ -58,13 +92,26 @@ public struct TileMapRuntime:IRuntimeComponent<TileMap>{
     internal bool Ready;
 }
 /// <summary><see cref="TileMap"/> のうち、決めた文字のマスを動かない壁にする。</summary>
+/// <name ja="タイルマップのコリジョン" en="Tile map collision" es="Colisión del mapa de mosaicos" zh="瓦片地图碰撞" ko="타일 맵 콜리전"/>
 [SceneComponentOrder(SceneComponentCategory.Spatial,24)]
 public struct TileMapCollider(){
     /// <summary>壁にする文字。空なら、絵のあるマス全部。</summary>
+    /// <summary xml:lang="en">Characters that become walls. If empty, all cells with a picture.</summary>
+    /// <summary xml:lang="es">Caracteres que serán paredes. Si está vacío, todas las celdas con dibujo.</summary>
+    /// <summary xml:lang="zh">作为墙壁的字符。为空则为所有有图像的格子。</summary>
+    /// <summary xml:lang="ko">벽으로 만들 문자. 비어 있으면 그림이 있는 모든 칸.</summary>
+    /// <name ja="壁にする文字" en="Solid symbols" es="Símbolos sólidos" zh="实体符号" ko="벽 문자"/>
     public string Solid="";
     /// <summary>壁の奥行き（m）。面を真ん中にして前後に広がる。</summary>
+    /// <summary xml:lang="en">Depth of the wall (m). Extends front and back around the surface.</summary>
+    /// <summary xml:lang="es">Profundidad de la pared (m). Se extiende hacia delante y atrás desde la superficie.</summary>
+    /// <summary xml:lang="zh">墙的纵深（米）。以面为中心向前后延伸。</summary>
+    /// <summary xml:lang="ko">벽의 깊이(m). 면을 가운데 두고 앞뒤로 펼쳐진다.</summary>
+    /// <name ja="厚み（m）" en="Thickness (m)" es="Grosor (m)" zh="厚度（米）" ko="두께(m)"/>
     public float Thickness=1f;
+    /// <name ja="物理レイヤー" en="Physics layer" es="Capa física" zh="物理层" ko="물리 레이어"/>
     public PhysicsLayer Layer=default;
+    /// <name ja="物理マテリアル" en="Physics material" es="Material físico" zh="物理材质" ko="피지컬 머티리얼"/>
     public PhysicsMaterial Material=new();
 }
 public struct TileMapColliderRuntime:IRuntimeComponent<TileMapCollider>{

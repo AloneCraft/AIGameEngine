@@ -11,46 +11,110 @@ public enum ScatterKind:byte{Grass,Bush,Tree,Rock}
 /// 決めた規則で、草木や石を範囲いっぱいに置く。Entity の場所が範囲の中心で、範囲は Entity から見た R と F の四角。
 /// 同じ値からは、いつも同じ並びになる。<see cref="ScatterBlocker"/> と <see cref="ScatterPath"/> の近くは空ける。数万本でも、まとめて 1 度に描く。
 /// </summary>
+/// <name ja="ばらまき" en="Scatter" es="Dispersión" zh="散布" ko="흩뿌리기"/>
 [SceneComponentOrder(SceneComponentCategory.Rendering,17)]
 public struct Scatter(){
+    /// <name ja="種類" en="Kind" es="Tipo" zh="种类" ko="종류"/>
     public ScatterKind Kind=ScatterKind.Grass;
+    /// <name ja="幅" en="Width" es="Ancho" zh="宽度" ko="너비"/>
     public float Width=20f;
+    /// <name ja="奥行き" en="Length" es="Longitud" zh="长度" ko="길이"/>
     public float Length=20f;
     /// <summary>となりとの間隔の目安（m）。</summary>
+    /// <summary xml:lang="en">Approximate distance between neighbors (m).</summary>
+    /// <summary xml:lang="es">Distancia aproximada entre vecinos (m).</summary>
+    /// <summary xml:lang="zh">与相邻物体间距的大致值（m）。</summary>
+    /// <summary xml:lang="ko">이웃과의 간격 기준(m).</summary>
+    /// <name ja="間隔" en="Spacing" es="Separación" zh="间距" ko="간격"/>
     public float Spacing=0.5f;
     /// <summary>置く割合（0～1）。</summary>
+    /// <summary xml:lang="en">Ratio placed (0 to 1).</summary>
+    /// <summary xml:lang="es">Proporción colocada (0 a 1).</summary>
+    /// <summary xml:lang="zh">放置比例（0～1）。</summary>
+    /// <summary xml:lang="ko">놓는 비율(0~1).</summary>
+    /// <name ja="密度" en="Density" es="Densidad" zh="密度" ko="밀도"/>
     public float Density=1f;
     /// <summary>群れになる強さ（0～1）と、群れの大きさ（m）。0 ならむらなく置く。</summary>
+    /// <summary xml:lang="en">Strength of clumping (0 to 1) and clump size (m). 0 places evenly.</summary>
+    /// <summary xml:lang="es">Intensidad de agrupamiento (0 a 1) y tamaño del grupo (m). Con 0 se coloca de forma uniforme.</summary>
+    /// <summary xml:lang="zh">成簇强度（0～1）和簇大小（m）。为 0 时均匀放置。</summary>
+    /// <summary xml:lang="ko">무리 짓는 강도(0~1)와 무리의 크기(m). 0이면 고르게 놓습니다.</summary>
+    /// <name ja="群れの強さ" en="Patchiness" es="Agrupamiento" zh="成簇程度" ko="군집 정도"/>
     public float Patchiness=0f;
+    /// <name ja="群れの大きさ" en="Patch size" es="Tamaño de grupo" zh="簇大小" ko="군집 크기"/>
     public float PatchSize=5f;
     /// <summary>並びの種。変えると別の並びになる。</summary>
+    /// <summary xml:lang="en">Seed of the arrangement. Changing it gives a different arrangement.</summary>
+    /// <summary xml:lang="es">Semilla de la disposición. Al cambiarla se obtiene otra distinta.</summary>
+    /// <summary xml:lang="zh">排列的种子。改变后得到不同的排列。</summary>
+    /// <summary xml:lang="ko">배치의 시드. 바꾸면 다른 배치가 됩니다.</summary>
+    /// <name ja="乱数の種" en="Random seed" es="Semilla aleatoria" zh="随机种子" ko="랜덤 시드"/>
     public int Seed=1;
     /// <summary>高さの目安（m）と、大きさのばらつき（0～1）。</summary>
+    /// <summary xml:lang="en">Approximate height (m) and size variation (0 to 1).</summary>
+    /// <summary xml:lang="es">Altura aproximada (m) y variación de tamaño (0 a 1).</summary>
+    /// <summary xml:lang="zh">高度的大致值（m）和大小偏差（0～1）。</summary>
+    /// <summary xml:lang="ko">높이 기준(m)과 크기 편차(0~1).</summary>
+    /// <name ja="高さ" en="Height" es="Altura" zh="高度" ko="높이"/>
     public float Size=0.4f;
+    /// <name ja="大きさのばらつき" en="Size variation" es="Variación de tamaño" zh="大小偏差" ko="크기 편차"/>
     public float SizeVariation=0.4f;
     /// <summary>傾きのばらつき（回転数）。</summary>
+    /// <summary xml:lang="en">Variation of tilt (in turns).</summary>
+    /// <summary xml:lang="es">Variación de la inclinación (en vueltas).</summary>
+    /// <summary xml:lang="zh">倾斜偏差（圈数）。</summary>
+    /// <summary xml:lang="ko">기울기의 편차(회전수).</summary>
+    /// <name ja="傾きのばらつき" en="Tilt variation" es="Variación de inclinación" zh="倾斜偏差" ko="기울기 편차"/>
     public float Tilt=0.02f;
     /// <summary>地形の高さに合わせる。地形の無い所には、Entity の高さに置く。</summary>
+    /// <summary xml:lang="en">Matches the terrain height. Where there is no terrain, places at the entity's height.</summary>
+    /// <summary xml:lang="es">Se ajusta a la altura del terreno. Donde no hay terreno, se coloca a la altura de la entidad.</summary>
+    /// <summary xml:lang="zh">按地形高度放置。没有地形处放在 Entity 的高度。</summary>
+    /// <summary xml:lang="ko">지형 높이에 맞춥니다. 지형이 없는 곳은 Entity 높이에 놓습니다.</summary>
+    /// <name ja="地形に合わせる" en="On terrain" es="Sobre el terreno" zh="贴合地形" ko="지형에 맞춤"/>
     public bool OnTerrain=true;
     /// <summary>この傾き（0 = 平ら、1 = 垂直）より急な所には置かない。</summary>
+    /// <summary xml:lang="en">Nothing is placed where steeper than this slope (0 = flat, 1 = vertical).</summary>
+    /// <summary xml:lang="es">No se coloca donde la pendiente supere este valor (0 = plano, 1 = vertical).</summary>
+    /// <summary xml:lang="zh">坡度超过此值（0 = 平坦，1 = 垂直）的地方不放置。</summary>
+    /// <summary xml:lang="ko">이 기울기(0 = 평평, 1 = 수직)보다 가파른 곳에는 놓지 않습니다.</summary>
+    /// <name ja="傾斜の上限" en="Maximum slope" es="Pendiente máxima" zh="最大坡度" ko="최대 경사"/>
     public float MaximumSlope=0.35f;
     /// <summary>葉か石の色と、幹の色。</summary>
+    /// <summary xml:lang="en">Color of leaves or stones, and color of the trunk.</summary>
+    /// <summary xml:lang="es">Color de las hojas o piedras y color del tronco.</summary>
+    /// <summary xml:lang="zh">叶或石头的颜色，以及树干的颜色。</summary>
+    /// <summary xml:lang="ko">잎이나 돌의 색과 줄기의 색.</summary>
+    /// <name ja="色 R" en="Color R" es="Color R" zh="颜色 R" ko="색 R"/>
     public float ColorR=0.16f;
+    /// <name ja="色 G" en="Color G" es="Color G" zh="颜色 G" ko="색 G"/>
     public float ColorG=0.32f;
+    /// <name ja="色 B" en="Color B" es="Color B" zh="颜色 B" ko="색 B"/>
     public float ColorB=0.08f;
+    /// <name ja="幹の色 R" en="Trunk color R" es="Color del tronco R" zh="树干颜色 R" ko="줄기 색 R"/>
     public float TrunkR=0.16f;
+    /// <name ja="幹の色 G" en="Trunk color G" es="Color del tronco G" zh="树干颜色 G" ko="줄기 색 G"/>
     public float TrunkG=0.09f;
+    /// <name ja="幹の色 B" en="Trunk color B" es="Color del tronco B" zh="树干颜色 B" ko="줄기 색 B"/>
     public float TrunkB=0.05f;
 }
 /// <summary>ばらまきを避けさせる丸。どこに置いてもよい。</summary>
+/// <name ja="ばらまき除け" en="Scatter blocker" es="Bloqueo de dispersión" zh="散布阻挡" ko="흩뿌리기 차단"/>
 [SceneComponentOrder(SceneComponentCategory.Rendering,18)]
 public struct ScatterBlocker(){
+    /// <name ja="半径" en="Radius" es="Radio" zh="半径" ko="반지름"/>
     public float Radius=1.5f;
 }
 /// <summary>道に沿って、ばらまきを避けさせる。<see cref="Spline"/> と同じ Entity に付ける。</summary>
+/// <name ja="ばらまき除けの道" en="Scatter path" es="Camino sin dispersión" zh="散布避让路径" ko="흩뿌리기 제외 경로"/>
 [SceneComponentOrder(SceneComponentCategory.Rendering,19)]
 public struct ScatterPath(){
     /// <summary>空ける幅（m）。</summary>
+    /// <summary xml:lang="en">Width left clear (m).</summary>
+    /// <summary xml:lang="es">Anchura que se deja libre (m).</summary>
+    /// <summary xml:lang="zh">空出的宽度（m）。</summary>
+    /// <summary xml:lang="ko">비우는 폭(m).</summary>
+    /// <name ja="道の幅" en="Path width" es="Ancho del camino" zh="路径宽度" ko="경로 너비"/>
     public float Width=2f;
 }
 /// <summary><see cref="Scatter"/> の実行時の状態。</summary>

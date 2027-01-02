@@ -9,22 +9,56 @@ namespace AIGameEngine.Runtime.Animation;
 /// 状態と移り変わりを人が書かなくてよい。動きの根の関節が、Entity を動かす（<see cref="AnimationPlayer.RootMotion"/> と同じ）。
 /// 行きたい速さは <see cref="VelocityR"/> と <see cref="VelocityF"/>（世界の向き）に毎ティック書く。
 /// </summary>
+/// <name ja="モーションマッチング" en="Motion matching" es="Motion matching" zh="运动匹配" ko="모션 매칭"/>
 [SceneComponentOrder(SceneComponentCategory.Rendering,11)]
 public struct MotionMatching(){
     /// <summary>使う動きの一覧（<c>Assets/…</c> の JSON。<c>{"clips":["Assets/歩く.glb",…]}</c>）。</summary>
+    /// <name ja="動きの一覧" en="Motion list" es="Lista de movimientos" zh="动作列表" ko="모션 목록"/>
+    /// <summary xml:lang="en">List of motions to use (JSON under <c>Assets/…</c>, e.g. <c>{"clips":["Assets/歩く.glb",…]}</c>).</summary>
+    /// <summary xml:lang="es">Lista de movimientos que se usan (JSON en <c>Assets/…</c>, p. ej. <c>{"clips":["Assets/歩く.glb",…]}</c>).</summary>
+    /// <summary xml:lang="zh">使用的动作列表（<c>Assets/…</c> 下的 JSON，例如 <c>{"clips":["Assets/歩く.glb",…]}</c>）。</summary>
+    /// <summary xml:lang="ko">사용할 움직임 목록(<c>Assets/…</c>의 JSON. 예: <c>{"clips":["Assets/歩く.glb",…]}</c>).</summary>
     public string Asset="";
     /// <summary>足の関節の名前。</summary>
+    /// <name ja="左足の関節" en="Left foot joint" es="Articulación del pie izquierdo" zh="左脚关节" ko="왼발 관절"/>
+    /// <summary xml:lang="en">Names of the foot joints.</summary>
+    /// <summary xml:lang="es">Nombres de las articulaciones de los pies.</summary>
+    /// <summary xml:lang="zh">脚部关节的名称。</summary>
+    /// <summary xml:lang="ko">발 관절의 이름.</summary>
     public string LeftFoot="foot_l";
+    /// <name ja="右足の関節" en="Right foot joint" es="Articulación del pie derecho" zh="右脚关节" ko="오른발 관절"/>
     public string RightFoot="foot_r";
     /// <summary>行きたい速さ（m/s、世界の +R と +F）。</summary>
+    /// <name ja="右向きの目標速度" en="Desired velocity R" es="Velocidad deseada R" zh="期望速度 R" ko="목표 속도 R"/>
+    /// <summary xml:lang="en">Desired speed (m/s, world +R and +F).</summary>
+    /// <summary xml:lang="es">Velocidad deseada (m/s, +R y +F del mundo).</summary>
+    /// <summary xml:lang="zh">期望速度（m/s，世界的 +R 和 +F）。</summary>
+    /// <summary xml:lang="ko">원하는 속도(m/s, 월드의 +R과 +F).</summary>
     public LogicalScalar VelocityR=LogicalScalar.Zero;
+    /// <name ja="前向きの目標速度" en="Desired velocity F" es="Velocidad deseada F" zh="期望速度 F" ko="목표 속도 F"/>
     public LogicalScalar VelocityF=LogicalScalar.Zero;
     /// <summary>探し直す間隔（秒）。</summary>
+    /// <name ja="探索の間隔" en="Search interval" es="Intervalo de búsqueda" zh="搜索间隔" ko="탐색 간격"/>
+    /// <summary xml:lang="en">Interval between new searches (seconds).</summary>
+    /// <summary xml:lang="es">Intervalo entre búsquedas (segundos).</summary>
+    /// <summary xml:lang="zh">重新搜索的间隔（秒）。</summary>
+    /// <summary xml:lang="ko">다시 찾는 간격(초).</summary>
     public float SearchSeconds=0.1f;
     /// <summary>行きたい速さに近づく速さ。大きいほど急に向きを変える。</summary>
+    /// <name ja="反応の速さ" en="Responsiveness" es="Capacidad de respuesta" zh="响应速度" ko="반응성"/>
+    /// <summary xml:lang="en">How fast it approaches the desired speed. Larger turns more sharply.</summary>
+    /// <summary xml:lang="es">Rapidez con la que se acerca a la velocidad deseada. Cuanto mayor, más bruscos los giros.</summary>
+    /// <summary xml:lang="zh">趋近期望速度的快慢。越大转向越急。</summary>
+    /// <summary xml:lang="ko">원하는 속도에 다가가는 빠르기. 클수록 급하게 방향을 바꿉니다.</summary>
     public float Responsiveness=4f;
     /// <summary>道筋を、姿勢のなめらかさより大事にする度合い。</summary>
+    /// <name ja="道筋の重み" en="Trajectory weight" es="Peso de la trayectoria" zh="轨迹权重" ko="궤적 가중치"/>
+    /// <summary xml:lang="en">How much the trajectory matters compared with pose smoothness.</summary>
+    /// <summary xml:lang="es">Cuánto importa la trayectoria frente a la suavidad de la pose.</summary>
+    /// <summary xml:lang="zh">相对于姿势平滑度，对轨迹的重视程度。</summary>
+    /// <summary xml:lang="ko">포즈의 매끄러움보다 궤적을 중시하는 정도.</summary>
     public float TrajectoryWeight=1.5f;
+    /// <name ja="ブレンド秒数" en="Blend time" es="Tiempo de mezcla" zh="混合时间" ko="블렌드 시간"/>
     public float BlendSeconds=0.2f;
 }
 public struct MotionMatchingRuntime:IRuntimeComponent<MotionMatching>{

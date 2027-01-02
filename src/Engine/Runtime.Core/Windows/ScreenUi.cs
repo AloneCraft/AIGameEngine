@@ -23,36 +23,92 @@ public enum ScreenAnchor:byte{
 /// 完成フレーム上に描画するテキスト（ADR-0078/M0104）。サイズとオフセットは、短辺が <see cref="ScreenUi.ReferenceShortestSide"/>（1080）
 /// ピクセルの画面を実際の描画面に合わせて拡大縮小した座標で指定する。色はアルファ乗算前の sRGB。UMG の TextBlock をモデルとする。
 /// </summary>
+/// <name ja="画面の文字" en="Screen text" es="Texto en pantalla" zh="屏幕文本" ko="화면 텍스트"/>
 [SceneComponentOrder(SceneComponentCategory.Rendering,20)]
 [SceneComponentIcon("Assets/Editor/ComponentIcons/ScreenText.svg")]
 public struct ScreenText{
     /// <summary>テキスト。<c>\n</c> で改行する。</summary>
+    /// <summary xml:lang="en">Text. <c>\n</c> starts a new line.</summary>
+    /// <summary xml:lang="es">Texto. <c>\n</c> inserta un salto de línea.</summary>
+    /// <summary xml:lang="zh">文本。用 <c>\n</c> 换行。</summary>
+    /// <summary xml:lang="ko">텍스트. <c>\n</c>으로 줄을 바꿉니다.</summary>
+    /// <name ja="文字" en="Text" es="Texto" zh="文本" ko="텍스트"/>
     public string Text;
     /// <summary>
     /// 焼き付け済みフォント。エンジン付属の <c>Fonts/Roboto-Regular.cgefont</c> と <c>Fonts/Roboto-Light.cgefont</c>、またはゲームの
     /// Assets 内の <c>.cgefont</c> を指定する。
     /// </summary>
+    /// <summary xml:lang="en">Baked font. Specify the engine's <c>Fonts/Roboto-Regular.cgefont</c> or <c>Fonts/Roboto-Light.cgefont</c>, or a <c>.cgefont</c> in the game's Assets.</summary>
+    /// <summary xml:lang="es">Fuente precocinada. Indique <c>Fonts/Roboto-Regular.cgefont</c> o <c>Fonts/Roboto-Light.cgefont</c> del motor, o un <c>.cgefont</c> en Assets del juego.</summary>
+    /// <summary xml:lang="zh">烘焙字体。指定引擎自带的 <c>Fonts/Roboto-Regular.cgefont</c>、<c>Fonts/Roboto-Light.cgefont</c>，或游戏 Assets 中的 <c>.cgefont</c>。</summary>
+    /// <summary xml:lang="ko">미리 구운 글꼴. 엔진에 포함된 <c>Fonts/Roboto-Regular.cgefont</c>, <c>Fonts/Roboto-Light.cgefont</c> 또는 게임 Assets 안의 <c>.cgefont</c>를 지정합니다.</summary>
+    /// <name ja="フォント" en="Font" es="Fuente" zh="字体" ko="글꼴"/>
     public string Font;
     /// <summary>em あたりのピクセル数。</summary>
+    /// <summary xml:lang="en">Pixels per em.</summary>
+    /// <summary xml:lang="es">Píxeles por em.</summary>
+    /// <summary xml:lang="zh">每 em 的像素数。</summary>
+    /// <summary xml:lang="ko">em당 픽셀 수.</summary>
+    /// <name ja="文字の大きさ" en="Font size" es="Tamaño de fuente" zh="字号" ko="글꼴 크기"/>
     public float Size;
     /// <summary>テキストボックス内での行の配置。</summary>
+    /// <summary xml:lang="en">Line alignment within the text box.</summary>
+    /// <summary xml:lang="es">Alineación de las líneas dentro del cuadro de texto.</summary>
+    /// <summary xml:lang="zh">文本框内的行对齐方式。</summary>
+    /// <summary xml:lang="ko">텍스트 상자 안의 줄 배치.</summary>
+    /// <name ja="行揃え" en="Alignment" es="Alineación" zh="对齐" ko="정렬"/>
     public TextAlignment Alignment;
     /// <summary>画面上でテキストを配置する基準点。</summary>
+    /// <summary xml:lang="en">Reference point on the screen where the text is placed.</summary>
+    /// <summary xml:lang="es">Punto de referencia de la pantalla donde se coloca el texto.</summary>
+    /// <summary xml:lang="zh">在屏幕上放置文本的基准点。</summary>
+    /// <summary xml:lang="ko">화면에서 텍스트를 배치하는 기준점.</summary>
+    /// <name ja="アンカー" en="Anchor" es="Anclaje" zh="锚点" ko="앵커"/>
     public ScreenAnchor Anchor;
     /// <summary>アンカーに重ねるテキストボックス側の基準点。</summary>
+    /// <summary xml:lang="en">Reference point of the text box placed on the anchor.</summary>
+    /// <summary xml:lang="es">Punto del cuadro de texto que se coloca sobre el anclaje.</summary>
+    /// <summary xml:lang="zh">与锚点重合的文本框基准点。</summary>
+    /// <summary xml:lang="ko">앵커에 맞추는 텍스트 상자 쪽 기준점.</summary>
+    /// <name ja="ピボット" en="Pivot" es="Pivote" zh="轴点" ko="피벗"/>
     public ScreenAnchor Pivot;
     /// <summary>アンカーから右への距離（ピクセル）。</summary>
+    /// <summary xml:lang="en">Distance to the right from the anchor (pixels).</summary>
+    /// <summary xml:lang="es">Distancia hacia la derecha desde el anclaje (píxeles).</summary>
+    /// <summary xml:lang="zh">从锚点向右的距离（像素）。</summary>
+    /// <summary xml:lang="ko">앵커에서 오른쪽으로의 거리(픽셀).</summary>
+    /// <name ja="位置のずれ X" en="Offset X" es="Desplazamiento X" zh="偏移 X" ko="오프셋 X"/>
     public float OffsetX;
     /// <summary>アンカーから下への距離（ピクセル）。</summary>
+    /// <summary xml:lang="en">Distance downward from the anchor (pixels).</summary>
+    /// <summary xml:lang="es">Distancia hacia abajo desde el anclaje (píxeles).</summary>
+    /// <summary xml:lang="zh">从锚点向下的距离（像素）。</summary>
+    /// <summary xml:lang="ko">앵커에서 아래로의 거리(픽셀).</summary>
+    /// <name ja="位置のずれ Y" en="Offset Y" es="Desplazamiento Y" zh="偏移 Y" ko="오프셋 Y"/>
     public float OffsetY;
+    /// <name ja="色 R" en="Color R" es="Color R" zh="颜色 R" ko="색 R"/>
     public float ColorR;
+    /// <name ja="色 G" en="Color G" es="Color G" zh="颜色 G" ko="색 G"/>
     public float ColorG;
+    /// <name ja="色 B" en="Color B" es="Color B" zh="颜色 B" ko="색 B"/>
     public float ColorB;
+    /// <name ja="不透明度 A" en="Alpha" es="Alfa" zh="Alpha" ko="알파"/>
     public float ColorA;
     /// <summary>高いレイヤーの要素が低いレイヤーの要素を覆う。同一レイヤー内の描画順は未定義。</summary>
+    /// <summary xml:lang="en">Elements on higher layers cover those on lower layers. Draw order within the same layer is undefined.</summary>
+    /// <summary xml:lang="es">Los elementos de capas altas cubren los de capas bajas. El orden de dibujo en una misma capa no está definido.</summary>
+    /// <summary xml:lang="zh">高层元素覆盖低层元素。同一层内的绘制顺序未定义。</summary>
+    /// <summary xml:lang="ko">높은 레이어의 요소가 낮은 레이어의 요소를 덮습니다. 같은 레이어 안의 그리기 순서는 정해져 있지 않습니다.</summary>
+    /// <name ja="レイヤー" en="Layer" es="Capa" zh="层" ko="레이어"/>
     public int Layer;
+    /// <name ja="表示する" en="Visible" es="Visible" zh="可见" ko="표시"/>
     public bool Visible;
     /// <summary>ドット絵の画面の点にそろえて、ぼかさずに描く。<see cref="PixelScreen"/> と合わせて使う。</summary>
+    /// <summary xml:lang="en">Aligns to the pixels of the pixel-art screen and draws without blurring. Use with <see cref="PixelScreen"/>.</summary>
+    /// <summary xml:lang="es">Se ajusta a los píxeles de la pantalla de pixel art y se dibuja sin difuminar. Úselo con <see cref="PixelScreen"/>.</summary>
+    /// <summary xml:lang="zh">对齐到像素画屏幕的像素点，不做模糊绘制。与 <see cref="PixelScreen"/> 配合使用。</summary>
+    /// <summary xml:lang="ko">도트 화면의 점에 맞춰 흐림 없이 그립니다. <see cref="PixelScreen"/>과 함께 씁니다.</summary>
+    /// <name ja="ドットのまま描く" en="Pixelated" es="Pixelado" zh="像素化" ko="픽셀 그대로"/>
     public bool Pixelated;
 
     public ScreenText(){
@@ -68,39 +124,92 @@ public struct ScreenText{
 }
 
 /// <summary>完成フレーム上に描画する画像。<see cref="Image"/> が空の場合は単色の長方形を描画する（ADR-0078/M0104）。UMG の Image をモデルとする。</summary>
+/// <name ja="画面の画像" en="Screen image" es="Imagen en pantalla" zh="屏幕图像" ko="화면 이미지"/>
 [SceneComponentOrder(SceneComponentCategory.Rendering,21)]
 [SceneComponentIcon("Assets/Editor/ComponentIcons/ScreenImage.svg")]
 public struct ScreenImage{
     /// <summary>ゲームの Assets 内にある <c>.png</c> または <c>.jpg</c>。空なら色だけの長方形。</summary>
+    /// <summary xml:lang="en">A <c>.png</c> or <c>.jpg</c> in the game's Assets. If empty, a plain colored rectangle.</summary>
+    /// <summary xml:lang="es">Un <c>.png</c> o <c>.jpg</c> en Assets del juego. Si está vacío, un rectángulo de color.</summary>
+    /// <summary xml:lang="zh">游戏 Assets 中的 <c>.png</c> 或 <c>.jpg</c>。为空则为纯色矩形。</summary>
+    /// <summary xml:lang="ko">게임 Assets 안의 <c>.png</c> 또는 <c>.jpg</c>. 비어 있으면 색만 있는 사각형.</summary>
+    /// <name ja="画像" en="Image" es="Imagen" zh="图像" ko="이미지"/>
     public string Image;
     /// <summary>幅（ピクセル）。0なら画像本来の幅を使う。</summary>
+    /// <summary xml:lang="en">Width (pixels). 0 uses the image's own width.</summary>
+    /// <summary xml:lang="es">Ancho (píxeles). Con 0 se usa el ancho propio de la imagen.</summary>
+    /// <summary xml:lang="zh">宽度（像素）。为 0 时使用图像原始宽度。</summary>
+    /// <summary xml:lang="ko">너비(픽셀). 0이면 이미지 원래 너비를 사용합니다.</summary>
+    /// <name ja="幅" en="Width" es="Ancho" zh="宽度" ko="너비"/>
     public float Width;
     /// <summary>高さ（ピクセル）。0なら画像本来の高さを使う。</summary>
+    /// <summary xml:lang="en">Height (pixels). 0 uses the image's own height.</summary>
+    /// <summary xml:lang="es">Alto (píxeles). Con 0 se usa el alto propio de la imagen.</summary>
+    /// <summary xml:lang="zh">高度（像素）。为 0 时使用图像原始高度。</summary>
+    /// <summary xml:lang="ko">높이(픽셀). 0이면 이미지 원래 높이를 사용합니다.</summary>
+    /// <name ja="高さ" en="Height" es="Alto" zh="高度" ko="높이"/>
     public float Height;
+    /// <name ja="アンカー" en="Anchor" es="Anclaje" zh="锚点" ko="앵커"/>
     public ScreenAnchor Anchor;
+    /// <name ja="ピボット" en="Pivot" es="Pivote" zh="轴点" ko="피벗"/>
     public ScreenAnchor Pivot;
+    /// <name ja="位置のずれ X" en="Offset X" es="Desplazamiento X" zh="偏移 X" ko="오프셋 X"/>
     public float OffsetX;
+    /// <name ja="位置のずれ Y" en="Offset Y" es="Desplazamiento Y" zh="偏移 Y" ko="오프셋 Y"/>
     public float OffsetY;
     /// <summary>画像の色に乗算する値（アルファ乗算前の sRGB）。</summary>
+    /// <summary xml:lang="en">Value multiplied with the image color (straight-alpha sRGB).</summary>
+    /// <summary xml:lang="es">Valor que multiplica el color de la imagen (sRGB sin alfa premultiplicado).</summary>
+    /// <summary xml:lang="zh">与图像颜色相乘的值（未预乘 Alpha 的 sRGB）。</summary>
+    /// <summary xml:lang="ko">이미지 색에 곱하는 값(알파를 미리 곱하지 않은 sRGB).</summary>
+    /// <name ja="色 R" en="Color R" es="Color R" zh="颜色 R" ko="색 R"/>
     public float ColorR;
+    /// <name ja="色 G" en="Color G" es="Color G" zh="颜色 G" ko="색 G"/>
     public float ColorG;
+    /// <name ja="色 B" en="Color B" es="Color B" zh="颜色 B" ko="색 B"/>
     public float ColorB;
+    /// <name ja="不透明度 A" en="Alpha" es="Alfa" zh="Alpha" ko="알파"/>
     public float ColorA;
+    /// <name ja="レイヤー" en="Layer" es="Capa" zh="层" ko="레이어"/>
     public int Layer;
+    /// <name ja="表示する" en="Visible" es="Visible" zh="可见" ko="표시"/>
     public bool Visible;
     /// <summary>画像のうち描く範囲（画像の点）。<see cref="SourceWidth"/> が 0 なら画像の全部。</summary>
+    /// <summary xml:lang="en">Area of the image to draw (in image pixels). If <see cref="SourceWidth"/> is 0, the whole image.</summary>
+    /// <summary xml:lang="es">Zona de la imagen que se dibuja (en píxeles de la imagen). Si <see cref="SourceWidth"/> es 0, toda la imagen.</summary>
+    /// <summary xml:lang="zh">图像中要绘制的范围（图像像素）。<see cref="SourceWidth"/> 为 0 时为整个图像。</summary>
+    /// <summary xml:lang="ko">이미지에서 그릴 범위(이미지 픽셀). <see cref="SourceWidth"/>가 0이면 이미지 전체.</summary>
+    /// <name ja="切り出し X" en="Source X" es="Origen X" zh="源区域 X" ko="원본 X"/>
     public float SourceX;
+    /// <name ja="切り出し Y" en="Source Y" es="Origen Y" zh="源区域 Y" ko="원본 Y"/>
     public float SourceY;
+    /// <name ja="切り出しの幅" en="Source width" es="Ancho de origen" zh="源区域宽度" ko="원본 너비"/>
     public float SourceWidth;
+    /// <name ja="切り出しの高さ" en="Source height" es="Alto de origen" zh="源区域高度" ko="원본 높이"/>
     public float SourceHeight;
     /// <summary>拡大してもぼかさず、画像の点をそのまま描く。</summary>
+    /// <summary xml:lang="en">Draws the image pixels as they are, without blurring when enlarged.</summary>
+    /// <summary xml:lang="es">Dibuja los píxeles de la imagen tal cual, sin difuminar al ampliar.</summary>
+    /// <summary xml:lang="zh">放大时不做模糊，直接绘制图像像素。</summary>
+    /// <summary xml:lang="ko">확대해도 흐리게 하지 않고 이미지 픽셀을 그대로 그립니다.</summary>
+    /// <name ja="ドットのまま描く" en="Pixelated" es="Pixelado" zh="像素化" ko="픽셀 그대로"/>
     public bool Pixelated;
     /// <summary>
     /// 画像の代わりに塗る材質（<c>//@canvas</c> を書いた計算を使う物）。<c>素材のパス?名前=1,0,0;絵の名前=capture:名前</c> と書くと、値を変えて塗る。
     /// 材質の光る色と濃さに、色を掛ける。<see cref="ScreenSnapshot"/> で写した画面の絵も読める。世界の中に置く画面では描かない。
     /// </summary>
+    /// <summary xml:lang="en">Material used to paint instead of the image (one using a computation with <c>//@canvas</c>). Write <c>material path?name=1,0,0;picture name=capture:name</c> to change values. The material's emissive color and opacity are multiplied by the color. It can also read screen pictures copied with <see cref="ScreenSnapshot"/>. Not drawn on screens placed in the world.</summary>
+    /// <summary xml:lang="es">Material con el que se pinta en lugar de la imagen (uno cuyo cálculo tiene <c>//@canvas</c>). Con <c>ruta del material?nombre=1,0,0;nombre de imagen=capture:nombre</c> se pinta cambiando valores. El color y la opacidad emisivos del material se multiplican por el color. También puede leer imágenes de pantalla copiadas con <see cref="ScreenSnapshot"/>. No se dibuja en pantallas colocadas en el mundo.</summary>
+    /// <summary xml:lang="zh">代替图像进行涂绘的材质（使用写有 <c>//@canvas</c> 的计算）。写成 <c>材质路径?名称=1,0,0;图片名称=capture:名称</c> 即可改变数值。材质的发光颜色和浓度会乘以颜色。也可读取用 <see cref="ScreenSnapshot"/> 复制的屏幕画面。放在世界中的屏幕上不绘制。</summary>
+    /// <summary xml:lang="ko">이미지 대신 칠하는 머티리얼(<c>//@canvas</c>를 적은 계산을 쓰는 것). <c>머티리얼 경로?이름=1,0,0;그림 이름=capture:이름</c>으로 쓰면 값을 바꿔 칠합니다. 머티리얼의 발광 색과 농도에 색을 곱합니다. <see cref="ScreenSnapshot"/>으로 복사한 화면 그림도 읽을 수 있습니다. 월드 안에 둔 화면에는 그리지 않습니다.</summary>
+    /// <name ja="材質" en="Material" es="Material" zh="材质" ko="머티리얼"/>
     public string Material;
     /// <summary>画像の代わりに、この箱より下に描いた絵を、この標準偏差（<see cref="Width"/> と同じ単位）でぼかして塗る。0 ならしない。</summary>
+    /// <summary xml:lang="en">Instead of the image, paints what is drawn below this box, blurred with this standard deviation (same unit as <see cref="Width"/>). 0 disables it.</summary>
+    /// <summary xml:lang="es">En lugar de la imagen, pinta lo dibujado bajo este cuadro, desenfocado con esta desviación estándar (misma unidad que <see cref="Width"/>). Con 0 no se hace.</summary>
+    /// <summary xml:lang="zh">代替图像，将此框下方绘制的画面按此标准差（单位同 <see cref="Width"/>）模糊后填充。为 0 时不处理。</summary>
+    /// <summary xml:lang="ko">이미지 대신, 이 상자 아래에 그려진 그림을 이 표준편차(<see cref="Width"/>와 같은 단위)로 흐리게 칠합니다. 0이면 하지 않습니다.</summary>
+    /// <name ja="背景のぼかし" en="Backdrop blur" es="Desenfoque de fondo" zh="背景模糊" ko="배경 흐림"/>
     public float BackdropBlur;
 
     public ScreenImage(){
@@ -118,15 +227,32 @@ public struct ScreenImage{
 /// 画面 UI を <see cref="Layer"/> まで描いた時点の絵を、名前の付いた画像へ写す。<see cref="ScreenImage.Material"/> の材質が、画像の値に <c>capture:名前</c> と書いて読む。
 /// 画像は画面と同じ大きさで、値は表示用（sRGB）のまま入る。材質の中で線形に直してから計算する。
 /// </summary>
+/// <name ja="画面の写し取り" en="Screen snapshot" es="Instantánea de pantalla" zh="屏幕快照" ko="화면 스냅샷"/>
 [SceneComponentOrder(SceneComponentCategory.Rendering,22)]
 [SceneComponentIcon("Assets/Editor/ComponentIcons/ScreenImage.svg")]
 public struct ScreenSnapshot{
     /// <summary>画像の名前。</summary>
+    /// <summary xml:lang="en">Name of the image.</summary>
+    /// <summary xml:lang="es">Nombre de la imagen.</summary>
+    /// <summary xml:lang="zh">图像名称。</summary>
+    /// <summary xml:lang="ko">이미지 이름.</summary>
+    /// <name ja="名前" en="Name" es="Nombre" zh="名称" ko="이름"/>
     public string Name;
     /// <summary>ぼかしの標準偏差（<see cref="ScreenImage.Width"/> と同じ単位）。0 ならぼかさない。</summary>
+    /// <summary xml:lang="en">Standard deviation of the blur (same unit as <see cref="ScreenImage.Width"/>). 0 does not blur.</summary>
+    /// <summary xml:lang="es">Desviación estándar del desenfoque (misma unidad que <see cref="ScreenImage.Width"/>). Con 0 no se desenfoca.</summary>
+    /// <summary xml:lang="zh">模糊的标准差（单位同 <see cref="ScreenImage.Width"/>）。为 0 时不模糊。</summary>
+    /// <summary xml:lang="ko">흐림의 표준편차(<see cref="ScreenImage.Width"/>와 같은 단위). 0이면 흐리지 않습니다.</summary>
+    /// <name ja="ぼかし" en="Blur" es="Desenfoque" zh="模糊" ko="흐림"/>
     public float Blur;
     /// <summary>この層の、先に足した要素までを写す。</summary>
+    /// <summary xml:lang="en">Copies up to the elements added earlier in this layer.</summary>
+    /// <summary xml:lang="es">Copia hasta los elementos añadidos antes en esta capa.</summary>
+    /// <summary xml:lang="zh">复制到该层中先添加的元素为止。</summary>
+    /// <summary xml:lang="ko">이 레이어에서 먼저 추가한 요소까지 복사합니다.</summary>
+    /// <name ja="レイヤー" en="Layer" es="Capa" zh="层" ko="레이어"/>
     public int Layer;
+    /// <name ja="表示する" en="Visible" es="Visible" zh="可见" ko="표시"/>
     public bool Visible;
 
     public ScreenSnapshot(){

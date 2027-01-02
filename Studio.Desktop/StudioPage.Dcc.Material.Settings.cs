@@ -1,3 +1,4 @@
+using AIGameEngine.Contracts;
 using System.Numerics;
 using AIGameEngine.Authoring.Dcc;
 using SkiaSharp;
@@ -96,7 +97,7 @@ internal sealed partial class DccMaterialPane{
             var Panel=new StackPanel{Spacing=UiScale.Gap};
             var Popup=Ui.Flyout(Panel);
             foreach(var Kind in Addable){
-                Panel.Children.Add(Ui.Button("flow",DccShaderGraphRecipe.TitleOf(Kind),()=>{
+                Panel.Children.Add(Ui.Button("flow",DccShaderGraphRecipe.NameOf(Kind),()=>{
                     Popup.Hide();
                     this.Rearrange(()=>this.Graph.AddNode(Kind));
                 }));
@@ -112,9 +113,9 @@ internal sealed partial class DccMaterialPane{
         var Head=new Grid{ColumnSpacing=UiScale.Gap};
         Head.ColumnDefinitions.Add(new(){Width=new GridLength(1,GridUnitType.Star)});
         Head.ColumnDefinitions.Add(new(){Width=GridLength.Auto});
-        Head.Children.Add(Ui.Line("flow",Node.Title,Node.Id));
+        Head.Children.Add(Ui.Line("flow",DccShaderGraphRecipe.DisplayTitle(Node),Node.Id));
         if(Node.Kind!=DccShaderNodeKind.MasterOutput){
-            var Remove=Ui.IconButton("trash",T($"{Node.Title}（{Node.Id}）を消す",$"Delete {Node.Title} ({Node.Id})",$"Borrar {Node.Title} ({Node.Id})",$"删除 {Node.Title}（{Node.Id}）",$"{Node.Title}({Node.Id}) 삭제"),()=>this.Rearrange(()=>this.Graph.RemoveNode(Node.Id)));
+            var Remove=Ui.IconButton("trash",T($"{DccShaderGraphRecipe.DisplayTitle(Node)}（{Node.Id}）を消す",$"Delete {DccShaderGraphRecipe.DisplayTitle(Node)} ({Node.Id})",$"Borrar {DccShaderGraphRecipe.DisplayTitle(Node)} ({Node.Id})",$"删除 {DccShaderGraphRecipe.DisplayTitle(Node)}（{Node.Id}）",$"{DccShaderGraphRecipe.DisplayTitle(Node)}({Node.Id}) 삭제"),()=>this.Rearrange(()=>this.Graph.RemoveNode(Node.Id)));
             Grid.SetColumn(Remove,1);
             Head.Children.Add(Remove);
         }
@@ -181,7 +182,7 @@ internal sealed partial class DccMaterialPane{
         Row.ColumnDefinitions.Add(new(){Width=new GridLength(UiScale.Size(72))});
         Row.ColumnDefinitions.Add(new(){Width=new GridLength(1,GridUnitType.Star)});
         Row.Children.Add(new TextBlock{Text=LabelOf(Input),Foreground=Ui.Brush("UiSub"),FontSize=UiScale.Small,VerticalAlignment=VerticalAlignment.Center});
-        var Box=DccPaneParts.Choice(T($"{Node.Title}（{Node.Id}）の{LabelOf(Input)}",$"{Node.Title} ({Node.Id}): {LabelOf(Input)}",$"{Node.Title} ({Node.Id}): {LabelOf(Input)}",$"{Node.Title}（{Node.Id}）的{LabelOf(Input)}",$"{Node.Title}({Node.Id})의 {LabelOf(Input)}"),[T("つながない","Not connected","Sin conectar","不连接","연결 안 함"),..Sources.Select(static Other=>T($"{Other.Title}（{Other.Id}）",$"{Other.Title} ({Other.Id})",$"{Other.Title} ({Other.Id})",$"{Other.Title}（{Other.Id}）",$"{Other.Title}({Other.Id})"))],Chosen,Index=>{
+        var Box=DccPaneParts.Choice(T($"{DccShaderGraphRecipe.DisplayTitle(Node)}（{Node.Id}）の{LabelOf(Input)}",$"{DccShaderGraphRecipe.DisplayTitle(Node)} ({Node.Id}): {LabelOf(Input)}",$"{DccShaderGraphRecipe.DisplayTitle(Node)} ({Node.Id}): {LabelOf(Input)}",$"{DccShaderGraphRecipe.DisplayTitle(Node)}（{Node.Id}）的{LabelOf(Input)}",$"{DccShaderGraphRecipe.DisplayTitle(Node)}({Node.Id})의 {LabelOf(Input)}"),[T("つながない","Not connected","Sin conectar","不连接","연결 안 함"),..Sources.Select(static Other=>T($"{Other.Title}（{Other.Id}）",$"{Other.Title} ({Other.Id})",$"{Other.Title} ({Other.Id})",$"{Other.Title}（{Other.Id}）",$"{Other.Title}({Other.Id})"))],Chosen,Index=>{
             string? From=null;
             if(Index>0){From=Sources[Index-1].Id;}
             if(!this.TryConnect(Node.Id,Input,From)){this.DispatcherQueue.TryEnqueue(this.RebuildSide);}
@@ -201,6 +202,7 @@ internal sealed partial class DccMaterialPane{
     }
 
     private static string LabelOf(string Input){
+        if(UiText.ApiNames){return Input;}
         if(Input=="BaseColor"){return T("色","Color","Color","颜色","색");}
         if(Input=="Emissive"){return T("光","Emissive","Emisión","发光","발광");}
         if(Input=="Roughness"){return T("粗さ","Roughness","Rugosidad","粗糙度","거칠기");}
@@ -312,7 +314,7 @@ internal sealed partial class DccMaterialPane{
             Canvas.DrawRoundRect(new SKRect(Node.X,Node.Y,Node.X+CardWidth,Node.Y+24),8,8,Fill);
             Canvas.DrawRoundRect(Card,8,8,Edge);
             Fill.Color=SKColors.White;
-            Canvas.DrawText(Node.Title,Node.X+10,Node.Y+16,SKTextAlign.Left,TitleFont,Fill);
+            Canvas.DrawText(DccShaderGraphRecipe.DisplayTitle(Node),Node.X+10,Node.Y+16,SKTextAlign.Left,TitleFont,Fill);
             Canvas.DrawText(Node.Id,Node.X+CardWidth-10,Node.Y+CardHeight-8,SKTextAlign.Right,SmallFont,Fill);
             foreach(var Input in DccShaderGraphRecipe.InputsOf(Node.Kind)){
                 var Y=PinOf(Node,Input);

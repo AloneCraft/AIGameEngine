@@ -7,10 +7,17 @@ namespace AIGameEngine.Runtime.Windows;
 /// 形の差分（モーフ）を混ぜる強さ。表情や体形の変化に使う。モデルのファイルに入っている差分を名前で選ぶ。
 /// <see cref="SkeletalMesh"/> の直接の子に、差分 1 つにつき 1 つ置く。骨の動きは、差分を混ぜた後の形に効く。
 /// </summary>
+/// <name ja="モーフの強さ" en="Morph weight" es="Peso de morph" zh="变形目标权重" ko="모프 가중치"/>
 [SceneComponentOrder(SceneComponentCategory.Rendering,8)]
 public struct MorphWeight(){
+    /// <name ja="名前" en="Name" es="Nombre" zh="名称" ko="이름"/>
     public string Name="";
     /// <summary>0 で元の形、1 で差分どおり。負や 1 より大きい値も使える。</summary>
+    /// <summary xml:lang="en">0 is the original shape, 1 matches the morph target. Negative values and values above 1 can also be used.</summary>
+    /// <summary xml:lang="es">0 es la forma original, 1 coincide con el morph. También se admiten valores negativos o mayores que 1.</summary>
+    /// <summary xml:lang="zh">0 为原始形状，1 与变形目标一致。也可使用负值或大于 1 的值。</summary>
+    /// <summary xml:lang="ko">0이면 원래 형태, 1이면 모프 그대로. 음수나 1보다 큰 값도 쓸 수 있습니다.</summary>
+    /// <name ja="強さ" en="Weight" es="Peso" zh="权重" ko="가중치"/>
     public float Weight=0f;
 }
 /// <summary>差分を混ぜた頂点を作る。1 つのメッシュに 1 つ。</summary>

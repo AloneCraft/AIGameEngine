@@ -1,7 +1,9 @@
 using AIGameEngine.Core;
 namespace AIGameEngine.Contracts;
+/// <name ja="基準座標系ID" en="Reference frame ID" es="ID del sistema de referencia" zh="参考坐标系ID" ko="기준 좌표계 ID"/>
 public readonly struct ReferenceFrameId(StableId Value):IEquatable<ReferenceFrameId>{
     public static ReferenceFrameId Root{get;}=Parse("00000000-0000-5000-8000-000000000001");
+    /// <name ja="ID" en="ID" es="ID" zh="ID" ko="ID"/>
     public StableId Value{get;}=Value;
     public bool IsValid=>this.Value.IsValid;
     public static ReferenceFrameId Parse(string Value)=>new(StableId.Parse(Value));

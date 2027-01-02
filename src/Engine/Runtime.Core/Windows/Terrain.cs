@@ -13,32 +13,82 @@ namespace AIGameEngine.Runtime.Windows;
 /// 新しく要るマスの形を作って描く（1 フレームに作るマスは <see cref="CellsPerFrame"/> まで。まだ無いマスは親のマスを描き続ける）。
 /// 高さは <see cref="HeightTiles"/> のタイルの階層（<c>*.cgetiles</c>、球は正距円筒、平面は範囲がメートル）から読む。空なら平ら。
 /// </summary>
+/// <name ja="地形" en="Landscape" es="Paisaje" zh="地形" ko="랜드스케이프"/>
 [SceneComponentOrder(SceneComponentCategory.Rendering,15)]
 public struct Terrain(){
+    /// <name ja="形状" en="Shape" es="Forma" zh="形状" ko="형태"/>
     public TerrainShape Shape=TerrainShape.Planar;
     /// <summary>平面なら一辺、球なら基準の半径（メートル）。</summary>
+    /// <summary xml:lang="en">Side length for a plane, base radius for a sphere (meters).</summary>
+    /// <summary xml:lang="es">Longitud del lado si es plano, radio base si es esfera (metros).</summary>
+    /// <summary xml:lang="zh">平面时为边长，球体时为基准半径（米）。</summary>
+    /// <summary xml:lang="ko">평면이면 한 변의 길이, 구면이면 기준 반지름(미터).</summary>
+    /// <name ja="大きさ（m）" en="Size (m)" es="Tamaño (m)" zh="大小（米）" ko="크기(m)"/>
     public float SizeMeters=1000f;
+    /// <name ja="マスの分割数" en="Quads per cell" es="Cuadros por celda" zh="单元格网格数" ko="셀당 쿼드 수"/>
     public int GridQuads=16;
+    /// <name ja="最大分割段数" en="Maximum depth" es="Profundidad máxima" zh="最大细分层级" ko="최대 분할 깊이"/>
     public int MaximumDepth=10;
     /// <summary>高さの最大の振れ（マスを分けるかの判定の余裕、メートル）。</summary>
+    /// <summary xml:lang="en">Maximum height variation (margin for deciding whether to split a cell, meters).</summary>
+    /// <summary xml:lang="es">Variación máxima de altura (margen para decidir si dividir una celda, metros).</summary>
+    /// <summary xml:lang="zh">高度的最大起伏（判断是否细分单元格时的余量，米）。</summary>
+    /// <summary xml:lang="ko">높이의 최대 변화폭(셀을 나눌지 판정할 때의 여유, 미터).</summary>
+    /// <name ja="高さの振れ幅（m）" en="Height range (m)" es="Rango de altura (m)" zh="高度范围（米）" ko="높이 범위(m)"/>
     public float HeightRangeMeters=100f;
     /// <summary>頂点の間隔がこの画素より大きいマスを分ける。</summary>
+    /// <summary xml:lang="en">Cells whose vertex spacing is larger than this many pixels are split.</summary>
+    /// <summary xml:lang="es">Se dividen las celdas cuyo espaciado de vértices supera estos píxeles.</summary>
+    /// <summary xml:lang="zh">顶点间距大于该像素数的单元格会被细分。</summary>
+    /// <summary xml:lang="ko">정점 간격이 이 픽셀보다 큰 셀을 나눈다.</summary>
+    /// <name ja="分割の画素しきい値" en="Pixel threshold" es="Umbral de píxeles" zh="像素阈值" ko="픽셀 임계값"/>
     public float PixelThreshold=8f;
     /// <summary>高さのタイルの階層の索引（空なら平ら）。相対なら実行ファイルのフォルダーから。</summary>
+    /// <summary xml:lang="en">Index of the height tile pyramid (flat if empty). A relative path is resolved from the executable folder.</summary>
+    /// <summary xml:lang="es">Índice de la pirámide de mosaicos de altura (plano si está vacío). Una ruta relativa se toma desde la carpeta del ejecutable.</summary>
+    /// <summary xml:lang="zh">高度瓦片层级的索引（为空则为平面）。相对路径以可执行文件所在文件夹为基准。</summary>
+    /// <summary xml:lang="ko">높이 타일 계층의 색인(비어 있으면 평평). 상대 경로는 실행 파일 폴더 기준.</summary>
+    /// <name ja="高さタイル" en="Height tiles" es="Mosaicos de altura" zh="高度瓦片" ko="높이 타일"/>
     public string HeightTiles="";
     /// <summary>高さのタイルの段（0 が元の解像度）。</summary>
+    /// <summary xml:lang="en">Level of the height tiles (0 is the original resolution).</summary>
+    /// <summary xml:lang="es">Nivel de los mosaicos de altura (0 es la resolución original).</summary>
+    /// <summary xml:lang="zh">高度瓦片的层级（0 为原始分辨率）。</summary>
+    /// <summary xml:lang="ko">높이 타일의 단계(0이 원본 해상도).</summary>
+    /// <name ja="高さタイルの段" en="Height tile level" es="Nivel de mosaicos de altura" zh="高度瓦片层级" ko="높이 타일 레벨"/>
     public int HeightLevel=0;
     /// <summary>1 フレームに作るマスの数の上限。</summary>
+    /// <summary xml:lang="en">Maximum number of cells built per frame.</summary>
+    /// <summary xml:lang="es">Número máximo de celdas creadas por fotograma.</summary>
+    /// <summary xml:lang="zh">每帧生成单元格的数量上限。</summary>
+    /// <summary xml:lang="ko">한 프레임에 만드는 셀 수의 상한.</summary>
+    /// <name ja="毎フレームのマス作成数" en="Cells per frame" es="Celdas por fotograma" zh="每帧生成单元数" ko="프레임당 셀 수"/>
     public int CellsPerFrame=64;
     /// <summary>
     /// 仮想テクスチャ（M0135）: マスごとに色のページを層から作り、1 枚の置き場の画像に並べて貼る。層は下から、<see cref="ColorTiles"/>（色のタイルの階層、空なら灰色）、
     /// 急な所の岩の色。
     /// </summary>
+    /// <summary xml:lang="en">Virtual texture: builds a color page per cell from layers and places them in one atlas image. Layers from the bottom: <see cref="ColorTiles"/> (color tile pyramid, gray if empty), then the rock color on steep areas.</summary>
+    /// <summary xml:lang="es">Textura virtual: crea por celda una página de color a partir de capas y las coloca en una sola imagen. Capas desde abajo: <see cref="ColorTiles"/> (pirámide de mosaicos de color, gris si está vacío) y el color de roca en las pendientes fuertes.</summary>
+    /// <summary xml:lang="zh">虚拟纹理：按单元格用图层生成颜色页，排列在一张图集图像上。图层自下而上为 <see cref="ColorTiles"/>（颜色瓦片层级，为空则为灰色）、陡峭处的岩石颜色。</summary>
+    /// <summary xml:lang="ko">가상 텍스처: 셀마다 색 페이지를 레이어로 만들어 한 장의 아틀라스 이미지에 배치한다. 레이어는 아래부터 <see cref="ColorTiles"/>(색 타일 계층, 비어 있으면 회색), 가파른 곳의 암석 색.</summary>
+    /// <name ja="仮想テクスチャ" en="Virtual texture" es="Textura virtual" zh="虚拟纹理" ko="가상 텍스처"/>
     public bool VirtualTexture=false;
     /// <summary>色のタイルの階層の索引（RGB、0〜1、sRGB で詰めたもの）。空なら灰色。</summary>
+    /// <summary xml:lang="en">Index of the color tile pyramid (RGB, 0 to 1, stored as sRGB). Gray if empty.</summary>
+    /// <summary xml:lang="es">Índice de la pirámide de mosaicos de color (RGB, 0 a 1, guardado en sRGB). Gris si está vacío.</summary>
+    /// <summary xml:lang="zh">颜色瓦片层级的索引（RGB，0～1，以 sRGB 存储）。为空则为灰色。</summary>
+    /// <summary xml:lang="ko">색 타일 계층의 색인(RGB, 0～1, sRGB로 저장). 비어 있으면 회색.</summary>
+    /// <name ja="色タイル" en="Color tiles" es="Mosaicos de color" zh="颜色瓦片" ko="색 타일"/>
     public string ColorTiles="";
+    /// <name ja="色タイルの段" en="Color tile level" es="Nivel de mosaicos de color" zh="颜色瓦片层级" ko="색 타일 레벨"/>
     public int ColorLevel=0;
     /// <summary>ページの一辺（テクセル、縁を除く）。</summary>
+    /// <summary xml:lang="en">Side length of a page (texels, excluding the border).</summary>
+    /// <summary xml:lang="es">Lado de una página (téxeles, sin el borde).</summary>
+    /// <summary xml:lang="zh">页面的边长（纹素，不含边缘）。</summary>
+    /// <summary xml:lang="ko">페이지 한 변의 길이(텍셀, 테두리 제외).</summary>
+    /// <name ja="ページの解像度" en="Page size (texels)" es="Tamaño de página (téxeles)" zh="页面大小（纹素）" ko="페이지 크기(텍셀)"/>
     public int PageTexels=64;
 }
 /// <summary>地形がうまく描けない理由。</summary>

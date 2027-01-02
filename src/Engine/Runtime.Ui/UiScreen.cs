@@ -8,28 +8,80 @@ namespace AIGameEngine.Runtime.Windows;
 /// 画面ファイル（<c>.cgeui</c>）と見た目ファイル（<c>.cgeuitheme</c>）の 1 組を画面に出す。ゲームは <see cref="Open"/> を切り替えるだけでよい。
 /// 開いている階層と選択もここに持つので、保存した所から続けられる。
 /// </summary>
+/// <name ja="UI 画面" en="UI screen" es="Pantalla de interfaz" zh="UI 画面" ko="UI 화면"/>
 [SceneComponentOrder(SceneComponentCategory.Rendering,26)]
 public struct UiScreen(){
     /// <summary>画面ファイル。ゲームのフォルダーからの道。</summary>
+    /// <summary xml:lang="en">Screen file. Path from the game folder.</summary>
+    /// <summary xml:lang="es">Archivo de pantalla. Ruta desde la carpeta del juego.</summary>
+    /// <summary xml:lang="zh">画面文件。相对于游戏文件夹的路径。</summary>
+    /// <summary xml:lang="ko">화면 파일. 게임 폴더 기준 경로.</summary>
+    /// <name ja="画面ファイル" en="Screen file" es="Archivo de pantalla" zh="画面文件" ko="화면 파일"/>
     public string Screen="";
     /// <summary>見た目ファイル。ゲームのフォルダーからの道。</summary>
+    /// <summary xml:lang="en">Theme file. Path from the game folder.</summary>
+    /// <summary xml:lang="es">Archivo de estilo. Ruta desde la carpeta del juego.</summary>
+    /// <summary xml:lang="zh">外观文件。相对于游戏文件夹的路径。</summary>
+    /// <summary xml:lang="ko">테마 파일. 게임 폴더 기준 경로.</summary>
+    /// <name ja="見た目ファイル" en="Theme file" es="Archivo de estilo" zh="外观文件" ko="테마 파일"/>
     public string Look="";
+    /// <name ja="開く" en="Open" es="Abierto" zh="打开" ko="열림"/>
     public bool Open;
     /// <summary>重ねる順。大きいほど手前で、操作も先に受ける。</summary>
+    /// <summary xml:lang="en">Stacking order. Larger is in front and receives input first.</summary>
+    /// <summary xml:lang="es">Orden de apilado. Cuanto mayor, más al frente y recibe antes la entrada.</summary>
+    /// <summary xml:lang="zh">叠放顺序。越大越靠前，且优先接收操作。</summary>
+    /// <summary xml:lang="ko">겹치는 순서. 클수록 앞이며 조작도 먼저 받는다.</summary>
+    /// <name ja="重ね順" en="Layer" es="Capa" zh="层级" ko="레이어"/>
     public int Layer=100;
     /// <summary>開いている下位メニューの名前。外側から <c>/</c> でつなぐ。一番外側だけなら空。</summary>
+    /// <summary xml:lang="en">Name of the open submenu, joined with <c>/</c> from the outside. Empty for only the outermost.</summary>
+    /// <summary xml:lang="es">Nombre del submenú abierto, unido con <c>/</c> desde fuera. Vacío si solo está el exterior.</summary>
+    /// <summary xml:lang="zh">已打开的子菜单名称。从外层起用 <c>/</c> 连接。仅最外层时为空。</summary>
+    /// <summary xml:lang="ko">열려 있는 하위 메뉴 이름. 바깥부터 <c>/</c>로 잇는다. 가장 바깥만이면 비어 있다.</summary>
+    /// <name ja="下位メニュー" en="Submenu path" es="Ruta de submenú" zh="子菜单路径" ko="하위 메뉴 경로"/>
     public string Path="";
     /// <summary>選んでいる部品の名前。空なら、選んでいる物が無い。</summary>
+    /// <summary xml:lang="en">Name of the selected widget. Empty if nothing is selected.</summary>
+    /// <summary xml:lang="es">Nombre del elemento seleccionado. Vacío si no hay nada seleccionado.</summary>
+    /// <summary xml:lang="zh">选中部件的名称。为空表示没有选中项。</summary>
+    /// <summary xml:lang="ko">선택한 위젯의 이름. 비어 있으면 선택한 것이 없다.</summary>
+    /// <name ja="選択中の部品" en="Selected" es="Seleccionado" zh="选中项" ko="선택 항목"/>
     public string Selected="";
     /// <summary>選んでいるのが繰り返しの行なら、その元の Entity。</summary>
+    /// <summary xml:lang="en">If the selection is a repeated row, its source Entity.</summary>
+    /// <summary xml:lang="es">Si la selección es una fila repetida, su Entity de origen.</summary>
+    /// <summary xml:lang="zh">若选中的是重复行，则为其来源 Entity。</summary>
+    /// <summary xml:lang="ko">선택한 것이 반복 행이면 그 원본 Entity.</summary>
+    /// <name ja="選択中の行の元" en="Selected row" es="Fila seleccionada" zh="选中行" ko="선택한 행"/>
     public Entity?Row;
     /// <summary>選んでいる物が、上から何番目か。それが消えた時に、同じ位置の物を選ぶために使う。</summary>
+    /// <summary xml:lang="en">Position of the selection from the top. Used to select the item at the same position when it disappears.</summary>
+    /// <summary xml:lang="es">Posición de la selección desde arriba. Se usa para elegir el elemento en la misma posición si desaparece.</summary>
+    /// <summary xml:lang="zh">选中项从上数的位置。当其消失时用于选中同一位置的项。</summary>
+    /// <summary xml:lang="ko">선택한 것이 위에서 몇 번째인지. 사라졌을 때 같은 위치의 것을 선택하는 데 쓴다.</summary>
+    /// <name ja="選択の順位" en="Selected index" es="Índice seleccionado" zh="选中序号" ko="선택 순번"/>
     public int SelectedIndex;
     /// <summary>1 字ずつ出す文が替わってからの秒数。同じ文を出し直すなら、0 を書く。</summary>
+    /// <summary xml:lang="en">Seconds since the text shown one character at a time changed. Write 0 to show the same text again.</summary>
+    /// <summary xml:lang="es">Segundos desde que cambió el texto que aparece letra a letra. Escribe 0 para volver a mostrar el mismo texto.</summary>
+    /// <summary xml:lang="zh">逐字显示的文本更换后经过的秒数。要重新显示同一文本时写 0。</summary>
+    /// <summary xml:lang="ko">한 글자씩 나오는 글이 바뀐 뒤의 초. 같은 글을 다시 내려면 0을 쓴다.</summary>
+    /// <name ja="文字送りの経過秒" en="Reveal time (s)" es="Tiempo de revelado (s)" zh="逐字显示时间（秒）" ko="글자 표시 시간(초)"/>
     public float RevealSeconds;
     /// <summary>秒数がどの文の物か。文の UTF-8 から、決まった式で作った数。</summary>
+    /// <summary xml:lang="en">Which text the seconds belong to. A number made from the UTF-8 of the text by a fixed formula.</summary>
+    /// <summary xml:lang="es">A qué texto corresponden los segundos. Número obtenido del UTF-8 del texto con una fórmula fija.</summary>
+    /// <summary xml:lang="zh">秒数属于哪段文本。由文本的 UTF-8 按固定公式生成的数。</summary>
+    /// <summary xml:lang="ko">초가 어느 글의 것인지. 글의 UTF-8에서 정해진 식으로 만든 수.</summary>
+    /// <name ja="文字送りの対象" en="Reveal text ID" es="ID de texto revelado" zh="逐字文本标识" ko="표시 글 식별값"/>
     public ulong RevealText;
     /// <summary>1 字ずつ出す文が出そろった。「次へ」の印を、出そろった時だけ出すために読む。その文が無ければ false。</summary>
+    /// <summary xml:lang="en">The text shown one character at a time has fully appeared. Read it to show a "next" mark only then. False if there is no such text.</summary>
+    /// <summary xml:lang="es">El texto que aparece letra a letra ya está completo. Se lee para mostrar la marca de siguiente solo entonces. False si no hay tal texto.</summary>
+    /// <summary xml:lang="zh">逐字显示的文本已全部出现。读取它以便仅在此时显示「下一步」标记。没有此类文本时为 false。</summary>
+    /// <summary xml:lang="ko">한 글자씩 나오는 글이 다 나왔다. 다 나왔을 때만 다음 표시를 내기 위해 읽는다. 그런 글이 없으면 false.</summary>
+    /// <name ja="文字送り完了" en="Revealed" es="Texto revelado" zh="显示完毕" ko="표시 완료"/>
     public bool Revealed;
 }
 /// <summary>画面と見た目のファイル 1 組を読んだ物。閉じても捨てないので、開き直す時に読み直さない。</summary>

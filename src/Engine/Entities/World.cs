@@ -15,6 +15,7 @@ public struct EntityLocation(Entity Entity,int ArchetypeId,int Index){
     public bool Reserved;
 }
 
+/// <name ja="ワールド" en="World" es="Mundo" zh="世界" ko="월드"/>
 public sealed partial class World{
     public const int NoneArchetypeId=-1;
     private static Func<IWorldBackend>?DefaultBackendFactory;
@@ -111,6 +112,11 @@ public sealed partial class World{
     public WorldStatistics GetStatistics()=>new(this.AliveEntityCount,this.EntityArchetypeIndices.Count,this.Commands.Destroys,this.Commands.SceneUnloads,this.Commands.CellUnloads);
 
     /// <summary>シミュレーションの測定。入れると、生成されたループが時間と要約値を記録する。通常は null。</summary>
+    /// <name ja="測定" en="Measurement" es="Medición" zh="测量" ko="측정"/>
+    /// <summary xml:lang="en">Simulation measurement. When set, the generated loop records times and hashes. Normally null.</summary>
+    /// <summary xml:lang="es">Medición de la simulación. Si se asigna, el bucle generado registra tiempos y hashes. Normalmente es null.</summary>
+    /// <summary xml:lang="zh">模拟测量。设置后，生成的循环会记录时间和哈希值。通常为 null。</summary>
+    /// <summary xml:lang="ko">시뮬레이션 측정. 넣으면 생성된 루프가 시간과 해시값을 기록합니다. 보통은 null입니다.</summary>
     public SimulationMeasurement?Measurement{get;set;}
 
     /// <summary>

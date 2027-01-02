@@ -12,12 +12,16 @@ public enum SequenceFrom:byte{
 /// 置いた演出での、1 つの役の相手。<see cref="Sequence"/> の物の、すぐ下の子に付ける。同じ時間割を何度置いても、置いた所ごとに別の相手を選べる。
 /// 子のない役は、<see cref="SequenceTarget"/> の名前が役の名前と同じ物を、全部動かす。
 /// </summary>
+/// <name ja="演出の役" en="Sequence role" es="Rol de secuencia" zh="序列角色" ko="시퀀스 배역"/>
 [SceneComponentOrder(SceneComponentCategory.Gameplay,43)]
 public struct SequenceRole(){
     /// <summary>時間割での名前。</summary>
+    /// <name ja="役の名前" en="Role name" es="Nombre del rol" zh="角色名" ko="배역 이름"/>
     public string Role="";
     /// <summary>相手の <see cref="SequenceTarget"/> の名前。同じ名前の物がいくつもあれば、この演出に一番近い枝にいる 1 つを選ぶ。空なら、だれも動かさない。</summary>
+    /// <name ja="相手の名前" en="Target name" es="Nombre del objetivo" zh="目标名称" ko="대상 이름"/>
     public string Target="";
+    /// <name ja="始まりの位置" en="Start from" es="Empezar desde" zh="起始位置" ko="시작 위치"/>
     public SequenceFrom From=SequenceFrom.Keys;
 }
 /// <summary>親から見た、物の姿。</summary>

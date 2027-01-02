@@ -34,6 +34,7 @@ public sealed partial class App:Application{
     private StudioPage? Studio;
     private void OpenStudio(){
         AIGameEngine.Contracts.UiText.Current=StudioSettings.Language;
+        AIGameEngine.Contracts.UiText.ApiNames=StudioSettings.ApiNames;
         this.StudioWindow=new Window();
         this.ShowStudio(this.InitialGame,this.InitialScene,this.InitialGame==null&&StudioSettings.StartAtHome);
         this.StudioWindow.Activated+=(_,Args)=>{if(Args.WindowActivationState==WindowActivationState.Deactivated){this.Studio!.ClearViewportInput();}};

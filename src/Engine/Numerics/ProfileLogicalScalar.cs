@@ -9,11 +9,13 @@ using RawStorage=System.Int128;
 #endif
 namespace AIGameEngine.Numerics;
 /// <summary>ビルドで選んだ幅・小数位置の固定小数点。演算に管理ヒープの作業領域を使わない。</summary>
+/// <name ja="固定小数点数" en="Fixed-point number" es="Número de punto fijo" zh="定点数" ko="고정소수점 수"/>
 public readonly struct LogicalScalar(RawStorage Raw):IComparable<LogicalScalar>,IEquatable<LogicalScalar>,IFixedMathScalar<LogicalScalar> {
     public const int TotalBits=NumericBuildProfile.TotalBits;
     public const int FractionalBits=NumericBuildProfile.FractionalBits;
     public const int SerializedSize=TotalBits/8;
     private const int Digits=TotalBits/64;
+    /// <name ja="内部値" en="Raw value" es="Valor interno" zh="原始值" ko="원시 값"/>
     public RawStorage Raw{get;}=Raw;
     public static readonly LogicalScalar Zero=default;
     public static readonly LogicalScalar One=FromInt64(1);
