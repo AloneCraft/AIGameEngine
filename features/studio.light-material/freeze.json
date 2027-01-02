@@ -1,8 +1,8 @@
 {
   "mode": "existing",
   "files": {
-    "features/studio.light-material/feature.json": "e4df86f4bc865029a9b3c78f69970d9aafeca82aa8f480b3a6c7bddbae418c91",
-    "tests/AuthoringTests/ScenePreviewGeometry.cs": "8eb277b4ddc038f42a281212b5d0dc85d5b63995934a44f5759c46c0c8a66c38"
+    "features/studio.light-material/feature.json": "5eef111b7f7e99af22b9c1772d7e4a9318a48c0eb61b829b19176b3e0ca67fcd",
+    "tests/Engine.Tests/Authoring/ScenePreviewGeometry.cs": "b23a1691d264acf765d27b19bab2a432d96cabefd1a6c97ef69b355a93dec4fa"
   },
   "history": [
     {
@@ -29,6 +29,16 @@
       "reason": "空の光の期待値の式が、最大の成分を 1 にそろえる計算を抜かしていたので直した",
       "changedFiles": [
         "tests/AuthoringTests/ScenePreviewGeometry.cs"
+      ]
+    },
+    {
+      "utc": "2027-01-02T03:46:41Z",
+      "mode": "existing",
+      "reason": "統合で移ったファイルの道に直す。検査の中身は変えない",
+      "changedFiles": [
+        "features/studio.light-material/feature.json",
+        "tests/AuthoringTests/ScenePreviewGeometry.cs",
+        "tests/Engine.Tests/Authoring/ScenePreviewGeometry.cs"
       ]
     }
   ]

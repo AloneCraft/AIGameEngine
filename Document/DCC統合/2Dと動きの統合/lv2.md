@@ -36,10 +36,10 @@ Blender で最も手間のかかる「骨を 1 本ずつ置いて、IK／FK 制�
 
 | 実装 | 役割 |
 | --- | --- |
-| [`Skeleton.cs`](../../../src/Runtime.Core/Animation/Skeleton.cs) / [`SkeletonRetarget.cs`](../../../src/Runtime.Core/Animation/SkeletonRetarget.cs) | 骨格表現と、別体形・別骨格へのモーション移植 |
-| [`FootIk.cs`](../../../src/Runtime.Core/Animation/FootIk.cs) / [`TwoBoneIk.cs`](../../../src/Runtime.Core/Animation/TwoBoneIk.cs) / [`RigSolver.cs`](../../../src/Runtime.Core/Animation/RigSolver.cs) / [`RigGoals.cs`](../../../src/Runtime.Core/Animation/RigGoals.cs) | 足の接地、2 関節 IK、目標点への制御リグ |
-| [`MotionMatching.cs`](../../../src/Runtime.Core/Animation/MotionMatching.cs) / [`LocomotionStateMachine.cs`](../../../src/Runtime.Core/Animation/LocomotionStateMachine.cs) / [`AnimationLayers.cs`](../../../src/Runtime.Core/Animation/AnimationLayers.cs) | 歩行・走行の滑らかな切り替え、部位ごとの上書き・足し込み合成 |
-| [`Ragdoll.cs`](../../../src/Runtime.Core/Animation/Ragdoll.cs) / [`RagdollBones.cs`](../../../src/Runtime.Core/Animation/RagdollBones.cs) / [`PhysicsJoints.cs`](../../../src/Physics/PhysicsJoints.cs) | 人形の物理と、蝶番・球・固定・直動・距離の 5 種関節 |
+| [`Skeleton.cs`](../../../src/Engine/Runtime.Core/Animation/Skeleton.cs) / [`SkeletonRetarget.cs`](../../../src/Engine/Runtime.Core/Animation/SkeletonRetarget.cs) | 骨格表現と、別体形・別骨格へのモーション移植 |
+| [`FootIk.cs`](../../../src/Engine/Runtime.Core/Animation/FootIk.cs) / [`TwoBoneIk.cs`](../../../src/Engine/Runtime.Core/Animation/TwoBoneIk.cs) / [`RigSolver.cs`](../../../src/Engine/Runtime.Core/Animation/RigSolver.cs) / [`RigGoals.cs`](../../../src/Engine/Runtime.Core/Animation/RigGoals.cs) | 足の接地、2 関節 IK、目標点への制御リグ |
+| [`MotionMatching.cs`](../../../src/Engine/Runtime.Core/Animation/MotionMatching.cs) / [`LocomotionStateMachine.cs`](../../../src/Engine/Runtime.Core/Animation/LocomotionStateMachine.cs) / [`AnimationLayers.cs`](../../../src/Engine/Runtime.Core/Animation/AnimationLayers.cs) | 歩行・走行の滑らかな切り替え、部位ごとの上書き・足し込み合成 |
+| [`Ragdoll.cs`](../../../src/Engine/Runtime.Core/Animation/Ragdoll.cs) / [`RagdollBones.cs`](../../../src/Engine/Runtime.Core/Animation/RagdollBones.cs) / [`PhysicsJoints.cs`](../../../src/Engine/Physics/PhysicsJoints.cs) | 人形の物理と、蝶番・球・固定・直動・距離の 5 種関節 |
 
 ### 内蔵自動リグの仕組み
 
@@ -58,15 +58,15 @@ Blender で最も手間のかかる「骨を 1 本ずつ置いて、IK／FK 制�
 
 | 層 | 仕組み | 例 |
 | --- | --- | --- |
-| **1. 標準モーションの自動移植** | 標準骨格のモーションライブラリを [`SkeletonRetarget`](../../../src/Runtime.Core/Animation/SkeletonRetarget.cs) で体形の違うキャラへ即時移植する | 身長 1.2 m の小人にも 2.5 m の巨人にも、同じ歩き・走り・待機を 1 クリックで適用 |
-| **2. IK と物理による自動仕上げ** | [`FootIk`](../../../src/Runtime.Core/Animation/FootIk.cs)・[`RigSolver`](../../../src/Runtime.Core/Animation/RigSolver.cs)・視線追従・重心傾き・ゲーム本体の物理（髪・マント・布・ラグドール・関節）を **編集画面でもゲームと全く同じ計算で常時プレビュー** する | 坂道で足が浮かない、扉の取っ手に手が自然に届く、止まった瞬間にマントが揺れる、倒れたらそのままラグドールになる |
+| **1. 標準モーションの自動移植** | 標準骨格のモーションライブラリを [`SkeletonRetarget`](../../../src/Engine/Runtime.Core/Animation/SkeletonRetarget.cs) で体形の違うキャラへ即時移植する | 身長 1.2 m の小人にも 2.5 m の巨人にも、同じ歩き・走り・待機を 1 クリックで適用 |
+| **2. IK と物理による自動仕上げ** | [`FootIk`](../../../src/Engine/Runtime.Core/Animation/FootIk.cs)・[`RigSolver`](../../../src/Engine/Runtime.Core/Animation/RigSolver.cs)・視線追従・重心傾き・ゲーム本体の物理（髪・マント・布・ラグドール・関節）を **編集画面でもゲームと全く同じ計算で常時プレビュー** する | 坂道で足が浮かない、扉の取っ手に手が自然に届く、止まった瞬間にマントが揺れる、倒れたらそのままラグドールになる |
 | **3. AI による動きの生成と修正** | AI がポーズ・リズム・重心・手足の軌道をレシピ／モーションデータとして生成・調整し、ハーネス（足の滑り量、関節の折れ、多方向連番画像）で自動検証する | 「もっと重そうに大剣を振らせて」「攻撃の出始めを 4 ティック速くして」 |
-| **4. 最小限のキーフレーム微調整（上書き層）** | 自動・AI の動きの上に、必要な瞬間だけポーズ・表情・カーブを非破壊の差分レイヤー（[`AnimationLayers`](../../../src/Runtime.Core/Animation/AnimationLayers.cs) と同思想）として微調整する | 決めポーズの 1 コマだけ角度を強調する、まばたき・口パクを少しずらす |
+| **4. 最小限のキーフレーム微調整（上書き層）** | 自動・AI の動きの上に、必要な瞬間だけポーズ・表情・カーブを非破壊の差分レイヤー（[`AnimationLayers`](../../../src/Engine/Runtime.Core/Animation/AnimationLayers.cs) と同思想）として微調整する | 決めポーズの 1 コマだけ角度を強調する、まばたき・口パクを少しずらす |
 
 ### ゲーム結果に影響する値の `Logical` 境界（[アニメーション Lv1](../../アニメーション/lv1.md#logical-との境目案) と完全一致）
 
 - 骨の見た目姿勢は単精度で高速計算する。
-- **体の移動量（ルートモーション）、動きの合図（[`AnimationNotified`](../../../src/Runtime.Core/Animation/AnimationNotifies.cs)）、武器や技の当たり判定の軌道、状態切り替えの経過ティック** は、自動調理の段階で `Logical` と固定ティックへ変換し、描画 FPS・スレッド並列数・途中保存でゲーム結果が一切変わらないことを保証する。
+- **体の移動量（ルートモーション）、動きの合図（[`AnimationNotified`](../../../src/Engine/Runtime.Core/Animation/AnimationNotifies.cs)）、武器や技の当たり判定の軌道、状態切り替えの経過ティック** は、自動調理の段階で `Logical` と固定ティックへ変換し、描画 FPS・スレッド並列数・途中保存でゲーム結果が一切変わらないことを保証する。
 
 ---
 
@@ -88,7 +88,7 @@ Blender で最も手間のかかる「骨を 1 本ずつ置いて、IK／FK 制�
 
 | 弱点 | AIGameEngine 本体での自動補正 |
 | --- | --- |
-| 足の浮き・床へのめり込み・足の滑り | 抽出した姿勢を [`SkeletonRetarget`](../../../src/Runtime.Core/Animation/SkeletonRetarget.cs) でキャラの体形へ合わせた上で、[`FootIk`](../../../src/Runtime.Core/Animation/FootIk.cs) とシーンの実際の地面・階段・椅子へ自動接地させ、滑りを抑える |
+| 足の浮き・床へのめり込み・足の滑り | 抽出した姿勢を [`SkeletonRetarget`](../../../src/Engine/Runtime.Core/Animation/SkeletonRetarget.cs) でキャラの体形へ合わせた上で、[`FootIk`](../../../src/Engine/Runtime.Core/Animation/FootIk.cs) とシーンの実際の地面・階段・椅子へ自動接地させ、滑りを抑える |
 | 関節の不自然な折れ・体重移動の破綻 | ゲーム物理の関節角度制限・重心バランス・二次運動（髪・マント・布の揺れ）をそのまま通して自然な動きへ整える |
 | 口パクと声のズレ | 動画やマイクの音声からノイズ除去・音量正規化を行った声トラック（内蔵音）と、顔の映像＋音素の両方を使った高精度リップシンクを、同じ統合シーケンサーの同期トラックへ自動展開する |
 | 「もう少し大げさにしたい」「別キャラにしたい」 | 抽出したデータは非破壊の姿勢・表情・カメラ・声トラックになるため、取り込み後にキャラの見た目・服・声（多言語ボイスや別声優）を差し替えたり、AI へ「腕の振りを 1.3 倍にして」「右手に剣を持たせて」と指示して上書きレイヤーで微調整できる |
@@ -123,11 +123,11 @@ Blender の「Action」「NLA エディタ」「ドープシート」「グラ�
 
 | 順番 | 機能票（仮名） | 作るもの | 主な合格条件 | わざと壊した実装（ミュータント例） |
 | --- | --- | --- | --- | --- |
-| 2-1（実装済み・合格） | [`dcc.pixel-editor`](../../../features/dcc.pixel-editor/feature.json) | 世界一本化の上で動作する内蔵ドット絵・スプライト編集（[`DccPixelEditor.cs`](../../../Authoring/Dcc/DccPixelEditor.cs)） | 非破壊レイヤー・パレット差し替え・対称描画・塗りつぶしがパレット外色 0 で一致し、固定ティックで決定論的にコマ送りする（全 2 ミュータント検出済み） | 左右対称描画を無視する／ループ剰余計算を省く |
-| 2-2（実装済み・合格） | [`dcc.autorig`](../../../features/dcc.autorig/feature.json) | 人型の標準骨格自動フィットと距離ベース自動ウェイト・最小限手動補正（[`DccAutoRig.cs`](../../../Authoring/Dcc/DccAutoRig.cs)） | 異なる体形で左右対称フィットし、全頂点の重み合計が 1.0 ± 1e-4 に収まり、手動補正が優先反映される（全 2 ミュータント検出済み） | 重み正規化を省く／右手の左右対称を崩す |
-| 2-3（実装済み・合格） | [`dcc.motion-driven`](../../../features/dcc.motion-driven/feature.json) | モーション自動移植・足接地 IK・非破壊ポーズ上書き・固定小数点ルートモーションと固定ティック合図（[`DccMotionDriven.cs`](../../../Authoring/Dcc/DccMotionDriven.cs)） | 脚長比に応じた移植、接地中の足滑り 0、固定ティックでの合図重複・抜け 0（全 2 ミュータント検出済み） | 接地足ロックを外して滑らせる／境界ティックの合図を取りこぼす |
-| 2-4（実装済み・合格） | [`dcc.perf-capture`](../../../features/dcc.perf-capture/feature.json) | 録画動画からのローカル AI 実写演技取り込み＋**声ディレクション**＋`FootIk` 自動接地補正＋元動画 ZIP 除外（[`DccPerfCapture.cs`](../../../Authoring/Dcc/DccPerfCapture.cs)） | 接地補正で床めり込み・足滑りを抑え、無音で口パク 0・発話で口パク＆カメラ寄り引きが生成され、元動画パスが保存データへ混入しない（全 3 ミュータント検出済み） | 元動画パスを混入させる／接地補正を飛ばす／無音時に口を閉じない |
-| 2-5（実装済み・合格） | [`dcc.sequencer-unified`](../../../features/dcc.sequencer-unified/feature.json) | 統合シーケンサー（数値曲線・2D コマ・固定ティック合図・JSON 往復：[`DccSequencerUnified.cs`](../../../Authoring/Dcc/DccSequencerUnified.cs)） | 直接ジャンプと順再生が完全一致し、ジャンプで過去合図を誤発火せず、JSON 往復後も同一結果を返す（全 2 ミュータント検出済み） | ジャンプ時に過去合図を誤発火する／キー間の線形補間を省く |
+| 2-1（実装済み・合格） | [`dcc.pixel-editor`](../../../features/dcc.pixel-editor/feature.json) | 世界一本化の上で動作する内蔵ドット絵・スプライト編集（[`DccPixelEditor.cs`](../../../src/Engine/Authoring/Dcc/DccPixelEditor.cs)） | 非破壊レイヤー・パレット差し替え・対称描画・塗りつぶしがパレット外色 0 で一致し、固定ティックで決定論的にコマ送りする（全 2 ミュータント検出済み） | 左右対称描画を無視する／ループ剰余計算を省く |
+| 2-2（実装済み・合格） | [`dcc.autorig`](../../../features/dcc.autorig/feature.json) | 人型の標準骨格自動フィットと距離ベース自動ウェイト・最小限手動補正（[`DccAutoRig.cs`](../../../src/Engine/Authoring/Dcc/DccAutoRig.cs)） | 異なる体形で左右対称フィットし、全頂点の重み合計が 1.0 ± 1e-4 に収まり、手動補正が優先反映される（全 2 ミュータント検出済み） | 重み正規化を省く／右手の左右対称を崩す |
+| 2-3（実装済み・合格） | [`dcc.motion-driven`](../../../features/dcc.motion-driven/feature.json) | モーション自動移植・足接地 IK・非破壊ポーズ上書き・固定小数点ルートモーションと固定ティック合図（[`DccMotionDriven.cs`](../../../src/Engine/Authoring/Dcc/DccMotionDriven.cs)） | 脚長比に応じた移植、接地中の足滑り 0、固定ティックでの合図重複・抜け 0（全 2 ミュータント検出済み） | 接地足ロックを外して滑らせる／境界ティックの合図を取りこぼす |
+| 2-4（実装済み・合格） | [`dcc.perf-capture`](../../../features/dcc.perf-capture/feature.json) | 録画動画からのローカル AI 実写演技取り込み＋**声ディレクション**＋`FootIk` 自動接地補正＋元動画 ZIP 除外（[`DccPerfCapture.cs`](../../../src/Engine/Authoring/Dcc/DccPerfCapture.cs)） | 接地補正で床めり込み・足滑りを抑え、無音で口パク 0・発話で口パク＆カメラ寄り引きが生成され、元動画パスが保存データへ混入しない（全 3 ミュータント検出済み） | 元動画パスを混入させる／接地補正を飛ばす／無音時に口を閉じない |
+| 2-5（実装済み・合格） | [`dcc.sequencer-unified`](../../../features/dcc.sequencer-unified/feature.json) | 統合シーケンサー（数値曲線・2D コマ・固定ティック合図・JSON 往復：[`DccSequencerUnified.cs`](../../../src/Engine/Authoring/Dcc/DccSequencerUnified.cs)） | 直接ジャンプと順再生が完全一致し、ジャンプで過去合図を誤発火せず、JSON 往復後も同一結果を返す（全 2 ミュータント検出済み） | ジャンプ時に過去合図を誤発火する／キー間の線形補間を省く |
 
 ---
 
@@ -136,4 +136,4 @@ Blender の「Action」「NLA エディタ」「ドープシート」「グラ�
 - ローカル推論に使う姿勢・表情推定ランタイムとモデル（ONNX Runtime 等、Windows／Web それぞれの配布サイズ・ライセンス・処理速度）の選定。
 - 人型以外の自由なクリーチャー（触手、翼、多腕など）の自動リグを、Phase 2 に含めるか Phase 4 に回すか（Phase 2 は人型・四足・機械を標準とし、触手・翼はカーブ＋物理鎖で簡易対応する案を第 1 候補とする）。
 - キャラクターの状態切り替え（待機・歩き・攻撃・ひるみ）の編集 UI を、[行動のグラフ](../../ゲーム中の機能/行動のグラフ/lv1.md) と同じ C#↔グラフ基盤に統合するか（統合案を第 1 候補とする）。
-- ラグドール（[`Ragdoll.cs`](../../../src/Runtime.Core/Animation/Ragdoll.cs)）に残っている `float` の骨太さ・質量配分の `Logical` 化を、物理側とどちらの機能票で実施するか。
+- ラグドール（[`Ragdoll.cs`](../../../src/Engine/Runtime.Core/Animation/Ragdoll.cs)）に残っている `float` の骨太さ・質量配分の `Logical` 化を、物理側とどちらの機能票で実施するか。

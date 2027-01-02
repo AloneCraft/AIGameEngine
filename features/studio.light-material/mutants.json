@@ -3,8 +3,8 @@
     "id": "fixed-gray",
     "breaks": "PrimitiveMaterial を読まず、どの物も灰色にする",
     "file": "src/Engine/Authoring/Studio/ScenePreviewGeometryReader.cs",
-    "find": "Index,World,PrimitiveColor(Components),",
-    "replace": "Index,World,new(.6f),",
+    "find": "var Shaded=PrimitiveColor(Components);",
+    "replace": "var Shaded=new Vector3(.6f);",
     "caughtBy": ["color"]
   },
   {

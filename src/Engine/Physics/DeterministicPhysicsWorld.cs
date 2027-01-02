@@ -1046,6 +1046,10 @@ public sealed partial class DeterministicPhysicsWorld:IReadOnlyPhysicsWorld{
         return true;
     }
 
+    /// <summary>
+    /// 物理の状態の要約値。位置、向き、速度、角速度、ためている力、眠り、継ぎ目、重力が入る。2 つの世界が同じ計算をしているかを比べるために使う。
+    /// 形、質量、レイヤーなどの設定は入らない。
+    /// </summary>
     public ulong ComputeStateHash(){
         const ulong Offset=global::AIGameEngine.Contracts.Fnv1aHash64.OffsetBasis;
         const ulong Prime=global::AIGameEngine.Contracts.Fnv1aHash64.Prime;
@@ -1059,6 +1063,13 @@ public sealed partial class DeterministicPhysicsWorld:IReadOnlyPhysicsWorld{
             Hash=HashScalar(Hash,Body.Velocity.Linear.R,Prime);
             Hash=HashScalar(Hash,Body.Velocity.Linear.U,Prime);
             Hash=HashScalar(Hash,Body.Velocity.Linear.F,Prime);
+            Hash=HashScalar(Hash,Body.Rotation.R,Prime);
+            Hash=HashScalar(Hash,Body.Rotation.U,Prime);
+            Hash=HashScalar(Hash,Body.Rotation.F,Prime);
+            Hash=HashScalar(Hash,Body.Rotation.W,Prime);
+            Hash=HashScalar(Hash,Body.Velocity.Angular.R,Prime);
+            Hash=HashScalar(Hash,Body.Velocity.Angular.U,Prime);
+            Hash=HashScalar(Hash,Body.Velocity.Angular.F,Prime);
             if(Body.DeferredLinearImpulse!=Logical.Vector3.Zero){
                 Hash=HashScalar(Hash,Body.DeferredLinearImpulse.R,Prime);
                 Hash=HashScalar(Hash,Body.DeferredLinearImpulse.U,Prime);

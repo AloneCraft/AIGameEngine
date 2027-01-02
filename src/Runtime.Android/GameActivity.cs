@@ -20,6 +20,7 @@ public sealed class GameActivity:Activity{
         AndroidFrameReport.Enabled=AndroidFrameReport.PhaseTimingEnabled||this.Intent?.GetBooleanExtra("aige-frame-report",false)==true;
         AndroidFrameReport.GpuTimingEnabled=this.Intent?.GetBooleanExtra("aige-gpu-timing",false)==true;
         AndroidFrameReport.GpuSynchronizationEnabled=this.Intent?.GetBooleanExtra("aige-gpu-sync-timing",false)==true;
+        AndroidGameHost.WakeGame();
         PortableScene.OpenContent(Path.Combine(this.CacheDir!.AbsolutePath,"game"));
         this.Surface=new GLSurfaceView(this);
         this.Surface.SetEGLContextClientVersion(3);

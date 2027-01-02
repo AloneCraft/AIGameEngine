@@ -8,11 +8,11 @@
 
 | 分野 | 今の状態 |
 | --- | --- |
-| 骨の動き | glTF の骨とクリップを読み、補間して再生する（[`AnimationClip`](../../src/Runtime.Core/Animation/AnimationClip.cs)） |
+| 骨の動き | glTF の骨とクリップを読み、補間して再生する（[`AnimationClip`](../../src/Engine/Runtime.Core/Animation/AnimationClip.cs)） |
 | 歩きと走り | 8 方向の動きを混ぜる `Locomotion`。ジャンプ、落下、着地も扱う |
-| 足の接地・滑り防止 | 地面の高さ・法線合わせ、論理座標でのフットロッキング（動く床対応）、歩幅伸縮、つま先ロール（[`FootIk`](../../src/Runtime.Core/Animation/FootIk.cs)、[Lv2](握りと足接地/lv2.md)） |
-| 握り密着 | 腕 2 ボーン IK と距離場（`MeshDistanceField`）による 5 指の自動表面フィット・形状変更追従・非破壊指差分（[`HandGrasp`](../../src/Runtime.Core/Animation/HandGrasp.cs)、[Lv2](握りと足接地/lv2.md)） |
-| 一人称の腕 | 専用の骨組み（[`FirstPersonRig`](../../src/Runtime.Core/Animation/FirstPersonRig.cs)） |
+| 足の接地・滑り防止 | 地面の高さ・法線合わせ、論理座標でのフットロッキング（動く床対応）、歩幅伸縮、つま先ロール（[`FootIk`](../../src/Engine/Runtime.Core/Animation/FootIk.cs)、[Lv2](握りと足接地/lv2.md)） |
+| 握り密着 | 腕 2 ボーン IK と距離場（`MeshDistanceField`）による 5 指の自動表面フィット・形状変更追従・非破壊指差分（[`HandGrasp`](../../src/Engine/Runtime.Core/Animation/HandGrasp.cs)、[Lv2](握りと足接地/lv2.md)） |
+| 一人称の腕 | 専用の骨組み（[`FirstPersonRig`](../../src/Engine/Runtime.Core/Animation/FirstPersonRig.cs)） |
 | 体の移動量 | 根の関節の移動で Entity を動かす（`AnimationPlayer.RootMotion`） |
 | 動きの合図 | 動きの途中の時刻で知らせる（下の「動きの合図と重ね合わせ」） |
 | 重ね合わせ | 今の動きの上に、部位を決めて上書きし、差を足し込む（`AnimationLayers`） |

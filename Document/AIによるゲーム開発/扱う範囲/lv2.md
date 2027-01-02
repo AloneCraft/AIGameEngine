@@ -48,7 +48,7 @@
 
 | 順番 | 今の状態 | 直し方 |
 | --- | --- | --- |
-| 1 | 実装済み。[読み書きできる文書](../../../Authoring/GameWorkspace.cs)に、ゲームの `企画` フォルダーの Markdown を加えた（[機能票](../../../features/authoring.planning-docs/feature.json)） | C# やシーンと同じ差分の確認と版の照合を通す。[書き方](../開発ハーネス/lv2.md#変更案を作って反映する) |
+| 1 | 実装済み。[読み書きできる文書](../../../src/Engine/Authoring/GameWorkspace.cs)に、ゲームの `企画` フォルダーの Markdown を加えた（[機能票](../../../features/authoring.planning-docs/feature.json)） | C# やシーンと同じ差分の確認と版の照合を通す。[書き方](../開発ハーネス/lv2.md#変更案を作って反映する) |
 | 2 | 一部実装済み。[Studio](../../../Studio.Desktop/StudioPage.Ai.cs) は、これまでの会話の終わりの部分を次の依頼に付ける。ゲームを切り替えるか Studio を閉じると残らない | 長い相談は企画書に残して読ませる |
 | 3 | 実装済み。[AI の起動処理](../../../src/Engine/Authoring/Studio/AiChat.cs)は、作者の PC の設定のファイルを読ませず、道具は AIGameEngine の物だけを渡す | 関係のない道具を足さない |
 | 4 | Studio の依頼文に[自律レベル](../自律レベル/lv2.md)が入っていない | 選んだレベルを依頼と一緒に渡す |

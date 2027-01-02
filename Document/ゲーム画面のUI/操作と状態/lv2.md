@@ -179,13 +179,13 @@ public struct UiScreen(){
 - `UiScreen` の `Open` は、受け手の中で書いてよい。`cancel` を受けて閉じる時に要る。変えた結果は、同じフレームの `Presentation` に出る。ゲームを止める、動かすの切り替えは、次のフレームからになる。
 - 順番は、属性で書ける。`UiInput` を書く System には `[SystemPhase(SystemPhase.FrameInput)]` と `[RunsBefore(typeof(UiScreenBegin))]`、動いた後の選択を読む System には `[RunsAfter(typeof(UiScreenWriteback))]` を付ける。
 
-入力は [`UiInput`](../../../src/Runtime.Ui/UiInput.cs) で渡す。`UiInput` が 1 つも無ければ、画面は見えるだけになる。
+入力は [`UiInput`](../../../src/Engine/Runtime.Ui/UiInput.cs) で渡す。`UiInput` が 1 つも無ければ、画面は見えるだけになる。
 
 ## ゲームを止める
 
 `pause` が true の画面が開いている間、エンジンが固定ティックを止める。
 
-- 止める理由を、画面の分とゲームの分に分けて持つ（[実装済み](../../../src/Entities/Runtime.cs)）。Studio が止める分は、ゲームの分に入る。
+- 止める理由を、画面の分とゲームの分に分けて持つ（[実装済み](../../../src/Engine/Entities/State.cs)）。Studio が止める分は、ゲームの分に入る。
 - 画面の分は、開いている画面から毎フレーム求め、保存しない。`PauseSimulation` と `ResumeSimulation` は、ゲームの分だけを変える。両方とも無い時だけ動かす。
 - 画面を閉じても、ゲームが別に止めていれば、止まったままになる。
 - 止めていた時間の分を、後からまとめて進めることはしない。

@@ -18,20 +18,19 @@ public interface IBrowserEngineLoop:IDisposable{
 [SupportedOSPlatform("browser")]
 public static partial class BrowserGame{
     private static Func<EngineHost,IBrowserEngineLoop>?SessionLoopFactory;
-    private static Assembly?ResourceAssembly;
     private static BrowserGameSession?Primary;
 
     /// <summary>ゲームの生成コードが ModuleInitializer から呼び出し、ブラウザ用ループ工場とアセット元アセンブリを登録する。</summary>
     public static void RegisterSessionFactory(Func<EngineHost,IBrowserEngineLoop>Factory,Assembly?GameAssembly=null){
         ArgumentNullException.ThrowIfNull(Factory);
         SessionLoopFactory=Factory;
-        ResourceAssembly=GameAssembly;
+        RuntimeResourceLoader.Game=GameAssembly;
     }
 
     [JSExport]
     public static void Start(){
         Stop();
-        PortableScene.OpenContent("/cge",ResourceAssembly);
+        PortableScene.OpenContent("/cge");
         var Factory=SessionLoopFactory??throw new InvalidOperationException("No browser engine session factory was registered by the game assembly.");
         Primary=new BrowserGameSession(Factory);
     }

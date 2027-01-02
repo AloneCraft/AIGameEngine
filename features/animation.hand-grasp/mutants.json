@@ -2,7 +2,7 @@
   {
     "id": "no-surface-stop",
     "breaks": "距離場接触による指の停止を飛ばして物体へ貫通させる",
-    "file": "src/Runtime.Core/Animation/HandGrasp.cs",
+    "file": "src/Engine/Runtime.Core/Animation/HandGrasp.cs",
     "find": "if(Dist<=FingerRadius){",
     "replace": "if(Dist<=-100f){",
     "caughtBy": [
@@ -12,7 +12,7 @@
   {
     "id": "no-arm-ik",
     "breaks": "腕 2 ボーン IK を飛ばして手首が持ち手へ届かなくする",
-    "file": "src/Runtime.Core/Animation/HandGrasp.cs",
+    "file": "src/Engine/Runtime.Core/Animation/HandGrasp.cs",
     "find": "TwoBoneIk.Solve(this.Skeleton,Local,Model,this.UpperArmJoint,this.ForearmJoint,this.HandJoint,BlendedWristPos,BendHint);",
     "replace": "",
     "caughtBy": [
@@ -22,7 +22,7 @@
   {
     "id": "no-blend",
     "breaks": "掴み時の滑らか補間を飛ばして常に即時完了させる",
-    "file": "src/Runtime.Core/Animation/HandGrasp.cs",
+    "file": "src/Engine/Runtime.Core/Animation/HandGrasp.cs",
     "find": "var BlendSeconds=float.IsFinite(Settings.BlendSeconds)?Math.Max(Settings.BlendSeconds,0f):0f;",
     "replace": "var BlendSeconds=0f;",
     "caughtBy": [
@@ -32,7 +32,7 @@
   {
     "id": "no-finger-bias",
     "breaks": "ユーザーの非破壊指差分（FingerBias）の適用を飛ばす",
-    "file": "src/Runtime.Core/Animation/HandGrasp.cs",
+    "file": "src/Engine/Runtime.Core/Animation/HandGrasp.cs",
     "find": "var Bias=Settings.FingerBias.At(Finger);",
     "replace": "var Bias=0f;",
     "caughtBy": [
@@ -42,7 +42,7 @@
   {
     "id": "no-revision-record",
     "breaks": "診断情報の GeometryRevision 記録を 0 に固定する",
-    "file": "src/Runtime.Core/Animation/HandGrasp.cs",
+    "file": "src/Engine/Runtime.Core/Animation/HandGrasp.cs",
     "find": "Surface.GeometryRevision,",
     "replace": "0,",
     "caughtBy": [

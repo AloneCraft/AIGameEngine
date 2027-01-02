@@ -104,7 +104,7 @@
 
 ## 値の結び付け
 
-`{型.項目}` と書くと、ECS のコンポーネントの値を読む。書き込みはしない（[実装済み](../../../src/Runtime.Ui/UiScreenValues.cs)）。
+`{型.項目}` と書くと、ECS のコンポーネントの値を読む。書き込みはしない（[実装済み](../../../src/Engine/Runtime.Ui/UiScreenValues.cs)）。
 
 読めるのは、Entity に付ける `public` の struct の、`public` な項目である。`public` が要るのは、組み立てで作るコードが、その型を外から見える所に書くためである（事実）。
 
@@ -142,7 +142,7 @@
 
 ## 押した時の知らせ
 
-`action` には、ゲームが C# で宣言した[イベント](../../../src/Entities/Events.cs)の名前を書く。
+`action` には、ゲームが C# で宣言した[イベント](../../../src/Engine/Entities/Events.cs)の名前を書く。
 
 ```csharp
 /// <summary>メニューの「上書き保存」が押された。</summary>
@@ -188,7 +188,7 @@ C# の側に、動きや見え方の処理は出てこない。
 
 ## 画面を開く
 
-画面 1 つを Entity 1 つに置く。部品ごとの Entity は作らない（[実装済み](../../../src/Runtime.Ui/UiScreen.cs)）。
+画面 1 つを Entity 1 つに置く。部品ごとの Entity は作らない（[実装済み](../../../src/Engine/Runtime.Ui/UiScreen.cs)）。
 
 ```csharp
 /// <summary>ゲーム画面の UI を 1 枚出す。</summary>

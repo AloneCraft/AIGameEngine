@@ -113,6 +113,8 @@ public sealed class RuntimeAutomation{
     public string?ReportPath{get;}
     public int PresentedFrames{get;private set;}
     public bool Completed=>this.PresentedFrames>=this.ExitAfterFrames;
+    /// <summary>自動で動かすように指定されているか。</summary>
+    internal static bool Requested=>!string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable(FramesVariable));
     public static RuntimeAutomation?FromEnvironment(){
         var FramesText=Environment.GetEnvironmentVariable(FramesVariable);
         if(string.IsNullOrWhiteSpace(FramesText)){

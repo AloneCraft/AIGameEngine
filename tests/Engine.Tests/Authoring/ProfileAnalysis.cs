@@ -107,6 +107,20 @@ public sealed class ProfileAnalysis{
             Assert.Equal(1.0,Math.Round(Target.Analyze([Present(3,9),Present(5,2)]).Rows.Single(static R=>R.Name=="Game.Present").Own,9));
         }
         {
+            // 確保量は、準備を除いたフレームの平均。繰り返しの中では少ない方を採る。数えていない古い記録では出さない。
+            static ProfileRecording Made(params long[] Sizes)=>ProfileRecording.Parse(Encoding.UTF8.GetBytes($$"""
+                {"schema":"cge-profile/1","workers":1,"logicalProcessors":8,"physicalCores":4,"recordedFrames":{{Sizes.Length}},
+                "sections":[{"id":0,"parent":-1,"group":"Presentation","name":"Game.Present"}],
+                "frames":[{{string.Join(",",Sizes.Select(static (Size,Index)=>$"[{Index},{Index*1_000_000},1000000,0,{Size}]"))}}],
+                "lanes":[{"name":"0","records":[[0,0,0,0,1000000,0,1,0]]}]}
+                """));
+            var Report=Target.Analyze([Made(9000,1024,3072),Made(9000,4096,4096)],SkipFrames:1);
+            Assert.Equal(2048.0,Report.AllocatedBytes);
+            Assert.Contains("1 フレームの確保 2.0 KB。",ProfileText.Summary(Report));
+            Assert.Null(Target.Analyze([Recording(4,2,2)]).AllocatedBytes);
+            Assert.DoesNotContain("確保",ProfileText.Summary(Target.Analyze([Recording(4,2,2)])));
+        }
+        {
             // 準備のフレームを除く。残りがなければ止める。
             Assert.Equal(1,Target.Analyze([Recording(4,2,2)],SkipFrames:1).Frames);
             Assert.Throws<InvalidDataException>(()=>Target.Analyze([Recording(4,2,2)],SkipFrames:2));

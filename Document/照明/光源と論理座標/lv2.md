@@ -11,7 +11,7 @@
 | 正本 | `LocalTransform` と親子関係（論理座標） | 同じ |
 | カメラとの差 | 固定小数点のまま引き、最後に一度だけ `float` にする | 位置を捨て、向きだけを取り出す |
 | 描画へ渡す形 | `float` の `Vector3`（カメラからの相対位置） | `float` の向き |
-| 場所 | [`RuntimeSystems.cs`](../../../src/Runtime.Core/Windows/RuntimeSystems.cs) の `PointLightSync` など | 同じファイルの `DirectionalLightSync` |
+| 場所 | [`RuntimeSystems.cs`](../../../src/Engine/Runtime.Core/Windows/RuntimeSystems.cs) の `PointLightSync` など | 同じファイルの `DirectionalLightSync` |
 
 - 参照座標枠（惑星や船など、動く土台ごとの座標）が違っても、光とカメラの差を求められる。
 - つまり、**近い光の位置はもう論理座標で指定できている**。足りないのは、とても遠い光と、太陽である。
@@ -72,7 +72,7 @@
 
 ### 参照座標枠との組み合わせ
 
-太陽を恒星の座標枠に、カメラを惑星の座標枠に置けば、惑星の自転で昼と夜が変わる。既存の [`KeplerFramePoseProvider`](../../../src/Numerics/World/KeplerFramePoseProvider.cs) などの仕組みをそのまま使い、時刻から太陽の向きを決める特別な処理は作らない。
+太陽を恒星の座標枠に、カメラを惑星の座標枠に置けば、惑星の自転で昼と夜が変わる。既存の [`KeplerFramePoseProvider`](../../../src/Engine/World/KeplerFramePoseProvider.cs) などの仕組みをそのまま使い、時刻から太陽の向きを決める特別な処理は作らない。
 
 ## 遠い光と平行光を一つの式にする（採用案）
 
@@ -181,7 +181,7 @@ v    = u - p * k
 | 窓から入る空の光 | 無い | 暗い部屋の窓 | 中 | 窓の範囲を優先して調べる | 5。間接光で足りるか先に確かめる |
 
 - 種類を増やすたびに、直接光、影、間接光、体積の霧、Studio の表示の 5 か所に対応したかを表で確かめる。対応していない所は、黙って消さずに診断へ出す。
-- 新しい部品は [`LightComponentContract.cs`](../../../src/SceneModel/LightComponentContract.cs) にも登録する。今回の案では、光の種類そのものは増えない。
+- 新しい部品は [`LightComponentContract.cs`](../../../src/CodeAnalysis/SceneModel/LightComponentContract.cs) にも登録する。今回の案では、光の種類そのものは増えない。
 - 配光データは最大値で割って形だけを使う。明るさは光の `Flux` を正本にする。
 - 発光する面は、直接光と間接光の両方で数えると 2 倍以上に明るくなる。どちらで数えるかを、1 枚ごとに 1 つに決める（`StageLightSubmissions.PlanLocal`）。
   - 直接光で数えるのは、1024 灯に入り、届くすべての画面の区画（1 区画 64 灯）に空きがある面。影の上限（4 灯）に入らなくても、影なしの直接光で数える。
@@ -215,10 +215,10 @@ v    = u - p * k
 
 ### 調べた結果（事実）
 
-- [`src/Physics`](../../../src/Physics) の位置、速度、回転、質量、摩擦、形の寸法は固定小数点である。
+- [`src/Engine/Physics`](../../../src/Engine/Physics) の位置、速度、回転、質量、摩擦、形の寸法は固定小数点である。
 - `float` があるのは、定数の初期化、調査用の表示、固定メッシュの頂点の取り込みだけである。計算の途中で `float` に落ちる所は見つからなかった。
-- 一様な重力は 9.80665 m/s² で、向きも固定である。作者が変えられるのは、物ごとの倍率（`GravityFactor`）だけである。天体の重力は [`OrbitalGravity.cs`](../../../src/Physics/OrbitalGravity.cs) に別にある。
-- 周辺には `float` の寸法が残る。人形の物理の骨の太さと質量の配分（[`Ragdoll.cs`](../../../src/Runtime.Core/Animation/Ragdoll.cs)）、布や髪が使う `SoftCollider` である。後ろの二つは見た目用なので、このままでよい。
+- 一様な重力は 9.80665 m/s² で、向きも固定である。作者が変えられるのは、物ごとの倍率（`GravityFactor`）だけである。天体の重力は [`OrbitalGravity.cs`](../../../src/Engine/Physics/OrbitalGravity.cs) に別にある。
+- 周辺には `float` の寸法が残る。人形の物理の骨の太さと質量の配分（[`Ragdoll.cs`](../../../src/Engine/Runtime.Core/Animation/Ragdoll.cs)）、布や髪が使う `SoftCollider` である。後ろの二つは見た目用なので、このままでよい。
 
 ### 採用案
 

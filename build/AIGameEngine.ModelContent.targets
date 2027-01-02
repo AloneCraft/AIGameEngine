@@ -37,7 +37,7 @@
   </Target>
   <Target Name="CgePrepareModels" DependsOnTargets="_CgeWriteModelInputList"
     Condition="'$(CgeGameProject)' == 'true' and '$(DesignTimeBuild)' != 'true' and '$(CgeCompileModels)' == 'true'"
-    Inputs="@(CgeModelSource);$(CgeModelInputList);$(CgeToolDll);$(CgeModelCookCli);$(CgeModelImportModule)"
+    Inputs="@(CgeModelSource);$(CgeModelInputList);$(CgeToolDll);$(CgeToolCodeDlls);$(CgeModelCookCli);$(CgeModelImportModule)"
     Outputs="$(_CgeModelStamp)">
     <Exec Command="$(CgeToolCommand) content compile-project --project &quot;$(MSBuildProjectDirectory)&quot; --template-root &quot;$(AigeTemplateDirectory)&quot; --cook &quot;$(CgeModelCookCli)&quot; --module &quot;$(CgeModelImportModule)&quot; --resources-module &quot;$(CgeModelImportModule)&quot; --inputs &quot;$(CgeModelInputList)&quot; --out &quot;$(CgeModelCookDirectory)&quot; --copy-to &quot;$(CgeModelRuntimeDirectory)&quot; --file-list &quot;$(CgeModelRuntimeFileList)&quot;" StandardOutputImportance="Low" />
     <Touch Files="$(_CgeModelStamp)" AlwaysCreate="true" />

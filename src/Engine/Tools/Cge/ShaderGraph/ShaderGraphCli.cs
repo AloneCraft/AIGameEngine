@@ -51,10 +51,11 @@ internal static class ShaderGraphCli{
         string Configuration=Arguments.Length==4?Arguments[3]:"Release";
         byte[]SourceBytes=File.ReadAllBytes(SourcePath);
         string SourceHash=Convert.ToHexString(SHA256.HashData(SourceBytes));
+        string DependencyHash=HlslDependencies.Hash(SourcePath);
         const ShaderArtifactTargetKind Target=ShaderArtifactTargetKind.Compute;
         var Contracts=ShaderArtifactAbi.GetComputeEntries(Encoding.UTF8.GetString(SourceBytes));
         string CompilerVersion="1.1.0-"+(string.Equals(Configuration,"Debug",StringComparison.OrdinalIgnoreCase)?"Debug":"Release");
-        if(CanReuseArtifact(ArtifactPath,Target,SourceHash,SourceHash,CompilerVersion,Contracts)){
+        if(CanReuseArtifact(ArtifactPath,Target,SourceHash,DependencyHash,CompilerVersion,Contracts)){
             Console.WriteLine($"up-to-date {ArtifactPath} {SourceHash}");
             return 0;
         }
@@ -87,7 +88,7 @@ internal static class ShaderGraphCli{
             Target=Target,
             AbiHash=ShaderArtifactAbi.GetHash(Target),
             SemanticHash=SourceHash,
-            DependencyHash=SourceHash,
+            DependencyHash=DependencyHash,
             CompilerProvenance=Provenance(CompilerVersion),
             Entries=Entries,
         };

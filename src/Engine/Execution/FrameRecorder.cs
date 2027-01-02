@@ -44,6 +44,8 @@ public sealed class FrameRecorder{
         internal int Ticks;
         internal long Start;
         internal long End;
+        /// <summary>始めたときは、それまでの確保の合計。終えた後は、このフレームで確保した量。</summary>
+        internal long Allocated;
     }
 
     private sealed class Lane(string Name,int Capacity){
@@ -118,7 +120,7 @@ public sealed class FrameRecorder{
         OwnLane=this.Game;
         this.InFrame=true;
         ref var Frame=ref this.Frames[this.FrameCount%this.Frames.Length];
-        Frame=new Frame{Index=this.FrameCount,Start=Stopwatch.GetTimestamp()};
+        Frame=new Frame{Index=this.FrameCount,Allocated=GC.GetTotalAllocatedBytes(),Start=Stopwatch.GetTimestamp()};
     }
 
     /// <summary>フレームを終える。途中で抜けて開いたままの区間も閉じる。</summary>
@@ -126,7 +128,9 @@ public sealed class FrameRecorder{
         if(!this.InFrame){return;}
         var Now=Stopwatch.GetTimestamp();
         while(this.Depth>0){this.Close(Now);}
-        this.Frames[this.FrameCount%this.Frames.Length].End=Now;
+        ref var Frame=ref this.Frames[this.FrameCount%this.Frames.Length];
+        Frame.End=Now;
+        Frame.Allocated=GC.GetTotalAllocatedBytes()-Frame.Allocated;
         this.FrameCount++;
         this.InFrame=false;
         ActiveRecorder=null;
@@ -251,7 +255,8 @@ public sealed class FrameRecorder{
 
     /// <summary>
     /// 残っているフレームを JSON で書く。時刻は最初のフレームからのナノ秒。上書きで一部が欠けたフレームは書かない。
-    /// 記録は <c>[フレーム,種類,区間,開始,長さ,行の数,本数,仕事の数]</c>、フレームは <c>[番号,開始,長さ,ティックの数]</c>。
+    /// 記録は <c>[フレーム,種類,区間,開始,長さ,行の数,本数,仕事の数]</c>、フレームは <c>[番号,開始,長さ,ティックの数,確保したバイト数]</c>。
+    /// 確保は全部のスレッドの合計。.NET はスレッドごとに約 8 KB ずつまとめて数えるので、1 フレームの値は粗い。多くのフレームの平均で見る。
     /// </summary>
     /// <param name="SerialReasons">区間の名前から、1 本で動く理由。</param>
     public void Write(IBufferWriter<byte>Output,int Workers,IReadOnlyDictionary<string,string>?SerialReasons=null){
@@ -291,6 +296,7 @@ public sealed class FrameRecorder{
             Json.WriteNumberValue(Nanoseconds(Frame.Start-Origin));
             Json.WriteNumberValue(Nanoseconds(Frame.End-Frame.Start));
             Json.WriteNumberValue(Frame.Ticks);
+            Json.WriteNumberValue(Frame.Allocated);
             Json.WriteEndArray();
         }
         Json.WriteEndArray();

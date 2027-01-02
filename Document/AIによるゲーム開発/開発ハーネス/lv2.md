@@ -9,10 +9,10 @@
 | 入口 | 用途 |
 | --- | --- |
 | [専用スキル `$aige-game-dev`](../../../.agents/skills/aige-game-dev/SKILL.md) | 依頼の解釈、確認のタイミング、追加指示の順序、変更と検証の進め方。Claude Code は `CLAUDE.md` から `AGENTS.md` を経て同じ手順を参照する |
-| [GameHarness](../../../tools/GameHarness/Program.cs) | ターミナルや自動テストで、コマンドごとに JSON を一つ返す |
-| [MCP](../../../Mcp/Program.cs) | Studio のチャットや外部 AI から、同じ編集と試遊を呼び出す。Studio のレビュー中は作業コピーだけを変更し、作者が選んだファイルを Studio が実体に反映する |
+| [GameHarness](../../../src/Engine/Tools/GameHarness/Program.cs) | ターミナルや自動テストで、コマンドごとに JSON を一つ返す |
+| [MCP](../../../src/Engine/Tools/Mcp/Program.cs) | Studio のチャットや外部 AI から、同じ編集と試遊を呼び出す。Studio のレビュー中は作業コピーだけを変更し、作者が選んだファイルを Studio が実体に反映する |
 
-CLI と MCP は [Authoring の共通処理](../../../Authoring/GameHarness/GameDevelopment.cs) を使う。シーンの ID、文書の版、保存時のロック、ビルド、試遊は既存の Authoring の処理に従う。CLI の JSON ファイルは MCP では `plan` または `scenario` のオブジェクトとして渡す。MCP にローカルのファイル名を読ませる必要はない。
+CLI と MCP は [Authoring の共通処理](../../../src/Engine/Authoring/GameHarness/GameDevelopment.cs) を使う。シーンの ID、文書の版、保存時のロック、ビルド、試遊は既存の Authoring の処理に従う。CLI の JSON ファイルは MCP では `plan` または `scenario` のオブジェクトとして渡す。MCP にローカルのファイル名を読ませる必要はない。
 
 ## 最初の試遊
 
@@ -170,7 +170,7 @@ dotnet $h --game-harness refactor-check Walk
 
 ## 試遊を判定する
 
-[TopDown の入力例](../../../tools/GameHarness/examples/topdown.json) は画面上の相対位置 (0.65, 0.55) を左クリックする。8 フレームでカメラの親が水平に 0.1 m 以上動くことを検査する。TopDown では親がプレイヤー。移動開始が分かっても、目的地への到達や指定した歩行速度の正確さは別途測定する。
+[TopDown の入力例](../../../src/Engine/Tools/GameHarness/examples/topdown.json) は画面上の相対位置 (0.65, 0.55) を左クリックする。8 フレームでカメラの親が水平に 0.1 m 以上動くことを検査する。TopDown では親がプレイヤー。移動開始が分かっても、目的地への到達や指定した歩行速度の正確さは別途測定する。
 
 | 設定 | 動作 |
 | --- | --- |
@@ -193,11 +193,13 @@ CLI は成功時に `ok: true` と終了コード 0 を返す。ビルドコマ�
 dotnet $h --game-harness profile Walk
 ```
 
-条件の例は `{"frames":240,"input":"W@1-60","repeats":2}`。`workers` で本数を、`ticksPerFrame` で 1 フレームに進める固定ティックの数（1～8、既定は 1）を、`compare` を `false` にすると複数本だけを測る（並列化率は推定になる）。記録と全部の数値は `.cge/profiles` に残る。値の読み方は[測定の使い方](../../スケーラビリティ/測定と段階/lv2.md#プロファイラ)を参照。最適化は、この結果で長い処理から選ぶ。
+条件の例は `{"frames":240,"input":"W@1-60","repeats":2}`。`workers` で本数を、`ticksPerFrame` で 1 フレームに進める固定ティックの数（1～8、既定は 1）を、`compare` を `false` にすると複数本だけを測る（並列化率は推定になる）。記録と全部の数値は `.cge/profiles` に残る。値の読み方は[測定の使い方](../../スケーラビリティ/測定と段階/lv2.md#プロファイラ)を参照。最適化は、この結果で長い処理から選ぶ。1 フレームに確保したメモリの量も出る。
+
+自動で動かすゲーム（試遊と測定）は、音を出さない。音の計算はふだんと同じに行い、出口の音量だけを 0 にする。
 
 ## 対応範囲と再検証
 
 - Windows ホストのビルド先は `build GAME Windows`、`build GAME Android`、`build GAME Browser` から選択する。`browser-kit GAME` は、[ブラウザー版 Studio の「実行」](../../エディタ/ブラウザー版/lv2.md)に要る束を作る。自動試遊は Windows 版。ブラウザーや実機の操作、音や遊び心地は別途確認する。
 - MCP では `game_context`、`review_game_changes`、`apply_game_changes`、`play_game_scenario`、`profile_game` に対象の `name` を渡す。Studio における作業コピーの破棄後はコピー内の証拠も残らないため、採用版を再検証する。
-- [共通ハーネス用の設定](../../../tools/GameHarness/accept.json) は `aih accept --project . --config tools/GameHarness/accept.json` でビルドと編集試験を行う。単独では Debug ビルド後に `python -B tests/game_harness_smoke.py` を実行する。
+- [共通ハーネス用の設定](../../../src/Engine/Tools/GameHarness/accept.json) は `aih accept --project . --config src/Engine/Tools/GameHarness/accept.json` でビルドと編集試験を行う。単独では Debug ビルド後に `python -B tests/game_harness_smoke.py` を実行する。
 - 画像付きの回帰試験は `python -B tests/game_harness_smoke.py --play --assets <素材ライブラリ>`。専用のゲームを作り、無入力で移動条件だけが不合格になることと、クリック入力で合格することを確かめる。試験用のゲームと証拠は `.artifacts/verification` に残る。
