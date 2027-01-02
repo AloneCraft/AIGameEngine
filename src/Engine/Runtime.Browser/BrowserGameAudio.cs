@@ -9,11 +9,9 @@ namespace AIGameEngine.Runtime.Browser;
 
 [SupportedOSPlatform("browser")]
 internal sealed partial class BrowserGameAudio:IAudioOutput{
-    private readonly AudioMixer MixerStorage=new(AudioMixFormat.Default);
     private readonly Dictionary<PcmClip,int> Buffers=[];
     private bool Disposed;
 
-    public AudioMixer Mixer=>this.MixerStorage;
     public IAudioStreamOutput?StreamOutput=>null;
     public int OneShotsStarted{get;private set;}
     public int TracksStarted=>0;

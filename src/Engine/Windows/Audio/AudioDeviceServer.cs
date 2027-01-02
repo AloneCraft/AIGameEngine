@@ -18,8 +18,7 @@ public enum AudioBackendMode:byte{
 }
 
 public readonly record struct AudioDeviceSnapshot(
-    AudioDeviceState State,AudioBackendMode Mode,uint Generation,string?LastFailure,
-    global::AIGameEngine.Audio.AudioVoiceRecoveryReport LastRecovery);
+    AudioDeviceState State,AudioBackendMode Mode,uint Generation,string?LastFailure);
 
 /// <summary>1つの XAudio2 エンジン世代だけを所有する。回復処理は明示的に行う。作成に失敗しても Ready を装わず、無音フォールバックがネイティブハンドルを所有することもない。</summary>
 public sealed class AudioDeviceServer:IDisposable,global::AIGameEngine.Audio.IAudioTrackOutput,global::AIGameEngine.Audio.IAudioStreamOutput{
@@ -36,9 +35,6 @@ public sealed class AudioDeviceServer:IDisposable,global::AIGameEngine.Audio.IAu
             AllowSilentFallback){
     }
 
-    public global::AIGameEngine.Audio.AudioMixer Mixer{get;}=new(
-        global::AIGameEngine.Audio.AudioMixFormat.Default);
-
     internal AudioDeviceServer(
         Func<XAudio2EngineHandle>CreateEngine,
         Action<XAudio2EngineHandle>DestroyEngine,
@@ -50,28 +46,19 @@ public sealed class AudioDeviceServer:IDisposable,global::AIGameEngine.Audio.IAu
     }
 
     public AudioDeviceSnapshot Snapshot=>new(
-        this.State,this.Mode,this.Generation,this.LastFailure,this.LastRecovery);
+        this.State,this.Mode,this.Generation,this.LastFailure);
     public AudioDeviceState State{get;private set;}=AudioDeviceState.Unavailable;
     public AudioBackendMode Mode{get;private set;}
     public uint Generation{get;private set;}
     public string?LastFailure{get;private set;}
-    public global::AIGameEngine.Audio.AudioVoiceRecoveryReport LastRecovery{get;private set;}
 
-    public bool TryRecreateHardware()=>this.TryRecreateHardware(default,out _);
-
-    public bool TryRecreateHardware(
-        Span<global::AIGameEngine.Audio.AudioVoiceRecoveryEvent>Events,
-        out global::AIGameEngine.Audio.AudioVoiceRecoveryReport Recovery){
+    /// <summary>音の装置を作り直す。鳴っていた音は止まる。</summary>
+    public bool TryRecreateHardware(){
         ObjectDisposedException.ThrowIf(this.State==AudioDeviceState.Disposed,this);
         this.State=AudioDeviceState.Recovering;
         this.Mode=AudioBackendMode.None;
         this.ReleaseEngine();
-        bool HardwareReady=this.Initialize(IsRecovery:true);
-        Recovery=this.State==AudioDeviceState.Ready
-            ?this.Mixer.RecoverVoices(Events)
-            :default;
-        this.LastRecovery=Recovery;
-        return HardwareReady;
+        return this.Initialize(IsRecovery:true);
     }
 
     private bool Initialize(bool IsRecovery=false){
@@ -285,7 +272,6 @@ public sealed class AudioDeviceServer:IDisposable,global::AIGameEngine.Audio.IAu
             this.ReleaseEngine();
         }
         finally{
-            this.Mixer.Dispose();
             this.Mode=AudioBackendMode.None;
             this.State=AudioDeviceState.Disposed;
         }

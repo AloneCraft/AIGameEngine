@@ -36,7 +36,6 @@ public interface IRuntimeWindow:IDisposable{
 
 /// <summary>プラットフォームごとの音声出力契約。Windows / Android / Browser で共通の Dispose ライフサイクルを保証する。</summary>
 public interface IAudioOutput:IDisposable{
-    AudioMixer Mixer{get;}
     IAudioStreamOutput?StreamOutput{get;}
     int OneShotsStarted{get;}
     int TracksStarted{get;}
@@ -85,8 +84,6 @@ public static class RuntimePlatformRegistry{
 
 /// <summary>テストおよびヘッドレス環境用のサイレント音声出力。</summary>
 public sealed class SilentAudioOutput:IAudioOutput{
-    private readonly AudioMixer MixerStorage=new(AudioMixFormat.Default);
-    public AudioMixer Mixer=>this.MixerStorage;
     public IAudioStreamOutput?StreamOutput=>null;
     public int OneShotsStarted=>0;
     public int TracksStarted=>0;

@@ -103,7 +103,6 @@ internal sealed class WindowsAudioOutput:IAudioOutput{
     private AudioSourceTracks<Entity>?Tracks;
     private AudioSourceTracks<Entity>?EchoTracks;
 
-    public AudioMixer Mixer=>this.Device.Mixer;
     public IAudioStreamOutput?StreamOutput=>this.Device;
     public int OneShotsStarted=>this.Device.OneShotsStarted;
     public int TracksStarted=>this.Tracks?.Started??0;

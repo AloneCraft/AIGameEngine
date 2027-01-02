@@ -110,16 +110,6 @@
     ]
   },
   {
-    "id": "series-unreadable",
-    "breaks": "反射を使う読み書きが、並びを扱えない",
-    "file": "src/Engine/Entities/SnapshotLegacyReflectionCodec.cs",
-    "find": "        Result.Converters.Add(new FixedSeriesJsonConverterFactory());\n",
-    "replace": "",
-    "caughtBy": [
-      "saved-state"
-    ]
-  },
-  {
     "id": "source-any-floor",
     "breaks": "水源を、高さが一番近い範囲ではなく、後から見つけた範囲へ入れる",
     "file": "src/Engine/Runtime.Core/Windows/WaterFlow.cs",

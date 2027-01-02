@@ -9,7 +9,7 @@ DAW は、曲と効果音を作るソフトのこと。REAPER、Cubase、Bitwig 
 - ゲームから鳴らす[入口](../../../src/Engine/Runtime.Core/Windows/Audio.cs)には、位置のある音と位置のない音を鳴らす 2 つの操作がある。
 - ゲームが音として参照できる素材は WAV である。
 - [`AudioSource`](../../../src/Engine/Runtime.Core/Windows/RuntimeComponents.cs) には音量、距離、繰り返しの設定がある。鳴らす曲を指定する項目はない。
-- 複数の音を束ねて混ぜる [`AudioMixer`](../../../src/Engine/Core/Audio/AudioMixer.cs) は実行側で使われている。ただし、ゲーム用の入口には、曲の切り替えや音の束ごとの音量を操作する機能がない。
+- 曲の切り替えや、音の束ごとの音量を操作する機能はない。
 - 曲のテンポや小節を扱う処理は見つからなかった。
 
 **DAW とつなぐ前に、曲を扱う土台がいる。** 今のままつないでも、WAV を差し替えることしかできない。
