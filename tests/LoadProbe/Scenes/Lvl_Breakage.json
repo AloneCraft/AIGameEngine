@@ -1,0 +1,454 @@
+{
+  "$schema": "../.cge/scene.schema.json",
+  "schemaVersion": 3,
+  "namespace": "LoadProbe.Scenes",
+  "className": "Lvl_Breakage",
+  "root": {
+    "id": "5d1c0a7e-2b64-4f0e-9c11-3e5a7b9d0013",
+    "name": "Level",
+    "components": [
+      {
+        "type": "AIGameEngine.Runtime.Lighting.SkyAtmosphere",
+        "members": {}
+      },
+      {
+        "type": "AIGameEngine.Runtime.Lighting.SkyLight",
+        "members": {
+          "Intensity": 1
+        }
+      }
+    ],
+    "children": [
+      {
+        "id": "5d1c0a7e-2b64-4f0e-9c11-3e5a7b9d000f",
+        "name": "Floor",
+        "components": [
+          {
+            "type": "AIGameEngine.Entities.Transform",
+            "members": {
+              "Position": {
+                "R": 0,
+                "U": -0.5,
+                "F": 0
+              },
+              "Scale": {
+                "R": 80,
+                "U": 1,
+                "F": 80
+              }
+            }
+          },
+          {
+            "type": "AIGameEngine.Runtime.Windows.PrimitiveMesh",
+            "members": {
+              "Type": "Box"
+            }
+          },
+          {
+            "type": "AIGameEngine.Runtime.Physics.Collider",
+            "members": {
+              "HalfExtents": {
+                "R": 40,
+                "U": 0.5,
+                "F": 40
+              }
+            }
+          }
+        ],
+        "children": []
+      },
+      {
+        "id": "5d1c0a7e-2b64-4f0e-9c11-3e5a7b9d0010",
+        "name": "Sun",
+        "components": [
+          {
+            "type": "AIGameEngine.Entities.Transform",
+            "members": {
+              "Rotation": {
+                "EulerRuf": {
+                  "R": 0.13,
+                  "U": 0.12,
+                  "F": 0
+                }
+              }
+            }
+          },
+          {
+            "type": "AIGameEngine.Runtime.Lighting.DirectionalLight",
+            "members": {
+              "Color": {
+                "R": 1,
+                "G": 1,
+                "B": 1
+              },
+              "Illuminance": {
+                "Lux": 6
+              }
+            }
+          },
+          {
+            "type": "AIGameEngine.Runtime.Lighting.LightShadow",
+            "members": {
+              "Priority": 100,
+              "Bias": {
+                "Meters": 0.005
+              }
+            }
+          }
+        ],
+        "children": []
+      },
+      {
+        "id": "5d1c0a7e-2b64-4f0e-9c11-3e5a7b9d0011",
+        "name": "Camera",
+        "components": [
+          {
+            "type": "AIGameEngine.Entities.Transform",
+            "members": {
+              "Position": {
+                "R": 0,
+                "U": 16,
+                "F": -28
+              },
+              "Rotation": {
+                "EulerRuf": {
+                  "R": 0.08,
+                  "U": 0,
+                  "F": 0
+                }
+              }
+            }
+          },
+          {
+            "type": "AIGameEngine.Runtime.Windows.Camera",
+            "members": {
+              "Active": true,
+              "FarZ": 20000
+            }
+          }
+        ],
+        "children": []
+      },
+      {
+        "id": "5d1c0a7e-2b64-4f0e-9c11-3e5a7b9d0012",
+        "name": "Load",
+        "components": [
+          {
+            "type": "AIGameEngine.Entities.Transform",
+            "members": {
+              "Position": {
+                "R": -14,
+                "U": 0,
+                "F": 0
+              }
+            }
+          },
+          {
+            "type": "LoadProbe.Load",
+            "members": {
+              "Kind": "FallingBalls",
+              "Count": 32
+            }
+          }
+        ],
+        "children": []
+      },
+      {
+        "id": "5d1c0a7e-2b64-4f0e-9c11-3e5a7b9d0007",
+        "name": "Wall0",
+        "components": [
+          {
+            "type": "AIGameEngine.Entities.Transform",
+            "members": {
+              "Position": {
+                "R": -14,
+                "U": 1.5,
+                "F": 0
+              }
+            }
+          },
+          {
+            "type": "AIGameEngine.Runtime.Physics.Collider",
+            "members": {
+              "HalfExtents": {
+                "R": 1.5,
+                "U": 1.5,
+                "F": 0.25
+              }
+            }
+          },
+          {
+            "type": "AIGameEngine.Destruction.Destructible",
+            "members": {
+              "FractureAsset": "Wall",
+              "FragmentCount": 32,
+              "Seed": 7,
+              "FragmentLifetime": 0,
+              "FragmentBudget": 0
+            }
+          }
+        ],
+        "children": []
+      },
+      {
+        "id": "5d1c0a7e-2b64-4f0e-9c11-3e5a7b9d0008",
+        "name": "Wall1",
+        "components": [
+          {
+            "type": "AIGameEngine.Entities.Transform",
+            "members": {
+              "Position": {
+                "R": -10,
+                "U": 1.5,
+                "F": 0
+              }
+            }
+          },
+          {
+            "type": "AIGameEngine.Runtime.Physics.Collider",
+            "members": {
+              "HalfExtents": {
+                "R": 1.5,
+                "U": 1.5,
+                "F": 0.25
+              }
+            }
+          },
+          {
+            "type": "AIGameEngine.Destruction.Destructible",
+            "members": {
+              "FractureAsset": "Wall",
+              "FragmentCount": 32,
+              "Seed": 7,
+              "FragmentLifetime": 0,
+              "FragmentBudget": 0
+            }
+          }
+        ],
+        "children": []
+      },
+      {
+        "id": "5d1c0a7e-2b64-4f0e-9c11-3e5a7b9d0009",
+        "name": "Wall2",
+        "components": [
+          {
+            "type": "AIGameEngine.Entities.Transform",
+            "members": {
+              "Position": {
+                "R": -6,
+                "U": 1.5,
+                "F": 0
+              }
+            }
+          },
+          {
+            "type": "AIGameEngine.Runtime.Physics.Collider",
+            "members": {
+              "HalfExtents": {
+                "R": 1.5,
+                "U": 1.5,
+                "F": 0.25
+              }
+            }
+          },
+          {
+            "type": "AIGameEngine.Destruction.Destructible",
+            "members": {
+              "FractureAsset": "Wall",
+              "FragmentCount": 32,
+              "Seed": 7,
+              "FragmentLifetime": 0,
+              "FragmentBudget": 0
+            }
+          }
+        ],
+        "children": []
+      },
+      {
+        "id": "5d1c0a7e-2b64-4f0e-9c11-3e5a7b9d000a",
+        "name": "Wall3",
+        "components": [
+          {
+            "type": "AIGameEngine.Entities.Transform",
+            "members": {
+              "Position": {
+                "R": -2,
+                "U": 1.5,
+                "F": 0
+              }
+            }
+          },
+          {
+            "type": "AIGameEngine.Runtime.Physics.Collider",
+            "members": {
+              "HalfExtents": {
+                "R": 1.5,
+                "U": 1.5,
+                "F": 0.25
+              }
+            }
+          },
+          {
+            "type": "AIGameEngine.Destruction.Destructible",
+            "members": {
+              "FractureAsset": "Wall",
+              "FragmentCount": 32,
+              "Seed": 7,
+              "FragmentLifetime": 0,
+              "FragmentBudget": 0
+            }
+          }
+        ],
+        "children": []
+      },
+      {
+        "id": "5d1c0a7e-2b64-4f0e-9c11-3e5a7b9d000b",
+        "name": "Wall4",
+        "components": [
+          {
+            "type": "AIGameEngine.Entities.Transform",
+            "members": {
+              "Position": {
+                "R": 2,
+                "U": 1.5,
+                "F": 0
+              }
+            }
+          },
+          {
+            "type": "AIGameEngine.Runtime.Physics.Collider",
+            "members": {
+              "HalfExtents": {
+                "R": 1.5,
+                "U": 1.5,
+                "F": 0.25
+              }
+            }
+          },
+          {
+            "type": "AIGameEngine.Destruction.Destructible",
+            "members": {
+              "FractureAsset": "Wall",
+              "FragmentCount": 32,
+              "Seed": 7,
+              "FragmentLifetime": 0,
+              "FragmentBudget": 0
+            }
+          }
+        ],
+        "children": []
+      },
+      {
+        "id": "5d1c0a7e-2b64-4f0e-9c11-3e5a7b9d000c",
+        "name": "Wall5",
+        "components": [
+          {
+            "type": "AIGameEngine.Entities.Transform",
+            "members": {
+              "Position": {
+                "R": 6,
+                "U": 1.5,
+                "F": 0
+              }
+            }
+          },
+          {
+            "type": "AIGameEngine.Runtime.Physics.Collider",
+            "members": {
+              "HalfExtents": {
+                "R": 1.5,
+                "U": 1.5,
+                "F": 0.25
+              }
+            }
+          },
+          {
+            "type": "AIGameEngine.Destruction.Destructible",
+            "members": {
+              "FractureAsset": "Wall",
+              "FragmentCount": 32,
+              "Seed": 7,
+              "FragmentLifetime": 0,
+              "FragmentBudget": 0
+            }
+          }
+        ],
+        "children": []
+      },
+      {
+        "id": "5d1c0a7e-2b64-4f0e-9c11-3e5a7b9d000d",
+        "name": "Wall6",
+        "components": [
+          {
+            "type": "AIGameEngine.Entities.Transform",
+            "members": {
+              "Position": {
+                "R": 10,
+                "U": 1.5,
+                "F": 0
+              }
+            }
+          },
+          {
+            "type": "AIGameEngine.Runtime.Physics.Collider",
+            "members": {
+              "HalfExtents": {
+                "R": 1.5,
+                "U": 1.5,
+                "F": 0.25
+              }
+            }
+          },
+          {
+            "type": "AIGameEngine.Destruction.Destructible",
+            "members": {
+              "FractureAsset": "Wall",
+              "FragmentCount": 32,
+              "Seed": 7,
+              "FragmentLifetime": 0,
+              "FragmentBudget": 0
+            }
+          }
+        ],
+        "children": []
+      },
+      {
+        "id": "5d1c0a7e-2b64-4f0e-9c11-3e5a7b9d000e",
+        "name": "Wall7",
+        "components": [
+          {
+            "type": "AIGameEngine.Entities.Transform",
+            "members": {
+              "Position": {
+                "R": 14,
+                "U": 1.5,
+                "F": 0
+              }
+            }
+          },
+          {
+            "type": "AIGameEngine.Runtime.Physics.Collider",
+            "members": {
+              "HalfExtents": {
+                "R": 1.5,
+                "U": 1.5,
+                "F": 0.25
+              }
+            }
+          },
+          {
+            "type": "AIGameEngine.Destruction.Destructible",
+            "members": {
+              "FractureAsset": "Wall",
+              "FragmentCount": 32,
+              "Seed": 7,
+              "FragmentLifetime": 0,
+              "FragmentBudget": 0
+            }
+          }
+        ],
+        "children": []
+      }
+    ]
+  }
+}

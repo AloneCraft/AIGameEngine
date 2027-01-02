@@ -39,6 +39,14 @@ public readonly unsafe struct XAudio2Backend:IAudioBackend<XAudio2EngineHandle,X
             AudioDiagnostics.EnsureSuccess(Hr,"IXAudio2::CreateMasteringVoice","creating the mastering voice");
         }
 
+        //自動で動かすときは、計算を変えずに、出口の音量だけを 0 にする。窓を出さずに何度も動かすので、音だけが鳴り続けてしまう。
+        if(global::AIGameEngine.Runtime.Windows.RuntimeAutomation.Requested){
+            Hr=MasteringVoice->SetVolume(0f,0);
+            if(Hr.FAILED){
+                DestroyEngine(new XAudio2EngineHandle((nint)Engine,(nint)MasteringVoice));
+                AudioDiagnostics.EnsureSuccess(Hr,"IXAudio2MasteringVoice::SetVolume","silencing an automated run");
+            }
+        }
         return new XAudio2EngineHandle((nint)Engine,(nint)MasteringVoice);
     }
 

@@ -14,12 +14,12 @@
 
 | 領域 | すでにある実装（事実） | 今回の設計での役割 |
 | --- | --- | --- |
-| 足の高さ合わせ | [`FootIk`](../../../src/Runtime.Core/Animation/FootIk.cs) / [`FootIkUpdate`](../../../src/Runtime.Core/Character/FootIkSystems.cs) | 骨盤下げ・両脚 2 ボーン IK の土台。ここへ **フットロッキング・足首の地面法線追従・ストライドワーピング** を統合する |
-| 腕 IK・持ち物追従 | [`RigGoal`](../../../src/Runtime.Core/Animation/RigGoals.cs) / [`JointAttachment`](../../../src/Runtime.Core/Animation/RigGoals.cs) | 手首を握り点へ届かせる 2 ボーン IK と、握った物体を手首へ追従させる基盤 |
+| 足の高さ合わせ | [`FootIk`](../../../src/Engine/Runtime.Core/Animation/FootIk.cs) / [`FootIkUpdate`](../../../src/Engine/Runtime.Core/Character/FootIkSystems.cs) | 骨盤下げ・両脚 2 ボーン IK の土台。ここへ **フットロッキング・足首の地面法線追従・ストライドワーピング** を統合する |
+| 腕 IK・持ち物追従 | [`RigGoal`](../../../src/Engine/Runtime.Core/Animation/RigGoals.cs) / [`JointAttachment`](../../../src/Engine/Runtime.Core/Animation/RigGoals.cs) | 手首を握り点へ届かせる 2 ボーン IK と、握った物体を手首へ追従させる基盤 |
 | 物体表面の距離場 | [`MeshDistanceField`](../../../src/Engine/Rendering/MeshDistanceField.cs) | 任意の点から「物体表面までの最短距離と法線」を高速に引ける。**指の自動密着（表面停止）**の判定源として使う |
-| 移動と動きの同期 | [`RootMotion`](../../../src/Runtime.Core/Animation/RootMotion.cs) / [`MotionMatching`](../../../src/Runtime.Core/Animation/MotionMatching.cs) | 足滑りを根本から減らす移動同期の土台 |
-| DCC 側の接地原型 | [`DccMotionDriven.cs`](../../../Authoring/Dcc/DccMotionDriven.cs)（`ApplyFootGrounding`） | クリップ単位での接地ロック原型。ランタイム側へリアルタイム版を持ち上げ、編集と実行を完全一致させる |
-| 標準骨格・自動リグ | [`DccAutoRig.cs`](../../../Authoring/Dcc/DccAutoRig.cs) / [`SkeletonRetarget.cs`](../../../src/Runtime.Core/Animation/SkeletonRetarget.cs) | 全キャラでボーン名・指の曲がる軸・足裏の基準を揃える土台 |
+| 移動と動きの同期 | [`RootMotion`](../../../src/Engine/Runtime.Core/Animation/RootMotion.cs) / [`MotionMatching`](../../../src/Engine/Runtime.Core/Animation/MotionMatching.cs) | 足滑りを根本から減らす移動同期の土台 |
+| DCC 側の接地原型 | [`DccMotionDriven.cs`](../../../src/Engine/Authoring/Dcc/DccMotionDriven.cs)（`ApplyFootGrounding`） | クリップ単位での接地ロック原型。ランタイム側へリアルタイム版を持ち上げ、編集と実行を完全一致させる |
+| 標準骨格・自動リグ | [`DccAutoRig.cs`](../../../src/Engine/Authoring/Dcc/DccAutoRig.cs) / [`SkeletonRetarget.cs`](../../../src/Engine/Runtime.Core/Animation/SkeletonRetarget.cs) | 全キャラでボーン名・指の曲がる軸・足裏の基準を揃える土台 |
 
 ---
 
@@ -58,7 +58,7 @@
 
 ### 2.2 足滑り防止の公開データ
 
-既存の [`FootIk`](../../../src/Runtime.Core/Animation/FootIk.cs) を後方互換を保ったまま拡張する（既定値のままでも既存シーンが壊れない）。
+既存の [`FootIk`](../../../src/Engine/Runtime.Core/Animation/FootIk.cs) を後方互換を保ったまま拡張する（既定値のままでも既存シーンが壊れない）。
 
 #### キャラクター側：`FootIk` 追加フィールド
 
@@ -221,8 +221,8 @@ flowchart LR
 
 | 順番 | 機能票 | 実装範囲 | 主な合格条件（自動検査） | 結果 |
 | --- | --- | --- | --- | --- |
-| 1 | [`animation.foot-locking`](../../../features/animation.foot-locking/feature.json) | [`FootIk.cs`](../../../src/Runtime.Core/Animation/FootIk.cs) / [`FootIkSystems.cs`](../../../src/Runtime.Core/Character/FootIkSystems.cs) への **フットロッキング（`Logical` 座標・動く床対応・骨盤自動沈み込み）・地面法線への足首回転・ストライドワーピング・手動接地上書き・つま先ロール** | ・平地／動く床／100 km 遠方座標での接地足滑り < 2 mm<br>・坂道で足裏法線誤差 < 0.02 rad、急斜面で上限クランプ<br>・速度比に応じた歩幅伸縮、手動上書きと動的設定追従、つま先ロール（[`FootLockingSpec.cs`](../../../tests/ECSのテスト/FootLockingSpec.cs)） | **合格**（7/7 テスト合格・5/5 ミュータント検出） |
-| 2 | [`animation.hand-grasp`](../../../features/animation.hand-grasp/feature.json) | [`HandGrasp.cs`](../../../src/Runtime.Core/Animation/HandGrasp.cs)（`GraspAnchor` / `HandGrasp` / `HandGraspPose`：腕 2 ボーン IK ＋ `MeshDistanceField` に対する同時巻き込み＋逐次接触ロック二分探索 ＋ `FingerBias` 差分層 ＋ `GeometryRevision` 追従） | ・細太円柱・実 `MeshDistanceField` 箱メッシュで貫通 0〜2 mm 未満・表面密着<br>・実行中の `GeometryRevision` 変更で自動再求解し `FingerBias` を維持<br>・滑らか補間・両手持ち（[`HandGraspSpec.cs`](../../../tests/ECSのテスト/HandGraspSpec.cs)） | **合格**（6/6 テスト合格・5/5 ミュータント検出） |
+| 1 | [`animation.foot-locking`](../../../features/animation.foot-locking/feature.json) | [`FootIk.cs`](../../../src/Engine/Runtime.Core/Animation/FootIk.cs) / [`FootIkSystems.cs`](../../../src/Engine/Runtime.Core/Character/FootIkSystems.cs) への **フットロッキング（`Logical` 座標・動く床対応・骨盤自動沈み込み）・地面法線への足首回転・ストライドワーピング・手動接地上書き・つま先ロール** | ・平地／動く床／100 km 遠方座標での接地足滑り < 2 mm<br>・坂道で足裏法線誤差 < 0.02 rad、急斜面で上限クランプ<br>・速度比に応じた歩幅伸縮、手動上書きと動的設定追従、つま先ロール（[`FootLockingSpec.cs`](../../../tests/Engine.Tests/Ecs/FootLockingSpec.cs)） | **合格**（7/7 テスト合格・5/5 ミュータント検出） |
+| 2 | [`animation.hand-grasp`](../../../features/animation.hand-grasp/feature.json) | [`HandGrasp.cs`](../../../src/Engine/Runtime.Core/Animation/HandGrasp.cs)（`GraspAnchor` / `HandGrasp` / `HandGraspPose`：腕 2 ボーン IK ＋ `MeshDistanceField` に対する同時巻き込み＋逐次接触ロック二分探索 ＋ `FingerBias` 差分層 ＋ `GeometryRevision` 追従） | ・細太円柱・実 `MeshDistanceField` 箱メッシュで貫通 0〜2 mm 未満・表面密着<br>・実行中の `GeometryRevision` 変更で自動再求解し `FingerBias` を維持<br>・滑らか補間・両手持ち（[`HandGraspSpec.cs`](../../../tests/Engine.Tests/Ecs/HandGraspSpec.cs)） | **合格**（6/6 テスト合格・5/5 ミュータント検出） |
 
 ---
 

@@ -1,0 +1,28 @@
+{
+  "$schema": "../.cge/scene.schema.json",
+  "schemaVersion": 3,
+  "namespace": "LoadProbe.Scenes",
+  "className": "LoadGameMode",
+  "startupOrder": 0,
+  "root": {
+    "id": "5d1c0a7e-2b64-4f0e-9c11-3e5a7b9d0001",
+    "name": "GameMode",
+    "components": [
+      {
+        "type": "AIGameEngine.Runtime.Windows.AppHost",
+        "members": {
+          "Title": "Load Probe",
+          "Width": 1280,
+          "Height": 720
+        }
+      },
+      {
+        "type": "AIGameEngine.Runtime.Windows.Level",
+        "members": {
+          "ShaderArtifactPath": "Shaders/Stage.cgeshaderartifact"
+        }
+      }
+    ],
+    "children": []
+  }
+}

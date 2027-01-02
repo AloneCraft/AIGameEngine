@@ -3,6 +3,8 @@
     <TargetFramework>net10.0</TargetFramework>
     <IsPackable>false</IsPackable>
     <Optimize>true</Optimize>
+    <!-- 住民の計算だけを持つ。世界を動かすコードは、これを使う側（社会、測定）が自分の中に作る。 -->
+    <CgeGenerateEcs>false</CgeGenerateEcs>
   </PropertyGroup>
   <ItemGroup>
     <InternalsVisibleTo Include="試験" />

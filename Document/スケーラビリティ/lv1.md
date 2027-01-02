@@ -53,12 +53,12 @@
 | 場所 | 今の動き |
 | --- | --- |
 | [生成ループ](../../src/CodeAnalysis/GameSystemLoopEmitter.cs#L310) | 全システムを 1 スレッドで、Entity を 1 件ずつ処理する |
-| [変更番号](../../src/Entities/Runtime.cs#L265) | システムの実行 1 回につき 1 つ進める（段階 1 で実装済み）。システムの外からの書き込みは 1 件ごとに進める |
+| [変更番号](../../src/Engine/Entities/World.cs) | システムの実行 1 回につき 1 つ進める（段階 1 で実装済み）。システムの外からの書き込みは 1 件ごとに進める |
 | [実行計画の解析](../../src/CodeAnalysis/GameSystemScheduleAnalyzer.cs) | システム間の依存関係を出力するが、実行には使っていない |
-| [物理](../../src/Physics/DeterministicPhysicsWorld.cs#L1902) | 並列に動くのは、触れている組を探す部分と、互いに触れていない塊を解く部分だけ |
-| [空間索引](../../src/Entities/SpatialPartitioning.cs#L148) | 毎フレーム 1 スレッドで更新する。問い合わせも作業用の領域を共有するため並列にできない |
+| [物理](../../src/Engine/Physics/DeterministicPhysicsWorld.cs) | 並列に動くのは、触れている組を探す部分と、互いに触れていない塊を解く部分だけ |
+| [空間索引](../../src/Engine/Entities/SpatialPartitioning.cs) | 毎フレーム 1 スレッドで更新する。問い合わせも作業用の領域を共有するため並列にできない |
 | [素材の読み込み](../../src/Engine/Content/ContentAddressedStore.cs#L109) | ファイル全体を管理ヒープに読み、1 スレッドで検証する |
-| [GPU](../../src/Windows/Graphics/GraphicsDevice.cs#L107) | 描画用の待ち行列 1 本で、描画と素材の転送を順に行う |
+| [GPU](../../src/Engine/Windows/Graphics/GraphicsDevice.cs) | 描画用の待ち行列 1 本で、描画と素材の転送を順に行う |
 | 通信 | ゲームの実行時に使う機能はない |
 
 ## 測定で分かったこと（事実）

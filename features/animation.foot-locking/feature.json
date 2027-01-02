@@ -22,11 +22,11 @@
     "Document/アニメーション/lv1.md"
   ],
   "sources": [
-    "src/Runtime.Core/Animation/FootIk.cs",
-    "src/Runtime.Core/Character/FootIkSystems.cs"
+    "src/Engine/Runtime.Core/Animation/FootIk.cs",
+    "src/Engine/Runtime.Core/Character/FootIkSystems.cs"
   ],
   "frozen": [
-    "tests/ECSのテスト/FootLockingSpec.cs"
+    "tests/Engine.Tests/Ecs/FootLockingSpec.cs"
   ],
   "checks": [
     {
@@ -36,7 +36,7 @@
       "run": [
         "dotnet",
         "build",
-        "tests/ECSのテスト/ECSのテスト.csproj",
+        "tests/Engine.Tests/Engine.Tests.csproj",
         "--nologo"
       ],
       "timeoutSeconds": 600
@@ -51,7 +51,7 @@
       "run": [
         "dotnet",
         "test",
-        "tests/ECSのテスト/ECSのテスト.csproj",
+        "tests/Engine.Tests/Engine.Tests.csproj",
         "--no-build",
         "--nologo",
         "--filter",

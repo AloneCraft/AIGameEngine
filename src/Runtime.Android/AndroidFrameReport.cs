@@ -4,10 +4,11 @@ using AIGameEngine.Entities;
 
 namespace AIGameEngine.Runtime.Android;
 
-internal static class AndroidFrameReport{
-    internal static bool Enabled;
-    internal static bool PhaseTimingEnabled;
-    internal static bool PhysicsSystemTimingEnabled;
+/// <summary>Android で、処理にかかった時間を数えて記録へ出す。公開している物は、ゲームに生成されるコードが使う。</summary>
+public static class AndroidFrameReport{
+    public static bool Enabled;
+    public static bool PhaseTimingEnabled;
+    public static bool PhysicsSystemTimingEnabled;
     internal static bool GpuTimingEnabled;
     internal static bool GpuSynchronizationEnabled;
     private static long FixedSteps,FixedCounter;
@@ -18,13 +19,13 @@ internal static class AndroidFrameReport{
     private static long LastReport;
     private static int Displayed,NewScenes,VirtualPages,GeometryFrames,ToneMappedFrames,CulledDraws;
 
-    internal static void RecordSimulation(long Started,int Steps,int Pending){
+    public static void RecordSimulation(long Started,int Steps,int Pending){
         Interlocked.Add(ref FixedSteps,Steps);
         Interlocked.Add(ref FixedCounter,Stopwatch.GetTimestamp()-Started);
         Volatile.Write(ref Backlog,Pending);
     }
 
-    internal static void RecordPhase(SystemPhase Phase,long Started){
+    public static void RecordPhase(SystemPhase Phase,long Started){
         Interlocked.Add(ref PhaseCounters[(int)Phase],Stopwatch.GetTimestamp()-Started);
     }
 
@@ -37,7 +38,7 @@ internal static class AndroidFrameReport{
         if(Started!=0){RecordPhysicsSystem(Name,Started);}
     }
 
-    internal static void RecordPhysicsSystem(string Name,long Started){
+    public static void RecordPhysicsSystem(string Name,long Started){
         var Elapsed=Stopwatch.GetTimestamp()-Started;
         var Counter=PhysicsSystems.GetOrAdd(Name,static _=>new());
         Interlocked.Add(ref Counter.Elapsed,Elapsed);

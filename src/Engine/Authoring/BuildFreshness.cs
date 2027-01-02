@@ -266,11 +266,8 @@ public sealed class BuildFreshness{
     private const string Parents="parent:";
     private BuildNeed NeedOf(string Key){
         if(Key.StartsWith(Shared,StringComparison.Ordinal)||Key.StartsWith(Outside,StringComparison.Ordinal)||Key.StartsWith(Parents,StringComparison.Ordinal)){return BuildNeed.Full;}
-        if(Key.StartsWith(Engine,StringComparison.Ordinal)){
-            // この 2 つのフォルダーの C# は、ゲームの dll の中へ直接コンパイルされる。
-            return Key.EndsWith(".cs",StringComparison.OrdinalIgnoreCase)&&(Under(Key,Physics)||Key.StartsWith(Engine+"src/Engine/Effects/",StringComparison.OrdinalIgnoreCase)||Key.StartsWith(Engine+"src/Engine/Runtime.",StringComparison.OrdinalIgnoreCase)||Key.StartsWith(Engine+"src/Engine/Entities/",StringComparison.OrdinalIgnoreCase))
-                ?BuildNeed.Code:BuildNeed.Full;
-        }
+        // エンジンは Engine.dll として参照する。ゲームの C# だけをコンパイルし直しても、エンジンの変更は入らない。
+        if(Key.StartsWith(Engine,StringComparison.Ordinal)){return BuildNeed.Full;}
         if(Under(Key,"Assets/")||Under(Key,"Plugins/")||Under(Key,"Properties/")){return BuildNeed.Full;}
         if(Key.EndsWith(".cs",StringComparison.OrdinalIgnoreCase)){return BuildNeed.Code;}
         return Under(Key,"Scenes/")?BuildNeed.Scene:BuildNeed.Full;
@@ -298,7 +295,7 @@ public sealed class BuildFreshness{
     private bool InEngine(string PathName)=>this.FromSource&&(EngineSettings.Any(Name=>PathName.Equals(Path.Combine(this.EngineRoot,Name),StringComparison.OrdinalIgnoreCase))
         ||EngineFolders.Any(Name=>ProjectSources.Inside(PathName,Path.GetFullPath(Path.Combine(this.EngineRoot,Name)))));
     private static readonly string[] EngineSettings=["Directory.Build.props","Directory.Build.targets","global.json"];
-    private static readonly string[] EngineFolders=["src","build","assets/Shaders","assets/Fonts","tools/Cge","tools/Cook.Cli","tools/Bridge.Hosting","tools/Shared","plugins"];
+    private static readonly string[] EngineFolders=["src","build","assets/Shaders","assets/Fonts","tools/SdkTool","plugins"];
 
     private IEnumerable<KeyValuePair<string,FileInfo>> Inputs(Source[] Taken){
         foreach(var File in new DirectoryInfo(this.Game).EnumerateFiles()){

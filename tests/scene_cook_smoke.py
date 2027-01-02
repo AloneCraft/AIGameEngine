@@ -12,7 +12,7 @@ import sys
 import tempfile
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
-TOOL = ROOT / "Studio.Desktop/Studio.Desktop.csproj"
+TOOL = ROOT / "tools/SdkTool/SdkTool.csproj"
 COOKERS = {"Navigation": "NavMesh", "Destruction": "Fracture"}
 TRANSFORM = "AIGameEngine.Entities.Transform"
 COLLIDER = "AIGameEngine.Runtime.Physics.Collider"

@@ -77,7 +77,7 @@ internal static partial class UiBindingProbe{
             File.WriteAllText(Path.Combine(Folder,"Scenes","Main.json"),"""{"schemaVersion":3,"className":"Main","root":{"name":"Level","components":[]}}""");
             var Without=Check(Folder,"CgeCheckUi");
             // 画面ファイルの無いゲームでは、調べる道具も組み立てない。
-            static bool HasTool(string Output)=>Output.Contains("Studio.Desktop.dll",StringComparison.Ordinal);
+            static bool HasTool(string Output)=>Output.Contains("Cge.dll",StringComparison.Ordinal);
             var Errors=ErrorLine().Matches(Wrong.Output).Select(static Match=>Match.Value).Distinct().ToArray();
             return new(){
                 ["stopsOnMistake"]=Wrong.Exit!=0?1:0,

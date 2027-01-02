@@ -100,7 +100,7 @@ AI が作るゲームのコードでは、作者が会話で使う自然言語�
 | 3 | `refactor-start GAME`、`refactor-check GAME` と MCP の `start_refactor`、`check_refactor`（実装済み） | 整理の前後のビルド、試験、試遊を比べ、違いと、試験が通っていない変更した行を返す |
 | 4 | 専用スキルの手順（実装済み） | 上の流れを AI に守らせる |
 
-新しい言語解析の仕組みは作らず、エンジンが使っている Roslyn を使う。名前の変更は、[複数の C# をまとめて保存する処理](../../../Authoring/GameWorkspace.cs)が既にあり、Studio から使われている。
+新しい言語解析の仕組みは作らず、エンジンが使っている Roslyn を使う。名前の変更は、[複数の C# をまとめて保存する処理](../../../src/Engine/Authoring/GameWorkspace.cs)が既にあり、Studio から使われている。
 
 ## 確認方法
 

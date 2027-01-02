@@ -49,7 +49,7 @@ def main():
         # 先にサーバーなしで測り、ほかの処理が置き場をつかんでいないことを確かめる。
         if rename_failures(area):
             sys.exit(f"ほかの処理が {root} をつかんでいるので判定できない。TEMP をエンジンの外にして、やり直す。")
-        command = ["dotnet", str(engine / "Mcp/bin/Debug/net10.0/Mcp.dll"),
+        command = ["dotnet", str(engine / "Studio.Desktop/bin/Debug/Studio.Desktop.dll"), "--mcp",
                    "--engine", str(engine), "--games", "Games"]
         with subprocess.Popen(command, cwd=root, stdin=subprocess.PIPE, stdout=subprocess.PIPE,
                               stderr=subprocess.DEVNULL, encoding="utf-8") as child:

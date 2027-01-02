@@ -28,7 +28,7 @@
 | `delay` | 始まるまでの秒数 | 0 |
 | `each` | 並び順ごとに足す遅れ | 0 |
 
-`ease` の名前と意味は、[`Sequence`](../../../src/Runtime.Core/Behaviour/Sequence.cs) と同じにする。
+`ease` の名前と意味は、[`Sequence`](../../../src/Engine/Runtime.Core/Behaviour/Sequence.cs) と同じにする。
 
 ### 途中で割り込まれた時
 

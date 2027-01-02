@@ -13,7 +13,7 @@
 | 表現 | 得意なこと | 主な操作（人間＆AI） |
 | --- | --- | --- |
 | **粘土（SDF／ボリューム）** | 岩、キャラの体、有機物、複雑なくり抜き・合体。**穴・裏返り・ブーリアン破綻が原理的に起きない** | 基本形（球・箱・カプセル・円柱・押し出し）の合体・差し引き・滑らかな結合（スムースブレンド）、粘土ブラシ（足す・削る・ならす・つまむ） |
-| **線（カーブ／スプライン）** | 髪の毛、ロープ、パイプ、道、木の枝、建物の枠、回転体 | 制御点と太さ・ねじれを指定し、チューブ化・スイープ・ロフト・配列配置する。既存の [`SplineCurve.cs`](../../../src/Numerics/SplineCurve.cs) の考え方を活かす |
+| **線（カーブ／スプライン）** | 髪の毛、ロープ、パイプ、道、木の枝、建物の枠、回転体 | 制御点と太さ・ねじれを指定し、チューブ化・スイープ・ロフト・配列配置する。既存の [`SplineCurve.cs`](../../../src/Engine/Numerics/SplineCurve.cs) の考え方を活かす |
 | **属性付きポリゴンメッシュ** | 薄い面（布・葉・紙）、精密な建築パーツ、外部取り込み（glTF／FBX）の土台 | 手続き型生成（押し出し・面取り・配列・対称・変形）と、**必要最小限の手動補正**（面の削除、部分選択、エッジの鋭さ指定、軽い頂点移動、UV の向き・スケール補正） |
 
 ### 相互変換とレガシー排除の線引き
@@ -56,8 +56,8 @@
 | --- | --- | --- |
 | 仮想ジオメトリ | [`VirtualGeometryData.cs`](../../../src/Engine/Content/VirtualGeometry/VirtualGeometryData.cs)（自動 LOD・代理メッシュ・`NormalMap` 自動焼き込み） | レシピ／SDF の出力から直接構築する差分キャッシュ経路。スキンメッシュ（動く骨付き）対応の拡張 |
 | 距離場 | [`MeshDistanceField.cs`](../../../src/Engine/Rendering/MeshDistanceField.cs) | SDF で作られた形状はメッシュを経由せず直接・高精度に距離場へ落とせる近道を用意する |
-| 当たり判定 | [`PhysicsComponents.cs`](../../../src/Physics/PhysicsComponents.cs)（箱・球・カプセル・凸形状・三角形メッシュ・複合形状） | 形状の自動凸分解（複数凸包）と、レシピで宣言した「単純な当たり判定優先」「通り抜けトリガー」「関節の軸」の `Logical` 変換 |
-| 手続き型ベイク | [`plugins/Recipes`](../../../plugins/Recipes/Runtime/IShapeRecipe.cs) | 現在の `IShapeRecipe` を統合ジオメトリ＋自動パイプラインの正式入口へ拡張 |
+| 当たり判定 | [`PhysicsComponents.cs`](../../../src/Engine/Physics/PhysicsComponents.cs)（箱・球・カプセル・凸形状・三角形メッシュ・複合形状） | 形状の自動凸分解（複数凸包）と、レシピで宣言した「単純な当たり判定優先」「通り抜けトリガー」「関節の軸」の `Logical` 変換 |
+| 手続き型ベイク | [`plugins/Recipes`](../../../src/Engine/Plugins/Recipes.Runtime/IShapeRecipe.cs) | 現在の `IShapeRecipe` を統合ジオメトリ＋自動パイプラインの正式入口へ拡張 |
 
 ### 自動化の「暴走」を防ぐルール
 
@@ -97,7 +97,7 @@
 
 ## 4. 惑星から机のネジまで 1 空間で制作（宇宙スケール DCC）（決定・採用案）
 
-Blender などの従来 DCC は単精度浮動小数点で作業空間を持つため、原点から数 km 離れると頂点やカメラがガタつき、惑星・広大な地形・室内の小物を別ファイルに分ける必要があった。AIGameEngine はワールド座標に `Logical` 固定小数点、参照座標枠（[`ReferenceFrames.cs`](../../../src/Numerics/World/ReferenceFrames.cs)）、対数深度を持つため、これを DCC 編集にもそのまま直結する。
+Blender などの従来 DCC は単精度浮動小数点で作業空間を持つため、原点から数 km 離れると頂点やカメラがガタつき、惑星・広大な地形・室内の小物を別ファイルに分ける必要があった。AIGameEngine はワールド座標に `Logical` 固定小数点、参照座標枠（[`ReferenceFrames.cs`](../../../src/Engine/World/ReferenceFrames.cs)）、対数深度を持つため、これを DCC 編集にもそのまま直結する。
 
 - **自動ローカル原点（フローティング・ワークフレーム）**：編集対象を選んだ瞬間に、その対象の `Logical.Vector3` 位置を基準にしたローカル原点を自動で張り、粘土・カーブ・ギズモ・カメラ操作はすべてローカル差分で計算する。100 万 km 離れた惑星上の机に置かれたミリ単位のネジでも、原点付近と全く同じ滑らかさで編集できる。
 - **シームレスなスケール移動**：ホイールや対象へのフォーカス移動で、惑星全体（数千 km）→ 都市（数 km）→ 建物（数十 m）→ 机の上のカップ（数 cm）まで、カメラ速度・クリッピング・グリッド間隔・粘土ブラシ半径が対数的に自動追従する。
@@ -130,11 +130,11 @@ Blender などの従来 DCC は単精度浮動小数点で作業空間を持つ�
 
 | 順番 | 機能票（仮名） | 作るもの | 主な合格条件 | わざと壊した実装（ミュータント例） |
 | --- | --- | --- | --- | --- |
-| 1-1（実装済み・合格） | [`dcc.geo-core`](../../../features/dcc.geo-core/feature.json) | 統合ジオメトリ（SDF／CSG／スムースブレンド・カーブチューブ・Surface Nets メッシュ化：[`DccGeoCore.cs`](../../../Authoring/Dcc/DccGeoCore.cs)） | 基本形・CSG・スムースブレンド・カーブ生成が閉じた多様体（穴・裏返り 0）のメッシュを出力し、2 回実行で 1 バイト一致（全 2 ミュータント検出済み） | スムースブレンドの符号を反転させる／面の巻き方向を裏返す |
-| 1-2（実装済み・合格） | [`dcc.auto-optimize`](../../../features/dcc.auto-optimize/feature.json) | 自動 UV・仮想ジオメトリクラスター・距離場・穴を塞がない固定小数点複合当たり判定・固定小数点蝶番軸（[`DccAutoOptimize.cs`](../../../Authoring/Dcc/DccAutoOptimize.cs)） | 手動最適化ゼロで UV・128 三角形以下クラスター・距離場・アーチ穴保持コライダー・蝶番軸を生成（全 2 ミュータント検出済み。実機 GPU 120 fps は Windows 環境で別途計測） | 凸分解でアーチの穴を塞ぐ／クラスター上限 128 を超える |
-| 1-3（実装済み・合格） | [`dcc.sculpt-universe`](../../../features/dcc.sculpt-universe/feature.json) | 粘土（SDF）上の非破壊スカルプト差分と **宇宙スケール自動ローカル原点編集**（[`DccSculptUniverse.cs`](../../../Authoring/Dcc/DccSculptUniverse.cs)） | レシピ寸法変更後もスカルプト差分が追従し、原点から 100 万 km 離れた位置でのミリ単位編集でも 1 μm 精度で往復できる（全 2 ミュータント検出済み） | 遠方座標をワールド `float` 経由で丸める／スカルプト差分を絶対座標に焼く |
-| 1-4（実装済み・合格） | [`dcc.material-csharp`](../../../features/dcc.material-csharp/feature.json) | C# 単一マテリアル（HLSL／WGSL／GLSL 自動生成＋CPU 線形評価）、非破壊レイヤー合成、自動マスク（曲率／AO／上向き法線）、物理・音材質タグ統合（[`DccMaterialCSharp.cs`](../../../Authoring/Dcc/DccMaterialCSharp.cs)） | CPU 線形評価と手計算が一致し、3 環境シェーダーを生成でき、値変更のみで再コンパイル 0 回（全 2 ミュータント検出済み） | 値変更でシェーダー構造ハッシュが変わる／上向き法線マスクを無視する |
-| 1-5（一部だけ。寸法と色から箱を返す計算はあるが、写真の画素は読まない。画面には出していない） | [`dcc.reality-to-recipe`](../../../features/dcc.reality-to-recipe/feature.json) | **写真・動画からの現実→レシピ逆変換** と古い木の扉（蝶番付き）E2E（[`DccRealityToRecipe.cs`](../../../Authoring/Dcc/DccRealityToRecipe.cs)） | 観測特徴から編集可能レシピ＋材質を再構築し、幅 2 倍改造が効き、元写真パスがレシピへ混入せず、Blender なしで古い木の扉 E2E が通る（全 2 ミュータント検出済み） | 生写真パスをレシピへ混入させる／取り込み後の幅変更を無視する |
+| 1-1（実装済み・合格） | [`dcc.geo-core`](../../../features/dcc.geo-core/feature.json) | 統合ジオメトリ（SDF／CSG／スムースブレンド・カーブチューブ・Surface Nets メッシュ化：[`DccGeoCore.cs`](../../../src/Engine/Authoring/Dcc/DccGeoCore.cs)） | 基本形・CSG・スムースブレンド・カーブ生成が閉じた多様体（穴・裏返り 0）のメッシュを出力し、2 回実行で 1 バイト一致（全 2 ミュータント検出済み） | スムースブレンドの符号を反転させる／面の巻き方向を裏返す |
+| 1-2（実装済み・合格） | [`dcc.auto-optimize`](../../../features/dcc.auto-optimize/feature.json) | 自動 UV・仮想ジオメトリクラスター・距離場・穴を塞がない固定小数点複合当たり判定・固定小数点蝶番軸（[`DccAutoOptimize.cs`](../../../src/Engine/Authoring/Dcc/DccAutoOptimize.cs)） | 手動最適化ゼロで UV・128 三角形以下クラスター・距離場・アーチ穴保持コライダー・蝶番軸を生成（全 2 ミュータント検出済み。実機 GPU 120 fps は Windows 環境で別途計測） | 凸分解でアーチの穴を塞ぐ／クラスター上限 128 を超える |
+| 1-3（実装済み・合格） | [`dcc.sculpt-universe`](../../../features/dcc.sculpt-universe/feature.json) | 粘土（SDF）上の非破壊スカルプト差分と **宇宙スケール自動ローカル原点編集**（[`DccSculptUniverse.cs`](../../../src/Engine/Authoring/Dcc/DccSculptUniverse.cs)） | レシピ寸法変更後もスカルプト差分が追従し、原点から 100 万 km 離れた位置でのミリ単位編集でも 1 μm 精度で往復できる（全 2 ミュータント検出済み） | 遠方座標をワールド `float` 経由で丸める／スカルプト差分を絶対座標に焼く |
+| 1-4（実装済み・合格） | [`dcc.material-csharp`](../../../features/dcc.material-csharp/feature.json) | C# 単一マテリアル（HLSL／WGSL／GLSL 自動生成＋CPU 線形評価）、非破壊レイヤー合成、自動マスク（曲率／AO／上向き法線）、物理・音材質タグ統合（[`DccMaterialCSharp.cs`](../../../src/Engine/Authoring/Dcc/DccMaterialCSharp.cs)） | CPU 線形評価と手計算が一致し、3 環境シェーダーを生成でき、値変更のみで再コンパイル 0 回（全 2 ミュータント検出済み） | 値変更でシェーダー構造ハッシュが変わる／上向き法線マスクを無視する |
+| 1-5（一部だけ。寸法と色から箱を返す計算はあるが、写真の画素は読まない。画面には出していない） | [`dcc.reality-to-recipe`](../../../features/dcc.reality-to-recipe/feature.json) | **写真・動画からの現実→レシピ逆変換** と古い木の扉（蝶番付き）E2E（[`DccRealityToRecipe.cs`](../../../src/Engine/Authoring/Dcc/DccRealityToRecipe.cs)） | 観測特徴から編集可能レシピ＋材質を再構築し、幅 2 倍改造が効き、元写真パスがレシピへ混入せず、Blender なしで古い木の扉 E2E が通る（全 2 ミュータント検出済み） | 生写真パスをレシピへ混入させる／取り込み後の幅変更を無視する |
 
 ---
 

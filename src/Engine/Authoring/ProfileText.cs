@@ -53,6 +53,7 @@ public static class ProfileText{
         Text.Append(CultureInfo.InvariantCulture,$"{Report.Workers} 本、{Report.Frames} フレーム（1 フレームに固定ティック {Report.Ticks:0.#} 回）の平均。CPU {Milliseconds(Report.Milliseconds)} ms");
         if(Report.WaitMilliseconds>0){Text.Append(CultureInfo.InvariantCulture,$"、画面と GPU を待つ時間 {Milliseconds(Report.WaitMilliseconds)} ms");}
         Text.Append('。');
+        if(Report.AllocatedBytes is {} Allocated){Text.Append(CultureInfo.InvariantCulture,$"1 フレームの確保 {Allocated/1024:0.0} KB。");}
         if(!Report.Rows.Any(static R=>R.Workers>1)){
             Text.Append("分けて動いた処理がないので、本数を変えても速くなりません。");
             if(Report is {SingleMilliseconds:{} Alone,Scaling:{} Noise}){Text.Append(CultureInfo.InvariantCulture,$"1 本では {Milliseconds(Alone)} ms（比 {Times(Noise.Speedup)}。この差は測定のばらつきです）。");}

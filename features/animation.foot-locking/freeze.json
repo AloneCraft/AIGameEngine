@@ -1,8 +1,8 @@
 {
-  "mode": "new",
+  "mode": "existing",
   "files": {
-    "features/animation.foot-locking/feature.json": "de5a50cf6c4fac4d557565ca12094471d92d4413a5cd9196309ec660d8375a5b",
-    "tests/ECSのテスト/FootLockingSpec.cs": "13a6452c2e359fc16755e3017db11cf38cf2344061ba2818286c47fa5c82dbfa"
+    "features/animation.foot-locking/feature.json": "77c4d43703655781c518737cdc7499025663236b25d0070ad851294e6ddbc069",
+    "tests/Engine.Tests/Ecs/FootLockingSpec.cs": "13a6452c2e359fc16755e3017db11cf38cf2344061ba2818286c47fa5c82dbfa"
   },
   "history": [
     {
@@ -12,6 +12,16 @@
       "changedFiles": [
         "features/animation.foot-locking/feature.json",
         "tests/ECSのテスト/FootLockingSpec.cs"
+      ]
+    },
+    {
+      "utc": "2027-01-02T03:34:45Z",
+      "mode": "existing",
+      "reason": "統合で移ったファイルの道に直す。検査の中身は変えない",
+      "changedFiles": [
+        "features/animation.foot-locking/feature.json",
+        "tests/ECSのテスト/FootLockingSpec.cs",
+        "tests/Engine.Tests/Ecs/FootLockingSpec.cs"
       ]
     }
   ]
