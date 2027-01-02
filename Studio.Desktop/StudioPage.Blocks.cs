@@ -3,6 +3,7 @@ using Microsoft.CodeAnalysis.Text;
 using Microsoft.UI.Xaml.Automation;
 using Microsoft.UI.Xaml.Input;
 using Windows.System;
+using static AIGameEngine.Contracts.UiText;
 
 namespace AIGameEngine.Studio;
 
@@ -48,7 +49,7 @@ public sealed partial class StudioPage{
         }
         this.SayBlocks("");
         if(Mistakes){
-            this.SayBlocks("コードに書き間違いがあります。コードを直すと、図でも直せるようになります。");
+            this.SayBlocks(T("コードに書き間違いがあります。コードを直すと、図でも直せるようになります。","The code has a mistake. Fix the code and you can edit it in the graph again.","El código tiene un error. Corrígelo y podrás editarlo también en el grafo.","代码有书写错误。修正代码后即可在图中编辑。","코드에 잘못 쓴 곳이 있습니다. 코드를 고치면 그래프에서도 고칠 수 있습니다."));
             this.CloseBlocksTool();
         }else if(this.ReopenTool?.Invoke()==false){
             this.CloseBlocksTool();
@@ -91,9 +92,9 @@ public sealed partial class StudioPage{
         return Made;
     }
     private StackPanel ValuesColumn(EffectDocument Effect){
-        var Made=Column("sliders",Effect.Name,"値");
+        var Made=Column("sliders",Effect.Name,T("値","Values","Valores","值","값"));
         foreach(var Value in Effect.Values){
-            var Row=this.InputRow(Value.Name,Value.Default,Text=>Effect.SetDefault(Value,Text),"値 · "+Effect.Name+" · "+Value.Name,null);
+            var Row=this.InputRow(Value.Name,Value.Default,Text=>Effect.SetDefault(Value,Text),T("値 · ","Value · ","Valor · ","值 · ","값 · ")+Effect.Name+" · "+Value.Name,null);
             var Tip=Value.Type;
             if(Value.Note.Length>0){Tip+="\n"+Value.Note;}
             ToolTipService.SetToolTip(Row,Tip);
@@ -104,7 +105,7 @@ public sealed partial class StudioPage{
     private StackPanel StageColumn(EffectDocument Effect,int Index){
         var Stage=Effect.Columns[Index];
         var (Icon,Kind)=Stage.Kind switch{
-            EffectStageKind.Birth=>("plus","生まれる"),EffectStageKind.Grid=>("cube","格子"),EffectStageKind.Draw=>("eye","描く"),_=>("motion","動く"),
+            EffectStageKind.Birth=>("plus",T("生まれる","Birth","Nacer","生成","생성")),EffectStageKind.Grid=>("cube",T("格子","Grid","Rejilla","网格","격자")),EffectStageKind.Draw=>("eye",T("描く","Draw","Dibujar","绘制","그리기")),_=>("motion",T("動く","Move","Mover","运动","움직임")),
         };
         if(Stage.Note.Length>0){Kind+=" · "+Stage.Note;}
         var Made=Column(Icon,Stage.Name,Kind);
@@ -115,7 +116,7 @@ public sealed partial class StudioPage{
             Made.Children.Add(this.BlockCard(Effect,Stage.Blocks[Row],Before,After,Stage.End>=0,Stage.Name+"/"+Row));
         }
         if(Stage.End>=0&&Stage.Kind!=EffectStageKind.Draw){
-            Made.Children.Add(Ui.Button("plus","部品を足す",()=>this.OpenEffectParts(Effect.Name,Stage.Name)));
+            Made.Children.Add(Ui.Button("plus",T("部品を足す","Add part","Añadir pieza","添加部件","부품 추가"),()=>this.OpenEffectParts(Effect.Name,Stage.Name)));
         }
         return Made;
     }
@@ -125,7 +126,7 @@ public sealed partial class StudioPage{
     private FrameworkElement BlockCard(EffectDocument Effect,EffectBlock Block,EffectBlock?Before,EffectBlock?After,bool CanChange,string Place){
         var Body=new StackPanel{Spacing=UiScale.Gap};
         var Card=new Border{Child=Body,Background=Ui.Brush("UiPanel"),BorderBrush=Ui.Brush("UiVioletDim"),BorderThickness=new Thickness(2,0,0,0),Padding=new Thickness(1)};
-        AutomationProperties.SetName(Card,"ブロック · "+Place+" · "+Block.Title);
+        AutomationProperties.SetName(Card,T("ブロック · ","Block · ","Bloque · ","积木 · ","블록 · ")+Place+" · "+Block.Title);
         var Head=new Grid{ColumnSpacing=UiScale.Gap};
         Head.ColumnDefinitions.Add(new(){Width=new GridLength(1,GridUnitType.Star)});
         var Icon="method";
@@ -138,16 +139,16 @@ public sealed partial class StudioPage{
             Head.Children.Add(Button);
         }
         if(CanChange){
-            if(Before!=null){Act("back","前へ",()=>this.EditEffect(()=>Effect.Swap(Before,Block)));}
-            if(After!=null){Act("forward","後ろへ",()=>this.EditEffect(()=>Effect.Swap(Block,After)));}
-            Act("close","消す",()=>this.EditEffect(()=>Effect.Remove(Block)));
+            if(Before!=null){Act("back",T("前へ","Move earlier","Antes","前移","앞으로"),()=>this.EditEffect(()=>Effect.Swap(Before,Block)));}
+            if(After!=null){Act("forward",T("後ろへ","Move later","Después","后移","뒤로"),()=>this.EditEffect(()=>Effect.Swap(Block,After)));}
+            Act("close",T("消す","Delete","Borrar","删除","삭제"),()=>this.EditEffect(()=>Effect.Remove(Block)));
         }
-        Act("code","コードを見る",()=>this.ShowBlockCode(Block.Span));
+        Act("code",T("コードを見る","View code","Ver código","查看代码","코드 보기"),()=>this.ShowBlockCode(Block.Span));
         Body.Children.Add(Head);
         if(Block.Note.Length>0){Body.Children.Add(Ui.Text(Block.Note,Quiet:true));}
         for(var Index=0;Index<Block.Inputs.Count;Index++){
             var (Input,Path)=(Block.Inputs[Index],Place+":"+Index);
-            Body.Children.Add(this.InputRow(Input.Name,Input.Text,Text=>Effect.Replace(Input.Span,Text),"入力 · "+Path,()=>this.OpenNodes(Effect.Name,Path)));
+            Body.Children.Add(this.InputRow(Input.Name,Input.Text,Text=>Effect.Replace(Input.Span,Text),T("入力 · ","Input · ","Entrada · ","输入 · ","입력 · ")+Path,()=>this.OpenNodes(Effect.Name,Path)));
         }
         for(var Index=0;Index<Block.Children.Count;Index++){
             var Branch=Block.Children[Index];
@@ -198,7 +199,7 @@ public sealed partial class StudioPage{
         Grid.SetColumn(Box,1);
         Row.Children.Add(Box);
         if(OpenNodes!=null){
-            var Button=Ui.IconButton("flow",Path.Replace("入力","ノード",StringComparison.Ordinal),OpenNodes);
+            var Button=Ui.IconButton("flow",Path.Replace(T("入力","Input","Entrada","输入","입력"),T("ノード","Node","Nodo","节点","노드"),StringComparison.Ordinal),OpenNodes);
             Grid.SetColumn(Button,2);
             Row.Children.Add(Button);
         }
@@ -208,9 +209,9 @@ public sealed partial class StudioPage{
     /// <summary>足せる部品の一覧。</summary>
     private void OpenEffectParts(string EffectName,string StageName){
         var Rows=new StackPanel{Spacing=UiScale.Gap};
-        Rows.Children.Add(this.ToolHead("plus","「"+StageName+"」に足す"));
+        Rows.Children.Add(this.ToolHead("plus",T($"「{StageName}」に足す",$"Add to “{StageName}”",$"Añadir a «{StageName}»",$"添加到“{StageName}”",$"“{StageName}”에 추가")));
         foreach(var Part in EffectParts.All){
-            Rows.Children.Add(Ui.Button("method",Part.Name+"　"+Part.Note,()=>{
+            Rows.Children.Add(Ui.Button("method",Part.Name+T("　","  ","  ","　","  ")+Part.Note,()=>{
                 var Effect=this.Effects.First(Item=>Item.Name==EffectName);
                 var Stage=Effect.Columns.First(Item=>Item.Name==StageName);
                 this.CloseBlocksTool();
@@ -226,7 +227,7 @@ public sealed partial class StudioPage{
         Head.ColumnDefinitions.Add(new(){Width=new GridLength(1,GridUnitType.Star)});
         Head.ColumnDefinitions.Add(new(){Width=GridLength.Auto});
         Head.Children.Add(Ui.Line(Icon,Title,null,Ui.Brush("UiVioletSoft")));
-        var Close=Ui.IconButton("close","図の下の欄を閉じる",this.CloseBlocksTool);
+        var Close=Ui.IconButton("close",T("図の下の欄を閉じる","Close the panel below the graph","Cerrar el panel bajo el grafo","关闭图下方面板","그래프 아래 패널 닫기"),this.CloseBlocksTool);
         Grid.SetColumn(Close,1);
         Head.Children.Add(Close);
         return Head;

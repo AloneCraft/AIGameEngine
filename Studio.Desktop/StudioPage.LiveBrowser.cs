@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using AIGameEngine.Authoring;
+using static AIGameEngine.Contracts.UiText;
 
 namespace AIGameEngine.Studio;
 
@@ -18,7 +19,7 @@ public sealed partial class StudioPage{
     private Action<string> OpenPage=Url=>{using var Browser=Process.Start(new ProcessStartInfo(Url){UseShellExecute=true});};
 
     private async Task RunInBrowser(string Name,CancellationToken Token){
-        this.Status.Text="ブラウザー用に用意しています…";
+        this.Status.Text=T("ブラウザー用に用意しています…","Preparing for the browser…","Preparando para el navegador…","正在为浏览器准备…","브라우저용으로 준비 중…");
         var Live=this.BrowserLiveFor(Name);
         var Version=await this.VersionToRun(Live,Token);
         this.PageLog.Clear();
@@ -45,9 +46,9 @@ public sealed partial class StudioPage{
             // ゲームに終わらない処理があると、ページは読み直しの合図を受け取れない。
             if(!await Preview.Live.Arrives(ReloadLimit,Token)){
                 Preview.Live.GiveUp();
-                throw new IOException("ブラウザーのページが応答しません。そのタブを閉じて、もう一度実行してください。");
+                throw new IOException(T("ブラウザーのページが応答しません。そのタブを閉じて、もう一度実行してください。","The browser page is not responding. Close that tab and run again.","La página del navegador no responde. Cierre la pestaña y ejecute de nuevo.","浏览器页面无响应。请关闭该标签页后重新运行。","브라우저 페이지가 응답하지 않습니다. 탭을 닫고 다시 실행하세요."));
             }
-            this.Status.Text="開いているページを新しい版にしました · "+Preview.Url;
+            this.Status.Text=T("開いているページを新しい版にしました · ","Updated the open page to the new version · ","Página abierta actualizada a la nueva versión · ","已将打开的页面更新为新版本 · ","열린 페이지를 새 버전으로 바꿨습니다 · ")+Preview.Url;
         }else if(!await this.PageComes(Preview,Token)){
             Preview.Live.Expect();
             try{this.OpenPage(Preview.Url);}
@@ -56,7 +57,7 @@ public sealed partial class StudioPage{
                 throw;
             }
         }
-        if(!Reloaded){this.Status.Text="ブラウザー · "+Preview.Url;}
+        if(!Reloaded){this.Status.Text=T("ブラウザー · ","Browser · ","Navegador · ","浏览器 · ","브라우저 · ")+Preview.Url;}
         // ページは、動いているノードを知らせない。前に動かした Windows のゲームの色を、このゲームのものに見せない。
         this.LeaveGraphWatch();
         this.WarmBrowser(Live);
@@ -67,7 +68,7 @@ public sealed partial class StudioPage{
         if(this.BrowserLive is {} Active){return Active;}
         var Live=new LiveGame(GameCompiler,this.Workspace,Name,LivePlatform.Browser);
         this.BrowserLive=Live;
-        void Tell(){if(this.BrowserLive==Live){this.Status.Text="ブラウザー用の土台を作っています。次からは速くなります…";}}
+        void Tell(){if(this.BrowserLive==Live){this.Status.Text=T("ブラウザー用の土台を作っています。次からは速くなります…","Building the browser base. It will be faster next time…","Creando la base para navegador. La próxima vez será más rápido…","正在制作浏览器用基础。下次会更快…","브라우저용 토대를 만드는 중입니다. 다음부터는 빨라집니다…");}}
         // 後に回すと、すぐに失敗したときの理由を上書きする。
         Live.Building+=()=>{
             if(this.DispatcherQueue.HasThreadAccess){Tell();}else{this.DispatcherQueue.TryEnqueue(Tell);}
@@ -79,7 +80,7 @@ public sealed partial class StudioPage{
     private async Task<bool> PageComes(BrowserGamePreview Preview,CancellationToken Token){
         var Left=Preview.Live!.Coming;
         if(Left<=TimeSpan.Zero){return false;}
-        this.Status.Text="ページが開くのを待っています · "+Preview.Url;
+        this.Status.Text=T("ページが開くのを待っています · ","Waiting for the page to open · ","Esperando a que se abra la página · ","正在等待页面打开 · ","페이지가 열리기를 기다리는 중 · ")+Preview.Url;
         return await Preview.Live.Arrives(Left,Token);
     }
     /// <summary>次に C# かシーンを変えたとき、すぐ作れるようにしておく。</summary>
@@ -94,7 +95,7 @@ public sealed partial class StudioPage{
             // 後から始めた別の「実行」のログを上書きしない。
             if(Stopped&&!this.PageStopped){
                 this.PageStopped=true;
-                this.Status.Text="前にブラウザーで始めたゲームが、誤りで止まりました。";
+                this.Status.Text=T("前にブラウザーで始めたゲームが、誤りで止まりました。","The game started earlier in the browser stopped with an error.","El juego iniciado antes en el navegador se detuvo con error.","之前在浏览器启动的游戏出错停止。","앞서 브라우저에서 시작한 게임이 오류로 멈췄습니다.");
             }
             return;
         }
@@ -105,7 +106,7 @@ public sealed partial class StudioPage{
         if(!First){return;}
         this.PageStopped=true;
         this.Docks.Show(LogPane);
-        this.ShowError(new IOException("ブラウザーのゲームが、誤りで止まりました。理由は下部のログにあります。"));
+        this.ShowError(new IOException(T("ブラウザーのゲームが、誤りで止まりました。理由は下部のログにあります。","The browser game stopped with an error. See the log below.","El juego del navegador se detuvo con error. Vea el registro inferior.","浏览器中的游戏出错停止。原因见下方日志。","브라우저 게임이 오류로 멈췄습니다. 이유는 아래 로그에 있습니다.")));
     }
     private async Task CloseBrowserPreview(){
         if(this.BrowserPreview is not {} Previous){return;}

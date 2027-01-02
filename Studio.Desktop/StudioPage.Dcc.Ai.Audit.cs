@@ -1,4 +1,5 @@
 using AIGameEngine.Authoring.Dcc;
+using static AIGameEngine.Contracts.UiText;
 
 namespace AIGameEngine.Studio;
 
@@ -33,5 +34,5 @@ public sealed partial class StudioPage{
 
     private DccAiOptimizeResult OptimizeModelByAi(string GameName,string Request)=>
         DccAiCommandService.OptimizeModel(this.Workspace,GameName,DccAiCommandService.FindAssetInText(this.CurrentGameDirectory(),Request,".glb"),DccAiRequestText.Ratio(Request),
-            ReplaceInScene:DccAiRequestText.AsksSwap(Request),OpenScene:this.OpenSceneFor("軽くしたモデル"));
+            ReplaceInScene:DccAiRequestText.AsksSwap(Request),OpenScene:this.OpenSceneFor(T("軽くしたモデル","Lightened model","Modelo aligerado","减面后的模型","가볍게 만든 모델")));
 }

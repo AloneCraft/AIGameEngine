@@ -1,6 +1,7 @@
 using AIGameEngine.Editor;
 using Microsoft.UI.Xaml.Controls.Primitives;
 using Windows.Foundation;
+using static AIGameEngine.Contracts.UiText;
 
 namespace AIGameEngine.Studio;
 
@@ -21,7 +22,7 @@ public sealed partial class StudioPage{
     private bool GuideScrolled;
 
     private bool Teaching=>this.AiTeachButton.IsChecked==true;
-    private void ChangeTeaching(object Sender,RoutedEventArgs Args)=>Ui.SetLabel(this.AiTeachButton,this.Teaching?"教える":"直接");
+    private void ChangeTeaching(object Sender,RoutedEventArgs Args)=>Ui.SetLabel(this.AiTeachButton,this.Teaching?T("教える","Teach","Enseñar","教学","안내"):T("直接","Direct","Directo","直接","직접"));
 
     /// <summary>AI の作業が終わってから始める。作業中は、作者が画面を使えないため。</summary>
     private string TakeGuide(string[] Args){
@@ -61,7 +62,7 @@ public sealed partial class StudioPage{
         if(this.Guide is not {} Shown){return;}
         if(At>=Shown.Steps.Length){
             this.StopGuide();
-            this.Status.Text=$"案内「{Shown.Title}」が終わりました";
+            this.Status.Text=T($"案内「{Shown.Title}」が終わりました",$"Guide \"{Shown.Title}\" finished",$"Guía \"{Shown.Title}\" terminada",$"引导“{Shown.Title}”已结束",$"안내 \"{Shown.Title}\"이(가) 끝났습니다");
             this.Feedback("saved",this.StatusPanel);
             return;
         }
@@ -97,21 +98,21 @@ public sealed partial class StudioPage{
     private (FrameworkElement? Item,bool Final,string Hint) FindGuideItem(string Action){
         var Shown=this.ControlItems(false).Where(Item=>Item.Name==Action&&!Contains(this.GuideLayer,Item.Element)).Select(static Item=>Item.Element).ToArray();
         if((Shown.FirstOrDefault(Item=>this.Place(Item)!=null)??Shown.FirstOrDefault()) is {} Direct){return (Direct,true,"");}
-        if(this.Actions().FirstOrDefault(Item=>Item.Label==Action) is not {} Entry){return (null,true,"今の画面に見つかりません。自分で開いたら「次へ」を押してください。");}
+        if(this.Actions().FirstOrDefault(Item=>Item.Label==Action) is not {} Entry){return (null,true,T("今の画面に見つかりません。自分で開いたら「次へ」を押してください。","Not found on this screen. Open it yourself, then press \"Next\".","No está en la pantalla actual. Ábrelo y pulsa \"Siguiente\".","当前画面上找不到。请自行打开后按“下一步”。","지금 화면에 없습니다. 직접 연 뒤 \"다음\"을 누르세요."));}
         if(Entry.Target is {} Target){
             if(this.Place(Target)!=null){return (Target,true,"");}
             foreach(var (Opener,Menu) in this.BarMenus.Concat(this.ButtonMenus)){
                 if(!Contains(Menu,Target)){continue;}
                 if(Menu.Visibility==Visibility.Visible){
-                    if(this.ToolGroupButtons.FirstOrDefault(Group=>this.ToolPage(Group).Children.Contains(Target)) is {} Group){return (Group,false,$"まず「{Ui.GetLabel(Group)}」を選びます。");}
+                    if(this.ToolGroupButtons.FirstOrDefault(Group=>this.ToolPage(Group).Children.Contains(Target)) is {} Group){return (Group,false,T($"まず「{Ui.GetLabel(Group)}」を選びます。",$"First choose \"{Ui.GetLabel(Group)}\".",$"Primero elige \"{Ui.GetLabel(Group)}\".",$"先选择“{Ui.GetLabel(Group)}”。",$"먼저 \"{Ui.GetLabel(Group)}\"을(를) 선택합니다."));}
                     return (Target,true,"");
                 }
-                if(this.Place(Opener)!=null){return (Opener,false,$"まず「{NameOfOpener(Opener)}」を開きます。");}
+                if(this.Place(Opener)!=null){return (Opener,false,T($"まず「{NameOfOpener(Opener)}」を開きます。",$"First open \"{NameOfOpener(Opener)}\".",$"Primero abre \"{NameOfOpener(Opener)}\".",$"先打开“{NameOfOpener(Opener)}”。",$"먼저 \"{NameOfOpener(Opener)}\"을(를) 엽니다."));}
             }
         }
         // 画面に出ていない操作は、どれも「探す」から使える。
-        if(this.FindSheet.Visibility==Visibility.Visible){return (this.FindBox,false,$"「{Action}」と入れて、Enter を押します。");}
-        return (this.FindButton,false,$"まず「探す」を開きます（F1）。「{Action}」と入れて、Enter を押します。");
+        if(this.FindSheet.Visibility==Visibility.Visible){return (this.FindBox,false,T($"「{Action}」と入れて、Enter を押します。",$"Type \"{Action}\" and press Enter.",$"Escribe \"{Action}\" y pulsa Enter.",$"输入“{Action}”，按 Enter。",$"\"{Action}\"을(를) 입력하고 Enter를 누릅니다."));}
+        return (this.FindButton,false,T($"まず「探す」を開きます（F1）。「{Action}」と入れて、Enter を押します。",$"First open \"Find\" (F1). Type \"{Action}\" and press Enter.",$"Primero abre \"Buscar\" (F1). Escribe \"{Action}\" y pulsa Enter.",$"先打开“查找”（F1）。输入“{Action}”，按 Enter。",$"먼저 \"찾기\"를 엽니다(F1). \"{Action}\"을(를) 입력하고 Enter를 누릅니다."));
         static string NameOfOpener(Button Opener)=>Ui.GetLabel(Opener)??Microsoft.UI.Xaml.Automation.AutomationProperties.GetName(Opener);
     }
 
@@ -172,7 +173,7 @@ public sealed partial class StudioPage{
     private void GuideNextPressed(object Sender,RoutedEventArgs Args)=>this.ShowGuideStep(this.GuideAt+1);
     private void GuideStopPressed(object Sender,RoutedEventArgs Args){
         this.StopGuide();
-        this.Status.Text="案内をやめました";
+        this.Status.Text=T("案内をやめました","Guide stopped","Guía detenida","已停止引导","안내를 중단했습니다");
     }
     /// <summary>残りの手順を、AI が直接行う。</summary>
     private async void GuideTakeOver(object Sender,RoutedEventArgs Args){

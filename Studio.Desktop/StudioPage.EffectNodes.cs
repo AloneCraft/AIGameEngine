@@ -5,6 +5,7 @@ using Microsoft.UI.Xaml.Media;
 using Windows.Foundation;
 using Windows.System;
 using Path=Microsoft.UI.Xaml.Shapes.Path;
+using static AIGameEngine.Contracts.UiText;
 
 namespace AIGameEngine.Studio;
 
@@ -59,7 +60,7 @@ public sealed partial class StudioPage{
         foreach(var Width in new[]{new GridLength(1,GridUnitType.Star),new GridLength(1,GridUnitType.Star),GridLength.Auto}){Tools.ColumnDefinitions.Add(new(){Width=Width});}
         if(Chosen.Kind is EffectNodeKind.Constant or EffectNodeKind.Value or EffectNodeKind.Code){
             var Box=new TextBox{Text=Chosen.Text,Background=Ui.Brush("UiCell"),IsSpellCheckEnabled=false,FontFamily=this.Code.FontFamily};
-            AutomationProperties.SetName(Box,"選んだノードの値");
+            AutomationProperties.SetName(Box,T("選んだノードの値","Selected node value","Valor del nodo elegido","所选节点的值","선택한 노드 값"));
             void Commit(){
                 if(Box.Text==Chosen.Text||this.BlocksTool.Visibility!=Visibility.Visible){return;}
                 Change(()=>Graph.Replace(Chosen,EffectGraph.Read(Box.Text).Root));
@@ -73,14 +74,14 @@ public sealed partial class StudioPage{
             Tools.Children.Add(Box);
         }
         var Labels=EffectGraph.Functions.Select(static Item=>Item.Label).ToArray();
-        var After=new ComboBox{ItemsSource=Labels,PlaceholderText="後ろにノードをはさむ",HorizontalAlignment=HorizontalAlignment.Stretch};
-        AutomationProperties.SetName(After,"後ろにノードをはさむ");
+        var After=new ComboBox{ItemsSource=Labels,PlaceholderText=T("後ろにノードをはさむ","Insert node after","Insertar nodo detrás","在后面插入节点","뒤에 노드 끼우기"),HorizontalAlignment=HorizontalAlignment.Stretch};
+        AutomationProperties.SetName(After,T("後ろにノードをはさむ","Insert node after","Insertar nodo detrás","在后面插入节点","뒤에 노드 끼우기"));
         After.SelectionChanged+=(_,_)=>{
             if(After.SelectedIndex>=0){Change(()=>Graph.Replace(Chosen,EffectGraph.Create(EffectGraph.Functions[After.SelectedIndex]),true));}
         };
         Grid.SetColumn(After,1);
         Tools.Children.Add(After);
-        var Remove=Ui.Button("close","ノードを消す",()=>Change(()=>Graph.Remove(Chosen)));
+        var Remove=Ui.Button("close",T("ノードを消す","Delete node","Borrar nodo","删除节点","노드 삭제"),()=>Change(()=>Graph.Remove(Chosen)));
         Grid.SetColumn(Remove,2);
         Tools.Children.Add(Remove);
         Rows.Children.Add(Tools);
@@ -137,7 +138,7 @@ public sealed partial class StudioPage{
             var (Fill,Edge)=("UiCell","UiVioletDim");
             if(ReferenceEquals(Node,Chosen)){(Fill,Edge)=("UiVioletDim","UiFocus");}
             var Card=new Button{Content=Body,Width=Width,Padding=new Thickness(1),HorizontalContentAlignment=HorizontalAlignment.Stretch,VerticalContentAlignment=VerticalAlignment.Top,Background=Ui.Brush(Fill),BorderBrush=Ui.Brush(Edge),BorderThickness=new Thickness(1)};
-            AutomationProperties.SetName(Card,"図の "+Order+" · "+Node.Text);
+            AutomationProperties.SetName(Card,T("図の ","Graph ","Diagrama ","图 ","그림 ")+Order+" · "+Node.Text);
             Card.Click+=(_,_)=>{
                 this.NodeChosen=Order;
                 this.ReopenTool?.Invoke();

@@ -1,3 +1,5 @@
+using static AIGameEngine.Contracts.UiText;
+
 namespace AIGameEngine.Studio;
 
 /// <summary>名前だけの一覧の 1 行。種類に合うアイコンを付け、ファイルは名前を先に、フォルダーを後ろに薄く出す。</summary>
@@ -76,9 +78,9 @@ public sealed partial class UiNameRow:UserControl{
     /// <summary>シーンの物の種類を表す短い名前。アイコンと同じ部品から決める。</summary>
     internal static string NodeType(IReadOnlyList<string> Types,bool HasChildren){
         var Icon=NodeIcon(Types,HasChildren);
-        if(Icon=="folder"){return "フォルダー";}
+        if(Icon=="folder"){return T("フォルダー","Folder","Carpeta","文件夹","폴더");}
         var Found=Types.FirstOrDefault(Type=>ComponentIcon(Type)==Icon);
-        return Found==null?"アクター":Found[(Found.LastIndexOf('.')+1)..];
+        return Found==null?T("アクター","Actor","Actor","Actor","액터"):Found[(Found.LastIndexOf('.')+1)..];
     }
 
     internal static string FileIcon(string PathName)=>Path.GetExtension(PathName).ToLowerInvariant() switch{

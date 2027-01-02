@@ -4,6 +4,7 @@ using Microsoft.UI.Xaml.Controls.Primitives;
 using Microsoft.UI.Xaml.Input;
 using Microsoft.UI.Xaml.Media;
 using Windows.Foundation;
+using static AIGameEngine.Contracts.UiText;
 
 namespace AIGameEngine.Studio;
 
@@ -36,7 +37,7 @@ public sealed partial class DockHost{
     /// <summary>タブが入りきらないときも、手前のタブを見える所に出す。隠れたタブは、ホイールか右端の一覧で選ぶ。</summary>
     private void KeepActiveVisible(Grid Strip,ScrollViewer Scroller,StackPanel Row,DockTabs Tabs){
         Button? More=null;
-        More=Ui.IconButton("down","タブの一覧",()=>{
+        More=Ui.IconButton("down",T("タブの一覧","Tab list","Lista de pestañas","标签页列表","탭 목록"),()=>{
             var Menu=new MenuFlyout();
             foreach(var Pane in Tabs.Panes){
                 var Item=new ToggleMenuFlyoutItem{Text=this.TitleOf(Pane),IsChecked=Pane==Tabs.Active};
@@ -73,7 +74,7 @@ public sealed partial class DockHost{
         var Tab=new ToggleButton{Style=Ui.Style("UiDockTab"),IsChecked=Active,Name=GetTab(this.Contents[Pane])??""};
         AutomationProperties.SetName(Tab,Title);
         var Line=Ui.Enlarge(Ui.Line(this.IconOf(Pane),Title));
-        var Close=Ui.IconButton("close",Title+"を閉じる",()=>this.Hide(Pane));
+        var Close=Ui.IconButton("close",Title+T("を閉じる","Close {0}","Cerrar {0}","关闭{0}","{0} 닫기"),()=>this.Hide(Pane));
         Close.Style=Ui.Style("UiTabClose");
         Close.IsTabStop=false;
         Close.Opacity=Active?1:0;
@@ -131,18 +132,18 @@ public sealed partial class DockHost{
             Item.Click+=(_,_)=>Run();
             Menu.Items.Add(Item);
         }
-        if(this.Layout.Contains(Pane)){Add("閉じる",()=>this.Hide(Pane));}
+        if(this.Layout.Contains(Pane)){Add(T("閉じる","Close","Cerrar","关闭","닫기"),()=>this.Hide(Pane));}
         if(this.IsParked(Pane)){
-            Add("切り離して浮かせる",()=>{
+            Add(T("切り離して浮かせる","Float","Desacoplar","分离为浮动","분리해 띄우기"),()=>{
                 this.Grabbed?.Invoke(Pane);
                 this.FloatAt(Pane,new(this.ActualWidth/2,this.ActualHeight/3));
             });
         }else if(this.Layout.FloatOf(Pane)==null){
-            Add(this.IsAlone?"元の並びに戻す":"この場所だけを広げる",()=>this.ToggleAlone(Pane));
-            Add("切り離して浮かせる",()=>this.FloatAt(Pane,new(this.ActualWidth/2,this.ActualHeight/3)));
-        }else{Add("元の場所へ戻す",()=>this.Return(Pane));}
+            Add(this.IsAlone?T("元の並びに戻す","Restore layout","Restaurar disposición","恢复原布局","원래 배치로"):T("この場所だけを広げる","Maximize this area","Ampliar esta zona","仅展开此处","이 영역만 펼치기"),()=>this.ToggleAlone(Pane));
+            Add(T("切り離して浮かせる","Float","Desacoplar","分离为浮动","분리해 띄우기"),()=>this.FloatAt(Pane,new(this.ActualWidth/2,this.ActualHeight/3)));
+        }else{Add(T("元の場所へ戻す","Return to place","Devolver a su sitio","放回原处","원래 자리로"),()=>this.Return(Pane));}
         if(this.Owner!=null&&!this.IsOutside(Pane)){
-            Add("独立した窓にする",()=>{
+            Add(T("独立した窓にする","Open in separate window","Abrir en otra ventana","独立窗口","별도 창으로"),()=>{
                 this.Grabbed?.Invoke(Pane);
                 this.Detach(Pane);
             });

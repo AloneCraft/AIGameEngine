@@ -7,6 +7,7 @@ using Microsoft.UI.Xaml.Controls.Primitives;
 using Microsoft.UI.Xaml.Input;
 using Microsoft.UI.Xaml.Media.Imaging;
 using SkiaSharp;
+using static AIGameEngine.Contracts.UiText;
 
 namespace AIGameEngine.Studio;
 
@@ -148,29 +149,29 @@ public sealed partial class StudioPage{
                 ?Ui.IconButton(DccToolIcon(Tool.Id),Tool.Label,()=>this.RunDccCommand(Tool))
                 :Ui.Button(DccToolIcon(Tool.Id),DccToolShortLabel(Tool.Id,Tool.Label),()=>this.RunDccCommand(Tool));
             AutomationProperties.SetName(Button,Tool.Label);
-            ToolTipService.SetToolTip(Button,$"{Tool.Label}（選択連動ツール）");
+            ToolTipService.SetToolTip(Button,T($"{Tool.Label}（選択連動ツール）",$"{Tool.Label} (selection tool)",$"{Tool.Label} (herramienta de selección)",$"{Tool.Label}（随选择联动的工具）",$"{Tool.Label}(선택 연동 도구)"));
             this.DccContextTools.Children.Add(Button);
         }
     }
 
     private static string DccToolShortLabel(string CommandId,string FullLabel)=>CommandId switch{
-        "geo.sculpt"=>"粘土",
-        "geo.curve"=>"カーブ",
-        "geo.csg"=>"合体",
-        "mat.layer-add"=>"材質層",
-        "mat.open-graph"=>"材質図",
-        "pixel.brush"=>"ドット筆",
-        "pixel.fill"=>"塗る",
-        "pixel.palette"=>"パレット",
-        "rig.autorig"=>"自動リグ",
-        "rig.preview-physics"=>"物理確認",
-        "audio.piano-roll"=>"ピアノ",
-        "audio.hum-to-music"=>"鼻歌作曲",
-        "vfx.particles"=>"粒子",
-        "vfx.destruction"=>"破壊",
-        "vfx.fluid"=>"流体",
-        "seq.add-key"=>"キー登録",
-        "seq.export-video"=>"動画出力",
+        "geo.sculpt"=>T("粘土","Clay","Arcilla","黏土","점토"),
+        "geo.curve"=>T("カーブ","Curve","Curva","曲线","커브"),
+        "geo.csg"=>T("合体","Combine","Unir","合并","합치기"),
+        "mat.layer-add"=>T("材質層","Mat layer","Capa mat.","材质层","재질 층"),
+        "mat.open-graph"=>T("材質図","Mat graph","Grafo mat.","材质图","재질 그래프"),
+        "pixel.brush"=>T("ドット筆","Pixel pen","Pincel px","像素笔","도트 붓"),
+        "pixel.fill"=>T("塗る","Fill","Rellenar","填充","칠하기"),
+        "pixel.palette"=>T("パレット","Palette","Paleta","调色板","팔레트"),
+        "rig.autorig"=>T("自動リグ","Auto rig","Auto rig","自动绑定","자동 리그"),
+        "rig.preview-physics"=>T("物理確認","Physics test","Probar física","物理检查","물리 확인"),
+        "audio.piano-roll"=>T("ピアノ","Piano","Piano","钢琴","피아노"),
+        "audio.hum-to-music"=>T("鼻歌作曲","Hum tune","Tararear","哼唱作曲","콧노래 작곡"),
+        "vfx.particles"=>T("粒子","Particles","Partículas","粒子","입자"),
+        "vfx.destruction"=>T("破壊","Destruction","Destrucción","破坏","파괴"),
+        "vfx.fluid"=>T("流体","Fluid","Fluido","流体","유체"),
+        "seq.add-key"=>T("キー登録","Add key","Añadir clave","记录关键帧","키 등록"),
+        "seq.export-video"=>T("動画出力","Video out","Vídeo","导出视频","영상 출력"),
         _=>FullLabel,
     };
 
@@ -192,7 +193,7 @@ public sealed partial class StudioPage{
         this.OpenDccWorkspace(Tool.Id);
     }
 
-    private string CurrentGameDirectory()=>this.Workspace.GameDirectory(this.Game??throw new InvalidOperationException("ゲームを開いてください。"));
+    private string CurrentGameDirectory()=>this.Workspace.GameDirectory(this.Game??throw new InvalidOperationException(T("ゲームを開いてください。","Open a game first.","Abre un juego primero.","请先打开游戏。","게임을 여세요.")));
 
     private string CurrentDccExportDirectory()=>Path.Combine(this.CurrentGameDirectory(),"Exports");
 
@@ -210,7 +211,7 @@ public sealed partial class StudioPage{
         var Scene=this.SceneForEdit();
         var (Text,Id)=Place(Scene);
         this.OpenDccHistory().TextEdited(Scene.Path,Scene.Text,Text);
-        this.ShowSceneEdit(Scene,Text,Id,"asset",Title+" を配置",AssetPath);
+        this.ShowSceneEdit(Scene,Text,Id,"asset",Title+T(" を配置"," (placed)"," (colocado)"," 的放置"," 배치"),AssetPath);
         this.RefreshSceneViewport(Scene with{Text=Text},Reload:true);
         return true;
     }
@@ -237,13 +238,13 @@ public sealed partial class StudioPage{
 
     private void OpenDccWorkspace(string ToolId){
         if(this.Game==null){
-            this.Status.Text="ゲームを開いてください。";
+            this.Status.Text=T("ゲームを開いてください。","Open a game first.","Abre un juego primero.","请先打开游戏。","게임을 여세요.");
             return;
         }
         var Pane=ToolPaneOf(ToolId);
         var Title=this.PutTool(Pane,ToolId);
         this.OpenPane(Pane);
-        this.Status.Text=$"開きました · {Title}";
+        this.Status.Text=T($"開きました · {Title}",$"Opened · {Title}",$"Abierto · {Title}",$"已打开 · {Title}",$"열었습니다 · {Title}");
     }
 
     private (FrameworkElement Content,string Title) MakeDccWorkspace(string ToolId){
@@ -254,78 +255,78 @@ public sealed partial class StudioPage{
             this.GeometryWorkspace??=new DccGeometryPane(Msg=>this.Status.Text=Msg,this.CurrentGameDirectory,this.SaveShapeToScene);
             this.GeometryWorkspace.SetMode(ToolId);
             Content=this.GeometryWorkspace;
-            Title=$"3D 造形（スカルプト・カーブ・合体） · {TargetName}";
+            Title=T($"3D 造形（スカルプト・カーブ・合体） · {TargetName}",$"3D modeling (sculpt, curves, combine) · {TargetName}",$"Modelado 3D (esculpir, curvas, unir) · {TargetName}",$"3D 造型（雕刻、曲线、合并） · {TargetName}",$"3D 조형(스컬프트·커브·합치기) · {TargetName}");
         }else if(ToolId.StartsWith("pixel.",StringComparison.Ordinal)){
             this.PixelWorkspace??=new DccPixelPane(Msg=>this.Status.Text=Msg,this.CurrentGameDirectory,this.SavePixelToScene,this.SaveTextureStudio,this.ApplyMaterialToSelection);
             this.PixelWorkspace.SetTool(ToolId);
             Content=this.PixelWorkspace;
-            Title=$"2D ドット絵＆シームレス・法線・9-Slice · {TargetName}";
+            Title=T($"2D ドット絵＆シームレス・法線・9-Slice · {TargetName}",$"2D pixel art & seamless, normals, 9-slice · {TargetName}",$"Pixel art 2D, sin costuras, normales, 9-slice · {TargetName}",$"2D 像素画与无缝、法线、九宫格 · {TargetName}",$"2D 도트 & 심리스·노멀·9-Slice · {TargetName}");
         }else if(ToolId.StartsWith("mat.",StringComparison.Ordinal)){
             this.MaterialWorkspace??=new DccMaterialPane(Msg=>this.Status.Text=Msg,this.CurrentGameDirectory,this.SaveLayerMaterial,this.SaveShaderGraph,this.SavePostProcessToScene,this.ApplyMaterialToSelection);
             if(ToolId=="mat.shadergraph"||ToolId=="mat.open-graph"){this.MaterialWorkspace.SetTabIndex(1);}
             else if(ToolId=="mat.postprocess"){this.MaterialWorkspace.SetTabIndex(2);}
             else{this.MaterialWorkspace.SetTabIndex(0);}
             Content=this.MaterialWorkspace;
-            Title=$"材質・シェーダーノード＆ポスト処理 · {TargetName}";
+            Title=T($"材質・シェーダーノード＆ポスト処理 · {TargetName}",$"Materials, shader nodes & post-processing · {TargetName}",$"Materiales, nodos de shader y posprocesado · {TargetName}",$"材质、着色器节点与后期处理 · {TargetName}",$"재질·셰이더 노드 & 포스트 처리 · {TargetName}");
         }else if(ToolId.StartsWith("rig.",StringComparison.Ordinal)){
             this.RigWorkspace??=new DccRigPane(this.CurrentGameDirectory,Msg=>this.Status.Text=Msg,this.SaveDccRig,this.SaveDccLocomotion,this.SaveDccCharacterLook,this.PickDccFile);
             // 「物理確認」は、髪と布が本当に揺れる見た目の画面を開く。
             this.RigWorkspace.SetTabIndex(ToolId switch{"rig.locomotion"=>1,"rig.look" or "rig.preview-physics"=>2,_=>0});
             Content=this.RigWorkspace;
-            Title=$"自動リグ・モーション試遊・表情揺れ物 · {TargetName}";
+            Title=T($"自動リグ・モーション試遊・表情揺れ物 · {TargetName}",$"Auto rig, motion test, face & sway · {TargetName}",$"Auto rig, prueba de movimiento, rostro y oscilación · {TargetName}",$"自动绑定、动作试玩、表情与摆动物 · {TargetName}",$"자동 리그·모션 시연·표정·흔들림 · {TargetName}");
         }else if(ToolId.StartsWith("audio.",StringComparison.Ordinal)){
             this.AudioWorkspace??=new DccAudioPane(this.CurrentGameDirectory,this.CurrentDccExportDirectory,Msg=>this.Status.Text=Msg,this.SaveDccMusic,this.SaveDccAdaptiveAudio,this.PickDccFile);
             if(ToolId=="audio.adaptive"){this.AudioWorkspace.SetAdaptiveMode(true);}
             else{this.AudioWorkspace.SetAdaptiveMode(false);this.AudioWorkspace.SetMode(ToolId=="audio.hum-to-music");}
             Content=this.AudioWorkspace;
-            Title=$"音楽・動的BGM・空間音響 · {TargetName}";
+            Title=T($"音楽・動的BGM・空間音響 · {TargetName}",$"Music, dynamic BGM & spatial audio · {TargetName}",$"Música, BGM dinámico y audio espacial · {TargetName}",$"音乐、动态 BGM 与空间音效 · {TargetName}",$"음악·동적 BGM·공간 음향 · {TargetName}");
         }else if(ToolId.StartsWith("vfx.",StringComparison.Ordinal)){
             this.VfxWorkspace??=new DccVfxPane(Msg=>this.Status.Text=Msg,this.CurrentGameDirectory,this.SaveDccVfxToAssets,this.AddVfxCueToTimeline);
             this.VfxWorkspace.SetToolMode(ToolId);
             Content=this.VfxWorkspace;
-            Title=$"VFX・破壊・流体（見た目＋物理＋音） · {TargetName}";
+            Title=T($"VFX・破壊・流体（見た目＋物理＋音） · {TargetName}",$"VFX, destruction, fluid (looks + physics + sound) · {TargetName}",$"VFX, destrucción, fluidos (imagen + física + sonido) · {TargetName}",$"特效、破坏、流体（外观＋物理＋声音） · {TargetName}",$"VFX·파괴·유체(외형+물리+소리) · {TargetName}");
         }else if(ToolId=="world.sculpt"||ToolId=="world.dungeon"){
             this.WorldSculptWorkspace??=new DccWorldSculptPane(Msg=>this.Status.Text=Msg,this.CurrentGameDirectory,this.SaveWorldSculptToScene,this.SaveDungeonToScene);
             this.WorldSculptWorkspace.SetDungeonMode(ToolId=="world.dungeon");
             Content=this.WorldSculptWorkspace;
-            Title=$"ワールド・スカルプト＆建築ダンジョン · {TargetName}";
+            Title=T($"ワールド・スカルプト＆建築ダンジョン · {TargetName}",$"World sculpt & building dungeons · {TargetName}",$"Escultura de mundo y mazmorras · {TargetName}",$"世界雕刻与建筑地牢 · {TargetName}",$"월드 스컬프트 & 건축 던전 · {TargetName}");
         }else if(ToolId=="lookdev.director"){
             Content=this.OpenLookdevPane();
-            Title=$"ルックデブ・時間帯＆天候ディレクター · {TargetName}";
+            Title=T($"ルックデブ・時間帯＆天候ディレクター · {TargetName}",$"Look dev, time of day & weather director · {TargetName}",$"Look dev, hora del día y clima · {TargetName}",$"外观开发、时段与天气导演 · {TargetName}",$"룩뎁·시간대 & 날씨 디렉터 · {TargetName}");
         }else if(ToolId=="ui.hud"||ToolId=="ui.localization"){
             this.UiHudWorkspace??=this.MakeUiHudPane();
             this.UiHudWorkspace.SetLocalizationMode(ToolId=="ui.localization");
             Content=this.UiHudWorkspace;
-            Title=$"画面（UI/HUD）と言葉 · {TargetName}";
+            Title=T($"画面（UI/HUD）と言葉 · {TargetName}",$"Screens (UI/HUD) and text · {TargetName}",$"Pantallas (UI/HUD) y textos · {TargetName}",$"界面（UI/HUD）与文字 · {TargetName}",$"화면(UI/HUD)과 문구 · {TargetName}");
         }else if(ToolId=="feel.director"){
             this.GameFeelWorkspace??=new DccGameFeelPane(Msg=>this.Status.Text=Msg,this.CurrentGameDirectory,this.SaveGameFeelToAssets,this.ApplyGameFeelToTimeline);
             Content=this.GameFeelWorkspace;
-            Title=$"ゲームフィール演出 · {TargetName}";
+            Title=T($"ゲームフィール演出 · {TargetName}",$"Game feel effects · {TargetName}",$"Efectos de sensación de juego · {TargetName}",$"游戏手感演出 · {TargetName}",$"게임 필 연출 · {TargetName}");
         }else if(ToolId=="release.package"||ToolId=="release.balance"){
             this.ReleaseWorkspace??=this.CreateReleasePane();
             this.ReleaseWorkspace.SetBalanceMode(ToolId=="release.balance");
             Content=this.ReleaseWorkspace;
-            Title="公開の前の検査・広報・バランス";
+            Title=T("公開の前の検査・広報・バランス","Pre-release audit, publicity & balance","Auditoría, difusión y equilibrio","发布前检查、宣传、平衡","공개 전 검사·홍보·밸런스");
         }else if(ToolId=="capture.performance"||ToolId=="capture.dialogue"){
             this.CaptureWorkspace??=this.CreateCapturePane();
             this.CaptureWorkspace.SetCaptureTab(ToolId=="capture.dialogue");
             this.CaptureWorkspace.RefreshTargets();
             Content=this.CaptureWorkspace;
-            Title="実写演技・会話カットシーン";
+            Title=T("実写演技・会話カットシーン","Live acting & dialogue cutscenes","Actuación real y cinemáticas de diálogo","真人表演与对话过场","실사 연기·대화 컷신");
         }else if(ToolId=="history.multiverse"){
             this.HistoryWorkspace??=this.MakeHistoryPane();
             this.HistoryWorkspace.RefreshFromHost();
             Content=this.HistoryWorkspace;
-            Title="マルチバース分岐履歴";
+            Title=T("マルチバース分岐履歴","Multiverse branch history","Historial de ramas del multiverso","多元宇宙分支历史","멀티버스 분기 기록");
         }else if(ToolId=="style.director"){
             this.StyleWorkspace??=this.CreateStylePane();
             Content=this.StyleWorkspace;
-            Title="世界観チェッカー";
+            Title=T("世界観チェッカー","World checker","Verificador de mundo","世界观检查器","세계관 체커");
         }else if(ToolId=="optimize.report"||ToolId=="optimize.dependencies"){
             this.OptimizeWorkspace??=this.CreateOptimizePane();
             this.OptimizeWorkspace.SetDependencyMode(ToolId=="optimize.dependencies");
             Content=this.OptimizeWorkspace;
-            Title="モデルを軽くする・素材の整理";
+            Title=T("モデルを軽くする・素材の整理","Lighten models & tidy assets","Aligerar modelos y ordenar recursos","模型轻量化与素材整理","모델 경량화·소재 정리");
         }else if(ToolId.StartsWith("nextgen.",StringComparison.Ordinal)){
             this.NextGenSuiteWorkspace??=new DccNextGenSuitePane(
                 Msg=>this.Status.Text=Msg,
@@ -349,11 +350,11 @@ public sealed partial class StudioPage{
             this.NextGenSuiteWorkspace.ConnectPlay(this.CurrentGameDirectory,this.ReadOpenScene);
             this.NextGenSuiteWorkspace.SetMode(Mode);
             Content=this.NextGenSuiteWorkspace;
-            Title=$"遊びの設計と見やすさ · {TargetName}";
+            Title=T($"遊びの設計と見やすさ · {TargetName}",$"Game design & readability · {TargetName}",$"Diseño de juego y legibilidad · {TargetName}",$"玩法设计与易看性 · {TargetName}",$"놀이 설계와 가독성 · {TargetName}");
         }else{
-            this.ExternalGenWorkspace??=new DccExternalGenPane(Msg=>this.Status.Text=Msg,this.CurrentGameDirectory,()=>this.DccFilesWritten("外のサービスで作った素材"));
+            this.ExternalGenWorkspace??=new DccExternalGenPane(Msg=>this.Status.Text=Msg,this.CurrentGameDirectory,()=>this.DccFilesWritten(T("外のサービスで作った素材","assets made with an external service","recursos creados con un servicio externo","用外部服务制作的素材","외부 서비스로 만든 소재")));
             Content=this.ExternalGenWorkspace;
-            Title="外のサービスで素材を作る";
+            Title=T("外のサービスで素材を作る","Make assets with external services","Crear recursos con servicios externos","用外部服务制作素材","외부 서비스로 소재 만들기");
         }
         return (Content,Title);
     }

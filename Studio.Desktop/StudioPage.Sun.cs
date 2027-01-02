@@ -5,6 +5,7 @@ using AIGameEngine.Editor;
 using Microsoft.UI.Xaml.Input;
 using Windows.Foundation;
 using Windows.System;
+using static AIGameEngine.Contracts.UiText;
 
 namespace AIGameEngine.Studio;
 
@@ -37,20 +38,20 @@ public sealed partial class StudioPage{
 
     /// <summary>「探す」から出す。キーが届かない環境でも太陽を動かせるようにする。</summary>
     private void ShowSun(){
-        if(this.SceneGeometry?.SkySun==null){this.Status.Text="このシーンには、空と連動する太陽がありません。";return;}
+        if(this.SceneGeometry?.SkySun==null){this.Status.Text=T("このシーンには、空と連動する太陽がありません。","This scene has no sky-linked sun.","Esta escena no tiene un sol ligado al cielo.","此场景没有与天空联动的太阳。","이 씬에는 하늘과 연동하는 태양이 없습니다.");return;}
         this.SetViewportMode(true);
         this.NavigationPreview.InputHost.Focus(FocusState.Programmatic);
         this.SunUntil=UiMotion.Now+15;
-        this.Status.Text="右下のギズモをドラッグすると、太陽が動きます。左右で向き、上下で高さが変わります。";
+        this.Status.Text=T("右下のギズモをドラッグすると、太陽が動きます。左右で向き、上下で高さが変わります。","Drag the gizmo at the bottom right to move the sun. Left/right changes direction, up/down height.","Arrastra el gizmo abajo a la derecha para mover el sol: horizontal cambia la dirección, vertical la altura.","拖动右下角的控制器可移动太阳。左右改变方向，上下改变高度。","오른쪽 아래 기즈모를 끌면 태양이 움직입니다. 좌우는 방향, 상하는 높이입니다.");
         this.DrawGizmo();
     }
     private void HoldSun(){
         if(this.SunByKey){return;}
-        if(this.SceneGeometry?.SkySun==null){this.Status.Text="このシーンには、空と連動する太陽がありません。";return;}
+        if(this.SceneGeometry?.SkySun==null){this.Status.Text=T("このシーンには、空と連動する太陽がありません。","This scene has no sky-linked sun.","Esta escena no tiene un sol ligado al cielo.","此场景没有与天空联动的太阳。","이 씬에는 하늘과 연동하는 태양이 없습니다.");return;}
         this.SunByKey=true;
         this.SunFrom=null;
         this.BeginSun();
-        this.Status.Text="Ctrl を押したまま、マウスを動かすと太陽が動きます。";
+        this.Status.Text=T("Ctrl を押したまま、マウスを動かすと太陽が動きます。","Move the mouse while holding Ctrl to move the sun.","Mueve el ratón manteniendo Ctrl para mover el sol.","按住 Ctrl 移动鼠标即可移动太阳。","Ctrl을 누른 채 마우스를 움직이면 태양이 움직입니다.");
     }
     private void ReleaseSunKey(){
         if(!this.SunByKey){return;}
@@ -93,7 +94,7 @@ public sealed partial class StudioPage{
                 this.NavigationPreview.Preview(null,-Turned.Forward);
                 this.LabelGizmo();
             }else{
-                this.Status.Text="この太陽には Transform がないため、動かせません。";
+                this.Status.Text=T("この太陽には Transform がないため、動かせません。","This sun has no Transform and cannot be moved.","Este sol no tiene Transform y no se puede mover.","此太阳没有 Transform，无法移动。","이 태양에는 Transform이 없어 움직일 수 없습니다.");
             }
         }
         if(!UsedLock){this.SunFrom=At;}
@@ -109,8 +110,8 @@ public sealed partial class StudioPage{
                 var Scene=this.SceneForEdit();
                 var Detail=this.DescribeSun();
                 // 選んでいた物は、そのまま選んでおく。
-                this.ShowSceneEdit(Scene,SceneEditing.SetTransform(Scene,Edit.Id,"Rotation",Edit.Value),this.ActiveNodeId??Edit.Id,"light","太陽の向きを変更",Detail);
-                this.Status.Text="太陽を "+Detail+" にしました。";
+                this.ShowSceneEdit(Scene,SceneEditing.SetTransform(Scene,Edit.Id,"Rotation",Edit.Value),this.ActiveNodeId??Edit.Id,"light",T("太陽の向きを変更","Change sun direction","Cambiar dirección del sol","更改太阳方向","태양 방향 변경"),Detail);
+                this.Status.Text=T("太陽を ","Sun set to ","Sol ajustado a ","太阳已设为 ","태양을 ")+Detail+T(" にしました。",".",".","。","(으)로 바꿨습니다.");
             });
         }
         if(this.ViewportDocument==Before){this.NavigationPreview.Preview(null);}
@@ -145,7 +146,7 @@ public sealed partial class StudioPage{
         var Height=Math.Round(Math.Asin(Math.Clamp(Toward.Y,-1,1))*180/Math.PI);
         // 向きは、F を 0° とし、R へ向かう角度。
         var Heading=(Math.Round(Math.Atan2(Toward.X,Toward.Z)*180/Math.PI)+360)%360;
-        return $"高さ {Height}°　向き {Heading}°";
+        return T($"高さ {Height}°　向き {Heading}°",$"Height {Height}°　Heading {Heading}°",$"Altura {Height}°　Dirección {Heading}°",$"高度 {Height}°　方向 {Heading}°",$"높이 {Height}°　방향 {Heading}°");
     }
     private void LabelSun(){
         this.SunDrawn=this.SunShown;
@@ -222,9 +223,9 @@ public sealed partial class StudioPage{
     private void ShowSunNotice(){
         this.SunNotice.Visibility=Visibility.Collapsed;
         if(this.ActiveNodeId is not {} Id||this.SceneGeometry is not {} Scene||!Scene.Lights.Contains(Id)){return;}
-        this.SunNotice.Text="空と連動していません。明るい平行光源が 1 つだけ、空の太陽になります。";
-        if(Scene.SkySun==Id){this.SunNotice.Text="空の太陽として連動中。右下のギズモか、Ctrl+L で動かせます。";}
-        else if(Scene.AtmosphereRadiance==null){this.SunNotice.Text="このシーンには空がないため、太陽としては連動していません。";}
+        this.SunNotice.Text=T("空と連動していません。明るい平行光源が 1 つだけ、空の太陽になります。","Not linked to the sky. The single bright directional light is used as the sky's sun.","Sin ligar al cielo. Solo una luz direccional brillante actúa como sol del cielo.","未与天空联动。仅有的一个明亮平行光会成为天空的太阳。","하늘과 연동하지 않습니다. 밝은 평행광 하나만 하늘의 태양이 됩니다.");
+        if(Scene.SkySun==Id){this.SunNotice.Text=T("空の太陽として連動中。右下のギズモか、Ctrl+L で動かせます。","Linked as the sky's sun. Move it with the bottom-right gizmo or Ctrl+L.","Ligado como sol del cielo. Muévelo con el gizmo abajo a la derecha o Ctrl+L.","已作为天空太阳联动。可用右下控制器或 Ctrl+L 移动。","하늘의 태양으로 연동 중. 오른쪽 아래 기즈모나 Ctrl+L로 움직일 수 있습니다.");}
+        else if(Scene.AtmosphereRadiance==null){this.SunNotice.Text=T("このシーンには空がないため、太陽としては連動していません。","This scene has no sky, so it is not linked as a sun.","Esta escena no tiene cielo; no se liga como sol.","此场景没有天空，因此未作为太阳联动。","이 씬에는 하늘이 없어 태양으로 연동하지 않습니다.");}
         this.SunNotice.Visibility=Visibility.Visible;
     }
 }

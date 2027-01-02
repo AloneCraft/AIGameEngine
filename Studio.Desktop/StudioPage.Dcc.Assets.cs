@@ -1,5 +1,6 @@
 using AIGameEngine.Authoring;
 using AIGameEngine.Authoring.Dcc;
+using static AIGameEngine.Contracts.UiText;
 
 namespace AIGameEngine.Studio;
 
@@ -54,15 +55,15 @@ public sealed partial class StudioPage{
     /// <summary>保存した材質を、シーンで選んでいる物に当てる。</summary>
     /// <returns>画面に出す文。</returns>
     private string ApplyMaterialToSelection(string MaterialPath){
-        if(this.ActiveNodeId is not {} Id){throw new InvalidOperationException("材質は保存しました。当てる物が選ばれていないので、シーンで物を選んでから、もう一度押してください。");}
+        if(this.ActiveNodeId is not {} Id){throw new InvalidOperationException(T("材質は保存しました。当てる物が選ばれていないので、シーンで物を選んでから、もう一度押してください。","Material saved. No target is selected; select an object in the scene and press again.","Material guardado. No hay objeto elegido; elige uno en la escena y vuelve a pulsar.","材质已保存。尚未选择应用对象，请在场景中选择后再按一次。","재질은 저장했습니다. 적용할 대상이 없으니 씬에서 선택한 뒤 다시 누르세요."));}
         IReadOnlyList<string> Names=[];
         var Placed=this.PlaceInOpenScene(Path.GetFileName(MaterialPath),MaterialPath,Scene=>{
             var (Text,Found)=DccSurfaceScene.ApplyMaterial(Scene,this.CurrentGameDirectory(),Id,MaterialPath);
             Names=Found;
             return (Text,Id);
         });
-        if(!Placed){return $"保存しました · {MaterialPath}。シーンを開いていないので、まだ当てていません";}
-        return $"保存し、{Names.Count} 個の物に当てました（{string.Join("、",Names.Take(3))}） · {MaterialPath}";
+        if(!Placed){return T($"保存しました · {MaterialPath}。シーンを開いていないので、まだ当てていません",$"Saved · {MaterialPath}. Not applied yet because no scene is open",$"Guardado · {MaterialPath}. Aún sin aplicar porque no hay escena abierta",$"已保存 · {MaterialPath}。未打开场景，尚未应用",$"저장했습니다 · {MaterialPath}. 씬을 열지 않아 아직 적용하지 않았습니다");}
+        return T($"保存し、{Names.Count} 個の物に当てました（{string.Join("、",Names.Take(3))}） · {MaterialPath}",$"Saved and applied to {Names.Count} objects ({string.Join(", ",Names.Take(3))}) · {MaterialPath}",$"Guardado y aplicado a {Names.Count} objetos ({string.Join(", ",Names.Take(3))}) · {MaterialPath}",$"已保存并应用到 {Names.Count} 个对象（{string.Join("、",Names.Take(3))}） · {MaterialPath}",$"저장하고 {Names.Count}개 대상에 적용했습니다({string.Join(", ",Names.Take(3))}) · {MaterialPath}");
     }
 
     /// <summary>シーンの文字が長くならないよう、1 mm で丸める。</summary>

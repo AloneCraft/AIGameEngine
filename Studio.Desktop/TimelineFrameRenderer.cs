@@ -5,6 +5,7 @@ using AIGameEngine.Authoring.Dcc;
 using AIGameEngine.Contracts;
 using AIGameEngine.Editor;
 using SkiaSharp;
+using static AIGameEngine.Contracts.UiText;
 
 namespace AIGameEngine.Studio;
 
@@ -34,7 +35,7 @@ internal sealed class TimelineFrameRenderer:IDisposable{
     /// <param name="Expand">中に置いた場面を展開する。</param>
     /// <param name="Usual">カットがない時刻に使う視点。</param>
     internal TimelineFrameRenderer(string Host,GameViewSource Source,Func<string,string> Expand,(Vector3 Position,Quaternion Rotation,float FovDegrees) Usual,CancellationToken Stop){
-        if(!OperatingSystem.IsWindows()){throw new PlatformNotSupportedException("動画の書き出しには Windows が必要です。");}
+        if(!OperatingSystem.IsWindows()){throw new PlatformNotSupportedException(T("動画の書き出しには Windows が必要です。","Video export requires Windows.","Exportar vídeo requiere Windows.","导出视频需要 Windows。","동영상 내보내기에는 Windows가 필요합니다."));}
         (this.Source,this.Expand,this.Usual,this.Stop)=(Source,Expand,Usual,Stop);
         this.Memory=MemoryMappedFile.CreateNew(this.ImageName,RenderPreviewHostProtocol.MaximumImagePixels*4L);
         this.View=this.Memory.CreateViewAccessor();
@@ -64,7 +65,7 @@ internal sealed class TimelineFrameRenderer:IDisposable{
             Warm=Layers;
             if(Frame.CameraName!=this.LastCamera){Warm=Settle;}
         }
-        if(Differs){throw new InvalidOperationException("作った版と、シーンにある物が合いません。シーンを保存してから、もう一度書き出してください。");}
+        if(Differs){throw new InvalidOperationException(T("作った版と、シーンにある物が合いません。シーンを保存してから、もう一度書き出してください。","The built version does not match the scene. Save the scene and export again.","La versión compilada no coincide con la escena. Guarda la escena y exporta de nuevo.","生成的版本与场景内容不一致。请保存场景后重新导出。","만든 버전과 씬의 내용이 맞지 않습니다. 씬을 저장한 뒤 다시 내보내세요."));}
         (this.LastCamera,this.LastScene,this.LastEye)=(Frame.CameraName,Scene,Frame.Camera);
         var Pixels=this.Draw(new(){Camera=Camera},Warm,Frame);
         for(var Index=3;Index<Pixels.Length;Index+=4){Pixels[Index]=255;}
@@ -84,12 +85,12 @@ internal sealed class TimelineFrameRenderer:IDisposable{
                 continue;
             }
             if(Asked-Done.ImageAge<Warm){continue;}
-            if(Done.ImageWidth!=Frame.Width||Done.ImageHeight!=Frame.Height){throw new InvalidOperationException($"{Frame.Width}×{Frame.Height} を頼みましたが、{Done.ImageWidth}×{Done.ImageHeight} の絵が届きました。");}
+            if(Done.ImageWidth!=Frame.Width||Done.ImageHeight!=Frame.Height){throw new InvalidOperationException(T($"{Frame.Width}×{Frame.Height} を頼みましたが、{Done.ImageWidth}×{Done.ImageHeight} の絵が届きました。",$"Requested {Frame.Width}×{Frame.Height} but received a {Done.ImageWidth}×{Done.ImageHeight} image.",$"Se pidió {Frame.Width}×{Frame.Height} pero llegó una imagen de {Done.ImageWidth}×{Done.ImageHeight}.",$"请求的是 {Frame.Width}×{Frame.Height}，收到的图像是 {Done.ImageWidth}×{Done.ImageHeight}。",$"{Frame.Width}×{Frame.Height}을 요청했지만 {Done.ImageWidth}×{Done.ImageHeight} 그림이 도착했습니다."));}
             var Pixels=new byte[Frame.Width*Frame.Height*4];
             this.View.SafeMemoryMappedViewHandle.ReadSpan((ulong)this.View.PointerOffset,Pixels.AsSpan());
             return Pixels;
         }
-        throw new TimeoutException("シーンの絵が届きません。");
+        throw new TimeoutException(T("シーンの絵が届きません。","No scene image received.","No llega la imagen de la escena.","未收到场景图像。","씬 그림이 도착하지 않습니다."));
     }
 
     private static RenderPreviewCamera CameraOf((Vector3 Position,Quaternion Rotation,float FovDegrees) Eye,int Width,int Height){

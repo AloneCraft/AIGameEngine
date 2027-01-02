@@ -1,4 +1,5 @@
 using AIGameEngine.Authoring.Dcc;
+using static AIGameEngine.Contracts.UiText;
 
 namespace AIGameEngine.Studio;
 
@@ -11,11 +12,11 @@ public sealed partial class StudioPage{
         var Commands=DccAiCommandService.TryParseNaturalCommands(Request);
         if(Commands.Count==0){return false;}
         if(Commands[0].Kind==DccAiCommandKind.Help){
-            this.ShowDccAiReply(Request,Commands[0].Problem.Length>0?Commands[0].Problem:"使える指示の一覧です。\n"+DccAiCommandService.DescribeCommands(),"道具への指示の説明を出しました");
+            this.ShowDccAiReply(Request,Commands[0].Problem.Length>0?Commands[0].Problem:T("使える指示の一覧です。\n","Available instructions:\n","Instrucciones disponibles:\n","可用指令一览：\n","쓸 수 있는 지시 목록:\n")+DccAiCommandService.DescribeCommands(),T("道具への指示の説明を出しました","Showed the tool instruction help","Ayuda de instrucciones mostrada","已显示工具指令说明","도구 지시 설명을 표시했습니다"));
             return true;
         }
         if(this.Game is not {} GameName){
-            this.Status.Text="道具に頼む前に、ゲームを開いてください";
+            this.Status.Text=T("道具に頼む前に、ゲームを開いてください","Open a game before asking the tools","Abra un juego antes de pedir a las herramientas","使用工具前请打开游戏","도구에 부탁하기 전에 게임을 여세요");
             return true;
         }
         if(Commands[0].Kind is DccAiCommandKind.Undo or DccAiCommandKind.Redo or DccAiCommandKind.UndoAi){return this.TryMoveDccHistory(Request,Commands[0].Kind);}
@@ -116,7 +117,8 @@ public sealed partial class StudioPage{
                 // 1 件の失敗で、残りをやめない。失敗した物が途中まで書いたファイルは残さない。
                 var Left=this.OpenDccHistory().RevertPending();
                 this.RefreshFilesIfOpen();
-                Failures.Add($"{DccAiCommandService.LabelOf(Parsed.Kind)}: {Error.Message}"+(Left.Length>0?$"（途中まで作った {string.Join("、",Left)} を片付けられませんでした）":""));
+                var Names=string.Join(T("、",", ",", ","、",", "),Left);
+                Failures.Add($"{DccAiCommandService.LabelOf(Parsed.Kind)}: {Error.Message}"+(Left.Length>0?T($"（途中まで作った {Names} を片付けられませんでした）",$" (could not remove partially created {Names})",$" (no se pudo limpiar lo creado a medias: {Names})",$"（未能清理做到一半的 {Names}）",$"(만들다 만 {Names}을(를) 치우지 못했습니다)"):""));
             }
         }
         this.ShowDccAiResults(Request,Replies,Failures,PromptId);

@@ -5,6 +5,7 @@ using Microsoft.UI.Xaml.Input;
 using Windows.Foundation;
 using Windows.System;
 using Windows.UI.Core;
+using static AIGameEngine.Contracts.UiText;
 
 namespace AIGameEngine.Studio;
 
@@ -123,7 +124,7 @@ internal sealed partial class BehaviorGraphPane{
             return;
         }
         var Target=this.Cards.Values.LastOrDefault(Item=>At.X>=Canvas.GetLeft(Item)&&At.X<Canvas.GetLeft(Item)+CardWidth&&At.Y>=Canvas.GetTop(Item)&&At.Y<Canvas.GetTop(Item)+CardHeight);
-        if(Target is null){this.Say("つなぐ相手のノードの上で離してください。");return;}
+        if(Target is null){this.Say(T("つなぐ相手のノードの上で離してください。","Release over the node to connect to.","Suelta sobre el nodo a conectar.","请在要连接的节点上松开。","연결할 노드 위에서 놓으세요."));return;}
         this.Run(Editing=>Editing.Connect(this.Graph!,Drag.Card.Node,Target.Node));
     }
     private void CancelDrag(){
@@ -176,7 +177,7 @@ internal sealed partial class BehaviorGraphPane{
             if(IsRunning){BorderWidth=2;}
             Item.Frame.BorderThickness=new Thickness(BorderWidth);
             string Suffix="";
-            if(IsRunning){Suffix=" 実行中";}
+            if(IsRunning){Suffix=T(" 実行中"," running"," en ejecución"," 执行中"," 실행 중");}
             AutomationProperties.SetName(Item,Item.Label+Suffix);
         }
     }

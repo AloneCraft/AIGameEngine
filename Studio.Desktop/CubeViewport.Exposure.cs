@@ -1,6 +1,7 @@
 using Silk.NET.WebGPU;
 using Uno.WinUI.Graphics3DWebGpu;
 using GpuBuffer=Silk.NET.WebGPU.Buffer;
+using static AIGameEngine.Contracts.UiText;
 
 namespace AIGameEngine.Studio;
 
@@ -78,7 +79,7 @@ internal sealed unsafe partial class CubeViewport{
         this.Bins=Storage(256);
         this.Measured=Storage(16);
         if(this.ClearBinsPipeline==null||this.MeterPipeline==null||this.AdaptPipeline==null||this.Bins==null||this.Measured==null){
-            throw new InvalidOperationException("WebGPU の露出の計算を準備できません。");
+            throw new InvalidOperationException(T("WebGPU の露出の計算を準備できません。","Could not prepare the WebGPU exposure calculation.","No se pudo preparar el cálculo de exposición de WebGPU.","无法准备 WebGPU 曝光计算。","WebGPU 노출 계산을 준비할 수 없습니다."));
         }
         // 画面が真っ黒で測れないときの値。
         var Neutral=stackalloc float[]{1,0,0,0};
@@ -98,7 +99,7 @@ internal sealed unsafe partial class CubeViewport{
             if(Result){Entries[Count++]=new(){Binding=7,Buffer=this.Measured,Size=16};}
             var Spec=new BindGroupDescriptor{Layout=Layout,EntryCount=(nuint)Count,Entries=Entries};
             var Group=Api.DeviceCreateBindGroup(Context.Device,&Spec);
-            if(Group==null){throw new InvalidOperationException("WebGPU の露出の計算に値を渡せません。");}
+            if(Group==null){throw new InvalidOperationException(T("WebGPU の露出の計算に値を渡せません。","Could not pass values to the WebGPU exposure calculation.","No se pudieron pasar valores al cálculo de exposición de WebGPU.","无法向 WebGPU 曝光计算传值。","WebGPU 노출 계산에 값을 넘길 수 없습니다."));}
             return Group;
         }finally{Api.BindGroupLayoutRelease(Layout);}
     }

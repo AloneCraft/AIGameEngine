@@ -19,7 +19,7 @@ public sealed partial class StudioPage{
     internal void ClearViewportInput()=>this.NavigationPreview.ClearInput();
 
     private void InitializeViewport(){
-        AutomationProperties.SetName(this.NavigationPreview.InputHost,"シーンビューポート");
+        AutomationProperties.SetName(this.NavigationPreview.InputHost,T("シーンビューポート","Scene viewport","Vista de escena","场景视口","씬 뷰포트"));
         this.NavigationPreview.InputHost.PointerPressed+=(_,Args)=>{
             var Point=Args.GetCurrentPoint(this.NavigationPreview);
             if(!Point.Properties.IsLeftButtonPressed){return;}
@@ -82,7 +82,7 @@ public sealed partial class StudioPage{
         };
         this.NavigationPreview.RegisterPropertyChangedCallback(CubeViewport.IsWebGpuInitializedProperty,(_,_)=>{
             this.ViewportNotice.Text=this.NavigationPreview.IsWebGpuInitialized==false
-                ?"WebGPU ビューポートを利用できません。":"WebGPU を初期化しています…";
+                ?T("WebGPU ビューポートを利用できません。","WebGPU viewport is unavailable.","La vista WebGPU no está disponible.","无法使用 WebGPU 视口。","WebGPU 뷰포트를 사용할 수 없습니다."):T("WebGPU を初期化しています…","Initializing WebGPU…","Inicializando WebGPU…","正在初始化 WebGPU…","WebGPU를 초기화하는 중…");
             this.ViewportNotice.Visibility=this.NavigationPreview.IsWebGpuInitialized==true?Visibility.Collapsed:Visibility.Visible;
             this.DrawPhysicsOverlay();
             this.UpdateGameView();
@@ -93,28 +93,28 @@ public sealed partial class StudioPage{
     /// <summary>選択中のノードへシーンビューのカメラをフォーカスする。</summary>
     private bool FocusSelectedNode(){
         if(!this.ViewportVisible){
-            this.Status.Text="ビューポートを表示していないので、フォーカスできません。";
+            this.Status.Text=T("ビューポートを表示していないので、フォーカスできません。","The viewport is not shown, so focus is not possible.","La vista no está visible; no se puede enfocar.","视口未显示，无法聚焦。","뷰포트가 표시되지 않아 포커스할 수 없습니다.");
             return false;
         }
         if(this.SceneGeometry is not {} Scene){
-            this.Status.Text="場面を読み込み中なので、まだフォーカスできません。";
+            this.Status.Text=T("場面を読み込み中なので、まだフォーカスできません。","The scene is loading; cannot focus yet.","La escena se está cargando; aún no se puede enfocar.","场景加载中，暂时无法聚焦。","씬을 불러오는 중이라 아직 포커스할 수 없습니다.");
             return false;
         }
         if(this.ActiveNodeId is not {} Id){
-            this.Status.Text="フォーカスする物をアウトライナーか 3D 画面で選んでください。";
+            this.Status.Text=T("フォーカスする物をアウトライナーか 3D 画面で選んでください。","Select what to focus in the Outliner or 3D view.","Selecciona qué enfocar en el Esquema o en la vista 3D.","请在大纲或 3D 画面中选择要聚焦的对象。","포커스할 대상을 아웃라이너나 3D 화면에서 선택하세요.");
             return false;
         }
         if(Scene.TryNodeBounds(Id,out var Center,out var Radius)){
             this.NavigationPreview.FramePoint(Center,Radius);
-            this.Status.Text=$"{this.NodeDisplayName(Id)} にフォーカスしました";
+            this.Status.Text=T($"{this.NodeDisplayName(Id)} にフォーカスしました",$"Focused on {this.NodeDisplayName(Id)}",$"Enfocado: {this.NodeDisplayName(Id)}",$"已聚焦到 {this.NodeDisplayName(Id)}",$"{this.NodeDisplayName(Id)}에 포커스했습니다");
             return true;
         }
         if(this.ShownGizmo() is {} Gizmo){
             this.NavigationPreview.FramePoint(Gizmo.Origin,2f);
-            this.Status.Text=$"{this.NodeDisplayName(Id)} にフォーカスしました";
+            this.Status.Text=T($"{this.NodeDisplayName(Id)} にフォーカスしました",$"Focused on {this.NodeDisplayName(Id)}",$"Enfocado: {this.NodeDisplayName(Id)}",$"已聚焦到 {this.NodeDisplayName(Id)}",$"{this.NodeDisplayName(Id)}에 포커스했습니다");
             return true;
         }
-        this.Status.Text=$"{this.NodeDisplayName(Id)} には形も位置もないので、フォーカスできません。";
+        this.Status.Text=T($"{this.NodeDisplayName(Id)} には形も位置もないので、フォーカスできません。",$"{this.NodeDisplayName(Id)} has no shape or position, so it cannot be focused.",$"{this.NodeDisplayName(Id)} no tiene forma ni posición; no se puede enfocar.",$"{this.NodeDisplayName(Id)} 没有形状和位置，无法聚焦。",$"{this.NodeDisplayName(Id)}에는 형태도 위치도 없어 포커스할 수 없습니다.");
         return false;
     }
 
@@ -148,7 +148,7 @@ public sealed partial class StudioPage{
             this.NavigationPreview.ShowScene(null,false);
         }
         this.UpdateGameView();
-        this.SceneNotice.Text="シーンを読み込み中…";
+        this.SceneNotice.Text=T("シーンを読み込み中…","Loading scene…","Cargando escena…","正在加载场景…","씬을 불러오는 중…");
         this.SceneNoticeArea.Visibility=!string.Equals(this.SceneNotice.Text,this.Status.Text,StringComparison.Ordinal)?Visibility.Visible:Visibility.Collapsed;
         using var Load=CancellationTokenSource.CreateLinkedTokenSource(this.Lifetime.Token);
         this.ViewportLoad=Load;
@@ -172,9 +172,9 @@ public sealed partial class StudioPage{
             this.ShowTimelineAfterEdit();
             this.SceneNotice.Text=Geometry.MissingAssets>0?T($"読み込めないモデル {Geometry.MissingAssets} 件",$"Models that could not be loaded: {Geometry.MissingAssets}",$"Modelos que no se pudieron cargar: {Geometry.MissingAssets}",$"无法读取的模型：{Geometry.MissingAssets}",$"읽을 수 없는 모델 {Geometry.MissingAssets}개"):
                 Geometry.IsPlaceholder?(Geometry.PlaceholderSummary is {Length:>0} Summary
-                    ?$"メッシュなし · 仮マーカー表示（{Summary}）"
-                    :"メッシュなし · 仮マーカー表示"):
-                !Geometry.HasGeometry?"描画できるメッシュがありません":"";
+                    ?T($"メッシュなし · 仮マーカー表示（{Summary}）",$"No mesh · showing placeholder markers ({Summary})",$"Sin malla · marcadores provisionales ({Summary})",$"无网格 · 显示临时标记（{Summary}）",$"메시 없음 · 임시 마커 표시({Summary})")
+                    :T("メッシュなし · 仮マーカー表示","No mesh · showing placeholder markers","Sin malla · marcadores provisionales","无网格 · 显示临时标记","메시 없음 · 임시 마커 표시")):
+                !Geometry.HasGeometry?T("描画できるメッシュがありません","No mesh to draw","No hay mallas que dibujar","没有可绘制的网格","그릴 수 있는 메시가 없습니다"):"";
             this.SceneNoticeArea.Visibility=this.SceneNotice.Text.Length>0&&!string.Equals(this.SceneNotice.Text,this.Status.Text,StringComparison.Ordinal)?Visibility.Visible:Visibility.Collapsed;
         }catch(OperationCanceledException)when(Load.IsCancellationRequested){}
         catch(global::System.Exception Error)when(!global::AIGameEngine.Contracts.ExceptionGuard.IsFatal(Error)){

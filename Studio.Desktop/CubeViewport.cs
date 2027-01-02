@@ -8,6 +8,7 @@ using Uno.WinUI.Graphics3DWebGpu;
 using Windows.Foundation;
 using Windows.System;
 using GpuBuffer=Silk.NET.WebGPU.Buffer;
+using static AIGameEngine.Contracts.UiText;
 
 namespace AIGameEngine.Studio;
 
@@ -116,9 +117,9 @@ internal sealed unsafe partial class CubeViewport:WebGpuCanvasElement{
     }
     /// <summary>カメラを置き、指定した点へ向ける。</summary>
     internal void PlaceView(Vector3 At,Vector3 Target){
-        if(this.Lens.IsFlat){throw new InvalidOperationException("今は平行投影の表示です。パースペクティブにすると、向きを決められます。");}
+        if(this.Lens.IsFlat){throw new InvalidOperationException(T("今は平行投影の表示です。パースペクティブにすると、向きを決められます。","The view is in parallel projection. Switch to perspective to set the direction.","La vista es proyección paralela. Cambie a perspectiva para fijar la dirección.","当前为平行投影。切换到透视后可设定朝向。","지금은 평행 투영입니다. 원근으로 바꾸면 방향을 정할 수 있습니다."));}
         var Way=Target-At;
-        if(!(Way.Length()>1e-4f)){throw new ArgumentException("カメラの場所と、向ける先が同じです。");}
+        if(!(Way.Length()>1e-4f)){throw new ArgumentException(T("カメラの場所と、向ける先が同じです。","Camera position and target are the same.","La posición de la cámara y el objetivo coinciden.","相机位置与目标相同。","카메라 위치와 바라볼 곳이 같습니다."));}
         Way=Vector3.Normalize(Way);
         this.Position=At;
         this.Yaw=MathF.Atan2(Way.X,Way.Z);
@@ -397,7 +398,7 @@ internal sealed unsafe partial class CubeViewport:WebGpuCanvasElement{
             var Wgsl=new ShaderModuleWGSLDescriptor{Chain=new(){SType=SType.ShaderModuleWgslDescriptor},Code=(byte*)Source};
             var ModuleSpec=new ShaderModuleDescriptor{NextInChain=&Wgsl.Chain};
             Module=Api.DeviceCreateShaderModule(Context.Device,&ModuleSpec);
-            if(Module==null){throw new InvalidOperationException("WGSL モジュールを作成できません。");}
+            if(Module==null){throw new InvalidOperationException(T("WGSL モジュールを作成できません。","Could not create the WGSL module.","No se pudo crear el módulo WGSL.","无法创建 WGSL 模块。","WGSL 모듈을 만들 수 없습니다."));}
             var Color=new ColorTargetState{Format=TextureFormat.Rgba16float,WriteMask=ColorWriteMask.All};
             var Fragment=new FragmentState{Module=Module,EntryPoint=FragmentName,TargetCount=1,Targets=&Color};
             var DepthSpec=new DepthStencilState{Format=TextureFormat.Depth24Plus,DepthWriteEnabled=true,DepthCompare=CompareFunction.Less};
@@ -434,14 +435,14 @@ internal sealed unsafe partial class CubeViewport:WebGpuCanvasElement{
                 Color.Format=Context.TargetFormat;
                 this.DisplayPipeline=Api.DeviceCreateRenderPipeline(Context.Device,&PipelineSpec);
             }
-            if(this.Pipeline==null||this.ScenePipeline==null||this.SkyPipeline==null||this.DisplayPipeline==null){throw new InvalidOperationException("WebGPU パイプラインを作成できません。");}
+            if(this.Pipeline==null||this.ScenePipeline==null||this.SkyPipeline==null||this.DisplayPipeline==null){throw new InvalidOperationException(T("WebGPU パイプラインを作成できません。","Could not create the WebGPU pipeline.","No se pudo crear la canalización de WebGPU.","无法创建 WebGPU 管线。","WebGPU 파이프라인을 만들 수 없습니다."));}
             fixed(byte* CameraName="aige-camera\0"u8){
                 var BufferSpec=new BufferDescriptor{Label=CameraName,Size=UniformSize,Usage=BufferUsage.Uniform|BufferUsage.CopyDst};
                 this.Uniforms=Api.DeviceCreateBuffer(Context.Device,&BufferSpec);
             }
             this.Group=this.CreateGroup(Context,this.Pipeline);
             this.SkyGroup=this.CreateGroup(Context,this.SkyPipeline);
-            if(this.Uniforms==null||this.Group==null||this.SkyGroup==null){throw new InvalidOperationException("WebGPU の定数バッファーを作成できません。");}
+            if(this.Uniforms==null||this.Group==null||this.SkyGroup==null){throw new InvalidOperationException(T("WebGPU の定数バッファーを作成できません。","Could not create the WebGPU uniform buffer.","No se pudo crear el búfer uniforme de WebGPU.","无法创建 WebGPU 常量缓冲区。","WebGPU 상수 버퍼를 만들 수 없습니다."));}
             this.InitShadow(Context,Module,&VertexLayout);
             this.InitWire(Context,Module,&VertexLayout);
             this.InitMarks(Context,Module,&VertexLayout);
@@ -523,10 +524,10 @@ internal sealed unsafe partial class CubeViewport:WebGpuCanvasElement{
         };
         this.ShadowSampler=Api.DeviceCreateSampler(Context.Device,&SamplerSpec);
         if(this.ShadowPipeline==null||this.ShadowTexture==null||this.ShadowSampler==null){
-            throw new InvalidOperationException("WebGPU のシャドウマップを作成できません。");
+            throw new InvalidOperationException(T("WebGPU のシャドウマップを作成できません。","Could not create the WebGPU shadow map.","No se pudo crear el mapa de sombras de WebGPU.","无法创建 WebGPU 阴影贴图。","WebGPU 섀도 맵을 만들 수 없습니다."));
         }
         this.ShadowView=Api.TextureCreateView(this.ShadowTexture,null);
-        if(this.ShadowView==null){throw new InvalidOperationException("WebGPU のシャドウビューを作成できません。");}
+        if(this.ShadowView==null){throw new InvalidOperationException(T("WebGPU のシャドウビューを作成できません。","Could not create the WebGPU shadow view.","No se pudo crear la vista de sombras de WebGPU.","无法创建 WebGPU 阴影视图。","WebGPU 섀도 뷰를 만들 수 없습니다."));}
         var Layout=Api.RenderPipelineGetBindGroupLayout(this.ScenePipeline,1);
         try{
             var Bindings=stackalloc BindGroupEntry[]{
@@ -536,7 +537,7 @@ internal sealed unsafe partial class CubeViewport:WebGpuCanvasElement{
             var Spec=new BindGroupDescriptor{Layout=Layout,EntryCount=2,Entries=Bindings};
             this.ShadowSamplingGroup=Api.DeviceCreateBindGroup(Context.Device,&Spec);
         }finally{Api.BindGroupLayoutRelease(Layout);}
-        if(this.ShadowSamplingGroup==null){throw new InvalidOperationException("WebGPU のシャドウマップをバインドできません。");}
+        if(this.ShadowSamplingGroup==null){throw new InvalidOperationException(T("WebGPU のシャドウマップをバインドできません。","Could not bind the WebGPU shadow map.","No se pudo enlazar el mapa de sombras de WebGPU.","无法绑定 WebGPU 阴影贴图。","WebGPU 섀도 맵을 바인드할 수 없습니다."));}
         this.ShadowDirty=true;
     }
 
@@ -576,14 +577,14 @@ internal sealed unsafe partial class CubeViewport:WebGpuCanvasElement{
                 var VertexBytes=(ulong)Mesh.Vertices.Length*sizeof(float);
                 var VertexSpec=new BufferDescriptor{Size=VertexBytes,Usage=BufferUsage.Vertex|BufferUsage.CopyDst};
                 var VertexBuffer=Api.DeviceCreateBuffer(Context.Device,&VertexSpec);
-                if(VertexBuffer==null){throw new InvalidOperationException("シーンの頂点バッファーを作成できません。");}
+                if(VertexBuffer==null){throw new InvalidOperationException(T("シーンの頂点バッファーを作成できません。","Could not create the scene vertex buffer.","No se pudo crear el búfer de vértices de la escena.","无法创建场景顶点缓冲区。","씬의 정점 버퍼를 만들 수 없습니다."));}
                 fixed(float* Data=Mesh.Vertices){Api.QueueWriteBuffer(Context.Queue,VertexBuffer,0,Data,(nuint)VertexBytes);}
                 var IndexBytes=(ulong)Mesh.Indices.Length*sizeof(uint);
                 var IndexSpec=new BufferDescriptor{Size=IndexBytes,Usage=BufferUsage.Index|BufferUsage.CopyDst};
                 var IndexBuffer=Api.DeviceCreateBuffer(Context.Device,&IndexSpec);
                 if(IndexBuffer==null){
                     Api.BufferRelease(VertexBuffer);
-                    throw new InvalidOperationException("シーンの索引バッファーを作成できません。");}
+                    throw new InvalidOperationException(T("シーンの索引バッファーを作成できません。","Could not create the scene index buffer.","No se pudo crear el búfer de índices de la escena.","无法创建场景索引缓冲区。","씬의 인덱스 버퍼를 만들 수 없습니다."));}
                 fixed(uint* Indices=Mesh.Indices){Api.QueueWriteBuffer(Context.Queue,IndexBuffer,0,Indices,(nuint)IndexBytes);}
                 Uploaded[I]=new(VertexBuffer,VertexBytes,IndexBuffer,IndexBytes,(uint)Mesh.Indices.Length);
             }
@@ -591,7 +592,7 @@ internal sealed unsafe partial class CubeViewport:WebGpuCanvasElement{
             var Size=Math.Max((ulong)Scene.InstanceBuffer.Length*sizeof(float),InstanceBytes);
             var InstanceSpec=new BufferDescriptor{Size=Size,Usage=BufferUsage.Storage|BufferUsage.CopyDst};
             this.InstanceBuffer=Api.DeviceCreateBuffer(Context.Device,&InstanceSpec);
-            if(this.InstanceBuffer==null){throw new InvalidOperationException("シーンのインスタンスバッファーを作成できません。");}
+            if(this.InstanceBuffer==null){throw new InvalidOperationException(T("シーンのインスタンスバッファーを作成できません。","Could not create the scene instance buffer.","No se pudo crear el búfer de instancias de la escena.","无法创建场景实例缓冲区。","씬의 인스턴스 버퍼를 만들 수 없습니다."));}
             this.InstanceBufferSize=Size;
             this.InstancesChanged=true;
             this.SceneGroup=this.CreateInstanceGroup(Context,this.ScenePipeline);
@@ -599,7 +600,7 @@ internal sealed unsafe partial class CubeViewport:WebGpuCanvasElement{
             this.ChosenGroup=this.CreateInstanceGroup(Context,this.ChosenPipeline);
             this.WireGroup=this.CreateInstanceGroup(Context,this.WirePipeline);
             if(this.SceneGroup==null||this.ShadowGroup==null||this.ChosenGroup==null||this.WireGroup==null){
-                throw new InvalidOperationException("シーンのインスタンスバインドグループを作成できません。");
+                throw new InvalidOperationException(T("シーンのインスタンスバインドグループを作成できません。","Could not create the scene instance bind group.","No se pudo crear el grupo de enlaces de instancias.","无法创建场景实例绑定组。","씬의 인스턴스 바인드 그룹을 만들 수 없습니다."));
             }
         }
         this.UploadedScene=this.SceneLighting;
@@ -625,14 +626,14 @@ internal sealed unsafe partial class CubeViewport:WebGpuCanvasElement{
                 Usage=TextureUsage.RenderAttachment|TextureUsage.TextureBinding,
             };
             this.Depth=Api.DeviceCreateTexture(Context.Device,&Specification);
-            if(this.Depth==null){throw new InvalidOperationException("WebGPU の深度テクスチャを作成できません。");}
+            if(this.Depth==null){throw new InvalidOperationException(T("WebGPU の深度テクスチャを作成できません。","Could not create the WebGPU depth texture.","No se pudo crear la textura de profundidad de WebGPU.","无法创建 WebGPU 深度纹理。","WebGPU 깊이 텍스처를 만들 수 없습니다."));}
             this.DepthView=Api.TextureCreateView(this.Depth,null);
-            if(this.DepthView==null){throw new InvalidOperationException("WebGPU の深度ビューを作成できません。");}
+            if(this.DepthView==null){throw new InvalidOperationException(T("WebGPU の深度ビューを作成できません。","Could not create the WebGPU depth view.","No se pudo crear la vista de profundidad de WebGPU.","无法创建 WebGPU 深度视图。","WebGPU 깊이 뷰를 만들 수 없습니다."));}
             Specification.Format=TextureFormat.Rgba16float;
             this.EncodedScene=Api.DeviceCreateTexture(Context.Device,&Specification);
-            if(this.EncodedScene==null){throw new InvalidOperationException("WebGPU の対数カラーテクスチャを作成できません。");}
+            if(this.EncodedScene==null){throw new InvalidOperationException(T("WebGPU の対数カラーテクスチャを作成できません。","Could not create the WebGPU log color texture.","No se pudo crear la textura de color logarítmico de WebGPU.","无法创建 WebGPU 对数颜色纹理。","WebGPU 로그 컬러 텍스처를 만들 수 없습니다."));}
             this.EncodedSceneView=Api.TextureCreateView(this.EncodedScene,null);
-            if(this.EncodedSceneView==null){throw new InvalidOperationException("WebGPU の対数カラービューを作成できません。");}
+            if(this.EncodedSceneView==null){throw new InvalidOperationException(T("WebGPU の対数カラービューを作成できません。","Could not create the WebGPU log color view.","No se pudo crear la vista de color logarítmico de WebGPU.","无法创建 WebGPU 对数颜色视图。","WebGPU 로그 컬러 뷰를 만들 수 없습니다."));}
             this.CreateMarkTargets(Context,Width,Height);
             this.MeterGroup=this.ExposureGroup(Context,this.MeterPipeline,true,true,true,false);
             (this.DepthWidth,this.DepthHeight)=(Width,Height);

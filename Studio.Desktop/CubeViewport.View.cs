@@ -3,6 +3,7 @@ using System.Numerics;
 using Silk.NET.WebGPU;
 using Uno.WinUI.Graphics3DWebGpu;
 using GpuBuffer=Silk.NET.WebGPU.Buffer;
+using static AIGameEngine.Contracts.UiText;
 
 namespace AIGameEngine.Studio;
 
@@ -172,7 +173,7 @@ internal sealed unsafe partial class CubeViewport{
             };
             this.WirePipeline=Context.Api.DeviceCreateRenderPipeline(Context.Device,&Spec);
         }
-        if(this.WirePipeline==null){throw new InvalidOperationException("WebGPU の線の描画を準備できません。");}
+        if(this.WirePipeline==null){throw new InvalidOperationException(T("WebGPU の線の描画を準備できません。","Can't prepare WebGPU line drawing.","No se puede preparar el dibujo de líneas WebGPU.","无法准备 WebGPU 线条绘制。","WebGPU 선 그리기를 준비할 수 없습니다."));}
     }
     /// <summary>三角形の辺を線で描く。辺の並びは、初めて使うときに作る。</summary>
     private void DrawWire(WebGpuCanvasContext Context,RenderPassEncoder* Pass){
@@ -200,7 +201,7 @@ internal sealed unsafe partial class CubeViewport{
         var Bytes=(ulong)Edges.Length*sizeof(uint);
         var Spec=new BufferDescriptor{Size=Bytes,Usage=BufferUsage.Index|BufferUsage.CopyDst};
         var Made=Context.Api.DeviceCreateBuffer(Context.Device,&Spec);
-        if(Made==null){throw new InvalidOperationException("線の並びのバッファーを作成できません。");}
+        if(Made==null){throw new InvalidOperationException(T("線の並びのバッファーを作成できません。","Can't create the line vertex buffer.","No se puede crear el búfer de líneas.","无法创建线条缓冲区。","선 버퍼를 만들 수 없습니다."));}
         fixed(uint* Data=Edges){Context.Api.QueueWriteBuffer(Context.Queue,Made,0,Data,(nuint)Bytes);}
         return ((nint)Made,(uint)Edges.Length);
     }

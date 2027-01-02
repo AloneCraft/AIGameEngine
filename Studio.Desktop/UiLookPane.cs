@@ -7,6 +7,7 @@ using Microsoft.UI.Xaml.Media;
 using Microsoft.UI.Xaml.Media.Imaging;
 using Windows.Foundation;
 using Windows.System;
+using static AIGameEngine.Contracts.UiText;
 
 namespace AIGameEngine.Studio;
 
@@ -15,16 +16,16 @@ namespace AIGameEngine.Studio;
 /// 保存していない中身は、一時ファイルに書いて絵を撮る。
 /// </summary>
 internal sealed partial class UiLookPane:UserControl{
-    private const string Named="名前の値";
+    private static string Named=>T("名前の値","Named values","Valores con nombre","命名值","이름 붙인 값");
     private static readonly string[] Addable=["fill","color","points","tilt","scale","x","y","width","height","size","opacity","padding","gap","motion"];
 
-    private readonly ComboBox Screens=new(){MinWidth=160,Header="画面"},Looks=new(){MinWidth=160,Header="見た目"},Targets=new(){MinWidth=200,Header="直す所"},Adding=new(){MinWidth=110};
+    private readonly ComboBox Screens=new(){MinWidth=160,Header=T("画面","Screen","Pantalla","画面","화면")},Looks=new(){MinWidth=160,Header=T("見た目","Look","Apariencia","外观","모양")},Targets=new(){MinWidth=200,Header=T("直す所","Edit target","Qué editar","修改位置","고칠 곳")},Adding=new(){MinWidth=110};
     private readonly StackPanel Rows=new(){Spacing=UiScale.Gap};
     private readonly Image Picture=new(){Stretch=Stretch.Uniform};
     private readonly Canvas Overlay=new(){Background=new SolidColorBrush(Microsoft.UI.Colors.Transparent)};
     private readonly Border Selection=new(){BorderThickness=new Thickness(2),Visibility=Visibility.Collapsed,IsHitTestVisible=false};
     private readonly TextBlock Message=new(){TextWrapping=TextWrapping.Wrap,Margin=new Thickness(1)};
-    private readonly TextBox AddValue=new(){MinWidth=120,PlaceholderText="値"};
+    private readonly TextBox AddValue=new(){MinWidth=120,PlaceholderText=T("値","Value","Valor","值","값")};
     private readonly Button UndoButton,RedoButton,SaveButton;
     /// <summary>開いた見た目ファイル。別のファイルへ移っても、保存していない分を残す。</summary>
     private readonly Dictionary<string,UiLookEditor> Editors=new(StringComparer.OrdinalIgnoreCase);
@@ -39,13 +40,13 @@ internal sealed partial class UiLookPane:UserControl{
     /// <summary>絵を撮っている間は false。</summary>
     internal bool IsIdle=>!this.Shooting;
     internal bool HasUnsaved=>this.Editors.Values.Any(static Item=>Item.Document.IsChanged);
-    internal string UnsavedNames=>string.Join("、",this.Editors.Where(static Item=>Item.Value.Document.IsChanged).Select(Item=>Path.GetRelativePath(this.GameRoot??"",Item.Key).Replace('\\','/')));
+    internal string UnsavedNames=>string.Join(T("、",", ",", ","、",", "),this.Editors.Where(static Item=>Item.Value.Document.IsChanged).Select(Item=>Path.GetRelativePath(this.GameRoot??"",Item.Key).Replace('\\','/')));
     /// <summary>保存していない見た目を全部保存する。できなければ理由を返す。</summary>
     internal string? SaveAll(){
         foreach(var (File_,Item) in this.Editors){
             if(!Item.Document.IsChanged){continue;}
             try{
-                if(!Item.Document.Save()){return File_+" は外で変わっています。上書きしていません。";}
+                if(!Item.Document.Save()){return File_+T(" は外で変わっています。上書きしていません。"," was changed outside Studio. Not overwritten."," cambió fuera de Studio. No se sobrescribió."," 已在外部更改，未覆盖。","이(가) 외부에서 바뀌었습니다. 덮어쓰지 않았습니다.");}
             }catch(Exception Error)when(Error is IOException or UnauthorizedAccessException){
                 return Error.Message;
             }
@@ -67,19 +68,19 @@ internal sealed partial class UiLookPane:UserControl{
     }
 
     internal UiLookPane(){
-        AutomationProperties.SetName(this.Screens,"映す画面");
-        AutomationProperties.SetName(this.Looks,"直す見た目ファイル");
-        AutomationProperties.SetName(this.Targets,"直す所");
-        AutomationProperties.SetName(this.Adding,"足す値の名前");
-        AutomationProperties.SetName(this.AddValue,"足す値");
-        AutomationProperties.SetName(this.Picture,"画面の絵");
-        AutomationProperties.SetName(this.Message,"画面の知らせ");
+        AutomationProperties.SetName(this.Screens,T("映す画面","Screen to preview","Pantalla a mostrar","预览画面","표시할 화면"));
+        AutomationProperties.SetName(this.Looks,T("直す見た目ファイル","Look file to edit","Archivo de apariencia","要修改的外观文件","고칠 모양 파일"));
+        AutomationProperties.SetName(this.Targets,T("直す所","Edit target","Qué editar","修改位置","고칠 곳"));
+        AutomationProperties.SetName(this.Adding,T("足す値の名前","Name of value to add","Nombre del valor a añadir","要添加的值名称","추가할 값 이름"));
+        AutomationProperties.SetName(this.AddValue,T("足す値","Value to add","Valor a añadir","要添加的值","추가할 값"));
+        AutomationProperties.SetName(this.Picture,T("画面の絵","Screen preview","Vista de la pantalla","画面预览图","화면 그림"));
+        AutomationProperties.SetName(this.Message,T("画面の知らせ","Screen messages","Avisos de pantalla","画面提示","화면 알림"));
         AutomationProperties.SetLiveSetting(this.Message,Microsoft.UI.Xaml.Automation.Peers.AutomationLiveSetting.Polite);
         this.Selection.BorderBrush=Ui.Brush("UiViolet");
         this.InitializePoints();
-        this.UndoButton=Ui.IconButton("undo","元に戻す（Ctrl+Z）",()=>this.Step(static Document=>Document.Undo()));
-        this.RedoButton=Ui.IconButton("redo","やり直す（Ctrl+Y）",()=>this.Step(static Document=>Document.Redo()));
-        this.SaveButton=Ui.PrimaryButton("save","見た目を保存",this.Save);
+        this.UndoButton=Ui.IconButton("undo",T("元に戻す（Ctrl+Z）","Undo (Ctrl+Z)","Deshacer (Ctrl+Z)","撤销（Ctrl+Z）","실행 취소(Ctrl+Z)"),()=>this.Step(static Document=>Document.Undo()));
+        this.RedoButton=Ui.IconButton("redo",T("やり直す（Ctrl+Y）","Redo (Ctrl+Y)","Rehacer (Ctrl+Y)","重做（Ctrl+Y）","다시 실행(Ctrl+Y)"),()=>this.Step(static Document=>Document.Redo()));
+        this.SaveButton=Ui.PrimaryButton("save",T("見た目を保存","Save look","Guardar apariencia","保存外观","모양 저장"),this.Save);
         foreach(var Name in Addable){this.Adding.Items.Add(Name);}
         this.Adding.SelectedIndex=0;
 
@@ -96,7 +97,7 @@ internal sealed partial class UiLookPane:UserControl{
         var AddRow=new StackPanel{Orientation=Orientation.Horizontal,Spacing=UiScale.Gap};
         AddRow.Children.Add(this.Adding);
         AddRow.Children.Add(this.AddValue);
-        AddRow.Children.Add(Ui.Button("plus","足す",this.Add));
+        AddRow.Children.Add(Ui.Button("plus",T("足す","Add","Añadir","添加","추가"),this.Add));
         var Side=new StackPanel{Spacing=UiScale.Gap,Padding=new Thickness(1),Children={this.Targets,this.Rows,AddRow,this.Shapes,this.Sources}};
         var Middle=new Grid{ColumnSpacing=UiScale.Gap};
         Middle.ColumnDefinitions.Add(new(){Width=new(3,GridUnitType.Star)});
@@ -238,7 +239,7 @@ internal sealed partial class UiLookPane:UserControl{
             Owner=Editing.Document.Find("rules",Target);
         }
         if(Owner is null){
-            this.Rows.Children.Add(new TextBlock{Text="まだ値がありません。下から足せます。",Foreground=Ui.Brush("UiSub"),TextWrapping=TextWrapping.Wrap});
+            this.Rows.Children.Add(new TextBlock{Text=T("まだ値がありません。下から足せます。","No values yet. Add them below.","Aún no hay valores. Añádelos abajo.","还没有值。可在下方添加。","아직 값이 없습니다. 아래에서 추가할 수 있습니다."),Foreground=Ui.Brush("UiSub"),TextWrapping=TextWrapping.Wrap});
             return;
         }
         foreach(var Member in Owner.Members){
@@ -261,13 +262,13 @@ internal sealed partial class UiLookPane:UserControl{
         if(ColorOf(Editing,Shown) is {} Color){
             Put(new Border{Width=UiScale.Size(18),Height=UiScale.Size(18),VerticalAlignment=VerticalAlignment.Center,Background=new SolidColorBrush(Color),BorderBrush=Ui.Brush("UiSub"),BorderThickness=new Thickness(1)},1);
         }
-        Put(this.ValueBox(Target,Target+" の "+Label,Path,Shown),2);
+        Put(this.ValueBox(Target,Target+T(" の "," · "," · "," 的 ","의 ")+Label,Path,Shown),2);
         if(Target!=Named&&Shown.StartsWith('$')){
-            var Jump=Ui.IconButton("link","名前の値を直す（使っている所が全部変わる）",()=>this.ShowValues(Named));
+            var Jump=Ui.IconButton("link",T("名前の値を直す（使っている所が全部変わる）","Edit named value (changes every use)","Editar valor con nombre (cambia todos sus usos)","修改命名值（所有使用处都会改变）","이름 붙인 값 고치기(사용하는 곳이 모두 바뀜)"),()=>this.ShowValues(Named));
             Put(Jump,3);
         }
-        Put(Ui.IconButton("close",Label+" を消す",()=>this.Apply(Target,Editing.TryRemove(Path))),4);
-        if(Path is ["rules",..]){Put(Ui.IconButton("info",Label+" の出どころ",()=>this.ShowSource(Target,Label)),5);}
+        Put(Ui.IconButton("close",Label+T(" を消す",": delete",": borrar"," 删除"," 삭제"),()=>this.Apply(Target,Editing.TryRemove(Path))),4);
+        if(Path is ["rules",..]){Put(Ui.IconButton("info",Label+T(" の出どころ",": source",": origen"," 的来源","의 출처"),()=>this.ShowSource(Target,Label)),5);}
         Into.Children.Add(Row);
         void Put(FrameworkElement Item,int Column){
             Grid.SetColumn(Item,Column);
@@ -332,7 +333,7 @@ internal sealed partial class UiLookPane:UserControl{
     private void Add(){
         if(this.Targets.SelectedItem is not string Target||this.Adding.SelectedItem is not string Member||this.AddValue.Text.Trim().Length==0){return;}
         if(Target==Named){
-            this.Say("名前の値は、すでにある物を直せます。新しい名前は足せません。",Wrong:true);
+            this.Say(T("名前の値は、すでにある物を直せます。新しい名前は足せません。","You can edit existing named values, but cannot add new names.","Puedes editar valores existentes, pero no añadir nombres nuevos.","命名值只能修改已有项，不能添加新名称。","이름 붙인 값은 기존 것만 고칠 수 있고 새 이름은 추가할 수 없습니다."),Wrong:true);
             return;
         }
         if(this.Set(Target,Member,this.AddValue.Text)){this.AddValue.Text="";}
@@ -348,10 +349,10 @@ internal sealed partial class UiLookPane:UserControl{
         if(this.Editing is not {} Editing){return;}
         try{
             if(!Editing.Document.Save()){
-                this.Say("このファイルは外で変わっています。上書きしていません。",Wrong:true);
+                this.Say(T("このファイルは外で変わっています。上書きしていません。","This file was changed outside Studio. Not overwritten.","El archivo cambió fuera de Studio. No se sobrescribió.","此文件已在外部更改，未覆盖。","이 파일은 외부에서 바뀌었습니다. 덮어쓰지 않았습니다."),Wrong:true);
                 return;
             }
-            this.Say("保存しました。");
+            this.Say(T("保存しました。","Saved.","Guardado.","已保存。","저장했습니다."));
         }catch(Exception Error)when(Error is IOException or UnauthorizedAccessException){
             this.Say(Error.Message,Wrong:true);
         }
@@ -383,13 +384,13 @@ internal sealed partial class UiLookPane:UserControl{
             do{
                 this.Again=false;
                 if(this.EngineRoot is not {} Engine||this.GameRoot is not {} Root||this.Screens.SelectedItem is not string Screen||this.Editing is not {} Editing){
-                    this.Say("このゲームに、画面ファイル（.cgeui）か見た目ファイル（.cgeuitheme）がありません。");
+                    this.Say(T("このゲームに、画面ファイル（.cgeui）か見た目ファイル（.cgeuitheme）がありません。","This game has no screen file (.cgeui) or look file (.cgeuitheme).","Este juego no tiene archivo de pantalla (.cgeui) o de apariencia (.cgeuitheme).","此游戏没有画面文件（.cgeui）或外观文件（.cgeuitheme）。","이 게임에 화면 파일(.cgeui)이나 모양 파일(.cgeuitheme)이 없습니다."));
                     break;
                 }
                 Directory.CreateDirectory(this.WorkFolder);
                 var Copy=Path.Combine(this.WorkFolder,"now.cgeuitheme");
                 File.WriteAllBytes(Copy,Editing.Document.Current);
-                if(this.Picture.Source is null){this.Say("絵を撮っています。");}
+                if(this.Picture.Source is null){this.Say(T("絵を撮っています。","Capturing the screen.","Capturando la imagen.","正在截取画面。","그림을 찍는 중입니다."));}
                 var View=this.CurrentView();
                 var Selected="";
                 if(View.State.Length>0){Selected=this.Chosen??"";}
@@ -409,7 +410,7 @@ internal sealed partial class UiLookPane:UserControl{
                     this.MarkSelection();
                 }
                 if(Result.Messages.Count>0){this.Say(string.Join("\n",Result.Messages),Wrong:true);}
-                else if(this.Message.Text is "絵を撮っています。" or "動きを撮っています。"){this.Say("");}
+                else if(this.Message.Text==T("絵を撮っています。","Capturing the screen.","Capturando la imagen.","正在截取画面。","그림을 찍는 중입니다.")||this.Message.Text==T("動きを撮っています。","Capturing motion.","Grabando el movimiento.","正在拍摄动态。","움직임을 촬영하고 있습니다.")){this.Say("");}
                 this.Shot?.Invoke(Result);
             }while(this.Again);
         }catch(Exception Error)when(Error is IOException or UnauthorizedAccessException or InvalidOperationException or System.ComponentModel.Win32Exception or OperationCanceledException){
@@ -439,7 +440,7 @@ internal sealed partial class UiLookPane:UserControl{
         this.Chosen=Part.Name;
         this.ShowChosen();
         var Target=Part.Kind+"#"+Part.Name;
-        if(this.Editing?.Document.Find("rules",Target) is null){this.Say(Target+" の値は、まだ見た目ファイルにありません。");}
+        if(this.Editing?.Document.Find("rules",Target) is null){this.Say(Target+T(" の値は、まだ見た目ファイルにありません。"," has no values in the look file yet."," aún no tiene valores en el archivo de apariencia."," 的值尚未写入外观文件。","의 값은 아직 모양 파일에 없습니다."));}
         this.ShowValues(Target);
         this.MarkSelection();
         if(this.State_.SelectedIndex>0){this.Refresh();}

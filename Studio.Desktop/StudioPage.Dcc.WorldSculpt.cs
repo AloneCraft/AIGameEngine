@@ -3,6 +3,7 @@ using Microsoft.UI.Xaml.Automation;
 using Microsoft.UI.Xaml.Controls.Primitives;
 using Microsoft.UI.Xaml.Input;
 using SkiaSharp;
+using static AIGameEngine.Contracts.UiText;
 
 namespace AIGameEngine.Studio;
 
@@ -42,12 +43,12 @@ internal sealed class DccWorldSculptPane:UserControl{
         this.SaveAndPlace=SaveAndPlace;
         this.SaveDungeon=SaveDungeon;
 
-        this.RaiseTab=MakeTab("plus","盛る",()=>this.SetTool("raise"));
-        this.LowerTab=MakeTab("minus","削る",()=>this.SetTool("lower"));
-        this.SmoothTab=MakeTab("brush","ならす",()=>this.SetTool("smooth"));
-        this.RoadTab=MakeTab("curve","道カーブ",()=>this.SetTool("road"));
-        this.RiverTab=MakeTab("layers","川カーブ",()=>this.SetTool("river"));
-        this.DungeonTab=MakeTab("cube","建築・ダンジョン",()=>this.SetTool("dungeon"));
+        this.RaiseTab=MakeTab("plus",T("盛る","Raise","Elevar","隆起","쌓기"),()=>this.SetTool("raise"));
+        this.LowerTab=MakeTab("minus",T("削る","Lower","Rebajar","削低","깎기"),()=>this.SetTool("lower"));
+        this.SmoothTab=MakeTab("brush",T("ならす","Smooth","Suavizar","平整","고르기"),()=>this.SetTool("smooth"));
+        this.RoadTab=MakeTab("curve",T("道カーブ","Road curve","Curva de camino","道路曲线","길 곡선"),()=>this.SetTool("road"));
+        this.RiverTab=MakeTab("layers",T("川カーブ","River curve","Curva de río","河流曲线","강 곡선"),()=>this.SetTool("river"));
+        this.DungeonTab=MakeTab("cube",T("建築・ダンジョン","Buildings / dungeon","Edificios / mazmorra","建筑·地牢","건축·던전"),()=>this.SetTool("dungeon"));
 
         var TopBar=new StackPanel{Orientation=Orientation.Horizontal,Spacing=UiScale.Gap};
         TopBar.Children.Add(this.RaiseTab);
@@ -56,10 +57,10 @@ internal sealed class DccWorldSculptPane:UserControl{
         TopBar.Children.Add(this.RoadTab);
         TopBar.Children.Add(this.RiverTab);
         TopBar.Children.Add(this.DungeonTab);
-        TopBar.Children.Add(Ui.Button("check","自動散布＆監査",()=>{
+        TopBar.Children.Add(Ui.Button("check",T("自動散布＆監査","Auto scatter + audit","Esparcir y auditar","自动散布并检查","자동 흩뿌리기+감사"),()=>{
             if(this.ActiveTool=="dungeon"){this.DungeonRecipe.Seed++;this.DungeonBar!.MarkChanged();this.RebuildDungeon();}else{this.RunScatter();}
         }));
-        TopBar.Children.Add(Ui.PrimaryButton("save","GLB保存＋シーン配置",this.SaveWorld));
+        TopBar.Children.Add(Ui.PrimaryButton("save",T("GLB保存＋シーン配置","Save GLB + place","Guardar GLB + colocar","保存 GLB 并放置","GLB 저장+씬 배치"),this.SaveWorld));
 
         this.Canvas=new Border{
             Background=Ui.Brush("UiVoid"),
@@ -73,36 +74,36 @@ internal sealed class DccWorldSculptPane:UserControl{
         this.Canvas.PointerReleased+=(_,_)=>this.Painting=false;
 
         var Options=new StackPanel{Spacing=UiScale.Gap};
-        Options.Children.Add(Ui.Line("sliders","ワールド＆建築設定"));
-        this.WorldBar=new DccRecipeBar("地形",GameDirectory,"Assets/Worlds",".terrain.json",this.Recipe.Name,this.LoadWorld,()=>this.ShowWorld(DccWorldSculptRecipe.CreateDefault()),Notify);
-        this.DungeonBar=new DccRecipeBar("ダンジョン",GameDirectory,"Assets/Worlds",".dungeon.json",this.DungeonRecipe.Name,this.LoadDungeon,
+        Options.Children.Add(Ui.Line("sliders",T("ワールド＆建築設定","World & building settings","Ajustes de mundo y edificios","世界与建筑设置","월드·건축 설정")));
+        this.WorldBar=new DccRecipeBar(T("地形","Terrain","Terreno","地形","지형"),GameDirectory,"Assets/Worlds",".terrain.json",this.Recipe.Name,this.LoadWorld,()=>this.ShowWorld(DccWorldSculptRecipe.CreateDefault()),Notify);
+        this.DungeonBar=new DccRecipeBar(T("ダンジョン","Dungeon","Mazmorra","地牢","던전"),GameDirectory,"Assets/Worlds",".dungeon.json",this.DungeonRecipe.Name,this.LoadDungeon,
             ()=>this.ShowDungeon(DccDungeonRecipe.CreatePreset(DccArchitectureTheme.StoneDungeon)),Notify);
         Options.Children.Add(this.WorldBar);
         Options.Children.Add(this.DungeonBar);
-        Options.Children.Add(MakeSlider("ブラシ半径 (m)",1.0,7.0,this.BrushRadius,V=>this.BrushRadius=(float)V,out _));
-        Options.Children.Add(MakeSlider("ブラシ強さ",0.1,1.5,this.BrushStrength,V=>this.BrushStrength=(float)V,out _));
-        Options.Children.Add(MakeSlider("石柱密度 (/100m²)",0.5,8.0,2.5,V=>{
+        Options.Children.Add(MakeSlider(T("ブラシ半径 (m)","Brush radius (m)","Radio del pincel (m)","笔刷半径 (m)","브러시 반지름 (m)"),1.0,7.0,this.BrushRadius,V=>this.BrushRadius=(float)V,out _));
+        Options.Children.Add(MakeSlider(T("ブラシ強さ","Brush strength","Fuerza del pincel","笔刷强度","브러시 세기"),0.1,1.5,this.BrushStrength,V=>this.BrushStrength=(float)V,out _));
+        Options.Children.Add(MakeSlider(T("石柱密度 (/100m²)","Pillar density (/100m²)","Densidad de pilares (/100m²)","石柱密度 (/100m²)","돌기둥 밀도 (/100m²)"),0.5,8.0,2.5,V=>{
             if(this.ShowingLoaded||this.PillarRule() is not {} Rule){return;}
             Rule.DensityPer100Sqm=(float)V;
             this.WorldBar.MarkChanged();
             if(this.ActiveTool!="dungeon"){this.RunScatter();}
         },out this.DensitySlider));
-        this.WaterBox=new CheckBox{Content="低い所に水を張る",IsChecked=this.Recipe.HasWater};
-        AutomationProperties.SetName(this.WaterBox,"低い所に水を張る");
+        this.WaterBox=new CheckBox{Content=T("低い所に水を張る","Fill low areas with water","Agua en zonas bajas","低处注水","낮은 곳에 물 채우기"),IsChecked=this.Recipe.HasWater};
+        AutomationProperties.SetName(this.WaterBox,T("低い所に水を張る","Fill low areas with water","Agua en zonas bajas","低处注水","낮은 곳에 물 채우기"));
         this.WaterBox.Click+=(_,_)=>{
             this.Recipe.HasWater=this.WaterBox.IsChecked==true;
             this.WorldBar.MarkChanged();
             if(this.ActiveTool!="dungeon"){this.RunScatter();}
         };
         Options.Children.Add(this.WaterBox);
-        Options.Children.Add(MakeSlider("ダンジョン部屋数",2,8,this.DungeonRecipe.RoomCount,V=>{
+        Options.Children.Add(MakeSlider(T("ダンジョン部屋数","Dungeon rooms","Salas de mazmorra","地牢房间数","던전 방 수"),2,8,this.DungeonRecipe.RoomCount,V=>{
             if(this.ShowingLoaded){return;}
             this.DungeonRecipe.RoomCount=(int)Math.Round(V);
             this.DungeonBar.MarkChanged();
             if(this.ActiveTool=="dungeon"){this.RebuildDungeon();}
         },out this.RoomSlider));
         this.ThemeBox=new ComboBox{MinWidth=160};
-        AutomationProperties.SetName(this.ThemeBox,"建築テーマ");
+        AutomationProperties.SetName(this.ThemeBox,T("建築テーマ","Building theme","Tema arquitectónico","建筑主题","건축 테마"));
         foreach(var (_,Label) in Themes){this.ThemeBox.Items.Add(Label);}
         this.ThemeBox.SelectedIndex=0;
         this.ThemeBox.SelectionChanged+=(_,_)=>{
@@ -112,7 +113,7 @@ internal sealed class DccWorldSculptPane:UserControl{
         };
         Options.Children.Add(this.ThemeBox);
         Options.Children.Add(new TextBlock{
-            Text="地形は左ドラッグで盛る・削る。道と川は、押した所まで線を延ばします。保存すると、歩ける当たり付きでシーンに置き、同じ名前の地形は置き直します。",
+            Text=T("地形は左ドラッグで盛る・削る。道と川は、押した所まで線を延ばします。保存すると、歩ける当たり付きでシーンに置き、同じ名前の地形は置き直します。","Left-drag to raise or lower terrain. Roads and rivers extend to where you click. Saving places it in the scene with walkable collision, replacing terrain of the same name.","Arrastre con el botón izquierdo para elevar o rebajar. Caminos y ríos llegan hasta donde pulse. Al guardar se coloca con colisión transitable y reemplaza el terreno del mismo nombre.","地形用左键拖动隆起或削低。道路和河流延伸到点击处。保存后带可行走碰撞放入场景，同名地形会被替换。","지형은 왼쪽 끌기로 쌓고 깎습니다. 길과 강은 누른 곳까지 이어집니다. 저장하면 걸을 수 있는 충돌과 함께 씬에 놓고, 같은 이름의 지형은 다시 놓습니다."),
             Foreground=Ui.Brush("UiSub"),FontSize=UiScale.Small,TextWrapping=TextWrapping.Wrap
         });
 
@@ -167,7 +168,8 @@ internal sealed class DccWorldSculptPane:UserControl{
     private void RebuildDungeon(){
         this.LastDungeon=DccDungeonGenerator.Build(this.DungeonRecipe);
         this.RedrawDungeon(this.LastDungeon);
-        this.SummaryText.Text=$"建築・ダンジョン ({this.DungeonRecipe.Name}) · {this.LastDungeon.RoomCount} 部屋 / 扉ヒンジ {this.LastDungeon.DoorCount} / 松明 {this.LastDungeon.TorchCount} / コライダー {this.LastDungeon.Colliders.Count} / BFS到達:{(this.LastDungeon.IsPathReachable?$"OK({this.LastDungeon.ShortestPathLength}歩)":"NG")}";
+        var Reach=this.LastDungeon.IsPathReachable?T($"OK({this.LastDungeon.ShortestPathLength}歩)",$"OK({this.LastDungeon.ShortestPathLength} steps)",$"OK({this.LastDungeon.ShortestPathLength} pasos)",$"OK({this.LastDungeon.ShortestPathLength}步)",$"OK({this.LastDungeon.ShortestPathLength}걸음)"):"NG";
+        this.SummaryText.Text=T($"建築・ダンジョン ({this.DungeonRecipe.Name}) · {this.LastDungeon.RoomCount} 部屋 / 扉ヒンジ {this.LastDungeon.DoorCount} / 松明 {this.LastDungeon.TorchCount} / コライダー {this.LastDungeon.Colliders.Count} / BFS到達:{Reach}",$"Buildings / dungeon ({this.DungeonRecipe.Name}) · {this.LastDungeon.RoomCount} rooms / door hinges {this.LastDungeon.DoorCount} / torches {this.LastDungeon.TorchCount} / colliders {this.LastDungeon.Colliders.Count} / BFS reach:{Reach}",$"Edificios / mazmorra ({this.DungeonRecipe.Name}) · {this.LastDungeon.RoomCount} salas / bisagras {this.LastDungeon.DoorCount} / antorchas {this.LastDungeon.TorchCount} / colisionadores {this.LastDungeon.Colliders.Count} / Alcance BFS:{Reach}",$"建筑·地牢 ({this.DungeonRecipe.Name}) · {this.LastDungeon.RoomCount} 个房间 / 门铰链 {this.LastDungeon.DoorCount} / 火把 {this.LastDungeon.TorchCount} / 碰撞体 {this.LastDungeon.Colliders.Count} / BFS 到达:{Reach}",$"건축·던전 ({this.DungeonRecipe.Name}) · {this.LastDungeon.RoomCount} 개 방 / 문 경첩 {this.LastDungeon.DoorCount} / 횃불 {this.LastDungeon.TorchCount} / 콜라이더 {this.LastDungeon.Colliders.Count} / BFS 도달:{Reach}");
     }
 
     private void RedrawDungeon(DccDungeonBuildResult Dungeon){
@@ -199,11 +201,11 @@ internal sealed class DccWorldSculptPane:UserControl{
         this.MapImage.Source=StudioPage.ToBitmap(Bitmap);
     }
 
-    private static readonly (DccArchitectureTheme Theme,string Label)[] Themes=[
-        (DccArchitectureTheme.StoneDungeon,"石造ダンジョン"),
-        (DccArchitectureTheme.CastleHall,"城の大広間"),
-        (DccArchitectureTheme.VillageHouse,"村の民家"),
-        (DccArchitectureTheme.RuinedTemple,"古代神殿")
+    private static (DccArchitectureTheme Theme,string Label)[] Themes=>[
+        (DccArchitectureTheme.StoneDungeon,T("石造ダンジョン","Stone dungeon","Mazmorra de piedra","石造地牢","석조 던전")),
+        (DccArchitectureTheme.CastleHall,T("城の大広間","Castle hall","Gran salón del castillo","城堡大厅","성의 대연회장")),
+        (DccArchitectureTheme.VillageHouse,T("村の民家","Village house","Casa de aldea","村庄民居","마을 민가")),
+        (DccArchitectureTheme.RuinedTemple,T("古代神殿","Ancient temple","Templo antiguo","古代神殿","고대 신전"))
     ];
 
     private DccWorldScatterRule? PillarRule()=>this.Recipe.ScatterRules.FirstOrDefault(static Rule=>DccScatterModels.IsPillar(Rule.AssetName));
@@ -268,8 +270,8 @@ internal sealed class DccWorldSculptPane:UserControl{
     private void RunScatter(){
         this.LastScatter=DccWorldSculptEngine.EvaluateAndScatter(this.Recipe);
         this.RedrawTerrain();
-        var AuditStatus=this.LastScatter.StyleAudit.Passed?"世界観チェック合格":"世界観注意あり";
-        this.SummaryText.Text=$"ワールド造形: {this.Recipe.GridSize}x{this.Recipe.GridSize} 格子 · 道 {this.LastScatter.RoadCellCount} セル / 川 {this.LastScatter.RiverCellCount} セル · 自動散布 {this.LastScatter.Instances.Count} 個（当たり付き）· {AuditStatus}";
+        var AuditStatus=this.LastScatter.StyleAudit.Passed?T("世界観チェック合格","Style check passed","Estilo correcto","世界观检查合格","세계관 검사 합격"):T("世界観注意あり","Style warning","Advertencia de estilo","世界观需注意","세계관 주의 있음");
+        this.SummaryText.Text=T($"ワールド造形: {this.Recipe.GridSize}x{this.Recipe.GridSize} 格子 · 道 {this.LastScatter.RoadCellCount} セル / 川 {this.LastScatter.RiverCellCount} セル · 自動散布 {this.LastScatter.Instances.Count} 個（当たり付き）· {AuditStatus}",$"World sculpt: {this.Recipe.GridSize}x{this.Recipe.GridSize} grid · road {this.LastScatter.RoadCellCount} cells / river {this.LastScatter.RiverCellCount} cells · {this.LastScatter.Instances.Count} scattered (with collision) · {AuditStatus}",$"Mundo: rejilla {this.Recipe.GridSize}x{this.Recipe.GridSize} · camino {this.LastScatter.RoadCellCount} celdas / río {this.LastScatter.RiverCellCount} celdas · {this.LastScatter.Instances.Count} esparcidos (con colisión) · {AuditStatus}",$"世界造型: {this.Recipe.GridSize}x{this.Recipe.GridSize} 网格 · 道路 {this.LastScatter.RoadCellCount} 格 / 河流 {this.LastScatter.RiverCellCount} 格 · 自动散布 {this.LastScatter.Instances.Count} 个（带碰撞） · {AuditStatus}",$"월드 조형: {this.Recipe.GridSize}x{this.Recipe.GridSize} 격자 · 길 {this.LastScatter.RoadCellCount}칸 / 강 {this.LastScatter.RiverCellCount}칸 · 자동 배치 {this.LastScatter.Instances.Count}개(충돌 포함) · {AuditStatus}");
     }
 
     private void SaveWorld(){
@@ -287,9 +289,9 @@ internal sealed class DccWorldSculptPane:UserControl{
     }
 
     private void Report((DccSavedAssetResult Saved,bool Placed) Result){
-        var Text=$"保存しました · {Result.Saved.RelativePath}";
-        if(Result.Placed){Text+=" · シーンに置きました。Ctrl+S でシーンも保存してください。";}
-        else{Text+=" · シーンを開いていないため、置いていません。";}
+        var Text=T($"保存しました · {Result.Saved.RelativePath}",$"Saved · {Result.Saved.RelativePath}",$"Guardado · {Result.Saved.RelativePath}",$"已保存 · {Result.Saved.RelativePath}",$"저장했습니다 · {Result.Saved.RelativePath}");
+        if(Result.Placed){Text+=T(" · シーンに置きました。Ctrl+S でシーンも保存してください。"," · Placed in scene. Save the scene too with Ctrl+S."," · Colocado en la escena. Guarde la escena con Ctrl+S."," · 已放入场景。请按 Ctrl+S 保存场景。"," · 씬에 배치했습니다. Ctrl+S로 씬도 저장하세요.");}
+        else{Text+=T(" · シーンを開いていないため、置いていません。"," · No scene open, so it was not placed."," · No hay escena abierta; no se colocó."," · 未打开场景，未放置。"," · 씬이 열려 있지 않아 놓지 않았습니다.");}
         this.SummaryText.Text=Text;
         this.Notify(Text);
     }

@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using AIGameEngine.Authoring;
+using static AIGameEngine.Contracts.UiText;
 
 namespace AIGameEngine.Studio;
 
@@ -12,7 +13,7 @@ public sealed partial class StudioPage{
     };
 
     private async Task BuildForRun(string Name,string Target,bool Aot,bool LaunchAndroid,CancellationToken Token,string? PublishDirectory=null){
-        if(this.ProfileStop!=null){this.Status.Text="速さの測定が終わるのを待っています（中止は「速さを調べる」の画面でできます）…";}
+        if(this.ProfileStop!=null){this.Status.Text=T("速さの測定が終わるのを待っています（中止は「速さを調べる」の画面でできます）…","Waiting for the speed measurement to finish (cancel it on the “Profile” screen)…","Esperando a que termine la medición de velocidad (cancélala en la pantalla de velocidad)…","正在等待性能测量结束（可在“性能检查”画面中止）…","속도 측정이 끝나기를 기다리는 중(중지는 “속도 조사” 화면에서)…");}
         await this.BuildTurn.WaitAsync(Token);
         BuildResult Result;
         try{
@@ -27,8 +28,8 @@ public sealed partial class StudioPage{
         if(Result.ExitCode!=0){
             this.ShowBuildErrors(Result.Output,LogSource.Publish);
             throw new IOException(LaunchAndroid
-                ?"Android での実行に失敗しました。端末の接続と下部のビルドログを確認してください。"
-                :"ビルドに失敗しました。下部のビルドログを確認してください。");
+                ?T("Android での実行に失敗しました。端末の接続と下部のビルドログを確認してください。","Running on Android failed. Check the device connection and the build log below.","Falló la ejecución en Android. Revisa la conexión del dispositivo y el registro de compilación de abajo.","在 Android 上运行失败。请检查设备连接和下方构建日志。","Android 실행에 실패했습니다. 기기 연결과 아래 빌드 로그를 확인하세요.")
+                :T("ビルドに失敗しました。下部のビルドログを確認してください。","Build failed. Check the build log below.","Falló la compilación. Revisa el registro de abajo.","构建失败。请查看下方构建日志。","빌드에 실패했습니다. 아래 빌드 로그를 확인하세요."));
         }
         // ビルドで C# の型の一覧が新しくなるので、詳細の欄を合わせる。
         this.ReadCatalog();
@@ -75,14 +76,14 @@ public sealed partial class StudioPage{
     private CancellationTokenSource? RunStop;
     private Process? RunningGame;
     private int RunningGameNumber;
-    private const string RunLabel="実行";
-    private const string StopGameLabel="停止";
-    private const string StopLabel="中止";
+    private static string RunLabel=>T("実行","Run","Ejecutar","运行","실행");
+    private static string StopGameLabel=>T("停止","Stop","Detener","停止","정지");
+    private static string StopLabel=>T("中止","Cancel","Cancelar","中止","중지");
 
     private void ShowRunButton(bool Running){
         Ui.SetIcon(this.RunGameButton,Running?"stop":"run");
         Ui.SetLabel(this.RunGameButton,Running?StopGameLabel:RunLabel);
-        ToolTipService.SetToolTip(this.RunGameButton,Running?"実行中のゲームウィンドウを閉じる（F5）":"ビルドして実行（F5）");
+        ToolTipService.SetToolTip(this.RunGameButton,Running?T("実行中のゲームウィンドウを閉じる（F5）","Close the running game window (F5)","Cerrar la ventana del juego en marcha (F5)","关闭运行中的游戏窗口（F5）","실행 중인 게임 창 닫기(F5)"):T("ビルドして実行（F5）","Build and run (F5)","Compilar y ejecutar (F5)","构建并运行（F5）","빌드하고 실행(F5)"));
     }
 
     private void StopRunningGame(Process Running){
@@ -103,7 +104,7 @@ public sealed partial class StudioPage{
                 this.ShowRunButton(false);
             }
         }
-        this.Status.Text=Reverted?"ゲームを停止し、実行中の変更を取り消しました":"ゲームを停止しました";
+        this.Status.Text=Reverted?T("ゲームを停止し、実行中の変更を取り消しました","Game stopped; changes made while running were discarded","Juego detenido; se descartaron los cambios hechos en ejecución","已停止游戏并撤销运行中的更改","게임을 멈추고 실행 중의 변경을 취소했습니다"):T("ゲームを停止しました","Game stopped","Juego detenido","已停止游戏","게임을 멈췄습니다");
     }
 
     /// <summary>
@@ -115,10 +116,10 @@ public sealed partial class StudioPage{
             if(Ui.GetLabel(this.RunGameButton)==StopLabel){Active.Cancel();}
             return;
         }
-        if(this.Game is not {} Name){this.Status.Text="ゲームを開いてください。";return;}
+        if(this.Game is not {} Name){this.Status.Text=T("ゲームを開いてください。","Open a game.","Abre un juego.","请打开游戏。","게임을 여세요.");return;}
         using var Stop=CancellationTokenSource.CreateLinkedTokenSource(this.Lifetime.Token);
         try{
-            if(!this.SavePlacedTimeline()){throw new InvalidOperationException("演出を保存できないため、始めませんでした。"+this.Status.Text);}
+            if(!this.SavePlacedTimeline()){throw new InvalidOperationException(T("演出を保存できないため、始めませんでした。","Not started because the cutscene could not be saved.","No se inició porque no se pudo guardar la secuencia.","无法保存演出，因此未开始。","연출을 저장할 수 없어 시작하지 않았습니다.")+this.Status.Text);}
             this.SavePending();
             this.Feedback("click",(FrameworkElement)Sender);
             this.RunStop=Stop;
@@ -132,7 +133,7 @@ public sealed partial class StudioPage{
             await Doing;
         }catch(OperationCanceledException)when(Stop.IsCancellationRequested){
             // ゲームを切り替えて止まったときは、次のゲームの名前を残す。
-            if(this.Game==Name){this.Status.Text="中止しました";}
+            if(this.Game==Name){this.Status.Text=T("中止しました","Cancelled","Cancelado","已中止","중지했습니다");}
         }
         catch(global::System.Exception Error)when(!global::AIGameEngine.Contracts.ExceptionGuard.IsFatal(Error)){this.ShowError(Error);}
         finally{
@@ -150,8 +151,8 @@ public sealed partial class StudioPage{
             // MSBuild は同じエラーを最後にもう一度並べる。末尾のプロジェクトのパスは、どの行も同じなので省く。
             .Select(Line=>System.Text.RegularExpressions.Regex.Replace(Line,@"\s*\[[^\[\]]+proj[^\[\]]*\]$","")).Distinct().ToArray();
         if(Errors.Length==0){return Output;}
-        return $"エラー {Errors.Length} 件"+Environment.NewLine+string.Join(Environment.NewLine,Errors)
-            +Environment.NewLine+Environment.NewLine+"すべての出力"+Environment.NewLine+Output;
+        return T($"エラー {Errors.Length} 件",$"{Errors.Length} errors",$"{Errors.Length} errores",$"{Errors.Length} 个错误",$"오류 {Errors.Length}건")+Environment.NewLine+string.Join(Environment.NewLine,Errors)
+            +Environment.NewLine+Environment.NewLine+T("すべての出力","All output","Toda la salida","全部输出","전체 출력")+Environment.NewLine+Output;
     }
 
     private async Task<GameVersion> VersionToRun(LiveGame Live,CancellationToken Token){
@@ -163,7 +164,7 @@ public sealed partial class StudioPage{
             return Version;
         }catch(GameBuildException Error){
             this.ShowBuildErrors(Error.Output);
-            throw new IOException("ビルドに失敗しました。下部のビルドログを確認してください。");
+            throw new IOException(T("ビルドに失敗しました。下部のビルドログを確認してください。","Build failed. Check the build log below.","Falló la compilación. Revisa el registro de abajo.","构建失败。请查看下方构建日志。","빌드에 실패했습니다. 아래 빌드 로그를 확인하세요."));
         }
     }
     private async void RunGame(object Sender,RoutedEventArgs Args){
@@ -174,18 +175,18 @@ public sealed partial class StudioPage{
         }
         //中止は、すぐに届ける。
         if(this.RunStop!=null){await this.LaunchGame(Sender);return;}
-        this.AfterMapCheck("実行する","実行","実行しませんでした。",()=>_=this.LaunchGame(Sender));
+        this.AfterMapCheck(T("実行する","Run the game","Ejecutar el juego","运行游戏","실행"),T("実行","Run","Ejecutar","运行","실행"),T("実行しませんでした。","The game was not run.","No se ejecutó.","未运行。","실행하지 않았습니다."),()=>_=this.LaunchGame(Sender));
     }
     private Task LaunchGame(object Sender)=>this.RunAside(Sender,async(Name,Token)=>{
         var (Target,Aot)=this.SelectedTarget;
         if(Target=="Windows"){
-            this.Status.Text="ゲームを起動しています…";
+            this.Status.Text=T("ゲームを起動しています…","Starting the game…","Iniciando el juego…","正在启动游戏…","게임을 시작하는 중…");
             var Live=this.LiveFor(Name);
             var Version=await this.VersionToRun(Live,Token);
             // 普通のビルドをした間は、その理由を出している。
-            this.Status.Text="ゲームを起動しています…";
+            this.Status.Text=T("ゲームを起動しています…","Starting the game…","Iniciando el juego…","正在启动游戏…","게임을 시작하는 중…");
             await this.StartGame(Live,Name,Version,Token);
-            this.Status.Text="Windows ゲームを起動しました";
+            this.Status.Text=T("Windows ゲームを起動しました","Windows game started","Juego de Windows iniciado","已启动 Windows 游戏","Windows 게임을 시작했습니다");
             // 普通のビルドをしたかもしれないので、3D 画面も同じ版にする。
             this.RefreshGameView();
             this.Feedback("saved",this.StatusPanel);
@@ -196,7 +197,7 @@ public sealed partial class StudioPage{
             this.Feedback("saved",this.StatusPanel);
             return;
         }
-        this.Status.Text=Target=="Android"?"Android 端末にインストールしています…":"実行用にビルドしています…";
+        this.Status.Text=Target=="Android"?T("Android 端末にインストールしています…","Installing on the Android device…","Instalando en el dispositivo Android…","正在安装到 Android 设备…","Android 기기에 설치 중…"):T("実行用にビルドしています…","Building to run…","Compilando para ejecutar…","正在为运行进行构建…","실행용으로 빌드 중…");
         await this.CloseBrowserPreview();
         var PublishDirectory=Target=="Browser"?Path.Combine(this.Workspace.GameDirectory(Name),".cge","browser-preview-aot"):null;
         // 発行するたびに名前の違うファイルができ、前のものが残り続けるので、先に片付ける。
@@ -214,9 +215,9 @@ public sealed partial class StudioPage{
                 throw;
             }
             this.BrowserPreview=Preview;
-            this.Status.Text="ブラウザー · "+Preview.Url;
+            this.Status.Text=T("ブラウザー · ","Browser · ","Navegador · ","浏览器 · ","브라우저 · ")+Preview.Url;
         }else{
-            this.Status.Text="Android 端末で起動しました";
+            this.Status.Text=T("Android 端末で起動しました","Started on the Android device","Iniciado en el dispositivo Android","已在 Android 设备上启动","Android 기기에서 시작했습니다");
         }
         this.Feedback("saved",this.StatusPanel);
     });

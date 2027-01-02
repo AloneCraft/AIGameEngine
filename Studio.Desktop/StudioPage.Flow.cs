@@ -5,6 +5,7 @@ using Microsoft.CodeAnalysis.Text;
 using Microsoft.UI.Xaml.Automation;
 using Microsoft.UI.Xaml.Media;
 using Windows.UI;
+using static AIGameEngine.Contracts.UiText;
 
 namespace AIGameEngine.Studio;
 
@@ -47,7 +48,7 @@ public sealed partial class StudioPage{
             var Root=this.FlowRoot;
             if(Root==null||this.FlowSource!=Source){
                 this.FlowNodes.Children.Clear();
-                this.FlowStatus.Text="制御フローを解析しています…";
+                this.FlowStatus.Text=T("制御フローを解析しています…","Analyzing control flow…","Analizando el flujo de control…","正在分析控制流…","제어 흐름을 분석하는 중…");
                 await Task.Delay(100,Pending.Token);
                 Root=await Task.Run(()=>CSharpSyntaxTree.ParseText(Source,cancellationToken:Pending.Token).GetRoot(Pending.Token),Pending.Token);
             }
@@ -59,11 +60,11 @@ public sealed partial class StudioPage{
             if(View==null){
                 var Total=CountFlowStatements(Root);
                 this.FlowStatus.Text=Total==0
-                    ?"このファイルには制御文（if / for / while / switch 等）がありません。"
-                    :$"制御文の近くにカーソルを置いてください（このファイルに {Total} 件）。";
+                    ?T("このファイルには制御文（if / for / while / switch 等）がありません。","This file has no control statements (if / for / while / switch etc.).","Este archivo no tiene sentencias de control (if / for / while / switch, etc.).","此文件没有控制语句（if / for / while / switch 等）。","이 파일에는 제어문(if / for / while / switch 등)이 없습니다.")
+                    :T($"制御文の近くにカーソルを置いてください（このファイルに {Total} 件）。",$"Place the cursor near a control statement ({Total} in this file).",$"Coloca el cursor junto a una sentencia de control ({Total} en este archivo).",$"请将光标放到控制语句附近（本文件有 {Total} 处）。",$"제어문 근처에 커서를 두세요(이 파일에 {Total}개).");
                 return;
             }
-            this.FlowStatus.Text="制御フロー · ノードを選んでコードへ移動";
+            this.FlowStatus.Text=T("制御フロー · ノードを選んでコードへ移動","Control flow · select a node to go to code","Flujo de control · elige un nodo para ir al código","控制流 · 选择节点跳转到代码","제어 흐름 · 노드를 선택해 코드로 이동");
             this.FlowNodes.Children.Add(this.FlowButton(View.Entry,Source,true));
             var Paths=View.Paths.ToArray();
             if(View.Fork&&Paths.Length>=2){
@@ -140,25 +141,25 @@ public sealed partial class StudioPage{
         static FlowTarget Body(string Label,StatementSyntax Body)=>new(Label,Body.GetFirstToken().Span);
         static FlowTarget Condition(string Keyword,ExpressionSyntax Expression)=>new(Keyword+" "+Expression,Expression.Span);
         FlowView Loop(FlowTarget Test,StatementSyntax BodyNode,string Enter,string Exit)=>new(Test,
-            [Body(Enter,BodyNode),new("反復 ↺ 判定へ",Test.Span),Next(Exit)]);
+            [Body(Enter,BodyNode),new(T("反復 ↺ 判定へ","Repeat ↺ to condition","Repetir ↺ a la condición","重复 ↺ 回到判断","반복 ↺ 판정으로"),Test.Span),Next(Exit)]);
         return Node switch{
             IfStatementSyntax If=>new(Condition("if",If.Condition),
-                [Body("true · if の本体",If.Statement),
-                    If.Else is {} Else?Body("false · else の本体",Else.Statement):Next("false · if の次へ")],Fork:true),
+                [Body(T("true · if の本体","true · if body","true · cuerpo del if","true · if 主体","true · if 본문"),If.Statement),
+                    If.Else is {} Else?Body(T("false · else の本体","false · else body","false · cuerpo del else","false · else 主体","false · else 본문"),Else.Statement):Next(T("false · if の次へ","false · after if","false · después del if","false · 到 if 之后","false · if 다음으로"))],Fork:true),
             ConditionalExpressionSyntax Conditional=>new(Condition("?:",Conditional.Condition),
                 [Condition("true ·",Conditional.WhenTrue),Condition("false ·",Conditional.WhenFalse)],Fork:true),
-            WhileStatementSyntax While=>Loop(Condition("while",While.Condition),While.Statement,"true · ループ本体","false · ループの次へ"),
-            DoStatementSyntax Do=>new(new("do · 最初に本体",Do.DoKeyword.Span),
-                [Body("本体",Do.Statement),Condition("while",Do.Condition),Body("true ↺ 本体へ",Do.Statement),Next("false · ループの次へ")]),
-            ForStatementSyntax For when For.Condition is {} Test=>Loop(Condition("for",Test),For.Statement,"true · ループ本体","false · ループの次へ"),
-            ForStatementSyntax For=>new(new("for · 条件式なし",For.ForKeyword.Span),
-                [Body("ループ本体",For.Statement),new("反復 ↺ 本体へ",For.Statement.GetFirstToken().Span)]),
+            WhileStatementSyntax While=>Loop(Condition("while",While.Condition),While.Statement,T("true · ループ本体","true · loop body","true · cuerpo del bucle","true · 循环体","true · 루프 본문"),T("false · ループの次へ","false · after loop","false · después del bucle","false · 到循环之后","false · 루프 다음으로")),
+            DoStatementSyntax Do=>new(new(T("do · 最初に本体","do · body first","do · primero el cuerpo","do · 先执行主体","do · 먼저 본문"),Do.DoKeyword.Span),
+                [Body(T("本体","Body","Cuerpo","主体","본문"),Do.Statement),Condition("while",Do.Condition),Body(T("true ↺ 本体へ","true ↺ to body","true ↺ al cuerpo","true ↺ 回到主体","true ↺ 본문으로"),Do.Statement),Next(T("false · ループの次へ","false · after loop","false · después del bucle","false · 到循环之后","false · 루프 다음으로"))]),
+            ForStatementSyntax For when For.Condition is {} Test=>Loop(Condition("for",Test),For.Statement,T("true · ループ本体","true · loop body","true · cuerpo del bucle","true · 循环体","true · 루프 본문"),T("false · ループの次へ","false · after loop","false · después del bucle","false · 到循环之后","false · 루프 다음으로")),
+            ForStatementSyntax For=>new(new(T("for · 条件式なし","for · no condition","for · sin condición","for · 无条件","for · 조건식 없음"),For.ForKeyword.Span),
+                [Body(T("ループ本体","Loop body","Cuerpo del bucle","循环体","루프 본문"),For.Statement),new(T("反復 ↺ 本体へ","Repeat ↺ to body","Repetir ↺ al cuerpo","重复 ↺ 回到主体","반복 ↺ 본문으로"),For.Statement.GetFirstToken().Span)]),
             CommonForEachStatementSyntax Each=>new(Condition("foreach",Each.Expression),
-                [Body("次の要素あり · ループ本体",Each.Statement),Next("要素なし · ループの次へ"),
-                    new("反復 ↺ 次の要素を確認",Each.Expression.Span)],Fork:true),
+                [Body(T("次の要素あり · ループ本体","More items · loop body","Hay más · cuerpo del bucle","有下一个元素 · 循环体","다음 요소 있음 · 루프 본문"),Each.Statement),Next(T("要素なし · ループの次へ","No more · after loop","Sin más · después del bucle","无元素 · 到循环之后","요소 없음 · 루프 다음으로")),
+                    new(T("反復 ↺ 次の要素を確認","Repeat ↺ check next item","Repetir ↺ siguiente elemento","重复 ↺ 检查下一个元素","반복 ↺ 다음 요소 확인"),Each.Expression.Span)],Fork:true),
             SwitchStatementSyntax Switch=>new(Condition("switch",Switch.Expression),
                 Switch.Sections.SelectMany(S=>S.Labels.Select(L=>new FlowTarget(L.ToString(),L.Span)))
-                    .Concat(Switch.Sections.Any(S=>S.Labels.Any(L=>L is DefaultSwitchLabelSyntax))?[]:[Next("一致なし · switch の次へ")]),
+                    .Concat(Switch.Sections.Any(S=>S.Labels.Any(L=>L is DefaultSwitchLabelSyntax))?[]:[Next(T("一致なし · switch の次へ","No match · after switch","Sin coincidencia · después del switch","无匹配 · 到 switch 之后","일치 없음 · switch 다음으로"))]),
                 Fork:Switch.Sections.Sum(S=>S.Labels.Count)==2&&Switch.Sections.Any(S=>S.Labels.Any(L=>L is DefaultSwitchLabelSyntax))),
             SwitchExpressionSyntax Switch=>new(Condition("switch",Switch.GoverningExpression),
                 Switch.Arms.Select(Arm=>new FlowTarget(Arm.Pattern+(Arm.WhenClause is {} When?" "+When:"")+" → "+Arm.Expression,Arm.Expression.Span)),

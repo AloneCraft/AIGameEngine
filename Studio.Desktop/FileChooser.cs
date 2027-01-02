@@ -1,5 +1,6 @@
 using System.Runtime.InteropServices;
 using System.Runtime.Versioning;
+using static AIGameEngine.Contracts.UiText;
 
 namespace AIGameEngine.Studio;
 
@@ -56,12 +57,12 @@ internal static class FileChooser{
         try{
             Marshal.WriteInt16(Letters,0);
             var Asked=new Request{
-                Size=Marshal.SizeOf<Request>(),Owner=Owner,Filter=$"{Title}（{Patterns}）\0{Patterns}\0",FilterIndex=1,
+                Size=Marshal.SizeOf<Request>(),Owner=Owner,Filter=T($"{Title}（{Patterns}）\0{Patterns}\0",$"{Title} ({Patterns})\0{Patterns}\0",$"{Title} ({Patterns})\0{Patterns}\0",$"{Title}（{Patterns}）\0{Patterns}\0",$"{Title} ({Patterns})\0{Patterns}\0"),FilterIndex=1,
                 File=Letters,MostFile=MostLetters,Title=Title,Flags=AllowMany|PathMustExist|FileMustExist|KeepFolder|Explorer,
             };
             if(!GetOpenFileName(ref Asked)){
                 var Code=CommDlgExtendedError();
-                if(Code!=0){throw new IOException($"ファイルを選ぶ画面を出せませんでした（{Code}）。");}
+                if(Code!=0){throw new IOException(T($"ファイルを選ぶ画面を出せませんでした（{Code}）。",$"Couldn't open the file chooser ({Code}).",$"No se pudo abrir el selector de archivos ({Code}).",$"无法打开文件选择画面（{Code}）。",$"파일 선택 화면을 열지 못했습니다({Code})."));}
                 return [];
             }
             return Split(Marshal.PtrToStringUni(Letters,MostLetters));

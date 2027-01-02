@@ -1,6 +1,7 @@
 using System.Numerics;
 using AIGameEngine.Authoring;
 using AIGameEngine.Authoring.Dcc;
+using static AIGameEngine.Contracts.UiText;
 
 namespace AIGameEngine.Studio;
 
@@ -30,7 +31,7 @@ public sealed partial class StudioPage{
     private string WithLook(string Expanded)=>
         this.AppliedLook is {Reshaped:false} Applied&&Applied.Source==Expanded?Applied.Text:Expanded;
     private string LookNotice()=>
-        this.AppliedLook is {Reshaped:true}?"この見た目は、まだシーンにない部品を使うので、軽い表示で出します。シーンに保存すると、ゲームと同じ表示になります。":"";
+        this.AppliedLook is {Reshaped:true}?T("この見た目は、まだシーンにない部品を使うので、軽い表示で出します。シーンに保存すると、ゲームと同じ表示になります。","This look uses parts not yet in the scene, so it is shown in light mode. Save it to the scene to see it as in the game.","Este aspecto usa partes que aún no están en la escena; se muestra en vista ligera. Guárdalo en la escena para verlo como en el juego.","此外观使用了场景中尚无的部件，以轻量显示呈现。保存到场景后即与游戏显示一致。","이 외형은 아직 씬에 없는 부품을 사용하므로 가벼운 표시로 보여 줍니다. 씬에 저장하면 게임과 같게 표시됩니다."):"";
 
     /// <summary>つまみを動かす間に続けて呼ばれても、途中の分は飛ばし、最後の分を必ず出す。</summary>
     private async void ApplyLook(){
@@ -56,7 +57,7 @@ public sealed partial class StudioPage{
         }catch(OperationCanceledException){}
         catch(Exception Error)when(!global::AIGameEngine.Contracts.ExceptionGuard.IsFatal(Error)){
             this.EndLook();
-            this.Status.Text="3D 画面に見た目を出せません。"+Error.Message;
+            this.Status.Text=T("3D 画面に見た目を出せません。","Cannot show the look in the 3D view. ","No se puede mostrar el aspecto en la vista 3D. ","无法在 3D 画面中显示外观。","3D 화면에 외형을 표시할 수 없습니다. ")+Error.Message;
         }finally{this.LookWorking=false;}
     }
     private void EndLook(){

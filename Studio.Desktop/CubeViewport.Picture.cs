@@ -1,6 +1,7 @@
 using System.Numerics;
 using Silk.NET.WebGPU;
 using Uno.WinUI.Graphics3DWebGpu;
+using static AIGameEngine.Contracts.UiText;
 
 namespace AIGameEngine.Studio;
 
@@ -84,9 +85,9 @@ internal sealed unsafe partial class CubeViewport{
             Usage=TextureUsage.TextureBinding|TextureUsage.CopyDst,
         };
         this.PictureTexture=Api.DeviceCreateTexture(Context.Device,&Spec);
-        if(this.PictureTexture==null){throw new InvalidOperationException("ゲームの絵を置く場所を作成できません。");}
+        if(this.PictureTexture==null){throw new InvalidOperationException(T("ゲームの絵を置く場所を作成できません。","Cannot create a surface for the game image.","No se puede crear la superficie para la imagen del juego.","无法创建游戏画面的缓冲区。","게임 그림을 둘 공간을 만들 수 없습니다."));}
         this.PictureView=Api.TextureCreateView(this.PictureTexture,null);
-        if(this.PictureView==null){throw new InvalidOperationException("ゲームの絵をシェーダーへ渡せません。");}
+        if(this.PictureView==null){throw new InvalidOperationException(T("ゲームの絵をシェーダーへ渡せません。","Cannot pass the game image to the shader.","No se puede pasar la imagen del juego al shader.","无法将游戏画面传给着色器。","게임 그림을 셰이더에 전달할 수 없습니다."));}
         (this.PictureWidth,this.PictureHeight)=(Width,Height);
         // 置き場所が替わったので、表示のシェーダーへ渡し直す。
         if(this.DisplayGroup!=null){Api.BindGroupRelease(this.DisplayGroup);this.DisplayGroup=null;}

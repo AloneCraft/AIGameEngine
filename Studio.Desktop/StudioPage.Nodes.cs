@@ -79,8 +79,8 @@ public sealed partial class StudioPage{
         Line.Children.Add(Label);
         var Eye=new UiIcon("eye"){Foreground=Ui.Brush("UiSub")};
         var Look=new Border{Child=Eye,Background=Ui.Brush("UiClear")};
-        AutomationProperties.SetName(Look,Entry.Name+"の表示");
-        ToolTipService.SetToolTip(Look,"3D 画面での表示を切り替える（ゲームには影響しません）");
+        AutomationProperties.SetName(Look,Entry.Name+T("の表示"," visibility"," visibilidad"," 的显示"," 표시"));
+        ToolTipService.SetToolTip(Look,T("3D 画面での表示を切り替える（ゲームには影響しません）","Toggle visibility in the 3D view (does not affect the game)","Mostrar u ocultar en la vista 3D (no afecta al juego)","切换 3D 画面中的显示（不影响游戏）","3D 화면 표시 전환(게임에는 영향 없음)"));
         Look.PointerPressed+=(_,Args)=>{
             Args.Handled=true;
             this.ToggleNodeView(Entry.Id);
@@ -284,7 +284,7 @@ public sealed partial class StudioPage{
         if(this.EndRename!=null||this.FindNode(this.ActiveNodeId) is not {} Node){return;}
         if(!InDetail&&!this.Nodes.Items.Contains(Node.Row)){this.SelectNode(Node.Entry.Id);}
         var Input=new TextBox{Text=Node.Entry.Name,Background=Ui.Brush("UiVioletDim")};
-        AutomationProperties.SetName(Input,"名前");
+        AutomationProperties.SetName(Input,T("名前","Name","Nombre","名称","이름"));
         var Label=Node.Label;
         if(InDetail){Label=this.EntityTitle;}
         var Owner=(Grid)Label.Parent;
@@ -302,7 +302,7 @@ public sealed partial class StudioPage{
                 var BeforeText=this.Code.Text;
                 var AfterText=SceneEditing.RenameNode(Doc with{Text=BeforeText},Node.Entry.Id,Name);
                 this.Code.Text=AfterText;
-                this.RecordSceneHistory(Doc.Path,"rename",Name+" へ名前変更",$"{Node.Entry.Name} → {Name}",BeforeText,AfterText,Node.Entry.Id,Node.Entry.Id);
+                this.RecordSceneHistory(Doc.Path,"rename",Name+T(" へ名前変更",": renamed",": renombrado","：重命名","(으)로 이름 변경"),$"{Node.Entry.Name} → {Name}",BeforeText,AfterText,Node.Entry.Id,Node.Entry.Id);
             }catch(Exception Error)when(Error is IOException or InvalidDataException or System.Text.Json.JsonException){
                 this.ShowError(Error);
                 return;
@@ -314,7 +314,7 @@ public sealed partial class StudioPage{
             this.EntityTitle.Text=Name;
             this.ShowUnsaved();
             if(this.Docks.IsShown(TimelinePane)){this.RefreshTimelineView();}
-            this.Status.Text="名前を "+Name+" に変えました";
+            this.Status.Text=T("名前を ","Renamed to ","Renombrado a ","名称已改为 ","이름을 ")+Name+T(" に変えました","","","。","(으)로 바꿨습니다");
         };
         void Finish(bool Keep,bool Back){
             this.EndRename?.Invoke(Keep);

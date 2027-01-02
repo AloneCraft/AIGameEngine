@@ -2,6 +2,7 @@ using System.Text.Json;
 using Microsoft.UI.Xaml.Input;
 using Windows.System;
 using AIGameEngine.Authoring;
+using static AIGameEngine.Contracts.UiText;
 
 namespace AIGameEngine.Studio;
 
@@ -24,7 +25,7 @@ public sealed partial class StudioPage{
         this.CodeSession?.Dispose();this.CodeSession=null;this.OpenUri=null;this.SentText=null;
     }
     private async Task<(CSharpSession Server,string Uri,string Text,int Cursor)> Context(CancellationToken Token){
-        if(!this.CanAnalyze){throw new InvalidOperationException("C# ファイルを開いてください。");}
+        if(!this.CanAnalyze){throw new InvalidOperationException(T("C# ファイルを開いてください。","Open a C# file.","Abre un archivo C#.","请打开 C# 文件。","C# 파일을 여세요."));}
         var GameDir=this.Workspace.GameDirectory(this.Game!);
         var Uri=CSharpSession.UriOf(Path.Combine(GameDir,this.Current!.Path));
         var Text=this.Code.Text;var Cursor=Math.Clamp(this.Code.SelectionStart,0,Text.Length);
@@ -57,7 +58,7 @@ public sealed partial class StudioPage{
             this.Put(this.Suggestions,this.CaretPoint(this.Code.SelectionStart));
             this.DescribeSuggestion(this.Suggestions,null);
         }
-        if(Items.Length==0){this.Status.Text="該当する候補はありません。";}
+        if(Items.Length==0){this.Status.Text=T("該当する候補はありません。","No suggestions.","No hay sugerencias.","没有匹配的候选。","해당하는 후보가 없습니다.");}
     }
     private async void DescribeSuggestion(object Sender,SelectionChangedEventArgs? Args){
         if(this.Suggestions.SelectedItem is not Choice{Explain:{} Explain} Item){return;}
@@ -170,7 +171,7 @@ public sealed partial class StudioPage{
         if(!this.Matches(C.Uri,C.Text)){return;}
         if(R.ValueKind!=JsonValueKind.Object||!R.TryGetProperty("signatures",out var Items)||Items.GetArrayLength()==0){
             this.HideHint();
-            this.Status.Text="この場所に引数の説明はありません。";
+            this.Status.Text=T("この場所に引数の説明はありません。","No parameter help here.","No hay ayuda de parámetros aquí.","此处没有参数说明。","이 위치에는 매개변수 설명이 없습니다.");
             return;
         }
         var Active=R.TryGetProperty("activeSignature",out var S)&&S.ValueKind==JsonValueKind.Number?S.GetInt32():0;
@@ -211,7 +212,7 @@ public sealed partial class StudioPage{
         if(Choices.Length==1&&!References){await Choices[0].Pick();}else{this.Present(Choices);}
     }
     private async Task OpenLocation(Uri Uri,JsonElement Position){
-        if(!Uri.IsFile){throw new IOException("この定義は読み取り可能なローカルファイルにありません。");}
+        if(!Uri.IsFile){throw new IOException(T("この定義は読み取り可能なローカルファイルにありません。","This definition is not in a readable local file.","La definición no está en un archivo local legible.","该定义不在可读取的本地文件中。","이 정의는 읽을 수 있는 로컬 파일에 없습니다."));}
         var Relative=Path.GetRelativePath(this.Workspace.GameDirectory(this.Game!),Uri.LocalPath).Replace('\\','/');
         if(this.LibraryFiles.Contains(Relative,StringComparer.OrdinalIgnoreCase)){
             if(!this.OpenFile(Relative)){return;}
@@ -220,7 +221,7 @@ public sealed partial class StudioPage{
             var Lines=await File.ReadAllLinesAsync(Uri.LocalPath,this.Lifetime.Token);
             var At=Position.GetProperty("line").GetInt32();
             var Excerpt=string.Join("\n",Lines.Skip(Math.Max(0,At-4)).Take(16));
-            await new UiDialog{XamlRoot=this.DialogRoot,Title=$"{Path.GetFileName(Uri.LocalPath)} · {At+1}",Content=new TextBox{Text=Excerpt,IsReadOnly=true,AcceptsReturn=true},CloseButtonText="閉じる"}.ShowAsync();
+            await new UiDialog{XamlRoot=this.DialogRoot,Title=$"{Path.GetFileName(Uri.LocalPath)} · {At+1}",Content=new TextBox{Text=Excerpt,IsReadOnly=true,AcceptsReturn=true},CloseButtonText=T("閉じる","Close","Cerrar","关闭","닫기")}.ShowAsync();
         }
     }
     private async Task<JsonElement[]> CheckDiagnostics(CSharpSession Server,string Uri){
@@ -229,7 +230,7 @@ public sealed partial class StudioPage{
             if(Report.TryGetProperty("items",out var Items)){return Items.EnumerateArray().ToArray();}
         }
         if(Server.Diagnostics.TryGetValue(Uri,out var Existing)){return Existing.EnumerateArray().ToArray();}
-        throw new InvalidOperationException("言語サーバーが解析中です。解析後に「検査」を選んでください。");
+        throw new InvalidOperationException(T("言語サーバーが解析中です。解析後に「検査」を選んでください。","The language server is analyzing. Choose \"Check\" after it finishes.","El servidor de lenguaje está analizando. Elige \"Revisar\" después.","语言服务器正在分析。完成后请选择“检查”。","언어 서버가 분석 중입니다. 분석 후 \"검사\"를 선택하세요."));
     }
     private async void InspectCode(object Sender,RoutedEventArgs Args)=>await this.GuardCode(async ()=>{
         this.HideSuggestions();
@@ -245,7 +246,7 @@ public sealed partial class StudioPage{
                 return Task.CompletedTask;
             });
         }));
-        this.Status.Text=$"コード検査 · {Issues.Length} 件";
+        this.Status.Text=T($"コード検査 · {Issues.Length} 件",$"Code check · {Issues.Length} issues",$"Revisión de código · {Issues.Length}",$"代码检查 · {Issues.Length} 项",$"코드 검사 · {Issues.Length}건");
     });
     private Dictionary<string,Document> Snapshot(){
         return this.Workspace.Inspect(this.Game!).Files.Where(F=>F.EndsWith(".cs",StringComparison.OrdinalIgnoreCase))
@@ -254,8 +255,8 @@ public sealed partial class StudioPage{
     private async void RenameSymbol(object Sender,RoutedEventArgs Args)=>await this.GuardCode(async ()=>{
         this.HideSuggestions();var Caret=this.Code.SelectionStart;this.SavePending();this.Code.Select(Caret,0);
         var C=await this.Context(this.Lifetime.Token);
-        var Name=new TextBox{Header="新しい識別子"};
-        var Dialog=new UiDialog{XamlRoot=this.DialogRoot,Title="シンボルをリネーム",Content=Name,PrimaryButtonText="変更を確認",CloseButtonText="戻る"};
+        var Name=new TextBox{Header=T("新しい識別子","New identifier","Nuevo identificador","新标识符","새 식별자")};
+        var Dialog=new UiDialog{XamlRoot=this.DialogRoot,Title=T("シンボルをリネーム","Rename symbol","Renombrar símbolo","重命名符号","기호 이름 바꾸기"),Content=Name,PrimaryButtonText=T("変更を確認","Review changes","Revisar cambios","查看更改","변경 확인"),CloseButtonText=T("戻る","Back","Volver","返回","돌아가기")};
         if(await Dialog.ShowAsync()!=ContentDialogResult.Primary||string.IsNullOrWhiteSpace(Name.Text)){return;}
         var Before=this.Snapshot();
         var Edit=await C.Server.Request("textDocument/rename",new{textDocument=new{uri=C.Uri},position=CSharpSession.Position(C.Text,C.Cursor),newName=Name.Text},this.Lifetime.Token);
@@ -280,37 +281,37 @@ public sealed partial class StudioPage{
             new Choice(A.GetProperty("title").GetString()!,async ()=>{
                 var Action=A;
                 if(!Action.TryGetProperty("edit",out _)){Action=await C.Server.Request("codeAction/resolve",A,this.Lifetime.Token);}
-                if(!Action.TryGetProperty("edit",out var Edit)){throw new IOException("この修正には別のエディターコマンドが必要です。");}
+                if(!Action.TryGetProperty("edit",out var Edit)){throw new IOException(T("この修正には別のエディターコマンドが必要です。","This fix requires another editor command.","Esta corrección requiere otro comando del editor.","此修复需要其他编辑器命令。","이 수정에는 다른 편집기 명령이 필요합니다."));}
                 if(this.Matches(C.Uri,C.Text)){await this.ApplyWorkspaceEdit(Edit,Before);}
             })));
     });
     private async Task ApplyWorkspaceEdit(JsonElement Edit,Dictionary<string,Document> Before){
-        if(Edit.ValueKind!=JsonValueKind.Object){this.Status.Text="変更箇所はありません。";return;}
+        if(Edit.ValueKind!=JsonValueKind.Object){this.Status.Text=T("変更箇所はありません。","Nothing to change.","No hay cambios.","没有需要更改的内容。","변경할 곳이 없습니다.");return;}
         var Name=this.Game!;
         var Prepared=new List<(Document Before,string After)>();
         void Add(string Uri,JsonElement Edits){
             var FileUri=new Uri(Uri);
-            if(!FileUri.IsFile){throw new IOException("ゲーム内の C# ファイルのみ変更できます。");}
+            if(!FileUri.IsFile){throw new IOException(T("ゲーム内の C# ファイルのみ変更できます。","Only C# files inside the game can be changed.","Solo se pueden cambiar archivos C# del juego.","只能修改游戏内的 C# 文件。","게임 안의 C# 파일만 변경할 수 있습니다."));}
             var Relative=Path.GetRelativePath(this.Workspace.GameDirectory(Name),FileUri.LocalPath).Replace('\\','/');
-            if(!Before.TryGetValue(Relative,out var Doc)||Prepared.Any(P=>P.Before.Path==Relative)){throw new IOException("ゲーム外、または重複した編集対象です。 "+Relative);}
+            if(!Before.TryGetValue(Relative,out var Doc)||Prepared.Any(P=>P.Before.Path==Relative)){throw new IOException(T("ゲーム外、または重複した編集対象です。 ","Edit target is outside the game or duplicated. ","Destino fuera del juego o duplicado. ","编辑目标在游戏外或重复。 ","게임 밖이거나 중복된 편집 대상입니다. ")+Relative);}
             Prepared.Add((Doc,CSharpSession.Edit(Doc.Text,Edits.EnumerateArray())));
         }
         if(Edit.TryGetProperty("documentChanges",out var Changes)){
             foreach(var Change in Changes.EnumerateArray()){
-                if(!Change.TryGetProperty("textDocument",out var Doc)){throw new IOException("ファイルの作成・移動・削除を伴う修正には対応していません。");}
+                if(!Change.TryGetProperty("textDocument",out var Doc)){throw new IOException(T("ファイルの作成・移動・削除を伴う修正には対応していません。","Fixes that create, move or delete files are not supported.","No se admiten correcciones que creen, muevan o borren archivos.","不支持会新建、移动或删除文件的修复。","파일 생성·이동·삭제가 필요한 수정은 지원하지 않습니다."));}
                 Add(Doc.GetProperty("uri").GetString()!,Change.GetProperty("edits"));
             }
         }else if(Edit.TryGetProperty("changes",out var Files)){
             foreach(var Pair in Files.EnumerateObject()){Add(Pair.Name,Pair.Value);}
         }
-        if(Prepared.Count==0){this.Status.Text="変更箇所はありません。";return;}
+        if(Prepared.Count==0){this.Status.Text=T("変更箇所はありません。","Nothing to change.","No hay cambios.","没有需要更改的内容。","변경할 곳이 없습니다.");return;}
         var Summary=string.Join("\n",Prepared.Select(P=>P.Before.Path));
-        if(await new UiDialog{XamlRoot=this.DialogRoot,Title=$"{Prepared.Count} ファイルの変更を適用",Content=new TextBlock{Text=Summary,TextWrapping=TextWrapping.Wrap},PrimaryButtonText="適用",CloseButtonText="戻る"}.ShowAsync()!=ContentDialogResult.Primary){return;}
-        if(Name!=this.Game||this.HasChanges){throw new IOException("編集中の内容が変わりました。もう一度実行してください。");}
+        if(await new UiDialog{XamlRoot=this.DialogRoot,Title=T($"{Prepared.Count} ファイルの変更を適用",$"Apply changes to {Prepared.Count} files",$"Aplicar cambios a {Prepared.Count} archivos",$"应用 {Prepared.Count} 个文件的更改",$"파일 {Prepared.Count}개의 변경 적용"),Content=new TextBlock{Text=Summary,TextWrapping=TextWrapping.Wrap},PrimaryButtonText=T("適用","Apply","Aplicar","应用","적용"),CloseButtonText=T("戻る","Back","Volver","返回","돌아가기")}.ShowAsync()!=ContentDialogResult.Primary){return;}
+        if(Name!=this.Game||this.HasChanges){throw new IOException(T("編集中の内容が変わりました。もう一度実行してください。","The content being edited changed. Run it again.","El contenido cambió. Vuelve a ejecutarlo.","编辑中的内容已变化。请重新执行。","편집 중인 내용이 바뀌었습니다. 다시 실행하세요."));}
         this.Workspace.SaveRefactoring(Name,Prepared);
         this.CloseLanguage();
         if(this.Current!=null){this.Display(this.Workspace.Read(Name,this.Current.Path));}
-        this.Status.Text=$"{Prepared.Count} ファイルに反映しました";
+        this.Status.Text=T($"{Prepared.Count} ファイルに反映しました",$"Applied to {Prepared.Count} files",$"Aplicado a {Prepared.Count} archivos",$"已应用到 {Prepared.Count} 个文件",$"파일 {Prepared.Count}개에 반영했습니다");
         this.Feedback("saved",this.StatusPanel);
     }
 }

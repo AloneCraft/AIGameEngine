@@ -2,6 +2,7 @@ using System.Numerics;
 using AIGameEngine.Authoring;
 using AIGameEngine.Authoring.Dcc;
 using AIGameEngine.Runtime.Behaviour;
+using static AIGameEngine.Contracts.UiText;
 
 namespace AIGameEngine.Studio;
 
@@ -17,7 +18,7 @@ public sealed partial class StudioPage{
     private void ToggleTimelineSync(object Sender,RoutedEventArgs Args)=>this.Command(Sender,()=>{
         if(this.TimelineCameraToggle.IsChecked==true&&this.Timeline.CameraCuts.Count==0){
             this.TimelineCameraToggle.IsChecked=false;
-            throw new InvalidOperationException("カットがありません。「カット」でカメラを足してください。");
+            throw new InvalidOperationException(T("カットがありません。「カット」でカメラを足してください。","There are no cuts. Add a camera with “Cut”.","No hay planos. Añade una cámara con «Plano».","没有镜头。请用“镜头”添加相机。","컷이 없습니다. “컷”에서 카메라를 추가하세요."));
         }
         this.ShowTimelineInScene();
     });
@@ -46,7 +47,7 @@ public sealed partial class StudioPage{
             }
         }catch(Exception Error)when(!global::AIGameEngine.Contracts.ExceptionGuard.IsFatal(Error)){
             this.ClearTimelineInScene();
-            this.Status.Text="3D 画面に時刻の値を出せません。"+Error.Message;
+            this.Status.Text=T("3D 画面に時刻の値を出せません。","Can't apply the values at this time to the 3D view.","No se pueden aplicar los valores de este instante a la vista 3D.","无法在 3D 画面显示该时刻的值。","3D 화면에 그 시각의 값을 보일 수 없습니다.")+Error.Message;
         }finally{this.TimelineShowing=false;}
     }
 
