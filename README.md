@@ -75,7 +75,7 @@ dotnet run --project Studio.Desktop/Studio.Desktop.csproj -- --serve-studio <www
 
 同じ相対パスにプロジェクトとテンプレートの両方のモデルがある場合は、プロジェクトのモデルを優先します。プロジェクト側に `.meta` がなければテンプレート側のメタデータを使い、シーンで使うアセット ID を引き継ぎます。
 
-作ったゲームは、このエンジンのソースを直接読んで組み立てます。エンジンの場所はゲームの `.aige.local.props` に記録します。エンジンを直すと、すべてのゲームの次の組み立てに反映されます。`packaging/Sdk` の SDK の荷物は、今のプロジェクト構成に追い付いておらず、作れません。組み立ての前に、次のコマンドで Studio を用意します。
+作ったゲームは、このエンジンのソースを直接読んで組み立てます。エンジンの場所はゲームの `.aige.local.props` に記録します。エンジンを直すと、すべてのゲームの次の組み立てに反映されます。組み立ての前に、次のコマンドで Studio を用意します。
 
 ```powershell
 dotnet build Studio.Desktop/Studio.Desktop.csproj -c Debug
