@@ -1,5 +1,6 @@
 using System.Text.Json;
 using System.Text.Json.Nodes;
+using static AIGameEngine.Contracts.UiText;
 
 namespace AIGameEngine.Authoring.Dcc;
 
@@ -19,17 +20,17 @@ public static class DccTimelineRuntime{
     private static readonly string[] SpaceAxes=["R","U","F"];
     private static readonly string[] ColorAxes=["R","G","B"];
 
-    public static IReadOnlyList<DccTimelineItem> Items{get;}=[
-        new("Position","位置",SpaceAxes,"m"),
-        new("Rotation","回転",SpaceAxes,"度"),
-        new("Scale","大きさ",SpaceAxes,"倍"),
-        new("Color","色",ColorAxes,""),
-        new("Emissive","光る色",ColorAxes,""),
-        new("Light","光の明るさ",[],"lm"),
-        new("Fov","画角",[],"度"),
-        new("Visible","表示（1 で見せる、0 で隠す）",[],""),
-        new("Morph","形の変化",[],""),
-        new("Effect","効果の時刻",[],"秒"),
+    public static IReadOnlyList<DccTimelineItem> Items=>[
+        new("Position",T("位置","Position","Posición","位置","위치"),SpaceAxes,"m"),
+        new("Rotation",T("回転","Rotation","Rotación","旋转","회전"),SpaceAxes,T("度","deg","grados","度","도")),
+        new("Scale",T("大きさ","Scale","Escala","大小","크기"),SpaceAxes,T("倍","×","×","倍","배")),
+        new("Color",T("色","Color","Color","颜色","색"),ColorAxes,""),
+        new("Emissive",T("光る色","Emissive color","Color emisivo","发光颜色","발광 색"),ColorAxes,""),
+        new("Light",T("光の明るさ","Light intensity","Intensidad de luz","光亮度","빛 밝기"),[],"lm"),
+        new("Fov",T("画角","Field of view","Campo de visión","视角","화각"),[],T("度","deg","grados","度","도")),
+        new("Visible",T("表示（1 で見せる、0 で隠す）","Visibility (1 shows, 0 hides)","Visibilidad (1 muestra, 0 oculta)","显示（1 显示，0 隐藏）","표시(1은 보임, 0은 숨김)"),[],""),
+        new("Morph",T("形の変化","Morph","Morfismo","形状变化","형태 변화"),[],""),
+        new("Effect",T("効果の時刻","Effect time","Tiempo del efecto","效果时刻","효과 시각"),[],T("秒","s","s","秒","초")),
     ];
 
     /// <summary>トラックの名前「物の名前.項目」または「物の名前.項目.軸」を分ける。</summary>
@@ -71,7 +72,7 @@ public static class DccTimelineRuntime{
     public static DccRuntimeSequence Export(DccTimelineDocument Document){
         ArgumentNullException.ThrowIfNull(Document);
         var Sequence=Document.Sequence;
-        if(Sequence.LengthTicks<1){throw new InvalidOperationException("演出の長さは 1 以上にしてください。");}
+        if(Sequence.LengthTicks<1){throw new InvalidOperationException(T("演出の長さは 1 以上にしてください。","The sequence length must be 1 or more.","La duración de la secuencia debe ser 1 o más.","演出长度须为 1 以上。","연출 길이는 1 이상이어야 합니다."));}
         var Tracks=new JsonArray();
         var Targets=new List<string>();
         var Skipped=new List<string>();
@@ -79,7 +80,7 @@ public static class DccTimelineRuntime{
         foreach(var Track in Sequence.ScalarTracks){
             if(Track.Keys.Count==0){continue;}
             if(!TryParse(Track.TargetPath,out var Node,out var Item,out var Axis)){
-                Skipped.Add(Track.TargetPath+"：ゲームで動かせる項目ではありません");
+                Skipped.Add(Track.TargetPath+T("：ゲームで動かせる項目ではありません",": not a property the game can animate",": no es una propiedad que el juego pueda animar","：不是游戏中可以运动的项目",": 게임에서 움직일 수 있는 항목이 아닙니다"));
                 continue;
             }
             if(!Groups.TryGetValue((Node,Item),out var Parts)){
@@ -90,7 +91,7 @@ public static class DccTimelineRuntime{
         }
         foreach(var ((Node,Item),Parts) in Groups){
             if(Parts.Any(static Part=>Part==null)){
-                Skipped.Add($"{Node}.{Item}：軸の一部にしかキーがありません");
+                Skipped.Add(T($"{Node}.{Item}：軸の一部にしかキーがありません",$"{Node}.{Item}: only some axes have keys",$"{Node}.{Item}: solo algunos ejes tienen claves",$"{Node}.{Item}：只有部分轴有关键帧",$"{Node}.{Item}: 일부 축에만 키가 있습니다"));
                 continue;
             }
             Targets.Add(Node);

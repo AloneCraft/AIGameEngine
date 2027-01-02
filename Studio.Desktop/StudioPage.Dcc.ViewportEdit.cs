@@ -7,6 +7,7 @@ using Microsoft.UI.Xaml.Media;
 using Microsoft.UI.Xaml.Shapes;
 using SkiaSharp;
 using Windows.Foundation;
+using static AIGameEngine.Contracts.UiText;
 
 namespace AIGameEngine.Studio;
 
@@ -49,9 +50,9 @@ public sealed partial class StudioPage{
         DccRecipeBar Shape(string Label,string Name,DccViewportEditMode Mode)=>new(Label,this.CurrentGameDirectory,DccShapeRecipe.Folder,DccShapeRecipe.Suffix,Name,
             Json=>this.OpenViewportShape(Json,Mode),()=>this.NewViewportEdit(Mode),Report){Width=UiScale.Size(210)};
         return new(
-            Shape("粘土","ViewportSculpt",DccViewportEditMode.Sculpt),
-            Shape("カーブ","ViewportCurve",DccViewportEditMode.Curve3D),
-            new("姿勢",this.CurrentGameDirectory,DccPoseRecipe.Folder,DccPoseRecipe.Suffix,"ViewportPose",Json=>{
+            Shape(T("粘土","Clay","Arcilla","黏土","점토"),"ViewportSculpt",DccViewportEditMode.Sculpt),
+            Shape(T("カーブ","Curve","Curva","曲线","커브"),"ViewportCurve",DccViewportEditMode.Curve3D),
+            new(T("姿勢","Pose","Pose","姿势","자세"),this.CurrentGameDirectory,DccPoseRecipe.Folder,DccPoseRecipe.Suffix,"ViewportPose",Json=>{
                 this.ViewportEdit.Open(DccPoseRecipe.ReadJson(Json));
                 this.ShowViewportEdit();
             },()=>this.NewViewportEdit(DccViewportEditMode.BoneRig),Report){Width=UiScale.Size(210)});
@@ -66,8 +67,8 @@ public sealed partial class StudioPage{
     /// <summary>保存した形を開く。シーンに置いてあれば、動かした先の場所で編集する。</summary>
     private void OpenViewportShape(string Json,DccViewportEditMode Mode){
         var Recipe=DccShapeRecipe.ReadJson(Json);
-        if(Recipe.Kind==DccShapeKind.Curve&&Mode!=DccViewportEditMode.Curve3D){throw new InvalidOperationException($"「{Recipe.Name}」はカーブです。「3Dカーブ」に切り替えて開いてください。");}
-        if(Recipe.Kind==DccShapeKind.Sculpt&&Mode!=DccViewportEditMode.Sculpt){throw new InvalidOperationException($"「{Recipe.Name}」は粘土です。「粘土」に切り替えて開いてください。");}
+        if(Recipe.Kind==DccShapeKind.Curve&&Mode!=DccViewportEditMode.Curve3D){throw new InvalidOperationException(T($"「{Recipe.Name}」はカーブです。「3Dカーブ」に切り替えて開いてください。",$"“{Recipe.Name}” is a curve. Switch to “3D curve” and open it.",$"«{Recipe.Name}» es una curva. Cambia a «Curva 3D» y ábrela.",$"“{Recipe.Name}”是曲线。请切换到“3D 曲线”后打开。",$"“{Recipe.Name}”은(는) 커브입니다. “3D 커브”로 바꿔 여세요."));}
+        if(Recipe.Kind==DccShapeKind.Sculpt&&Mode!=DccViewportEditMode.Sculpt){throw new InvalidOperationException(T($"「{Recipe.Name}」は粘土です。「粘土」に切り替えて開いてください。",$"“{Recipe.Name}” is clay. Switch to “Clay” and open it.",$"«{Recipe.Name}» es arcilla. Cambia a «Arcilla» y ábrela.",$"“{Recipe.Name}”是黏土。请切换到“黏土”后打开。",$"“{Recipe.Name}”은(는) 점토입니다. “점토”로 바꿔 여세요."));}
         this.ViewportEdit.Open(Recipe);
         if(this.Current is {} Doc&&IsScenePath(Doc.Path)&&SceneEditing.PlaceOf(this.SceneForEdit(),DccAssetBridge.ShapeModelPath(Recipe.Name)) is {} Place){
             this.ViewportEdit.AnchorOrigin=new((float)Place.R,(float)Place.U,(float)Place.F);
@@ -102,7 +103,7 @@ public sealed partial class StudioPage{
         this.ViewportEdit.SetMode(DccViewportEditMode.None);
         this.SyncViewportEditUi();
         this.DrawViewportDirectEditOverlay();
-        this.Status.Text="直接編集を終えました。編集は、もう一度開くと続きから使えます。";
+        this.Status.Text=T("直接編集を終えました。編集は、もう一度開くと続きから使えます。","Direct editing finished. Open it again to continue.","Edición directa terminada. Vuelve a abrirla para continuar.","已结束直接编辑。再次打开可继续编辑。","직접 편집을 마쳤습니다. 다시 열면 이어서 편집할 수 있습니다.");
     });
 
     private void SelectViewportEditSculpt(object Sender,RoutedEventArgs Args)=>this.Command(Sender,()=>this.StartViewportDirectEdit(DccViewportEditMode.Sculpt));
@@ -111,14 +112,14 @@ public sealed partial class StudioPage{
 
     private void ToggleViewportSculptSubtract(object Sender,RoutedEventArgs Args){
         this.ViewportEdit.SculptSubtract=this.ViewportSculptSubToggle.IsChecked==true;
-        Ui.SetLabel(this.ViewportSculptSubToggle,this.ViewportEdit.SculptSubtract?"削る":"盛る");
+        Ui.SetLabel(this.ViewportSculptSubToggle,this.ViewportEdit.SculptSubtract?T("削る","Carve","Tallar","削减","깎기"):T("盛る","Build up","Añadir","堆叠","쌓기"));
         this.Status.Text=this.ViewportEdit.BuildSummary();
     }
 
     private void UndoViewportDirectEdit(object Sender,RoutedEventArgs Args)=>this.Command(Sender,()=>{
         if(this.ViewportEdit.Mode==DccViewportEditMode.Curve3D){
-            if(!this.ViewportEdit.RemoveCurvePoint()){throw new InvalidOperationException("管には 2 つの点が要ります。これ以上は消せません。");}
-        }else if(!this.ViewportEdit.UndoStrokes()){throw new InvalidOperationException("戻せる跡はありません。");}
+            if(!this.ViewportEdit.RemoveCurvePoint()){throw new InvalidOperationException(T("管には 2 つの点が要ります。これ以上は消せません。","A tube needs 2 points. No more can be deleted.","Un tubo necesita 2 puntos. No se pueden borrar más.","管道需要 2 个点，无法继续删除。","관에는 점 2개가 필요합니다. 더 지울 수 없습니다."));}
+        }else if(!this.ViewportEdit.UndoStrokes()){throw new InvalidOperationException(T("戻せる跡はありません。","No strokes left to undo.","No quedan trazos que deshacer.","没有可撤销的笔画。","되돌릴 획이 없습니다."));}
         this.ViewportEdited();
     });
 
@@ -132,12 +133,12 @@ public sealed partial class StudioPage{
             var Pose=DccAssetBridge.SavePoseAsset(this.CurrentGameDirectory(),this.ViewportEdit.ToPose(Name));
             this.RefreshFilesIfOpen();
             this.RecordDccHistory("ViewportEdit","姿勢の保存: "+Name,"Author",new Dictionary<string,string>{["LastAsset"]=Pose.RelativePath});
-            this.Status.Text=$"姿勢を保存しました · {Pose.RelativePath}。続きから直せますが、ゲームの動きとしてはまだ使えません";
+            this.Status.Text=T($"姿勢を保存しました · {Pose.RelativePath}。続きから直せますが、ゲームの動きとしてはまだ使えません",$"Pose saved · {Pose.RelativePath}. You can keep editing it, but it can't be used as game motion yet",$"Pose guardada · {Pose.RelativePath}. Puedes seguir editándola, pero aún no sirve como animación del juego",$"姿势已保存 · {Pose.RelativePath}。可继续修改，但尚不能用作游戏动作",$"자세를 저장했습니다 · {Pose.RelativePath}. 이어서 고칠 수 있지만 아직 게임 동작으로는 쓸 수 없습니다");
             return;
         }
         var (Saved,Placed)=this.SaveShapeToScene(this.ViewportEdit.ToShape(Name));
-        if(Placed){this.Status.Text=$"保存し、編集した場所に当たり付きで置きました · {Saved.SidecarRelativePaths[0]}";}
-        else{this.Status.Text=$"保存しました。シーンを開いていないので、まだ置いていません · {Saved.SidecarRelativePaths[0]}";}
+        if(Placed){this.Status.Text=T($"保存し、編集した場所に当たり付きで置きました · {Saved.SidecarRelativePaths[0]}",$"Saved and placed with collision where you edited · {Saved.SidecarRelativePaths[0]}",$"Guardado y colocado con colisión donde lo editaste · {Saved.SidecarRelativePaths[0]}",$"已保存，并带碰撞体放在编辑位置 · {Saved.SidecarRelativePaths[0]}",$"저장하고 편집한 위치에 충돌 판정과 함께 놓았습니다 · {Saved.SidecarRelativePaths[0]}");}
+        else{this.Status.Text=T($"保存しました。シーンを開いていないので、まだ置いていません · {Saved.SidecarRelativePaths[0]}",$"Saved. Not placed yet because no scene is open · {Saved.SidecarRelativePaths[0]}",$"Guardado. Aún sin colocar: no hay escena abierta · {Saved.SidecarRelativePaths[0]}",$"已保存。未打开场景，尚未放置 · {Saved.SidecarRelativePaths[0]}",$"저장했습니다. 씬이 열려 있지 않아 아직 놓지 않았습니다 · {Saved.SidecarRelativePaths[0]}");}
     }));
 
     private void SyncViewportEditUi(){
@@ -166,16 +167,16 @@ public sealed partial class StudioPage{
         }
         if(IsClay){
             this.ViewportSculptSubToggle.Visibility=Visibility.Visible;
-            Ui.SetLabel(this.ViewportEditUndoButton,"1 つ戻す");
-            Add("太さ (m)",0.05,0.6,this.ViewportEdit.SculptRadius,Value=>this.ViewportEdit.SculptRadius=Value);
-            Add("強さ",0.05,1,this.ViewportEdit.SculptStrength,Value=>this.ViewportEdit.SculptStrength=Value);
+            Ui.SetLabel(this.ViewportEditUndoButton,T("1 つ戻す","Undo one","Deshacer uno","撤销一步","하나 되돌리기"));
+            Add(T("太さ (m)","Size (m)","Grosor (m)","粗细 (m)","굵기 (m)"),0.05,0.6,this.ViewportEdit.SculptRadius,Value=>this.ViewportEdit.SculptRadius=Value);
+            Add(T("強さ","Strength","Fuerza","强度","세기"),0.05,1,this.ViewportEdit.SculptStrength,Value=>this.ViewportEdit.SculptStrength=Value);
         }else if(Mode==DccViewportEditMode.Curve3D){
-            Ui.SetLabel(this.ViewportEditUndoButton,"点を消す");
-            Add("管の太さ (m)",0.03,0.5,this.ViewportEdit.CurveRadius,Value=>this.ViewportEdit.CurveRadius=Value);
+            Ui.SetLabel(this.ViewportEditUndoButton,T("点を消す","Delete point","Borrar punto","删除点","점 지우기"));
+            Add(T("管の太さ (m)","Tube thickness (m)","Grosor del tubo (m)","管道粗细 (m)","관 굵기 (m)"),0.03,0.5,this.ViewportEdit.CurveRadius,Value=>this.ViewportEdit.CurveRadius=Value);
         }else{
             this.ViewportEditUndoButton.Visibility=Visibility.Collapsed;
-            Add("身長 (m)",0.5,3,this.ViewportEdit.CharHeight,Value=>this.ViewportEdit.CharHeight=Value);
-            Options.Add(DccPaneParts.Check("足を床に付ける",this.ViewportEdit.GroundFeet,Value=>{
+            Add(T("身長 (m)","Height (m)","Estatura (m)","身高 (m)","키 (m)"),0.5,3,this.ViewportEdit.CharHeight,Value=>this.ViewportEdit.CharHeight=Value);
+            Options.Add(DccPaneParts.Check(T("足を床に付ける","Feet on floor","Pies al suelo","脚贴地面","발을 바닥에 붙이기"),this.ViewportEdit.GroundFeet,Value=>{
                 this.ViewportEdit.GroundFeet=Value;
                 this.ViewportEdited();
             }));

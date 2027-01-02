@@ -1,4 +1,5 @@
 using System.Text.Json.Nodes;
+using static AIGameEngine.Contracts.UiText;
 
 namespace AIGameEngine.Authoring;
 
@@ -31,7 +32,7 @@ public static partial class SceneEditing{
     public static string RemoveNode(Document Doc,string Id){
         var Scene=Parse(Doc);
         var Node=Find(Scene,Id);
-        if(Node.Parent is not JsonArray Siblings){throw new InvalidOperationException("一番上の物は削除できません。");}
+        if(Node.Parent is not JsonArray Siblings){throw new InvalidOperationException(T("一番上の物は削除できません。","The root object cannot be deleted.","No se puede borrar el objeto raíz.","无法删除最顶层对象。","맨 위 항목은 삭제할 수 없습니다."));}
         Siblings.Remove(Node);
         return Format(Scene);
     }
@@ -40,7 +41,7 @@ public static partial class SceneEditing{
     public static (string Text,string Id) DuplicateNode(Document Doc,string Id){
         var Scene=Parse(Doc);
         var Node=Find(Scene,Id);
-        if(Node.Parent is not JsonArray Siblings){throw new InvalidOperationException("一番上の物は複製できません。");}
+        if(Node.Parent is not JsonArray Siblings){throw new InvalidOperationException(T("一番上の物は複製できません。","The root object cannot be duplicated.","No se puede duplicar el objeto raíz.","无法复制最顶层对象。","맨 위 항목은 복제할 수 없습니다."));}
         var Copy=Node.DeepClone().AsObject();
         var Ids=new Dictionary<string,string>(StringComparer.Ordinal);
         foreach(var (Item,_) in Walk(Copy)){
@@ -59,9 +60,9 @@ public static partial class SceneEditing{
     public static string MoveNode(Document Doc,string Id,string ParentId){
         var Scene=Parse(Doc);
         var Node=Find(Scene,Id);
-        if(Node.Parent is not JsonArray Siblings){throw new InvalidOperationException("一番上の物は移せません。");}
+        if(Node.Parent is not JsonArray Siblings){throw new InvalidOperationException(T("一番上の物は移せません。","The root object cannot be moved.","No se puede mover el objeto raíz.","无法移动最顶层对象。","맨 위 항목은 옮길 수 없습니다."));}
         if(Walk(Node).Any(Entry=>(string?)Entry.Node["id"]==ParentId)){
-            throw new InvalidOperationException("自分や自分の子の下へは移せません。");
+            throw new InvalidOperationException(T("自分や自分の子の下へは移せません。","Cannot move it under itself or its children.","No se puede mover dentro de sí mismo o de sus hijos.","无法移到自身或其子级之下。","자신이나 자식 아래로는 옮길 수 없습니다."));
         }
         var Parent=Find(Scene,ParentId);
         Siblings.Remove(Node);
@@ -76,7 +77,7 @@ public static partial class SceneEditing{
         var Node=Find(Scene,Id);
         var Components=(Node["components"]??=new JsonArray()).AsArray();
         if(Components.OfType<JsonObject>().Any(C=>(string?)C["type"]==Type)){
-            throw new InvalidOperationException("この物には、その部品がすでにあります。");
+            throw new InvalidOperationException(T("この物には、その部品がすでにあります。","This object already has that component.","Este objeto ya tiene ese componente.","此对象已有该组件。","이것에는 그 부품이 이미 있습니다."));
         }
         Components.Add((JsonNode)Component(Type,new()));
         return Format(Scene);
@@ -87,7 +88,7 @@ public static partial class SceneEditing{
         var Scene=Parse(Doc);
         var Components=Find(Scene,Id)["components"] as JsonArray;
         var Target=Components?.OfType<JsonObject>().FirstOrDefault(C=>(string?)C["type"]==Type)
-            ??throw new InvalidOperationException("この物には、その部品がありません。");
+            ??throw new InvalidOperationException(T("この物には、その部品がありません。","This object does not have that component.","Este objeto no tiene ese componente.","此对象没有该组件。","이것에는 그 부품이 없습니다."));
         Components!.Remove(Target);
         return Format(Scene);
     }

@@ -1,3 +1,4 @@
+using static AIGameEngine.Contracts.UiText;
 namespace AIGameEngine.Authoring.Dcc;
 
 /// <param name="ChangedFiles">直したゲームのファイル。</param>
@@ -19,12 +20,12 @@ public static partial class DccAiCommandService{
         var GameDir=Workspace.GameDirectory(GameName);
         IReadOnlyList<string> Changed=[];
         DccAccessibilityReport Report;
-        var Summary="見やすさと操作を調べました: ";
+        var Summary=T("見やすさと操作を調べました: ","Checked readability and controls: ","Revisadas la legibilidad y los controles: ","已检查易读性和操作：","보기 편의와 조작을 확인했습니다: ");
         if(AutoRemediate){
             var Fixes=DccAccessibilityAuditor.PlanFixes(GameDir,Workspace.EngineRoot);
             Fixes.Apply();
             (Changed,Report)=(Fixes.Files,Fixes.After);
-            Summary=$"{Fixes.Changes.Count} か所を直して、調べ直しました: ";
+            Summary=T($"{Fixes.Changes.Count} か所を直して、調べ直しました: ",$"Fixed {Fixes.Changes.Count} items and checked again: ",$"Corregidos {Fixes.Changes.Count} puntos y revisado de nuevo: ",$"已修复 {Fixes.Changes.Count} 处并重新检查：",$"{Fixes.Changes.Count}곳을 고치고 다시 확인했습니다: ");
         }else{Report=DccAccessibilityAuditor.Audit(GameDir,Workspace.EngineRoot);}
         Summary+=Report.Summary;
         foreach(var Finding in Report.Findings.Where(static Finding=>Finding.State==DccAccessibilityState.Failed).Take(5)){Summary+="\n・"+Finding.Message;}

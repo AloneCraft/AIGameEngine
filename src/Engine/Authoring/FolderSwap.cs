@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using static AIGameEngine.Contracts.UiText;
 
 namespace AIGameEngine.Authoring;
 
@@ -23,7 +24,7 @@ public sealed class FolderSwap(string Place){
         try{FolderMove.Run(this.Next,Place);}
         catch(Exception Error)when(Error is IOException or UnauthorizedAccessException){
             if(Had){FolderMove.Run(this.Old,Place);}
-            throw new IOException("新しい中身に入れ替えられません。前の版を残しました。ほかのプログラムが使っていないか確かめて、もう一度行ってください。\n"+this.Next,Error);
+            throw new IOException(T("新しい中身に入れ替えられません。前の版を残しました。ほかのプログラムが使っていないか確かめて、もう一度行ってください。\n","Cannot swap in the new contents. The previous version was kept. Make sure no other program is using them and try again.\n","No se pudo sustituir por el contenido nuevo. Se conservó la versión anterior. Compruebe que ningún otro programa lo use e inténtelo de nuevo.\n","无法替换为新内容。已保留旧版本。请确认没有其他程序在使用，然后重试。\n","새 내용으로 바꿀 수 없습니다. 이전 버전을 남겼습니다. 다른 프로그램이 사용 중인지 확인하고 다시 해 주세요.\n")+this.Next,Error);
         }
         // 替わった後なので、前の中身を消せなくても失敗ではない。次の Begin が消す。
         try{if(Had){Directory.Delete(this.Old,recursive:true);}}

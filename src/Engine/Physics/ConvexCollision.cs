@@ -1,6 +1,7 @@
 using System.Numerics;
 using System.Text.Json;
 using AIGameEngine.Entities;
+using static AIGameEngine.Contracts.UiText;
 namespace AIGameEngine.Runtime.Physics;
 /// <summary>
 /// 素材のファイルに書いた凸の形を、当たりに使えるようにする。<see cref="Collider.Asset"/> に <c>Assets/</c> で始まる JSON の場所を書くと、ここで読む。
@@ -88,10 +89,10 @@ public sealed class ConvexCollisionCooker{
         var Indices=new List<int>();
         foreach(var Item in Load(FullPath)){
             var (Corners,Faces)=(Item.Vertices,Item.Indices);
-            if(Faces.Length==0&&!TryWrap(Item.Vertices,out Corners,out Faces)){throw new InvalidDataException("点を包む面を作れない凸の形。");}
+            if(Faces.Length==0&&!TryWrap(Item.Vertices,out Corners,out Faces)){throw new InvalidDataException(T("点を包む面を作れない凸の形。","A convex shape whose points cannot be enclosed by faces.","Forma convexa cuyos puntos no se pueden envolver con caras.","无法生成包住各点的面的凸形状。","점을 감싸는 면을 만들 수 없는 볼록 형상입니다."));}
             var First=Positions.Count;
             foreach(var Corner in Corners){
-                if(!Corner.TryToSingle(out var Point)){throw new InvalidDataException("凸の形の頂点が、数の範囲を超えている。");}
+                if(!Corner.TryToSingle(out var Point)){throw new InvalidDataException(T("凸の形の頂点が、数の範囲を超えている。","A convex shape vertex is outside the numeric range.","Un vértice de la forma convexa está fuera del rango numérico.","凸形状的顶点超出了数值范围。","볼록 형상의 꼭짓점이 수의 범위를 벗어났습니다."));}
                 Positions.Add(Point);
             }
             foreach(var Face in Faces){Indices.Add(First+Face);}
@@ -123,18 +124,18 @@ public sealed class ConvexCollisionCooker{
         var Result=new List<Hull>();
         foreach(var Item in Document.RootElement.GetProperty("convex").EnumerateArray()){
             var Numbers=Item.GetProperty("vertices");
-            if(Numbers.GetArrayLength()%3!=0){throw new InvalidDataException("凸の形の頂点は、3 つの数で 1 点にする。");}
+            if(Numbers.GetArrayLength()%3!=0){throw new InvalidDataException(T("凸の形の頂点は、3 つの数で 1 点にする。","Convex shape vertices take three numbers per point.","Los vértices de la forma convexa usan tres números por punto.","凸形状的顶点每个点用 3 个数表示。","볼록 형상의 꼭짓점은 수 3개가 한 점입니다."));}
             var Vertices=new Logical.Vector3[Numbers.GetArrayLength()/3];
             for(var Index=0;Index<Vertices.Length;Index++){Vertices[Index]=new(Number(Numbers[Index*3]),Number(Numbers[Index*3+1]),Number(Numbers[Index*3+2]));}
             int[]Indices=[];
             if(Item.TryGetProperty("indices",out var Faces)){Indices=[.. Faces.EnumerateArray().Select(static Value=>Value.GetInt32())];}
             Result.Add(new(Vertices,Indices));
         }
-        if(Result.Count==0){throw new InvalidDataException("凸の形が 1 つも無い。");}
+        if(Result.Count==0){throw new InvalidDataException(T("凸の形が 1 つも無い。","There is no convex shape.","No hay ninguna forma convexa.","没有任何凸形状。","볼록 형상이 하나도 없습니다."));}
         return [.. Result];
     }
     private static LogicalScalar Number(JsonElement Value){
-        if(!LogicalScalar.TryParseInvariant(Value.GetRawText(),out var Result)){throw new InvalidDataException("凸の形の頂点が、数の範囲を超えている。");}
+        if(!LogicalScalar.TryParseInvariant(Value.GetRawText(),out var Result)){throw new InvalidDataException(T("凸の形の頂点が、数の範囲を超えている。","A convex shape vertex is outside the numeric range.","Un vértice de la forma convexa está fuera del rango numérico.","凸形状的顶点超出了数值范围。","볼록 형상의 꼭짓점이 수의 범위를 벗어났습니다."));}
         return Result;
     }
 }

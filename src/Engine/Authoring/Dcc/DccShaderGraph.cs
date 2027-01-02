@@ -1,4 +1,5 @@
 using System.Text.Json;
+using static AIGameEngine.Contracts.UiText;
 
 namespace AIGameEngine.Authoring.Dcc;
 
@@ -64,7 +65,7 @@ public sealed partial class DccShaderGraphRecipe{
     public static DccShaderGraphRecipe ReadJson(string Json){
         ArgumentNullException.ThrowIfNull(Json);
         var Recipe=JsonSerializer.Deserialize(Json,DccRecipeJsonContext.Default.DccShaderGraphRecipe)
-            ??throw new InvalidDataException("ノードの編集データではありません。");
+            ??throw new InvalidDataException(T("ノードの編集データではありません。","This is not node edit data.","No son datos de edición de nodos.","不是节点编辑数据。","노드 편집 데이터가 아닙니다."));
         try{
             Recipe.Order();
         }catch(InvalidOperationException Error){
@@ -162,7 +163,7 @@ public sealed partial class DccShaderGraphRecipe{
                     new("fresnel","master","Emissive")
                 ]
             },
-            _=>throw new ArgumentException($"ノードの見本「{PresetName}」はありません。使える見本: hologram, lava, water, toon")
+            _=>throw new ArgumentException(T($"ノードの見本「{PresetName}」はありません。使える見本: hologram, lava, water, toon",$"There is no node sample “{PresetName}”. Available: hologram, lava, water, toon",$"No existe la muestra de nodos “{PresetName}”. Disponibles: hologram, lava, water, toon",$"没有节点示例“{PresetName}”。可用示例: hologram, lava, water, toon",$"노드 견본 '{PresetName}'은(는) 없습니다. 사용 가능: hologram, lava, water, toon"))
         };
     }
 }

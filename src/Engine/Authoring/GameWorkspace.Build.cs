@@ -1,6 +1,7 @@
 using System.Diagnostics;
 using System.Text;
 using System.Text.Json;
+using static AIGameEngine.Contracts.UiText;
 
 namespace AIGameEngine.Authoring;
 
@@ -96,12 +97,12 @@ public sealed partial class GameWorkspace{
     private Task<BuildResult> InvokeSdk(string Name,CancellationToken Token,string Target,bool LaunchAndroid=false,string? PublishDirectory=null,bool Aot=false,bool Release=false,bool Live=false,bool Recompile=false)=>
         Task.Run(()=>this.RunSdk(Name,Token,Target,LaunchAndroid,PublishDirectory,Aot,Release,Live,Recompile),CancellationToken.None);
     private async Task<BuildResult> RunSdk(string Name,CancellationToken Token,string Target,bool LaunchAndroid,string? PublishDirectory,bool Aot,bool Release,bool Live,bool Recompile){
-        if(Target is not ("Windows" or "Android" or "Browser")){throw new ArgumentException("Windows、Android、Browser からビルド対象を選んでください。",nameof(Target));}
-        if(Aot&&Target=="Windows"){throw new ArgumentException("AOT 構成は Android とブラウザーで利用できます。",nameof(Target));}
-        if(Target=="Windows"&&!OperatingSystem.IsWindows()){throw new PlatformNotSupportedException("Windows 版のゲームと D3D12 ランタイムのビルドには Windows が必要です。");}
+        if(Target is not ("Windows" or "Android" or "Browser")){throw new ArgumentException(T("Windows、Android、Browser からビルド対象を選んでください。","Choose the build target from Windows, Android or Browser.","Elija el destino entre Windows, Android o Browser.","请从 Windows、Android、Browser 中选择构建目标。","Windows, Android, Browser 중에서 빌드 대상을 고르세요."),nameof(Target));}
+        if(Aot&&Target=="Windows"){throw new ArgumentException(T("AOT 構成は Android とブラウザーで利用できます。","AOT configurations are available for Android and browsers.","La configuración AOT está disponible en Android y navegadores.","AOT 配置可用于 Android 和浏览器。","AOT 구성은 Android와 브라우저에서 쓸 수 있습니다."),nameof(Target));}
+        if(Target=="Windows"&&!OperatingSystem.IsWindows()){throw new PlatformNotSupportedException(T("Windows 版のゲームと D3D12 ランタイムのビルドには Windows が必要です。","Windows is required to build the Windows game and D3D12 runtime.","Se necesita Windows para compilar el juego de Windows y el runtime D3D12.","构建 Windows 版游戏和 D3D12 运行时需要 Windows。","Windows용 게임과 D3D12 런타임 빌드에는 Windows가 필요합니다."));}
         var Dir=this.Open(Name);
-        if(Target!="Windows"&&this.IsDemoDirectory(Dir)){throw new InvalidOperationException("デモは Windows で動かしてください。");}
-        if(!this.AssetsAvailable(Dir)){throw new IOException("テンプレートの素材を登録してください。");}
+        if(Target!="Windows"&&this.IsDemoDirectory(Dir)){throw new InvalidOperationException(T("デモは Windows で動かしてください。","Run the demo on Windows.","Ejecute la demo en Windows.","请在 Windows 上运行演示。","데모는 Windows에서 실행하세요."));}
+        if(!this.AssetsAvailable(Dir)){throw new IOException(T("テンプレートの素材を登録してください。","Register the template assets.","Registre los recursos de la plantilla.","请登记模板素材。","템플릿 소재를 등록하세요."));}
         var Cache=Directory.CreateDirectory(Path.Combine(Dir,".cge"));
         using var Lease=WorkspaceLock.AcquireBuildLock(Path.Combine(Cache.FullName,"build.lock"));
         if(Recompile){RemoveCompiled(Name,Dir,Target);}
@@ -155,7 +156,7 @@ public sealed partial class GameWorkspace{
         try{await Child.WaitForExitAsync(Token);}catch(OperationCanceledException){if(!Child.HasExited){Child.Kill(true);}await Child.WaitForExitAsync();throw;}
         await Draining;
         if(Child.ExitCode==0&&Freshness!=null){
-            var Made=Built()??throw new FileNotFoundException("ビルドしたゲームの dll がありません。");
+            var Made=Built()??throw new FileNotFoundException(T("ビルドしたゲームの dll がありません。","The dll of the built game is missing.","Falta la dll del juego compilado.","找不到已构建游戏的 dll。","빌드한 게임의 dll이 없습니다."));
             // 設定が変わったかもしれないので、常駐するコンパイラーの引数は取り直す。
             var Platform=LivePlatform.Windows;
             if(Live){Platform=LivePlatform.Browser;}

@@ -3,6 +3,7 @@ using System.Diagnostics;
 using System.Reflection;
 using System.Reflection.Metadata;
 using System.Reflection.Metadata.Ecma335;
+using static AIGameEngine.Contracts.UiText;
 
 namespace AIGameEngine.EditorPreview.Host;
 
@@ -33,7 +34,7 @@ internal sealed class DeltaLines{
             }
         }
         if(Found.Count==0){return Error.ToString();}
-        return Error+Environment.NewLine+"直した所の行:"+Environment.NewLine+string.Join(Environment.NewLine,Found.Distinct());
+        return Error+Environment.NewLine+T("直した所の行:","Fixed lines:","Líneas corregidas:","修改处的行:","고친 줄:")+Environment.NewLine+string.Join(Environment.NewLine,Found.Distinct());
     }
     private string?LineOf(MethodBase Method,int Offset){
         if(Method.Module!=this.Game||!this.Methods.TryGetValue(Method.MetadataToken&0xFFFFFF,out var Handle)){return null;}

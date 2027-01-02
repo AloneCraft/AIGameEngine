@@ -1,5 +1,6 @@
 using System.Numerics;
 using System.Text.Json;
+using static AIGameEngine.Contracts.UiText;
 
 namespace AIGameEngine.Authoring.Dcc;
 
@@ -41,7 +42,7 @@ public sealed class DccCapturedPerformance{
 
     public static DccCapturedPerformance ReadJson(string Json){
         var Result=JsonSerializer.Deserialize<DccCapturedPerformance>(Json,JsonOptions);
-        if(Result==null||Result.Fps<=0||Result.FacialFrames.Count==0){throw new InvalidDataException("演技の編集データではありません。");}
+        if(Result==null||Result.Fps<=0||Result.FacialFrames.Count==0){throw new InvalidDataException(T("演技の編集データではありません。","This is not performance edit data.","No son datos de edición de una actuación.","不是表演编辑数据。","연기 편집 데이터가 아닙니다."));}
         return Result;
     }
 }

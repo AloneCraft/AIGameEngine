@@ -1,6 +1,7 @@
 using AIGameEngine.Authoring;
 using AIGameEngine.Authoring.Dcc;
 using System.Text.Json;
+using static AIGameEngine.Contracts.UiText;
 
 namespace AIGameEngine.Studio;
 
@@ -48,7 +49,7 @@ public sealed partial class StudioPage{
         this.GatherDrafts(Scene);
         this.ShowTimelineTime();
         this.ShowTimelineInScene();
-        this.Status.Text=$"「{Role}」の{DccTimelineRoles.LabelOf(Member)}を仮に変えました。行の ◇ を押すと、{SecondsText(this.TimelineTick)} のキーになります。";
+        this.Status.Text=T($"「{Role}」の{DccTimelineRoles.LabelOf(Member)}を仮に変えました。行の ◇ を押すと、{SecondsText(this.TimelineTick)} のキーになります。",$"Tentatively changed {DccTimelineRoles.LabelOf(Member)} of “{Role}”. Press ◇ on the row to key it at {SecondsText(this.TimelineTick)}.",$"Se cambió provisionalmente {DccTimelineRoles.LabelOf(Member)} de “{Role}”. Pulsa ◇ en la fila para crear la clave en {SecondsText(this.TimelineTick)}.",$"已暂时修改“{Role}”的{DccTimelineRoles.LabelOf(Member)}。点击该行的 ◇ 即记录为 {SecondsText(this.TimelineTick)} 的关键帧。",$"‘{Role}’의 {DccTimelineRoles.LabelOf(Member)}을(를) 임시로 바꿨습니다. 행의 ◇를 누르면 {SecondsText(this.TimelineTick)}의 키가 됩니다.");
         return true;
     }
 

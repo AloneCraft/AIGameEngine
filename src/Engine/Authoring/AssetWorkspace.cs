@@ -3,6 +3,7 @@ using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
 using System.Text.Json.Nodes;
+using static AIGameEngine.Contracts.UiText;
 
 namespace AIGameEngine.Authoring;
 
@@ -18,9 +19,9 @@ public sealed partial class GameWorkspace{
             !string.Equals(Path.GetExtension(Source.Path),".blend",StringComparison.OrdinalIgnoreCase)||
             !this.ImportedAssets(Game).Any(Entry=>Entry.Id==Source.Id&&Entry.Path==Source.Path&&
                 Entry.Children.Any(Child=>Child.Id==Item.Id&&Child.BlenderObject==Object))){
-            throw new InvalidOperationException("編集可能な .blend のオブジェクトを選択してください。");
+            throw new InvalidOperationException(T("編集可能な .blend のオブジェクトを選択してください。","Select an editable .blend object.","Selecciona un objeto .blend editable.","请选择可编辑的 .blend 对象。","편집할 수 있는 .blend 오브젝트를 선택하세요."));
         }
-        if(!File.Exists(Source.Path)){throw new FileNotFoundException("元の .blend が見つかりません。",Source.Path);}
+        if(!File.Exists(Source.Path)){throw new FileNotFoundException(T("元の .blend が見つかりません。","The source .blend was not found.","No se encuentra el .blend original.","找不到原始 .blend。","원본 .blend를 찾을 수 없습니다."),Source.Path);}
         var Start=BlenderStartInfo();
         Start.WorkingDirectory=Path.GetDirectoryName(Source.Path)!;
         foreach(var Arg in new[]{"--disable-autoexec",Source.Path,"--python-exit-code","1","--python",
@@ -33,11 +34,11 @@ public sealed partial class GameWorkspace{
     public Stream OpenImportedImage(string Game,AssetSource Source,ImportedAsset Item){
         if(Item.PreviewImage is not {} FileName||FileName!=Path.GetFileName(FileName)||
             Path.GetExtension(FileName) is not (".png" or ".jpg")||!ValidAssetId(Source.Id)){
-            throw new InvalidDataException("画像の参照先が不正です。");
+            throw new InvalidDataException(T("画像の参照先が不正です。","The image reference is invalid.","La referencia de la imagen no es válida.","图像引用目标无效。","이미지 참조 대상이 잘못되었습니다."));
         }
         var Folder=Path.Combine(this.AssetImportDirectory(Game),Source.Id);
         var Image=Path.Combine(Folder,FileName);
-        if(!PathIsOrdinary(Folder)||!PathIsOrdinary(Image)){throw new IOException("リンクした画像は開けません。");}
+        if(!PathIsOrdinary(Folder)||!PathIsOrdinary(Image)){throw new IOException(T("リンクした画像は開けません。","Linked images cannot be opened.","No se pueden abrir imágenes enlazadas.","无法打开链接的图像。","링크된 이미지는 열 수 없습니다."));}
         return File.OpenRead(Image);
     }
     public string ResolveImportedIdleClip(string Game,AssetSource Source,ImportedAsset Clip,string MeshPath){
@@ -45,13 +46,13 @@ public sealed partial class GameWorkspace{
         var FileName=Path.GetFileName(MeshPath);
         if(!ValidAssetId(Source.Id)||Clip.Kind!="アニメーション"||MeshPath!=Prefix+FileName||
             Path.GetExtension(FileName)!=".glb"||Clip.Name.IndexOfAny([':','/','\\'])>=0){
-            throw new InvalidOperationException("同じ元ファイルから取り込んだ骨格と、名前付きのアニメーションを選んでください。");
+            throw new InvalidOperationException(T("同じ元ファイルから取り込んだ骨格と、名前付きのアニメーションを選んでください。","Select a skeleton and a named animation imported from the same source file.","Selecciona un esqueleto y una animación con nombre importados del mismo archivo.","请选择从同一源文件导入的骨架和有名称的动画。","같은 원본 파일에서 가져온 골격과 이름 있는 애니메이션을 선택하세요."));
         }
         var Folder=Path.Combine(this.AssetImportDirectory(Game),Source.Id);
         var Input=Path.Combine(Folder,FileName);
-        if(!PathIsOrdinary(Folder)||!PathIsOrdinary(Input)){throw new IOException("リンクした素材には適用できません。");}
+        if(!PathIsOrdinary(Folder)||!PathIsOrdinary(Input)){throw new IOException(T("リンクした素材には適用できません。","Cannot apply to linked assets.","No se puede aplicar a recursos enlazados.","无法应用到链接的素材。","링크된 에셋에는 적용할 수 없습니다."));}
         if(!AssetGltf.Read(Input).AnimatesMesh(Clip.Name)){
-            throw new InvalidOperationException("このクリップで動くボーンが骨格にないか、クリップ名が重複しています。");
+            throw new InvalidOperationException(T("このクリップで動くボーンが骨格にないか、クリップ名が重複しています。","The skeleton has no bone moved by this clip, or the clip name is duplicated.","El esqueleto no tiene huesos que mueva este clip, o el nombre del clip está duplicado.","骨架中没有该片段驱动的骨骼，或片段名称重复。","골격에 이 클립이 움직이는 본이 없거나 클립 이름이 중복됩니다."));
         }
         return MeshPath+":"+Clip.Name;
     }
@@ -106,15 +107,15 @@ public sealed partial class GameWorkspace{
         var Prefix="Assets/Imported/"+Source.Id+"/";
         if(!ValidAssetId(Source.Id)||!ValidAssetId(Material.Id)||Material.Kind!="マテリアル"||
             Material.SourceIndex<0||!MeshPath.StartsWith(Prefix,StringComparison.Ordinal)){
-            throw new InvalidOperationException("同じ元ファイルから配置したメッシュとマテリアルを選んでください。");
+            throw new InvalidOperationException(T("同じ元ファイルから配置したメッシュとマテリアルを選んでください。","Select a mesh and a material placed from the same source file.","Selecciona una malla y un material colocados del mismo archivo.","请选择从同一源文件放置的网格和材质。","같은 원본 파일에서 배치한 메시와 머티리얼을 선택하세요."));
         }
         var Folder=Path.Combine(Root,Source.Id);
         var FileName=Path.GetFileName(MeshPath);
         if(!PathIsOrdinary(Folder)||MeshPath!=Prefix+FileName||Path.GetExtension(FileName)!=".glb"){
-            throw new IOException("素材の参照先が不正です。");
+            throw new IOException(T("素材の参照先が不正です。","The asset reference is invalid.","La referencia del recurso no es válida.","素材引用目标无效。","에셋 참조 대상이 잘못되었습니다."));
         }
         var Input=Path.Combine(Folder,FileName);
-        if(!PathIsOrdinary(Input)){throw new IOException("リンクした素材には適用できません。");}
+        if(!PathIsOrdinary(Input)){throw new IOException(T("リンクした素材には適用できません。","Cannot apply to linked assets.","No se puede aplicar a recursos enlazados.","无法应用到链接的素材。","링크된 에셋에는 적용할 수 없습니다."));}
         var Variant=AssetId(FileName+":"+Material.Id)+".glb";
         var Destination=Path.Combine(Folder,Variant);
         var Stage=Path.Combine(Folder,Guid.NewGuid().ToString("N")+".tmp");
@@ -137,7 +138,7 @@ public sealed partial class GameWorkspace{
             if(!ValidAssetId(Id)||!File.Exists(Manifest)||!PathIsOrdinary(Manifest)){continue;}
             var Source=JsonSerializer.Deserialize<AssetSource>(File.ReadAllText(Manifest));
             if(Source==null||Source.Id!=Id||Source.Children==null){
-                throw new InvalidDataException("取り込んだアセットの索引が不正です。 "+Manifest);
+                throw new InvalidDataException(T("取り込んだアセットの索引が不正です。 ","The imported asset index is invalid. ","El índice de recursos importados no es válido. ","导入素材的索引无效。 ","가져온 에셋의 색인이 잘못되었습니다. ")+Manifest);
             }
             Sources.Add(Source);
         }
@@ -155,7 +156,7 @@ public sealed partial class GameWorkspace{
         SourcePath=Path.GetFullPath(SourcePath);
         var Extension=Path.GetExtension(SourcePath).ToLowerInvariant();
         if(Extension is not (".glb" or ".gltf" or ".blend" or ".fbx")){
-            throw new InvalidDataException("対応形式は .blend、.fbx、.glb、.gltf です。");
+            throw new InvalidDataException(T("対応形式は .blend、.fbx、.glb、.gltf です。","Supported formats are .blend, .fbx, .glb and .gltf.","Los formatos admitidos son .blend, .fbx, .glb y .gltf.","支持的格式为 .blend、.fbx、.glb、.gltf。","지원 형식은 .blend, .fbx, .glb, .gltf입니다."));
         }
         var Project=this.Open(Game);
         var Root=this.AssetImportDirectory(Game);
@@ -180,7 +181,7 @@ public sealed partial class GameWorkspace{
             Token.ThrowIfCancellationRequested();
             var Previous=Path.Combine(Project,".asset-backup-"+Guid.NewGuid().ToString("N"));
             if(Directory.Exists(Destination)){
-                if(!PathIsOrdinary(Destination)){throw new IOException("インポート先にリンクは使用できません。");}
+                if(!PathIsOrdinary(Destination)){throw new IOException(T("インポート先にリンクは使用できません。","The import destination cannot be a link.","El destino de importación no puede ser un enlace.","导入目标不能使用链接。","가져올 위치에는 링크를 사용할 수 없습니다."));}
                 foreach(var Asset in Directory.EnumerateFiles(Destination).Where(PathIsOrdinary)
                     .Where(FileName=>FileName.EndsWith(".glb",StringComparison.OrdinalIgnoreCase)||
                         FileName.EndsWith(".glb.meta",StringComparison.OrdinalIgnoreCase))){
@@ -206,7 +207,7 @@ public sealed partial class GameWorkspace{
         var Assets=Path.Combine(this.Open(Game),"Assets");
         var Imported=Path.Combine(Assets,"Imported");
         foreach(var Dir in new[]{Assets,Imported}){
-            if(Directory.Exists(Dir)&&!PathIsOrdinary(Dir)){throw new IOException("アセットフォルダーにリンクは使用できません。");}
+            if(Directory.Exists(Dir)&&!PathIsOrdinary(Dir)){throw new IOException(T("アセットフォルダーにリンクは使用できません。","The asset folder cannot be a link.","La carpeta de recursos no puede ser un enlace.","素材文件夹不能使用链接。","에셋 폴더에는 링크를 사용할 수 없습니다."));}
         }
         return Imported;
     }
@@ -224,9 +225,9 @@ public sealed partial class GameWorkspace{
     };
 
     private static Process StartBlender(ProcessStartInfo Start){
-        try{return Process.Start(Start)??throw new IOException("Blender を起動できません。");}
+        try{return Process.Start(Start)??throw new IOException(T("Blender を起動できません。","Cannot start Blender.","No se puede iniciar Blender.","无法启动 Blender。","Blender를 실행할 수 없습니다."));}
         catch(System.ComponentModel.Win32Exception Error){
-            throw new IOException("Blender が見つかりません。PATH または AIGE_BLENDER に実行ファイルを設定してください。",Error);
+            throw new IOException(T("Blender が見つかりません。PATH または AIGE_BLENDER に実行ファイルを設定してください。","Blender was not found. Set the executable in PATH or AIGE_BLENDER.","No se encuentra Blender. Indica el ejecutable en PATH o AIGE_BLENDER.","找不到 Blender。请在 PATH 或 AIGE_BLENDER 中设置可执行文件。","Blender를 찾을 수 없습니다. PATH 또는 AIGE_BLENDER에 실행 파일을 설정하세요."),Error);
         }
     }
 
@@ -252,7 +253,7 @@ public sealed partial class GameWorkspace{
             }
             var Log=await Stdout.ConfigureAwait(false)+Environment.NewLine+await Stderr.ConfigureAwait(false);
             if(Blender.ExitCode!=0||!File.Exists(Output)){
-                throw new InvalidDataException("Blender の読み取りに失敗しました。"+Environment.NewLine+Log[^Math.Min(Log.Length,3000)..]);
+                throw new InvalidDataException(T("Blender の読み取りに失敗しました。","Reading with Blender failed.","Falló la lectura con Blender.","Blender 读取失败。","Blender 읽기에 실패했습니다.")+Environment.NewLine+Log[^Math.Min(Log.Length,3000)..]);
             }
         }
         return JsonSerializer.Deserialize<ImportedAsset[]>(File.ReadAllText(Path.Combine(Stage,"details.json")))??[];

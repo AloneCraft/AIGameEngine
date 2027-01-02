@@ -2,6 +2,7 @@ using AIGameEngine.Authoring;
 using AIGameEngine.Authoring.Dcc;
 using System.Text.Json;
 using System.Text.Json.Nodes;
+using static AIGameEngine.Contracts.UiText;
 
 namespace AIGameEngine.Studio;
 
@@ -36,7 +37,7 @@ public sealed partial class StudioPage{
         this.Dcc.TimelineBar!.StartAs(Name);
         if(!this.SaveTimeline()){return;}
         this.ShowTimelineBeside();
-        this.Status.Text=$"「{Name}」をシーンに足しました。アウトライナーから、動かす物をタイムラインへ落としてください。";
+        this.Status.Text=T($"「{Name}」をシーンに足しました。アウトライナーから、動かす物をタイムラインへ落としてください。",$"Added \"{Name}\" to the scene. Drag objects to animate from the Outliner onto the timeline.",$"«{Name}» añadida a la escena. Arrastra desde el Esquema los objetos a la línea de tiempo.",$"已将“{Name}”添加到场景。请从大纲把要驱动的对象拖到时间轴。",$"\"{Name}\"을(를) 씬에 추가했습니다. 아웃라이너에서 움직일 대상을 타임라인에 놓으세요.");
     }
 
     /// <summary>演出を置いた物を選んだら、その時間割を開く。ほかの物を選んだときは、編集中の演出を替えない。</summary>
@@ -50,13 +51,13 @@ public sealed partial class StudioPage{
             return;
         }
         if(!Asset.EndsWith(DccTimelineDocument.RuntimeSuffix,StringComparison.OrdinalIgnoreCase)){
-            this.Status.Text="この演出には、時間割（Sequence の Asset）が入っていません。";
+            this.Status.Text=T("この演出には、時間割（Sequence の Asset）が入っていません。","This sequence has no schedule (Sequence asset).","Esta secuencia no contiene programación (recurso Sequence).","此演出不包含时间表（Sequence 资源）。","이 연출에는 시간표(Sequence Asset)가 없습니다.");
             return;
         }
         var Name=Path.GetFileName(Asset)[..^DccTimelineDocument.RuntimeSuffix.Length];
         var Edited=DccRecipeFiles.Target(this.CurrentGameDirectory(),DccTimelineDocument.Folder,DccTimelineDocument.Suffix,Name);
         if(!string.Equals(Asset,TimelineAssetOf(Name),StringComparison.OrdinalIgnoreCase)||!File.Exists(Edited)){
-            this.Status.Text=$"「{Path.GetFileName(Asset)}」は手で書いた時間割なので、タイムラインでは開けません。コードで直してください。";
+            this.Status.Text=T($"「{Path.GetFileName(Asset)}」は手で書いた時間割なので、タイムラインでは開けません。コードで直してください。",$"\"{Path.GetFileName(Asset)}\" is a hand-written schedule and cannot be opened in the timeline. Edit it in code.",$"«{Path.GetFileName(Asset)}» es una programación escrita a mano y no se abre en la línea de tiempo. Edítala en el código.",$"“{Path.GetFileName(Asset)}”是手写的时间表，无法在时间轴中打开。请在代码中修改。",$"\"{Path.GetFileName(Asset)}\"은(는) 직접 작성한 시간표라 타임라인에서 열 수 없습니다. 코드에서 고치세요.");
             return;
         }
         FrameworkElement Anchor=this.Nodes;
@@ -69,7 +70,7 @@ public sealed partial class StudioPage{
             this.ShowTimelineInScene();
             this.ShowUnsaved();
             this.ShowTimelineBeside();
-            this.Status.Text=$"「{Name}」を開きました。";
+            this.Status.Text=T($"「{Name}」を開きました。",$"Opened \"{Name}\".",$"«{Name}» abierta.",$"已打开“{Name}”。",$"\"{Name}\"을(를) 열었습니다.");
         });
     }
 
@@ -82,16 +83,16 @@ public sealed partial class StudioPage{
         var Name=this.Timeline.Sequence.SequenceId;
         var Panel=new StackPanel{Spacing=UiScale.Gap,MaxWidth=UiScale.Size(360)};
         var Popup=Ui.Flyout(Panel);
-        Panel.Children.Add(Ui.Text($"「{Name}」に、保存していない変更があります。"));
+        Panel.Children.Add(Ui.Text(T($"「{Name}」に、保存していない変更があります。",$"\"{Name}\" has unsaved changes.",$"«{Name}» tiene cambios sin guardar.",$"“{Name}”有未保存的更改。",$"\"{Name}\"에 저장하지 않은 변경이 있습니다.")));
         void Choice(string Icon,string Label,Action Work)=>Panel.Children.Add(Ui.Button(Icon,Label,()=>{
             Popup.Hide();
             DccRecipeBar.Attempt(Text=>this.Status.Text=Text,Work);
         }));
-        Choice("save","保存して続ける",()=>{
+        Choice("save",T("保存して続ける","Save & continue","Guardar y seguir","保存并继续","저장하고 계속"),()=>{
             if(this.SaveTimeline(KeepsChoice:true)){Next();}
         });
-        Choice("trash","捨てて続ける",Next);
-        Choice("close","やめる",()=>this.Status.Text=$"「{Name}」の編集を続けます。");
+        Choice("trash",T("捨てて続ける","Discard & continue","Descartar y seguir","放弃并继续","버리고 계속"),Next);
+        Choice("close",T("やめる","Cancel","Cancelar","取消","취소"),()=>this.Status.Text=T($"「{Name}」の編集を続けます。",$"Still editing \"{Name}\".",$"Sigues editando «{Name}».",$"继续编辑“{Name}”。",$"\"{Name}\" 편집을 계속합니다."));
         Popup.ShowAt(Anchor);
     }
 
@@ -132,7 +133,7 @@ public sealed partial class StudioPage{
         var (Text,Id)=Place(Scene);
         if(!JsonNode.DeepEquals(JsonNode.Parse(Scene.Text),JsonNode.Parse(Text))){
             this.OpenDccHistory().TextEdited(Scene.Path,Scene.Text,Text);
-            this.ShowSceneEdit(Scene,Text,this.ActiveNodeId??Id,"timeline",Title+" を配置",AssetPath);
+            this.ShowSceneEdit(Scene,Text,this.ActiveNodeId??Id,"timeline",Title+T(" を配置"," placed"," colocado"," 已放置"," 배치"),AssetPath);
         }
         return true;
     }

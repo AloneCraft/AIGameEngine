@@ -3,6 +3,7 @@ using System.Text.Json;
 using System.Text.Json.Nodes;
 using AIGameEngine.Import.Gltf;
 using SharpGLTF.Schema2;
+using static AIGameEngine.Contracts.UiText;
 
 namespace AIGameEngine.Authoring.Dcc;
 
@@ -26,7 +27,7 @@ public sealed class DccRigRecipe{
 
     public static DccRigRecipe ReadJson(string Json){
         var Recipe=JsonSerializer.Deserialize(Json,DccRecipeJsonContext.Default.DccRigRecipe);
-        if(Recipe is null||string.IsNullOrWhiteSpace(Recipe.Name)){throw new InvalidDataException("骨付けの設定に名前がありません。");}
+        if(Recipe is null||string.IsNullOrWhiteSpace(Recipe.Name)){throw new InvalidDataException(T("骨付けの設定に名前がありません。","The rigging settings have no name.","La configuración de huesos no tiene nombre.","骨骼绑定设置没有名称。","뼈 붙이기 설정에 이름이 없습니다."));}
         Recipe.Check();
         return Recipe;
     }
@@ -34,7 +35,7 @@ public sealed class DccRigRecipe{
     internal void Check(){
         this.SourceModel??="";
         if(!(this.HipRatio is >=0.3f and <=0.7f)||!(this.ShoulderRatio is >=0.55f and <=0.95f)||!(this.NeckRatio>=this.ShoulderRatio)||this.NeckRatio>0.97f||!(this.Sharpness is >=1f and <=6f)||!(this.HeightMeters is >=0f and <=50f)){
-            throw new InvalidDataException("骨付けの設定の値が、使える範囲の外です。");
+            throw new InvalidDataException(T("骨付けの設定の値が、使える範囲の外です。","A rigging setting value is out of range.","Un valor de la configuración de huesos está fuera de rango.","骨骼绑定设置的值超出可用范围。","뼈 붙이기 설정 값이 사용할 수 있는 범위를 벗어났습니다."));
         }
     }
 
@@ -59,12 +60,12 @@ public static class DccRigBuilder{
         Recipe.Check();
         var File=DccGlbFile.Parse(Source,Folder);
         var Root=DccCharacterModel.ReadRoot(Source,Folder);
-        if(Root.LogicalSkins.Count>0){throw new InvalidDataException("このモデルには、もう骨があります。骨の無いモデルを選んでください。");}
+        if(Root.LogicalSkins.Count>0){throw new InvalidDataException(T("このモデルには、もう骨があります。骨の無いモデルを選んでください。","This model already has bones. Choose a model without bones.","Este modelo ya tiene huesos. Elige uno sin huesos.","此模型已有骨骼。请选择没有骨骼的模型。","이 모델에는 이미 뼈가 있습니다. 뼈가 없는 모델을 선택하세요."));}
         var Nodes=DccCharacterModel.MeshNodes(Root).ToArray();
         var Turn=Recipe.FacesBack?Matrix4x4.Identity:Matrix4x4.CreateRotationY(MathF.PI);
         var (Low,High)=(new Vector3(float.MaxValue),new Vector3(float.MinValue));
         foreach(var Value in Nodes.SelectMany(Node=>Positions(Node,Node.WorldMatrix*Turn))){(Low,High)=(Vector3.Min(Low,Value),Vector3.Max(High,Value));}
-        if(!(High.Y-Low.Y>1e-4f)){throw new InvalidDataException("モデルに、立体の形がありません。");}
+        if(!(High.Y-Low.Y>1e-4f)){throw new InvalidDataException(T("モデルに、立体の形がありません。","The model has no three-dimensional shape.","El modelo no tiene forma tridimensional.","模型中没有立体形状。","모델에 입체 형태가 없습니다."));}
         // 足もとを原点に、正面をエンジンの前（GLB の -Z）にそろえる。
         var Scale=Recipe.HeightMeters>0f?Recipe.HeightMeters/(High.Y-Low.Y):1f;
         var Settle=Turn*Matrix4x4.CreateTranslation(-(Low.X+High.X)/2f,-Low.Y,-(Low.Z+High.Z)/2f)*Matrix4x4.CreateScale(Scale);
@@ -100,7 +101,7 @@ public static class DccRigBuilder{
     private static JsonObject Bake(DccGlbFile File,Node Node,Matrix4x4 Place,JsonObject Old,IReadOnlyList<DccRigBone> Bones,float[] Radii,float Sharpness,float Height){
         var Result=Old.DeepClone().AsObject();
         var Made=new JsonArray();
-        if(!Matrix4x4.Invert(Place,out var Back)){throw new InvalidDataException("部分「"+Node.Name+"」は、大きさが 0 なので使えません。");}
+        if(!Matrix4x4.Invert(Place,out var Back)){throw new InvalidDataException(T("部分「","Part “","La parte “","部分“","부분 '")+Node.Name+T("」は、大きさが 0 なので使えません。","” has size 0 and cannot be used.","” tiene tamaño 0 y no se puede usar.","”大小为 0，无法使用。","'은(는) 크기가 0이라 사용할 수 없습니다."));}
         var Turned=Matrix4x4.Transpose(Back);
         var Mirrored=Place.GetDeterminant()<0f;
         for(var Index=0;Index<Node.Mesh.Primitives.Count;Index++){
@@ -200,14 +201,16 @@ public static class DccRigBuilder{
         // 法線の無い形は、読み手が三角形ごとに頂点を分けるので、読み直した数は書いた数より多くなることがある。
         var Passed=Skin!=null&&Skin.JointNames.Count==Bones.Count&&ReadBack>=Written&&Unweighted==0&&LargestError<1e-3f&&Empty.Length==0&&Stretched<0.03f;
         var Notes=new List<string>();
-        if(Skin==null){Notes.Add("エンジンで骨組みを読めません");}
-        if(ReadBack<Written){Notes.Add($"読み直した頂点が {Written-ReadBack} 個足りません");}
-        if(Unweighted>0){Notes.Add($"骨の付かない頂点が {Unweighted} 個あります");}
-        if(Empty.Length>0){Notes.Add("頂点の付かない骨: "+string.Join("、",Empty));}
-        if(Stretched>=0.03f){Notes.Add("曲げると伸びすぎる所があります。骨の高さか正面の向きを直してください");}
-        if(Model.Height is <0.3f or >5f){Notes.Add($"身長が {Model.Height:0.##} m です。身長を決めると、大きさを直せます");}
-        var Summary=(Passed?"検証 OK":"要確認")+$" · 頂点 {Written} / 骨 {Bones.Count} 本 / 重みの合計の誤差 {LargestError:0.00000} / 曲げて伸びた三角形 {Stretched*100f:0.0}%"
-            +(Notes.Count>0?" · "+string.Join("。",Notes):"");
+        if(Skin==null){Notes.Add(T("エンジンで骨組みを読めません","The engine cannot read the skeleton","El motor no puede leer el esqueleto","引擎无法读取骨架","엔진에서 뼈대를 읽을 수 없습니다"));}
+        if(ReadBack<Written){Notes.Add(T($"読み直した頂点が {Written-ReadBack} 個足りません",$"{Written-ReadBack} vertices are missing after rereading",$"Faltan {Written-ReadBack} vértices al volver a leer",$"重新读取后缺少 {Written-ReadBack} 个顶点",$"다시 읽은 정점이 {Written-ReadBack}개 부족합니다"));}
+        if(Unweighted>0){Notes.Add(T($"骨の付かない頂点が {Unweighted} 個あります",$"There are {Unweighted} vertices with no bone",$"Hay {Unweighted} vértices sin hueso",$"有 {Unweighted} 个顶点未绑定骨骼",$"뼈가 붙지 않은 정점이 {Unweighted}개 있습니다"));}
+        if(Empty.Length>0){Notes.Add(T("頂点の付かない骨: ","Bones with no vertices: ","Huesos sin vértices: ","没有顶点的骨骼: ","정점이 없는 뼈: ")+string.Join(T("、",", ",", ","、",", "),Empty));}
+        if(Stretched>=0.03f){Notes.Add(T("曲げると伸びすぎる所があります。骨の高さか正面の向きを直してください","Some areas stretch too much when bent. Adjust bone heights or the front direction","Algunas zonas se estiran demasiado al doblar. Corrige la altura de los huesos o la dirección frontal","弯曲时有些部位拉伸过度。请调整骨骼高度或正面朝向","구부리면 지나치게 늘어나는 곳이 있습니다. 뼈 높이나 정면 방향을 고치세요"));}
+        if(Model.Height is <0.3f or >5f){Notes.Add(T($"身長が {Model.Height:0.##} m です。身長を決めると、大きさを直せます",$"Height is {Model.Height:0.##} m. Set a height to fix the size",$"La altura es {Model.Height:0.##} m. Fija una altura para corregir el tamaño",$"身高为 {Model.Height:0.##} m。设定身高即可修正大小",$"키가 {Model.Height:0.##} m입니다. 키를 정하면 크기를 고칠 수 있습니다"));}
+        var Verdict=T("要確認","Check needed","Revisar","需确认","확인 필요");
+        if(Passed){Verdict=T("検証 OK","Check OK","Verificación correcta","验证 OK","검증 OK");}
+        var Summary=Verdict+T($" · 頂点 {Written} / 骨 {Bones.Count} 本 / 重みの合計の誤差 {LargestError:0.00000} / 曲げて伸びた三角形 {Stretched*100f:0.0}%",$" · vertices {Written} / bones {Bones.Count} / weight sum error {LargestError:0.00000} / triangles stretched when bent {Stretched*100f:0.0}%",$" · vértices {Written} / huesos {Bones.Count} / error en la suma de pesos {LargestError:0.00000} / triángulos estirados al doblar {Stretched*100f:0.0}%",$" · 顶点 {Written} / 骨骼 {Bones.Count} 根 / 权重总和误差 {LargestError:0.00000} / 弯曲时拉伸的三角形 {Stretched*100f:0.0}%",$" · 정점 {Written} / 뼈 {Bones.Count}개 / 가중치 합계 오차 {LargestError:0.00000} / 구부려 늘어난 삼각형 {Stretched*100f:0.0}%")
+            +(Notes.Count>0?" · "+string.Join(T("。",". ",". ","。",". "),Notes):"");
         return new(Passed,Written,ReadBack,Bones.Count,Skin?.JointNames.Count??0,LargestError,Unweighted,Empty,Stretched,Model.Height,Summary);
     }
 

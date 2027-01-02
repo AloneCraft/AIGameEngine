@@ -1,4 +1,5 @@
 using System.Numerics;
+using AIGameEngine.Contracts;
 
 namespace AIGameEngine.Authoring.Dcc;
 
@@ -88,20 +89,20 @@ public static class DccFoliageGenerator{
         string? Leaf=null;
         if(!Leaves.IsEmpty){Leaf=LeafHex;}
         var Model=new DccFoliageModel(Parts,Collision,TrunkHex,Leaf,Sway,"");
-        return Model with{Summary=$"「{Recipe.Name}」{NameOf(Recipe.Kind)}・{NameOf(Recipe.Season)} · 高さ {Height:0.0}m · {Model.TriangleCount} 三角形 · 揺れ 最大 {Sway*100f:0}cm"};
+        return Model with{Summary=UiText.T($"「{Recipe.Name}」{NameOf(Recipe.Kind)}・{NameOf(Recipe.Season)} · 高さ {Height:0.0}m · {Model.TriangleCount} 三角形 · 揺れ 最大 {Sway*100f:0}cm",$"“{Recipe.Name}” {NameOf(Recipe.Kind)}, {NameOf(Recipe.Season)} · height {Height:0.0}m · {Model.TriangleCount} triangles · max sway {Sway*100f:0}cm",$"“{Recipe.Name}” {NameOf(Recipe.Kind)}, {NameOf(Recipe.Season)} · altura {Height:0.0} m · {Model.TriangleCount} triángulos · balanceo máx. {Sway*100f:0} cm",$"“{Recipe.Name}”{NameOf(Recipe.Kind)}·{NameOf(Recipe.Season)} · 高 {Height:0.0}m · {Model.TriangleCount} 个三角形 · 最大摇摆 {Sway*100f:0}cm",$"'{Recipe.Name}' {NameOf(Recipe.Kind)}·{NameOf(Recipe.Season)} · 높이 {Height:0.0}m · 삼각형 {Model.TriangleCount}개 · 최대 흔들림 {Sway*100f:0}cm")};
     }
 
     public static string NameOf(DccFoliageKind Kind)=>Kind switch{
-        DccFoliageKind.OakTree=>"広葉樹",
-        DccFoliageKind.PineTree=>"針葉樹",
-        DccFoliageKind.SakuraTree=>"桜",
-        _=>"低木"
+        DccFoliageKind.OakTree=>UiText.T("広葉樹","Broadleaf tree","Árbol de hoja ancha","阔叶树","활엽수"),
+        DccFoliageKind.PineTree=>UiText.T("針葉樹","Conifer","Conífera","针叶树","침엽수"),
+        DccFoliageKind.SakuraTree=>UiText.T("桜","Cherry tree","Cerezo","樱树","벚나무"),
+        _=>UiText.T("低木","Shrub","Arbusto","灌木","관목")
     };
     public static string NameOf(DccSeasonKind Season)=>Season switch{
-        DccSeasonKind.Spring=>"春",
-        DccSeasonKind.Summer=>"夏",
-        DccSeasonKind.Autumn=>"秋",
-        _=>"冬"
+        DccSeasonKind.Spring=>UiText.T("春","Spring","Primavera","春","봄"),
+        DccSeasonKind.Summer=>UiText.T("夏","Summer","Verano","夏","여름"),
+        DccSeasonKind.Autumn=>UiText.T("秋","Autumn","Otoño","秋","가을"),
+        _=>UiText.T("冬","Winter","Invierno","冬","겨울")
     };
 
     private static (string Trunk,string Leaf) ColorsOf(DccFoliageKind Kind,DccSeasonKind Season)=>Kind switch{

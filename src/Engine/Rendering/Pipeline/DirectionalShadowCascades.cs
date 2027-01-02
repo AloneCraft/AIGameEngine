@@ -1,4 +1,5 @@
 using System.Numerics;
+using static AIGameEngine.Contracts.UiText;
 namespace AIGameEngine.Rendering.Pipeline;
 /// <summary>指向性（太陽）シャドウのカスケード1つ（ADR-0069）。</summary>
 public readonly record struct DirectionalShadowCascade(
@@ -27,7 +28,7 @@ public static class DirectionalShadowCascades{
     public static ShadowAtlasTile TileFor(int Cascade,int Resolution=ResolutionPixels){
         ArgumentOutOfRangeException.ThrowIfNegative(Cascade);
         ArgumentOutOfRangeException.ThrowIfGreaterThanOrEqual(Cascade,Count);
-        if(!IsResolution(Resolution)){throw new ArgumentOutOfRangeException(nameof(Resolution),Resolution,"1 段の細かさは 512、1024、2048 のどれかです。");}
+        if(!IsResolution(Resolution)){throw new ArgumentOutOfRangeException(nameof(Resolution),Resolution,T("1 段の細かさは 512、1024、2048 のどれかです。","The resolution per cascade must be 512, 1024 or 2048.","La resolución por cascada debe ser 512, 1024 o 2048.","每级的分辨率只能是 512、1024、2048 之一。","한 단의 해상도는 512, 1024, 2048 중 하나여야 합니다."));}
         var Parent=ShadowAtlasTile.FromIndex(PhysicalShadowAtlasPlan.DirectionalTileIndex);
         if(Resolution!=ResolutionPixels){
             var Columns=PhysicalShadowAtlasPlan.AtlasSizePixels/Resolution;

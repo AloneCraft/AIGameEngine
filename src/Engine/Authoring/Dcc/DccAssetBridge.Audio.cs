@@ -1,4 +1,5 @@
 using System.Text;
+using static AIGameEngine.Contracts.UiText;
 
 namespace AIGameEngine.Authoring.Dcc;
 
@@ -48,7 +49,7 @@ public static partial class DccAssetBridge{
         if(string.IsNullOrWhiteSpace(Recipe.SourceMusic)){return null;}
         var Full=Path.GetFullPath(Path.Combine(GameDirectory,Recipe.SourceMusic));
         if(!Full.StartsWith(Path.GetFullPath(GameDirectory)+Path.DirectorySeparatorChar,StringComparison.OrdinalIgnoreCase)||!File.Exists(Full)){
-            throw new InvalidOperationException($"元の曲「{Recipe.SourceMusic}」が見つかりません。");
+            throw new InvalidOperationException(T($"元の曲「{Recipe.SourceMusic}」が見つかりません。",$"The source song “{Recipe.SourceMusic}” was not found.",$"No se encontró la canción de origen “{Recipe.SourceMusic}”.",$"找不到原曲“{Recipe.SourceMusic}”。",$"원본 곡 '{Recipe.SourceMusic}'을(를) 찾을 수 없습니다."));
         }
         return DccMusicMap.ReadJson(File.ReadAllText(Full));
     }
@@ -65,7 +66,7 @@ public static partial class DccAssetBridge{
     /// <summary>道具の編集データがないのに同じ名前のファイルがあれば、人が入れた物なので上書きしない。</summary>
     private static void RequireOwnFile(string GameDirectory,string FilePath,string RecipePath){
         if(File.Exists(Path.Combine(GameDirectory,FilePath))&&!File.Exists(Path.Combine(GameDirectory,RecipePath))){
-            throw new InvalidOperationException($"「{FilePath}」は、この道具で作った物ではないため、上書きしません。別の名前にしてください。");
+            throw new InvalidOperationException(T($"「{FilePath}」は、この道具で作った物ではないため、上書きしません。別の名前にしてください。",$"“{FilePath}” was not created by this tool, so it will not be overwritten. Use a different name.",$"“{FilePath}” no fue creado con esta herramienta, así que no se sobrescribirá. Usa otro nombre.",$"“{FilePath}”不是用此工具创建的，因此不会覆盖。请换一个名称。",$"'{FilePath}'은(는) 이 도구로 만든 것이 아니므로 덮어쓰지 않습니다. 다른 이름을 사용하세요."));
         }
     }
 }

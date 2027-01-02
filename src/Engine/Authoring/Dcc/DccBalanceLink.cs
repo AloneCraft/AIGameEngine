@@ -1,3 +1,5 @@
+using static AIGameEngine.Contracts.UiText;
+
 namespace AIGameEngine.Authoring.Dcc;
 
 /// <param name="Label">計算の値の名前。</param>
@@ -28,7 +30,7 @@ public sealed class DccBalanceLink{
 
     private static (string Asset,string Path) Split(string Source){
         var At=Source.LastIndexOf('#');
-        if(At<=0){throw new InvalidDataException($"データの場所「{Source}」を読めません。");}
+        if(At<=0){throw new InvalidDataException(T($"データの場所「{Source}」を読めません。",$"Cannot read the data location “{Source}”.",$"No se puede leer la ubicación de datos “{Source}”.",$"无法读取数据位置“{Source}”。",$"데이터 위치 '{Source}'을(를) 읽을 수 없습니다."));}
         return (Source[..At],Source[(At+1)..]);
     }
 
@@ -44,7 +46,7 @@ public sealed class DccBalanceLink{
             try{
                 Result.AddRange(this.Open(Asset).Numbers.Select(Number=>(Join(Asset,Number.Path),Number)));
             }catch(InvalidDataException Error){
-                Problems.Add($"{Asset}：{Error.Message}");
+                Problems.Add(T($"{Asset}：{Error.Message}",$"{Asset}: {Error.Message}",$"{Asset}: {Error.Message}",$"{Asset}：{Error.Message}",$"{Asset}: {Error.Message}"));
             }
         }
         return Result;
@@ -90,7 +92,7 @@ public sealed class DccBalanceLink{
                 var (Asset,Path)=Split(Source);
                 Value.Set(Recipe,(float)this.Open(Asset).Number(Path).Value);
             }catch(Exception Error)when(Error is IOException or InvalidDataException or InvalidOperationException){
-                Problems.Add($"{Value.Label}：{Error.Message}");
+                Problems.Add(T($"{Value.Label}：{Error.Message}",$"{Value.Label}: {Error.Message}",$"{Value.Label}: {Error.Message}",$"{Value.Label}：{Error.Message}",$"{Value.Label}: {Error.Message}"));
             }
         }
         return Problems;
@@ -121,7 +123,7 @@ public sealed class DccBalanceLink{
         foreach(var Change in Changes){
             var (Asset,Path)=Split(Change.Source);
             if(!Files.TryGetValue(Asset,out var Values)){Files.Add(Asset,Values=[]);}
-            if(Values.TryGetValue(Path,out var Other)&&Other!=Change.After){throw new InvalidOperationException($"「{Change.Source}」を 2 つの値に使っていて、数が違います。同じ数にするか、結び付けを変えてください。");}
+            if(Values.TryGetValue(Path,out var Other)&&Other!=Change.After){throw new InvalidOperationException(T($"「{Change.Source}」を 2 つの値に使っていて、数が違います。同じ数にするか、結び付けを変えてください。",$"“{Change.Source}” is used for two values with different numbers. Make them equal or change the links.",$"“{Change.Source}” se usa para dos valores con números distintos. Iguálalos o cambia los vínculos.",$"“{Change.Source}”用于两个数值不同的项目。请使数值相同，或更改关联。",$"'{Change.Source}'을(를) 두 값에 사용하는데 수가 다릅니다. 같은 수로 하거나 연결을 바꾸세요."));}
             Values[Path]=Change.After;
         }
         foreach(var Asset in Files.Keys){this.Open(Asset).RequireUnchanged(this.GameDirectory);}

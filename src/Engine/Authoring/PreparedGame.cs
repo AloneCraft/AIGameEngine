@@ -1,5 +1,6 @@
 using System.Buffers.Binary;
 using System.Diagnostics;
+using static AIGameEngine.Contracts.UiText;
 
 namespace AIGameEngine.Authoring;
 
@@ -43,7 +44,7 @@ public sealed class PreparedGame:IDisposable{
             Cut+=Tail.Length-KeptEnd;
             Tail.Remove(0,Tail.Length-KeptEnd);
         }
-        if(Cut>0){Head.AppendLine().Append("（途中の ").Append(Cut).AppendLine(" 文字を省きました）");}
+        if(Cut>0){Head.AppendLine().Append(T("（途中の ","("," (","（省略了中间的 ","(중간의 ")).Append(Cut).AppendLine(T(" 文字を省きました）"," characters omitted)"," caracteres omitidos)"," 个字符）","자를 생략했습니다)"));}
         return Head.Append(Tail).ToString();
     }
 
@@ -63,7 +64,7 @@ public sealed class PreparedGame:IDisposable{
         // 違いだけで届いた版（LiveDelta）を当てられるようにする。.NET が起動の時にだけ見る。
         Info.Environment["DOTNET_MODIFIABLE_ASSEMBLIES"]="debug";
         Configure?.Invoke(Info);
-        return new(Process.Start(Info)??throw new IOException("ゲームを起動できません。"),AssemblyPath);
+        return new(Process.Start(Info)??throw new IOException(T("ゲームを起動できません。","Cannot start the game.","No se puede iniciar el juego.","无法启动游戏。","게임을 시작할 수 없습니다.")),AssemblyPath);
     }
     /// <summary>まだ使えるか。普通のビルドをした後は、参照する dll が替わっているので使わない。</summary>
     public bool Fits(GameVersion Version)=>!this.Started&&!this.Child.HasExited&&Version.AssemblyPath==this.AssemblyPath&&Version.BuiltStamp()==this.Written;
@@ -79,7 +80,7 @@ public sealed class PreparedGame:IDisposable{
         catch(Exception Error)when(Error is IOException or TimeoutException){
             this.Started=false;
             this.Dispose();
-            throw new IOException("ゲームを始められません。もう一度実行してください。",Error);
+            throw new IOException(T("ゲームを始められません。もう一度実行してください。","Cannot begin the game. Run it again.","No se puede empezar el juego. Vuelva a ejecutarlo.","无法开始游戏。请重新运行。","게임을 시작할 수 없습니다. 다시 실행하세요."),Error);
         }
         return this.Child;
     }

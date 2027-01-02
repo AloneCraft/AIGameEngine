@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Numerics;
 using AIGameEngine.Rendering;
+using static AIGameEngine.Contracts.UiText;
 
 namespace AIGameEngine.Authoring.Dcc;
 
@@ -18,7 +19,7 @@ public sealed class DccBodyMeasure{
 
     public static DccBodyMeasure Of(DccCharacterModel Model){
         ArgumentNullException.ThrowIfNull(Model);
-        if(!DccCharacterPoser.Fits(Model.Skeleton)){throw new InvalidDataException("このモデルの骨の名前には対応していません。「自動リグ」で骨を付けたモデルを選んでください。");}
+        if(!DccCharacterPoser.Fits(Model.Skeleton)){throw new InvalidDataException(T("このモデルの骨の名前には対応していません。「自動リグ」で骨を付けたモデルを選んでください。","This model’s bone names are not supported. Choose a model rigged with Auto Rig.","No se admiten los nombres de huesos de este modelo. Elige un modelo con huesos creados por el rig automático.","不支持此模型的骨骼名称。请选择用“自动绑定”添加了骨骼的模型。","이 모델의 뼈 이름은 지원하지 않습니다. '자동 리그'로 뼈를 붙인 모델을 선택하세요."));}
         var Skeleton=Model.Skeleton!;
         var Rest=Skeleton.RestModel();
         (Vector3 Low,Vector3 High) Bounds(string Bone,Vector3 Otherwise){
@@ -59,7 +60,7 @@ public static class DccOutfitShapes{
 
     /// <summary>「#RRGGBB」を、リニアの色にする。</summary>
     public static Vector3 ReadColor(string Hex){
-        if(Hex is not {Length:7}||Hex[0]!='#'||!int.TryParse(Hex.AsSpan(1),NumberStyles.HexNumber,CultureInfo.InvariantCulture,out var Value)){throw new InvalidDataException($"色「{Hex}」は読めません。「#5A72E0」の形で書いてください。");}
+        if(Hex is not {Length:7}||Hex[0]!='#'||!int.TryParse(Hex.AsSpan(1),NumberStyles.HexNumber,CultureInfo.InvariantCulture,out var Value)){throw new InvalidDataException(T($"色「{Hex}」は読めません。「#5A72E0」の形で書いてください。",$"Cannot read the color “{Hex}”. Write it like “#5A72E0”.",$"No se puede leer el color “{Hex}”. Escríbelo como “#5A72E0”.",$"无法读取颜色“{Hex}”。请按“#5A72E0”的格式填写。",$"색 '{Hex}'을(를) 읽을 수 없습니다. '#5A72E0' 형식으로 적으세요."));}
         static float Linear(int Byte)=>Byte<=10?Byte/255f/12.92f:MathF.Pow((Byte/255f+0.055f)/1.055f,2.4f);
         return new(Linear(Value>>16&255),Linear(Value>>8&255),Linear(Value&255));
     }
@@ -104,7 +105,7 @@ public static class DccOutfitShapes{
                 return [Main.ToGlbPart("Hood",Primary,0.95f)];
             }
             default:
-                throw new InvalidDataException($"頭の飾り「{Outfit.Headgear}」は使えません。{string.Join("、",Headgears)} から選んでください。");
+                throw new InvalidDataException(T($"頭の飾り「{Outfit.Headgear}」は使えません。{string.Join(T("、",", ",", ","、",", "),Headgears)} から選んでください。",$"The headgear “{Outfit.Headgear}” cannot be used. Choose from {string.Join(T("、",", ",", ","、",", "),Headgears)}.",$"No se puede usar el adorno de cabeza “{Outfit.Headgear}”. Elige entre {string.Join(T("、",", ",", ","、",", "),Headgears)}.",$"头饰“{Outfit.Headgear}”无法使用。请从 {string.Join(T("、",", ",", ","、",", "),Headgears)} 中选择。",$"머리 장식 '{Outfit.Headgear}'은(는) 사용할 수 없습니다. {string.Join(T("、",", ",", ","、",", "),Headgears)} 중에서 선택하세요."));
         }
     }
 
@@ -143,7 +144,7 @@ public static class DccOutfitShapes{
                 return [Main.ToGlbPart("Bow",Wood,0.6f),Trim.ToGlbPart("String",Accent,0.8f),Grip.ToGlbPart("Grip",Primary,0.9f)];
             }
             default:
-                throw new InvalidDataException($"武器「{Outfit.Weapon}」は使えません。{string.Join("、",Weapons)} から選んでください。");
+                throw new InvalidDataException(T($"武器「{Outfit.Weapon}」は使えません。{string.Join(T("、",", ",", ","、",", "),Weapons)} から選んでください。",$"The weapon “{Outfit.Weapon}” cannot be used. Choose from {string.Join(T("、",", ",", ","、",", "),Weapons)}.",$"No se puede usar el arma “{Outfit.Weapon}”. Elige entre {string.Join(T("、",", ",", ","、",", "),Weapons)}.",$"武器“{Outfit.Weapon}”无法使用。请从 {string.Join(T("、",", ",", ","、",", "),Weapons)} 中选择。",$"무기 '{Outfit.Weapon}'은(는) 사용할 수 없습니다. {string.Join(T("、",", ",", ","、",", "),Weapons)} 중에서 선택하세요."));
         }
     }
 
@@ -259,7 +260,7 @@ public static class DccOutfitShapes{
                 LocalDamping=Math.Clamp((1f-Chain.Damping)*0.2f,0f,1f),Thickness=0.012f,SelfThickness=SelfThickness,Iterations=3
             }
         };
-        if(Result.Problem() is {} Problem){throw new InvalidOperationException("布を作れませんでした: "+Problem);}
+        if(Result.Problem() is {} Problem){throw new InvalidOperationException(T("布を作れませんでした: ","Could not create the cloth: ","No se pudo crear la tela: ","无法生成布料：","천을 만들지 못했습니다: ")+Problem);}
         return Result;
     }
 

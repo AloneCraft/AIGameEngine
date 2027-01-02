@@ -1,6 +1,7 @@
 using System.Numerics;
 using System.Text;
 using System.Text.Json;
+using static AIGameEngine.Contracts.UiText;
 
 namespace AIGameEngine.Authoring.Dcc;
 
@@ -22,9 +23,9 @@ public sealed class DccPublicityRecipe{
     public int TargetFps{get;set;}=60;
 
     public void Validate(){
-        if(string.IsNullOrWhiteSpace(this.Title)){throw new InvalidOperationException("題名を入力してください。");}
-        if(this.Seconds is <1 or >60){throw new InvalidOperationException("映像の長さは 1～60 秒にしてください。");}
-        if(!(this.TitleSeconds>=0f&&this.TitleSeconds<=10f)){throw new InvalidOperationException("題名を出す時間は 0～10 秒にしてください。");}
+        if(string.IsNullOrWhiteSpace(this.Title)){throw new InvalidOperationException(T("題名を入力してください。","Enter a title.","Escribe un título.","请输入标题。","제목을 입력하세요."));}
+        if(this.Seconds is <1 or >60){throw new InvalidOperationException(T("映像の長さは 1～60 秒にしてください。","The video length must be 1 to 60 seconds.","La duración del vídeo debe ser de 1 a 60 segundos.","影片长度须为 1～60 秒。","영상 길이는 1～60초로 하세요."));}
+        if(!(this.TitleSeconds>=0f&&this.TitleSeconds<=10f)){throw new InvalidOperationException(T("題名を出す時間は 0～10 秒にしてください。","The title display time must be 0 to 10 seconds.","El tiempo del título debe ser de 0 a 10 segundos.","标题显示时间须为 0～10 秒。","제목 표시 시간은 0～10초로 하세요."));}
     }
 
     public string ToJson()=>JsonSerializer.Serialize(this,DccRecipeJsonContext.Default.DccPublicityRecipe);
@@ -35,7 +36,7 @@ public sealed class DccPublicityRecipe{
         ArgumentException.ThrowIfNullOrWhiteSpace(GameName);
         var Full=Path.Combine(GameDirectory,SettingsFile);
         if(!File.Exists(Full)){return new(){Title=GameName};}
-        return JsonSerializer.Deserialize(File.ReadAllText(Full),DccRecipeJsonContext.Default.DccPublicityRecipe)??throw new InvalidDataException($"「{SettingsFile}」を読めません。");
+        return JsonSerializer.Deserialize(File.ReadAllText(Full),DccRecipeJsonContext.Default.DccPublicityRecipe)??throw new InvalidDataException(T($"「{SettingsFile}」を読めません。",$"Cannot read “{SettingsFile}”.",$"No se puede leer “{SettingsFile}”.",$"无法读取“{SettingsFile}”。",$"'{SettingsFile}'을(를) 읽을 수 없습니다."));
     }
 
     public void Save(string GameDirectory){
@@ -62,7 +63,7 @@ public sealed class DccPublicityRecipe{
             return Empty;
         }
         var Full=DccRecipeFiles.List(GameDirectory,DccTimelineDocument.Folder,DccTimelineDocument.Suffix).FirstOrDefault(Entry=>Entry.Name==this.Timeline)?.FullPath
-            ??throw new InvalidOperationException($"演出「{this.Timeline}」がありません。選び直してください。");
+            ??throw new InvalidOperationException(T($"演出「{this.Timeline}」がありません。選び直してください。",$"There is no cinematic “{this.Timeline}”. Select it again.",$"No existe la secuencia “{this.Timeline}”. Vuelve a elegirla.",$"没有演出“{this.Timeline}”。请重新选择。",$"연출 '{this.Timeline}'이(가) 없습니다. 다시 선택하세요."));
         return DccTimelineDocument.ReadJson(File.ReadAllText(Full));
     }
 }

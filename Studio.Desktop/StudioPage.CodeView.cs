@@ -4,6 +4,7 @@ using Microsoft.UI.Xaml.Input;
 using Microsoft.UI.Xaml.Media;
 using Windows.Foundation;
 using Windows.UI;
+using static AIGameEngine.Contracts.UiText;
 
 namespace AIGameEngine.Studio;
 
@@ -84,10 +85,10 @@ public sealed partial class StudioPage{
 
     private void TellProblem(JsonProblem?Problem){
         if(Problem!=null){
-            this.JsonNotice=$"JSON の構文エラー · {Problem.Line} 行 {Problem.Column} 文字目 · {Problem.Message}";
+            this.JsonNotice=T($"JSON の構文エラー · {Problem.Line} 行 {Problem.Column} 文字目 · {Problem.Message}",$"JSON syntax error · line {Problem.Line}, column {Problem.Column} · {Problem.Message}",$"Error de sintaxis JSON · línea {Problem.Line}, columna {Problem.Column} · {Problem.Message}",$"JSON 语法错误 · 第 {Problem.Line} 行第 {Problem.Column} 个字符 · {Problem.Message}",$"JSON 구문 오류 · {Problem.Line}행 {Problem.Column}열 · {Problem.Message}");
             this.Status.Text=this.JsonNotice;
         }else if(this.JsonNotice!=null){
-            if(this.Status.Text==this.JsonNotice){this.Status.Text="JSON の構文エラーはなくなりました。";}
+            if(this.Status.Text==this.JsonNotice){this.Status.Text=T("JSON の構文エラーはなくなりました。","The JSON syntax error is resolved.","El error de sintaxis JSON se ha resuelto.","JSON 语法错误已消除。","JSON 구문 오류가 없어졌습니다.");}
             this.JsonNotice=null;
         }
     }
@@ -106,7 +107,7 @@ public sealed partial class StudioPage{
             CodeColoring.ApplySemantic(Kinds,Text,Result.GetProperty("data"),C.Server.TokenTypes);
             this.Paint(Text,Kinds);
         }catch(OperationCanceledException){}
-        catch(global::System.Exception Error)when(!global::AIGameEngine.Contracts.ExceptionGuard.IsFatal(Error)){if(!Pending.IsCancellationRequested){this.Status.Text="型の色分けを取得できません。 "+Error.GetBaseException().Message;}}
+        catch(global::System.Exception Error)when(!global::AIGameEngine.Contracts.ExceptionGuard.IsFatal(Error)){if(!Pending.IsCancellationRequested){this.Status.Text=T("型の色分けを取得できません。 ","Cannot get type coloring. ","No se puede obtener el coloreado de tipos. ","无法获取类型着色。 ","형식 색 구분을 가져올 수 없습니다. ")+Error.GetBaseException().Message;}}
         finally{if(this.SemanticPending==Pending){this.SemanticPending=null;}Pending.Dispose();}
     }
 

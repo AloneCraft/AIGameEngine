@@ -1,3 +1,5 @@
+using static AIGameEngine.Contracts.UiText;
+
 namespace AIGameEngine.Authoring.Dcc;
 
 /// <param name="ModelPath">軽くしたモデル。</param>
@@ -14,7 +16,7 @@ public static partial class DccAssetBridge{
         var Stem=Path.GetFileName(Full)[..^DccModelOptimizeRecipe.Suffix.Length];
         var Model=$"{DccModelOptimizeRecipe.Folder}/{Stem}.glb";
         var Collision=$"{DccModelOptimizeRecipe.Folder}/{Stem}_当たり.glb";
-        if(Model.Equals(Recipe.Source,StringComparison.OrdinalIgnoreCase)){throw new InvalidOperationException("元のモデルと同じ名前です。元を残すため、別の名前にしてください。");}
+        if(Model.Equals(Recipe.Source,StringComparison.OrdinalIgnoreCase)){throw new InvalidOperationException(T("元のモデルと同じ名前です。元を残すため、別の名前にしてください。","This is the same name as the source model. Use a different name to keep the original.","Es el mismo nombre que el modelo de origen. Usa otro nombre para conservar el original.","与原模型同名。为保留原模型，请换一个名称。","원본 모델과 같은 이름입니다. 원본을 남기기 위해 다른 이름을 사용하세요."));}
         var Files=new DccOutputFiles(GameDirectory,Full);
         Files.RequireOwn(Model);
         Files.RequireOwn(Collision);

@@ -1,5 +1,6 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using static AIGameEngine.Contracts.UiText;
 
 namespace AIGameEngine.Authoring.Dcc;
 
@@ -29,7 +30,7 @@ public sealed class DccMusicMap{
         }
         if(Map.Bpm<=0||Map.BeatsPerBar<=0||Map.Notes is null||Map.Sections is null
             ||Map.Notes.Exists(static Note=>Note.MidiNote is <0 or >127||Note.StartSixteenth<0||Note.DurationSixteenth<1||!float.IsFinite(Note.Velocity))){
-            throw new InvalidDataException("曲の速さか音符の値が正しくありません。");
+            throw new InvalidDataException(T("曲の速さか音符の値が正しくありません。","The tempo or a note value is invalid.","El tempo o algún valor de nota no es válido.","曲子速度或音符值不正确。","곡의 빠르기나 음표 값이 올바르지 않습니다."));
         }
         return Map;
     }

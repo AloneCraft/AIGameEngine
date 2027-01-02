@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Text.Json.Nodes;
 using AIGameEngine.Numerics;
 using AIGameEngine.Runtime.Behaviour;
+using static AIGameEngine.Contracts.UiText;
 
 namespace AIGameEngine.Authoring;
 
@@ -31,7 +32,7 @@ public static partial class SceneEditing{
             foreach(var Node in RoleNodes(Player)){
                 var Members=MembersOf(Node,SequenceRoleType)!;
                 var Actor=ActorOf(Root,Player,(string?)Members["Target"]??"");
-                var Name="（決まっていません）";
+                var Name=T("（決まっていません）","(not set)","(sin decidir)","（未指定）","(정해지지 않음)");
                 if(Actor!=null){Name=(string?)Actor["name"]??"";}
                 Result[(string)Node["id"]!]=$"{(string?)Members["Role"]} → {Name}";
             }
@@ -140,11 +141,11 @@ public static partial class SceneEditing{
     internal static string ChangeSequenceRole(Document Doc,string PlayerId,string Role,bool Releases,bool? FromStart){
         var Scene=Parse(Doc);
         var Root=Scene["root"]!.AsObject();
-        var Player=SequencePlayer(Root,PlayerId)??throw new InvalidOperationException("その演出は、開いているシーンにありません。");
+        var Player=SequencePlayer(Root,PlayerId)??throw new InvalidOperationException(T("その演出は、開いているシーンにありません。","That sequence is not in the open scene.","Esa secuencia no está en la escena abierta.","该演出不在当前打开的场景中。","그 연출은 열려 있는 씬에 없습니다."));
         var Target="";
         if(!Releases){
             // 名前で探している古い置き方は、ここで相手を書く。
-            var Node=FindSequenceTarget(Root,Role,Player)??throw new InvalidOperationException($"役「{Role}」の相手が決まっていません。先に、アウトライナーから役の行へ物を落としてください。");
+            var Node=FindSequenceTarget(Root,Role,Player)??throw new InvalidOperationException(T($"役「{Role}」の相手が決まっていません。先に、アウトライナーから役の行へ物を落としてください。",$"The role “{Role}” has no one assigned. First drop an object from the outliner onto the role's row.",$"El papel «{Role}» no tiene asignado nada. Suelte primero un objeto del esquema sobre la fila del papel.",$"角色“{Role}”尚未指定对象。请先从大纲视图将对象拖到角色行上。",$"역할 ‘{Role}’의 상대가 정해지지 않았습니다. 먼저 아웃라이너에서 역할 행으로 놓으세요."));
             Target=MarkActor(Root,Player,Node,Role);
         }
         WriteRole(Player,Role,Target,FromStart);
@@ -161,33 +162,33 @@ public static partial class SceneEditing{
             if(RoleNode(Player,Name) is {} Known){
                 var Target=(string?)MembersOf(Known,SequenceRoleType)!["Target"]??"";
                 if(!Moves||ActorOf(Root,Player,Target)!=null){continue;}
-                if(Target.Length==0){Notes.Add($"「{Name}」の相手が決まっていないため、動きません");}
-                else{Notes.Add($"「{Name}」の相手「{Target}」がシーンにないため、動きません");}
+                if(Target.Length==0){Notes.Add(T($"「{Name}」の相手が決まっていないため、動きません",$"“{Name}” has no one assigned, so it does not move",$"«{Name}» no tiene asignado nada, así que no se mueve",$"“{Name}”尚未指定对象，因此不会运动",$"‘{Name}’의 상대가 정해지지 않아 움직이지 않습니다"));}
+                else{Notes.Add(T($"「{Name}」の相手「{Target}」がシーンにないため、動きません",$"“{Target}”, assigned to “{Name}”, is not in the scene, so it does not move",$"«{Target}», asignado a «{Name}», no está en la escena, así que no se mueve",$"“{Name}”的对象“{Target}”不在场景中，因此不会运动",$"‘{Name}’의 상대 ‘{Target}’이(가) 씬에 없어 움직이지 않습니다"));}
                 continue;
             }
             if(FindSequenceTarget(Root,Name,Player) is not {} Node){
-                if(Moves){Notes.Add($"「{Name}」がシーンにないため、動きません");}
+                if(Moves){Notes.Add(T($"「{Name}」がシーンにないため、動きません",$"“{Name}” is not in the scene, so it does not move",$"«{Name}» no está en la escena, así que no se mueve",$"场景中没有“{Name}”，因此不会运动",$"‘{Name}’이(가) 씬에 없어 움직이지 않습니다"));}
                 continue;
             }
             if(Node.ContainsKey("scene")){
-                if(Moves){Notes.Add($"「{Name}」は別のシーンを置いた物なので、動きません。そのシーンの中の物に SequenceTarget を付けてください");}
+                if(Moves){Notes.Add(T($"「{Name}」は別のシーンを置いた物なので、動きません。そのシーンの中の物に SequenceTarget を付けてください",$"“{Name}” is another scene placed here, so it does not move. Add SequenceTarget to an object inside that scene",$"«{Name}» es otra escena colocada, así que no se mueve. Añada SequenceTarget a un objeto de esa escena",$"“{Name}”是放置的另一个场景，不会运动。请给该场景内的对象添加 SequenceTarget",$"‘{Name}’은(는) 다른 씬을 배치한 것이라 움직이지 않습니다. 그 씬 안의 것에 SequenceTarget을 붙이세요"));}
                 continue;
             }
             if(Walk(Root).Count(Entry=>SequenceMarkOf(Entry.Node)==Name)>1){
-                Notes.Add($"同じ目印「{Name}」の物がいくつもあり、いっしょに動きます。1 つだけにするときは、その物を行に落としてください");
+                Notes.Add(T($"同じ目印「{Name}」の物がいくつもあり、いっしょに動きます。1 つだけにするときは、その物を行に落としてください",$"Several objects share the mark “{Name}” and move together. To move only one, drop that object onto the row",$"Varios objetos comparten la marca «{Name}» y se mueven juntos. Para mover solo uno, suéltelo sobre la fila",$"有多个对象带相同标记“{Name}”，会一起运动。若只要一个，请将该对象拖到行上",$"같은 표식 ‘{Name}’을(를) 가진 것이 여러 개라 함께 움직입니다. 하나만 움직이려면 그것을 행에 놓으세요"));
                 continue;
             }
             WriteRole(Player,Name,MarkActor(Root,Player,Node,Name));
             Added=true;
         }
-        if(WasOld&&Added&&Plan.WasPlaced){Notes.Add("前の形の演出に、役の相手を書き足しました。動きは変わりません");}
+        if(WasOld&&Added&&Plan.WasPlaced){Notes.Add(T("前の形の演出に、役の相手を書き足しました。動きは変わりません","Added role assignments to a sequence in the old form. The motion does not change","Se añadieron los asignados a los papeles de una secuencia antigua. El movimiento no cambia","已为旧格式演出补写角色对象。动作不变","이전 형식의 연출에 역할 상대를 써 넣었습니다. 움직임은 변하지 않습니다"));}
         foreach(var (Other,_) in Walk(Root).ToArray()){
             if((string?)MembersOf(Other,SequenceType)?["Asset"]!=Plan.AssetPath){continue;}
             // 名前だけで動かす古い置き方には、手を付けない。
             if(!ReferenceEquals(Other,Player)&&RoleNodes(Other).Any()){
                 string[] New=[..Roles.Where(Name=>RoleNode(Other,Name)==null)];
                 foreach(var Name in New){WriteRole(Other,Name,"");}
-                if(New.Length>0){Notes.Add($"同じ時間割の別の演出「{(string?)Other["name"]}」では、「{string.Join("」「",New)}」の相手がまだ決まっていません");}
+                if(New.Length>0){Notes.Add(T($"同じ時間割の別の演出「{(string?)Other["name"]}」では、「{string.Join("」「",New)}」の相手がまだ決まっていません",$"In another sequence “{(string?)Other["name"]}” with the same schedule, “{string.Join("」「",New)}” is not yet assigned",$"En otra secuencia «{(string?)Other["name"]}» con el mismo horario, «{string.Join("」「",New)}» aún no está asignado",$"在时间表相同的另一演出“{(string?)Other["name"]}”中，“{string.Join("」「",New)}”的对象尚未指定",$"같은 시간표의 다른 연출 ‘{(string?)Other["name"]}’에서는 ‘{string.Join("」「",New)}’의 상대가 아직 정해지지 않았습니다"));}
             }
             foreach(var Gone in RoleNodes(Other).Where(Node=>!Roles.Contains((string?)MembersOf(Node,SequenceRoleType)!["Role"]??"",StringComparer.Ordinal)).ToArray()){ChildrenOf(Other).Remove(Gone);}
         }
@@ -204,7 +205,7 @@ public static partial class SceneEditing{
 
     /// <param name="Degrees">R、U、F の角度。</param>
     internal static LogicalQuaternion TurnOf(IReadOnlyList<double> Degrees){
-        if(!SequenceAsset.TryTurn(Exact([..Degrees.Select(static Angle=>Angle/360)]),out var Turn)){throw new InvalidDataException("向きを計算できません。");}
+        if(!SequenceAsset.TryTurn(Exact([..Degrees.Select(static Angle=>Angle/360)]),out var Turn)){throw new InvalidDataException(T("向きを計算できません。","Cannot compute the direction.","No se puede calcular la dirección.","无法计算朝向。","방향을 계산할 수 없습니다."));}
         return Turn;
     }
 

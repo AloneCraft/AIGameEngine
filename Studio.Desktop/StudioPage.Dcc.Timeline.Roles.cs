@@ -3,6 +3,7 @@ using AIGameEngine.Authoring.Dcc;
 using Microsoft.UI.Xaml.Automation;
 using System.Globalization;
 using Windows.ApplicationModel.DataTransfer;
+using static AIGameEngine.Contracts.UiText;
 
 namespace AIGameEngine.Studio;
 
@@ -54,7 +55,7 @@ public sealed partial class StudioPage{
     private void NodeOverTimeline(object Sender,DragEventArgs Args){
         if(this.DraggedNode==null||!Args.DataView.Contains(DragNodeFormat)){return;}
         Args.AcceptedOperation=DataPackageOperation.Link;
-        Args.DragUIOverride.Caption="演出に入れる";
+        Args.DragUIOverride.Caption=T("演出に入れる","Add to sequence","Añadir a la secuencia","加入演出","연출에 넣기");
         Args.Handled=true;
         this.MarkTimelineDrop(true);
     }
@@ -76,16 +77,16 @@ public sealed partial class StudioPage{
         var Found=DccTimelineRoles.Assign(Scene,this.Timeline,Id,this.TimelinePlayerIn(Scene.Text));
         var Added=DccTimelineRoles.Add(this.Timeline,Found.Name);
         this.OpenRoles.Add(Found.Name);
-        if(Found.Text!=Scene.Text){this.ShowSceneEdit(Scene,Found.Text,Id,"timeline",$"{this.NodeDisplayName(Id)} を演出に入れる",Found.Name);}
+        if(Found.Text!=Scene.Text){this.ShowSceneEdit(Scene,Found.Text,Id,"timeline",T($"{this.NodeDisplayName(Id)} を演出に入れる",$"Add {this.NodeDisplayName(Id)} to sequence",$"Añadir {this.NodeDisplayName(Id)} a la secuencia",$"将 {this.NodeDisplayName(Id)} 加入演出",$"{this.NodeDisplayName(Id)}을(를) 연출에 넣기"),Found.Name);}
         else{this.SelectNode(Id);}
         this.ShowTimelineBeside();
         if(!Added){
             this.RefreshTimelineView();
-            this.Status.Text=$"「{Found.Name}」は、もう演出に入っています。"+Found.Note;
+            this.Status.Text=T($"「{Found.Name}」は、もう演出に入っています。",$"“{Found.Name}” is already in the sequence.",$"«{Found.Name}» ya está en la secuencia.",$"“{Found.Name}”已在演出中。",$"‘{Found.Name}’은(는) 이미 연출에 있습니다.")+Found.Note;
             return;
         }
         this.TimelineEdited("役を追加: "+Found.Name);
-        this.Status.Text=$"「{Found.Name}」を演出に入れました。時刻を選んで動かし、行の ◇ を押すとキーになります。"+Found.Note;
+        this.Status.Text=T($"「{Found.Name}」を演出に入れました。時刻を選んで動かし、行の ◇ を押すとキーになります。",$"Added “{Found.Name}” to the sequence. Pick a time, move it, and press ◇ on the row to set a key.",$"«{Found.Name}» añadido a la secuencia. Elija un instante, muévalo y pulse ◇ en la fila para crear una clave.",$"已将“{Found.Name}”加入演出。选择时刻并移动，按行上的 ◇ 即成为关键帧。",$"‘{Found.Name}’을(를) 연출에 넣었습니다. 시각을 골라 움직이고 행의 ◇를 누르면 키가 됩니다.")+Found.Note;
     }
 
     // ---- キーにする ----
@@ -94,13 +95,13 @@ public sealed partial class StudioPage{
     /// <param name="Item">項目。null なら、役の行としてまとめてキーにする。</param>
     private void KeyTimelineRow(string Role,string? Item)=>DccRecipeBar.Attempt(Text=>this.Status.Text=Text,()=>{
         var Text=this.RequireOpenScene();
-        var Scene=this.PeekScene()??throw new InvalidOperationException("シーンを読めません。コードの間違いを直してください。");
+        var Scene=this.PeekScene()??throw new InvalidOperationException(T("シーンを読めません。コードの間違いを直してください。","Can't read the scene. Fix the code errors.","No se puede leer la escena. Corrija los errores de código.","无法读取场景。请修正代码错误。","씬을 읽을 수 없습니다. 코드 오류를 고치세요."));
         var Player=this.TimelinePlayerIn(Text);
         var Shown=DccTimelineScene.ApplyAt(Text,this.TimelineWith(this.GatherDrafts(Scene),Text),this.TimelineTick,Player).Text;
         string[] Items;
         if(Item!=null){Items=[Item];}
         else{Items=[..DccTimelineRoles.PoseItems(this.Timeline,Shown,Role,Player).Where(Each=>DccTimelineRoles.ReadValue(Shown,Role,Each,Player)!=null)];}
-        if(Items.Length==0){throw new InvalidOperationException($"「{Role}」には、キーにできる値がありません。シーンに物があるかを確かめてください。");}
+        if(Items.Length==0){throw new InvalidOperationException(T($"「{Role}」には、キーにできる値がありません。シーンに物があるかを確かめてください。",$"“{Role}” has no value that can be keyed. Check that the object is in the scene.",$"«{Role}» no tiene valores para claves. Compruebe que el objeto esté en la escena.",$"“{Role}”没有可设关键帧的值。请确认场景中有该物体。",$"‘{Role}’에는 키로 만들 값이 없습니다. 씬에 물체가 있는지 확인하세요."));}
         foreach(var Each in Items){
             if(Each==DccTimelineRoles.ClipItem){
                 this.TimelineSelection=new(TimelineItemKind.Notify,DccTimelineRoles.ClipNow(this.Timeline,Text,Role,this.TimelineTick,Player));
@@ -112,9 +113,9 @@ public sealed partial class StudioPage{
             this.TimelineSettled[(Role,Each)]=DccTimelineRoles.ReadValue(Text,Role,Each,Player);
         }
         this.GatherDrafts(Scene);
-        var What=string.Join("、",Items.Select(DccTimelineRoles.LabelOf));
+        var What=string.Join(T("、",", ",", ","、",", "),Items.Select(DccTimelineRoles.LabelOf));
         this.TimelineEdited($"キー登録: {Role} {What}");
-        this.Status.Text=$"キーにしました · {Role} {What} · {SecondsText(this.TimelineTick)}";
+        this.Status.Text=T($"キーにしました · {Role} {What} · {SecondsText(this.TimelineTick)}",$"Keyed · {Role} {What} · {SecondsText(this.TimelineTick)}",$"Clave creada · {Role} {What} · {SecondsText(this.TimelineTick)}",$"已设关键帧 · {Role} {What} · {SecondsText(this.TimelineTick)}",$"키 등록 · {Role} {What} · {SecondsText(this.TimelineTick)}");
     });
 
     // ---- 並べる ----
@@ -162,18 +163,18 @@ public sealed partial class StudioPage{
 
     /// <summary>役の行。開く印、名前、相手、まとめてキーにする ◇、外すボタン。名前を押すと、シーンの物を選ぶ。</summary>
     private Grid RoleLine(DccTimelineRow Row,string? Scene,string? Player){
-        var Line=TimelineLine("役 "+Row.Role,"UiCell",0);
+        var Line=TimelineLine(T("役 ","Role ","Papel ","角色 ","역할 ")+Row.Role,"UiCell",0);
         var (Icon,Open)=("right",this.OpenRoles.Contains(Row.Role));
         if(Open){Icon="down";}
-        var Fold="項目を全部出す";
-        if(Open){Fold="キーのある項目だけを出す";}
-        Put(Line,Ui.IconButton(Icon,Row.Role+" の"+Fold,()=>{
+        var Fold=T("項目を全部出す","Show all items","Mostrar todo","显示全部项目","모든 항목 표시");
+        if(Open){Fold=T("キーのある項目だけを出す","Show only keyed items","Solo con claves","仅显示有关键帧的项目","키 있는 항목만 표시");}
+        Put(Line,Ui.IconButton(Icon,T(Row.Role+" の"+Fold,Fold+": "+Row.Role,Fold+": "+Row.Role,Row.Role+" 的"+Fold,Row.Role+" - "+Fold),()=>{
             if(!this.OpenRoles.Remove(Row.Role)){this.OpenRoles.Add(Row.Role);}
             this.RefreshTimelineView();
         }),0);
         var Name=Label(Row.Role,"UiInk");
         Name.FontWeight=Microsoft.UI.Text.FontWeights.SemiBold;
-        ToolTipService.SetToolTip(Name,Row.Role+"（押すと、シーンの物を選ぶ）");
+        ToolTipService.SetToolTip(Name,Row.Role+T("（押すと、シーンの物を選ぶ）"," (click to select the scene object)"," (pulse para seleccionar el objeto)","（点击选择场景物体）","(누르면 씬 물체 선택)"));
         Name.Tapped+=(_,_)=>{
             if(Scene!=null&&DccTimelineRoles.NodeIdOf(Scene,Row.Role,Player) is {} Id){this.SelectNode(Id);}
         };
@@ -181,21 +182,21 @@ public sealed partial class StudioPage{
         var Note=Label(Row.Note,"UiSub");
         if(Row.Note is "シーンにありません" or "相手が決まっていません"){Note.Foreground=Ui.Brush("UiWarn");}
         var Hint=Row.Note;
-        if(Row.FromStart){Hint+="（始まった時の姿から動く）";}
+        if(Row.FromStart){Hint+=T("（始まった時の姿から動く）"," (moves from its starting pose)"," (parte de su pose inicial)","（从开始时的姿态移动）"," (시작할 때의 자세에서 움직임)");}
         ToolTipService.SetToolTip(Note,Hint);
         Note.MaxWidth=UiScale.Size(84);
         var Actor=new StackPanel{Orientation=Orientation.Horizontal,Spacing=UiScale.Gap};
         Actor.Children.Add(Note);
         if(Player!=null){
-            var Choose=Ui.IconButton("person",Row.Role+" の相手を決める");
+            var Choose=Ui.IconButton("person",T(Row.Role+" の相手を決める","Choose actor for "+Row.Role,"Elegir actor para "+Row.Role,"指定 "+Row.Role+" 的对象",Row.Role+" 상대 정하기"));
             Choose.Click+=(_,_)=>this.AskActor(Choose,Row);
             Actor.Children.Add(Choose);
             this.AcceptActor(Line,Row.Role);
         }
         Put(Line,Actor,2);
-        var Key=Ui.IconButton("key",Row.Role+" をまとめてキーにする",()=>this.KeyTimelineRow(Row.Role,null));
+        var Key=Ui.IconButton("key",Row.Role+T(" をまとめてキーにする"," : key all"," : claves en todo"," 全部设关键帧"," 전체 키 등록"),()=>this.KeyTimelineRow(Row.Role,null));
         Put(Line,Key,3);
-        var Remove=Ui.IconButton("close",Row.Role+" を演出から外す");
+        var Remove=Ui.IconButton("close",Row.Role+T(" を演出から外す"," : remove from sequence"," : quitar de la secuencia"," 从演出中移除"," 연출에서 빼기"));
         Remove.Click+=(_,_)=>this.AskRemoveRole(Remove,Row.Role);
         Put(Line,Remove,4);
         this.TimelineValues.Add((Row,Line,Note,Key,Row.Note));
@@ -207,10 +208,10 @@ public sealed partial class StudioPage{
             var Count=DccTimelineRoles.Remove(this.Timeline,Role);
             this.TimelineSelection=null;
             this.TimelineEdited("役を外す: "+Role);
-            this.Status.Text=$"「{Role}」を演出から外しました（キー {Count} 個）。シーンの物は残っています。";
+            this.Status.Text=T($"「{Role}」を演出から外しました（キー {Count} 個）。シーンの物は残っています。",$"Removed “{Role}” from the sequence ({Count} keys). The scene object remains.",$"«{Role}» quitado de la secuencia ({Count} claves). El objeto sigue en la escena.",$"已将“{Role}”移出演出（关键帧 {Count} 个）。场景物体保留。",$"‘{Role}’을(를) 연출에서 뺐습니다(키 {Count}개). 씬 물체는 남습니다.");
         }
         if(this.TimelineRows.Any(Row=>Row.Role==Role&&this.TicksOf(Row).Count>0)){
-            DccAsk.Show(From,$"「{Role}」と、そのキーを演出から消します。シーンの物は残ります。","外す",Text=>this.Status.Text=Text,Work);
+            DccAsk.Show(From,T($"「{Role}」と、そのキーを演出から消します。シーンの物は残ります。",$"Removes “{Role}” and its keys from the sequence. The scene object remains.",$"Quita «{Role}» y sus claves de la secuencia. El objeto sigue en la escena.",$"将从演出中删除“{Role}”及其关键帧。场景物体保留。",$"‘{Role}’과(와) 키를 연출에서 지웁니다. 씬 물체는 남습니다."),T("外す","Remove","Quitar","移除","빼기"),Text=>this.Status.Text=Text,Work);
         }else{Work();}
     }
 
@@ -224,7 +225,7 @@ public sealed partial class StudioPage{
         ToolTipService.SetToolTip(Title,Name);
         if(Row.Note.Length>0){
             Title.Foreground=Ui.Brush("UiWarn");
-            ToolTipService.SetToolTip(Title,Name+"："+Row.Note);
+            ToolTipService.SetToolTip(Title,Name+T("：",": ",": ","：",": ")+Row.Note);
         }
         Put(Line,Title,1);
         var Value=Label("","UiVioletSoft");
@@ -233,12 +234,12 @@ public sealed partial class StudioPage{
         Put(Line,Value,2);
         Button? Key=null;
         if(Known){
-            Key=Ui.IconButton("key",Name+" をキーにする",()=>this.KeyTimelineRow(Row.Role,Row.Item));
+            Key=Ui.IconButton("key",Name+T(" をキーにする"," : add key"," : crear clave"," 设关键帧"," 키 등록"),()=>this.KeyTimelineRow(Row.Role,Row.Item));
             Put(Line,Key,3);
         }
         if(this.TicksOf(Row).Count>0){
-            var Delete=Ui.IconButton("trash",Name+" のキーを全部消す");
-            Delete.Click+=(_,_)=>DccAsk.Show(Delete,$"「{Name}」の {this.TicksOf(Row).Count} 個のキーを消します。","消す",Text=>this.Status.Text=Text,()=>{
+            var Delete=Ui.IconButton("trash",Name+T(" のキーを全部消す"," : delete all keys"," : borrar claves"," 删除全部关键帧"," 키 모두 삭제"));
+            Delete.Click+=(_,_)=>DccAsk.Show(Delete,T($"「{Name}」の {this.TicksOf(Row).Count} 個のキーを消します。",$"Deletes {this.TicksOf(Row).Count} keys of “{Name}”.",$"Borra {this.TicksOf(Row).Count} claves de «{Name}».",$"将删除“{Name}”的 {this.TicksOf(Row).Count} 个关键帧。",$"‘{Name}’의 키 {this.TicksOf(Row).Count}개를 지웁니다."),T("消す","Delete","Borrar","删除","삭제"),Text=>this.Status.Text=Text,()=>{
                 if(Known){DccTimelineRoles.Clear(this.Timeline,Row.Role,Row.Item);}
                 else{this.TimelineSequence.ScalarTracks.RemoveAll(Track=>Track.TargetPath==Row.Item);}
                 this.TimelineSelection=null;

@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Numerics;
 using System.Text.Json.Nodes;
 using AIGameEngine.Runtime.Behaviour;
+using static AIGameEngine.Contracts.UiText;
 
 namespace AIGameEngine.Authoring;
 
@@ -72,7 +73,7 @@ public static partial class SceneEditing{
         // 2 つ同時に流すと、カメラの取り合いになる。
         if(MembersOf(Player,SequenceType)==null&&Walk(Root).Any(static Entry=>MembersOf(Entry.Node,TimelinePlaybackType)!=null&&MembersOf(Entry.Node,SequenceType) is {} Other&&(bool?)Other["Playing"]!=false)){
             Initial["Playing"]=false;
-            Notes.Add("先に流れる演出があるため、止めて置きました。流すときは Sequence の Playing を true にしてください");
+            Notes.Add(T("先に流れる演出があるため、止めて置きました。流すときは Sequence の Playing を true にしてください","A sequence that plays first exists, so it was placed stopped. To play it, set Playing of Sequence to true","Hay otra secuencia que se reproduce antes, así que se colocó detenida. Para reproducirla, ponga Playing de Sequence en true","已有先播放的演出，因此以停止状态放置。要播放请将 Sequence 的 Playing 设为 true","먼저 재생되는 연출이 있어 멈춘 채 놓았습니다. 재생하려면 Sequence의 Playing을 true로 하세요"));
         }
         SetMembers(Player,SequenceType,new(){["Asset"]=Plan.AssetPath},Initial);
         SetMembers(Player,TimelinePlaybackType,new(){["SwitchCamera"]=Plan.Cameras.Count>0},new());
@@ -88,9 +89,9 @@ public static partial class SceneEditing{
                     Component(CameraType,new(){["Active"]=NeedsActive,["FovY"]=Turns(Pose.FovDegrees),["FarZ"]=1000}));
                 NeedsActive=false;
                 if(RoleNode(Player,Name)!=null){WriteRole(Player,Name,MarkActor(Root,Player,Camera,Name));}
-                Notes.Add($"カメラ「{Name}」を新しく置きました。場所はシーンで直せます");
+                Notes.Add(T($"カメラ「{Name}」を新しく置きました。場所はシーンで直せます",$"Placed a new camera “{Name}”. Adjust its position in the scene",$"Se colocó la cámara nueva «{Name}». Puede ajustar su posición en la escena",$"已新放置相机“{Name}”。位置可在场景中调整",$"카메라 ‘{Name}’을(를) 새로 놓았습니다. 위치는 씬에서 고칠 수 있습니다"));
             }else if(MembersOf(Camera,CameraType)==null){
-                Notes.Add($"「{Name}」はカメラではないため、カットに使えません");
+                Notes.Add(T($"「{Name}」はカメラではないため、カットに使えません",$"“{Name}” is not a camera, so it cannot be used for cuts",$"«{Name}» no es una cámara, así que no sirve para cortes",$"“{Name}”不是相机，无法用于镜头切换",$"‘{Name}’은(는) 카메라가 아니라 컷에 쓸 수 없습니다"));
             }
         }
         PlaceRoles(Root,Player,Plan,[..Plan.Roles.Concat(Plan.Targets).Concat(Plan.Cameras.Keys).Distinct(StringComparer.Ordinal)],Notes);

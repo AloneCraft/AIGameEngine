@@ -1,6 +1,7 @@
 using AIGameEngine.Authoring.Dcc;
 using AIGameEngine.Maps;
 using File=System.IO.File;
+using static AIGameEngine.Contracts.UiText;
 
 namespace AIGameEngine.Authoring;
 
@@ -16,16 +17,16 @@ internal static partial class TileMapStarter{
     private const string Folder="Assets/地図";
 
     internal static NewTileMap CreateMap(string GameRoot,string Name,int Width,int Height){
-        if(Name.Length==0||Name.StartsWith('.')||Name.IndexOfAny(System.IO.Path.GetInvalidFileNameChars())>=0){throw new InvalidOperationException("ファイル名に使える地図の名前を入れてください。");}
+        if(Name.Length==0||Name.StartsWith('.')||Name.IndexOfAny(System.IO.Path.GetInvalidFileNameChars())>=0){throw new InvalidOperationException(T("ファイル名に使える地図の名前を入れてください。","Enter a map name usable as a file name.","Escriba un nombre de mapa válido como archivo.","请输入可用作文件名的地图名称。","파일 이름으로 쓸 수 있는 지도 이름을 넣으세요."));}
         var Relative=$"{Folder}/{Name}{TileMapDocument.Extension}";
         var Target=System.IO.Path.Combine(GameRoot,Relative);
-        if(File.Exists(Target)){throw new InvalidOperationException("同じ名前の地図があります。");}
-        if(Width is <1 or >TileMapDocument.MaximumSize||Height is <1 or >TileMapDocument.MaximumSize){throw new InvalidOperationException($"地図の幅と高さは 1～{TileMapDocument.MaximumSize} にしてください。");}
+        if(File.Exists(Target)){throw new InvalidOperationException(T("同じ名前の地図があります。","A map with the same name exists.","Ya existe un mapa con ese nombre.","存在同名地图。","같은 이름의 지도가 있습니다."));}
+        if(Width is <1 or >TileMapDocument.MaximumSize||Height is <1 or >TileMapDocument.MaximumSize){throw new InvalidOperationException(T($"地図の幅と高さは 1～{TileMapDocument.MaximumSize} にしてください。",$"Map width and height must be 1–{TileMapDocument.MaximumSize}.",$"El ancho y alto del mapa deben ser de 1 a {TileMapDocument.MaximumSize}.",$"地图宽高请设为 1～{TileMapDocument.MaximumSize}。",$"지도의 너비와 높이는 1~{TileMapDocument.MaximumSize}으로 하세요."));}
         var Set=FindTileSet(GameRoot);
         var Created=Set==null;
         Set??=CreateTileSet(GameRoot);
         var Tiles=TileSetDocument.Parse(File.ReadAllBytes(System.IO.Path.Combine(GameRoot,Set)));
-        if(Tiles.Tiles.Count==0){throw new InvalidOperationException($"タイル定義「{Set}」にタイルがありません。");}
+        if(Tiles.Tiles.Count==0){throw new InvalidOperationException(T($"タイル定義「{Set}」にタイルがありません。",$"Tile definition “{Set}” has no tiles.",$"La definición «{Set}» no tiene baldosas.",$"图块定义“{Set}”中没有图块。",$"타일 정의 ‘{Set}’에 타일이 없습니다."));}
         var Map=TileMapDocument.Create(Name,Set,Width,Height,Tiles.Tiles[0].Symbol);
         Directory.CreateDirectory(System.IO.Path.GetDirectoryName(Target)!);
         File.WriteAllBytes(Target,Map.ToBytes());

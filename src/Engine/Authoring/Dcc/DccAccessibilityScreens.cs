@@ -2,6 +2,7 @@ using System.Numerics;
 using System.Text.Json;
 using System.Text.RegularExpressions;
 using AIGameEngine.Ui;
+using static AIGameEngine.Contracts.UiText;
 
 namespace AIGameEngine.Authoring.Dcc;
 
@@ -20,9 +21,9 @@ public static partial class DccAccessibilityAuditor{
     /// <summary>画面 1 枚と見た目の組を、開ける所を全部開いて調べる。</summary>
     private static void AuditScreen(DccUiHudFiles Files,Vector2 Canvas,string ScreenPath,string LookPath,List<DccAccessibilityFinding> Findings,ref float? Lowest){
         var Name=Path.GetFileNameWithoutExtension(ScreenPath);
-        void Unread(string Why)=>Findings.Add(new("画面",DccAccessibilityState.Unmeasured,$"画面「{Name}」を調べられません。{Why}",ScreenPath));
+        void Unread(string Why)=>Findings.Add(new(T("画面","Screen","Pantalla","画面","화면"),DccAccessibilityState.Unmeasured,T($"画面「{Name}」を調べられません。{Why}",$"Cannot check screen “{Name}”. {Why}",$"No se puede revisar la pantalla «{Name}». {Why}",$"无法检查画面“{Name}”。{Why}",$"화면 ‘{Name}’을(를) 확인할 수 없습니다. {Why}"),ScreenPath));
         if(Files.Read(ScreenPath) is not {} ScreenBytes||Files.Read(LookPath) is not {} LookBytes){
-            Unread($"「{ScreenPath}」か「{LookPath}」がありません。");
+            Unread(T($"「{ScreenPath}」か「{LookPath}」がありません。",$"“{ScreenPath}” or “{LookPath}” is missing.",$"Falta «{ScreenPath}» o «{LookPath}».",$"缺少“{ScreenPath}”或“{LookPath}”。",$"‘{ScreenPath}’ 또는 ‘{LookPath}’이(가) 없습니다."));
             return;
         }
         var Problems=new UiProblems();
@@ -30,7 +31,7 @@ public static partial class DccAccessibilityAuditor{
         var Document=UiScreenDocument.Read(ScreenBytes,ScreenPath,Problems);
         var Look=UiLook.Read(LookBytes,LookPath,ReadBase,Problems);
         if(Document==null||Look==null||Problems.HasErrors){
-            Unread(Problems.Items.FirstOrDefault(static Item=>Item.Severity==Core.DiagnosticSeverity.Error)?.Message??"ファイルを読めません。");
+            Unread(Problems.Items.FirstOrDefault(static Item=>Item.Severity==Core.DiagnosticSeverity.Error)?.Message??T("ファイルを読めません。","Cannot read the file.","No se puede leer el archivo.","无法读取文件。","파일을 읽을 수 없습니다."));
             return;
         }
         var Menu=new UiMenu(Document,Look);
@@ -166,57 +167,57 @@ public static partial class DccAccessibilityAuditor{
     }
 
     private static void ReportText(Measured Sheet,string Name,string Look,List<DccAccessibilityFinding> Findings,ref float? Lowest){
-        const string Check="字の読みやすさ",SizeCheck="字の大きさ";
+        string Check=T("字の読みやすさ","Text legibility","Legibilidad del texto","文字易读性","글자 가독성"),SizeCheck=T("字の大きさ","Text size","Tamaño del texto","文字大小","글자 크기");
         var Poor=0;
         foreach(var (Part,Words) in Sheet.Texts){
             if(Words.IsOverImage){
-                Findings.Add(new(Check,DccAccessibilityState.Unmeasured,$"画面「{Name}」の「{Part}」は絵の上に字があり、絵の色しだいです。",Look,Part));
+                Findings.Add(new(Check,DccAccessibilityState.Unmeasured,T($"画面「{Name}」の「{Part}」は絵の上に字があり、絵の色しだいです。",$"Text of “{Part}” on screen “{Name}” is over an image, so it depends on the image colors.",$"El texto de «{Part}» en la pantalla «{Name}» está sobre una imagen; depende de sus colores.",$"画面“{Name}”的“{Part}”文字在图片上，取决于图片颜色。",$"화면 ‘{Name}’의 ‘{Part}’은(는) 글자가 그림 위에 있어 그림 색에 따라 다릅니다."),Look,Part));
                 continue;
             }
             if(Words.Best>=Words.Needed&&Words.Ratio<Words.Needed){
-                Findings.Add(new(Check,DccAccessibilityState.Unmeasured,$"画面「{Name}」の「{Part}」は後ろのゲームの絵が透けるため、絵しだいです（明るさの比は {Words.Ratio:0.0}～{Words.Best:0.0}、必要なのは {Words.Needed:0.0}）。字の後ろに濃い面を敷くと、いつでも読めます。",Look,Part));
+                Findings.Add(new(Check,DccAccessibilityState.Unmeasured,T($"画面「{Name}」の「{Part}」は後ろのゲームの絵が透けるため、絵しだいです（明るさの比は {Words.Ratio:0.0}～{Words.Best:0.0}、必要なのは {Words.Needed:0.0}）。字の後ろに濃い面を敷くと、いつでも読めます。",$"“{Part}” on screen “{Name}” shows the game behind it, so it depends on the picture (contrast ratio {Words.Ratio:0.0}–{Words.Best:0.0}, needed {Words.Needed:0.0}). A dark panel behind the text keeps it readable.",$"En «{Part}» de la pantalla «{Name}» se transparenta el juego, así que depende de la imagen (contraste {Words.Ratio:0.0}–{Words.Best:0.0}, necesario {Words.Needed:0.0}). Un fondo oscuro tras el texto lo hace siempre legible.",$"画面“{Name}”的“{Part}”后面会透出游戏画面，取决于画面内容（亮度比 {Words.Ratio:0.0}～{Words.Best:0.0}，需要 {Words.Needed:0.0}）。在文字后垫深色底板即可随时看清。",$"화면 ‘{Name}’의 ‘{Part}’은(는) 뒤의 게임 화면이 비쳐 그림에 따라 다릅니다(명암비 {Words.Ratio:0.0}～{Words.Best:0.0}, 필요 {Words.Needed:0.0}). 글자 뒤에 짙은 면을 깔면 항상 읽을 수 있습니다."),Look,Part));
                 continue;
             }
             Lowest=MathF.Min(Lowest??float.MaxValue,Words.Ratio);
             if(Words.Ratio>=Words.Needed){continue;}
             Poor++;
-            Findings.Add(new(Check,DccAccessibilityState.Failed,$"画面「{Name}」の「{Part}」は字が読みにくい色です（明るさの比 {Words.Ratio:0.0}、必要なのは {Words.Needed:0.0}）。",Look,Part){Issue=new(DccAccessibilityIssueKind.Contrast,Words.Color,Words.Behind,Words.Needed)});
+            Findings.Add(new(Check,DccAccessibilityState.Failed,T($"画面「{Name}」の「{Part}」は字が読みにくい色です（明るさの比 {Words.Ratio:0.0}、必要なのは {Words.Needed:0.0}）。",$"Text color of “{Part}” on screen “{Name}” is hard to read (contrast ratio {Words.Ratio:0.0}, needed {Words.Needed:0.0}).",$"El color del texto de «{Part}» en la pantalla «{Name}» cuesta leerse (contraste {Words.Ratio:0.0}, necesario {Words.Needed:0.0}).",$"画面“{Name}”的“{Part}”文字颜色难以阅读（亮度比 {Words.Ratio:0.0}，需要 {Words.Needed:0.0}）。",$"화면 ‘{Name}’의 ‘{Part}’은(는) 글자색이 읽기 어렵습니다(명암비 {Words.Ratio:0.0}, 필요 {Words.Needed:0.0})."),Look,Part){Issue=new(DccAccessibilityIssueKind.Contrast,Words.Color,Words.Behind,Words.Needed)});
         }
         var Known=Sheet.Texts.Values.Where(static Words=>!Words.IsOverImage&&Words.Ratio>=Words.Needed).ToArray();
-        if(Poor==0&&Known.Length>0){Findings.Add(new(Check,DccAccessibilityState.Passed,$"画面「{Name}」の字 {Known.Length} か所は読める色です（一番低い比は {Known.Min(static Words=>Words.Ratio):0.0}）。",Look));}
+        if(Poor==0&&Known.Length>0){Findings.Add(new(Check,DccAccessibilityState.Passed,T($"画面「{Name}」の字 {Known.Length} か所は読める色です（一番低い比は {Known.Min(static Words=>Words.Ratio):0.0}）。",$"{Known.Length} text items on screen “{Name}” have readable colors (lowest ratio {Known.Min(static Words=>Words.Ratio):0.0}).",$"{Known.Length} textos de la pantalla «{Name}» tienen colores legibles (contraste mínimo {Known.Min(static Words=>Words.Ratio):0.0}).",$"画面“{Name}”有 {Known.Length} 处文字颜色可读（最低亮度比 {Known.Min(static Words=>Words.Ratio):0.0}）。",$"화면 ‘{Name}’의 글자 {Known.Length}곳은 읽을 수 있는 색입니다(가장 낮은 비 {Known.Min(static Words=>Words.Ratio):0.0})."),Look));}
         var Small=Sheet.Sizes.Where(static Item=>Item.Value<SmallestText-0.01f).ToArray();
         foreach(var (Part,Size) in Small){
-            Findings.Add(new(SizeCheck,DccAccessibilityState.Failed,$"画面「{Name}」の「{Part}」は字が小さすぎます（{Size:0}、必要なのは {SmallestText:0}。縦 1080 の画面での大きさ）。",Look,Part){Issue=new(DccAccessibilityIssueKind.TextSize)});
+            Findings.Add(new(SizeCheck,DccAccessibilityState.Failed,T($"画面「{Name}」の「{Part}」は字が小さすぎます（{Size:0}、必要なのは {SmallestText:0}。縦 1080 の画面での大きさ）。",$"Text of “{Part}” on screen “{Name}” is too small ({Size:0}, needed {SmallestText:0}; size on a 1080-high screen).",$"El texto de «{Part}» en la pantalla «{Name}» es demasiado pequeño ({Size:0}, necesario {SmallestText:0}; en una pantalla de 1080 de alto).",$"画面“{Name}”的“{Part}”文字过小（{Size:0}，需要 {SmallestText:0}；按纵向 1080 的画面计）。",$"화면 ‘{Name}’의 ‘{Part}’은(는) 글자가 너무 작습니다({Size:0}, 필요 {SmallestText:0}. 세로 1080 화면 기준)."),Look,Part){Issue=new(DccAccessibilityIssueKind.TextSize)});
         }
-        if(Small.Length==0&&Sheet.Sizes.Count>0){Findings.Add(new(SizeCheck,DccAccessibilityState.Passed,$"画面「{Name}」の一番小さい字は {Sheet.Sizes.Values.Min():0} です（縦 1080 の画面での大きさ）。",Look));}
+        if(Small.Length==0&&Sheet.Sizes.Count>0){Findings.Add(new(SizeCheck,DccAccessibilityState.Passed,T($"画面「{Name}」の一番小さい字は {Sheet.Sizes.Values.Min():0} です（縦 1080 の画面での大きさ）。",$"The smallest text on screen “{Name}” is {Sheet.Sizes.Values.Min():0} (size on a 1080-high screen).",$"El texto más pequeño de la pantalla «{Name}» es {Sheet.Sizes.Values.Min():0} (en una pantalla de 1080 de alto).",$"画面“{Name}”的最小文字为 {Sheet.Sizes.Values.Min():0}（按纵向 1080 的画面计）。",$"화면 ‘{Name}’의 가장 작은 글자는 {Sheet.Sizes.Values.Min():0}입니다(세로 1080 화면 기준)."),Look));}
     }
 
     private static void ReportPress(Measured Sheet,string Name,string Look,List<DccAccessibilityFinding> Findings){
-        const string Check="押す場所の大きさ";
+        string Check=T("押す場所の大きさ","Touch target size","Tamaño del área táctil","点击区域大小","누르는 영역 크기");
         if(Sheet.Presses.Count==0){return;}
         var Small=Sheet.Presses.Where(static Item=>MathF.Min(Item.Value.X,Item.Value.Y)<SmallestTarget).ToArray();
         foreach(var (Part,Size) in Small){
-            Findings.Add(new(Check,DccAccessibilityState.Failed,$"画面「{Name}」の「{Part}」は押す場所が小さすぎます（{Size.X:0}×{Size.Y:0}、縦も横も {SmallestTarget:0} は必要）。",Look,Part){Issue=new(DccAccessibilityIssueKind.PressSize)});
+            Findings.Add(new(Check,DccAccessibilityState.Failed,T($"画面「{Name}」の「{Part}」は押す場所が小さすぎます（{Size.X:0}×{Size.Y:0}、縦も横も {SmallestTarget:0} は必要）。",$"The press area of “{Part}” on screen “{Name}” is too small ({Size.X:0}×{Size.Y:0}; at least {SmallestTarget:0} each way is needed).",$"La zona de pulsación de «{Part}» en la pantalla «{Name}» es demasiado pequeña ({Size.X:0}×{Size.Y:0}; hacen falta {SmallestTarget:0} de alto y ancho).",$"画面“{Name}”的“{Part}”点击区域过小（{Size.X:0}×{Size.Y:0}，纵横都需要 {SmallestTarget:0}）。",$"화면 ‘{Name}’의 ‘{Part}’은(는) 누르는 영역이 너무 작습니다({Size.X:0}×{Size.Y:0}, 가로세로 모두 {SmallestTarget:0} 필요)."),Look,Part){Issue=new(DccAccessibilityIssueKind.PressSize)});
         }
         if(Small.Length>0){return;}
         var Least=Sheet.Presses.Values.Min(static Size=>MathF.Min(Size.X,Size.Y));
         var Note="";
-        if(Least<DccUiHudEngine.SmallestPress){Note=$"スマホの指で押すなら、{DccUiHudEngine.SmallestPress:0} 以上が目安です。";}
-        Findings.Add(new(Check,DccAccessibilityState.Passed,$"画面「{Name}」の押す場所は、一番小さい所で {Least:0} です。{Note}",Look));
+        if(Least<DccUiHudEngine.SmallestPress){Note=T($"スマホの指で押すなら、{DccUiHudEngine.SmallestPress:0} 以上が目安です。",$"For finger taps on phones, aim for {DccUiHudEngine.SmallestPress:0} or more.",$"Para pulsar con el dedo en el móvil, se recomienda {DccUiHudEngine.SmallestPress:0} o más.",$"如果用手机手指点按，建议 {DccUiHudEngine.SmallestPress:0} 以上。",$"휴대폰에서 손가락으로 누른다면 {DccUiHudEngine.SmallestPress:0} 이상을 권장합니다.");}
+        Findings.Add(new(Check,DccAccessibilityState.Passed,T($"画面「{Name}」の押す場所は、一番小さい所で {Least:0} です。{Note}",$"The smallest press area on screen “{Name}” is {Least:0}. {Note}",$"La zona de pulsación más pequeña de la pantalla «{Name}» es {Least:0}. {Note}",$"画面“{Name}”的最小点击区域为 {Least:0}。{Note}",$"화면 ‘{Name}’의 누르는 영역은 가장 작은 곳이 {Least:0}입니다. {Note}"),Look));
     }
 
     private static void ReportGauges(UiScreenDocument Document,UiLook Look,Measured Sheet,string Name,string LookPath,List<DccAccessibilityFinding> Findings){
-        const string Check="色の見分け";
+        string Check=T("色の見分け","Color distinction","Distinción de colores","颜色辨识","색 구분");
         foreach(var Gauge in Document.Parts.Where(static Part=>Part.Kind==UiKind.Gauge)){
             var Target=UiLookTarget.Of(Gauge);
             var Usual=Look.Resolve(Target,UiStates.None);
             if(Usual["low"]==null||Color(Usual["bar.fill"]) is not {} Full||Color(Look.Resolve(Target,UiStates.Low)["bar.fill"]) is not {} Low||Full==Low){continue;}
             var Gap=ColorGap(Full,Low);
             if(Gap>=SmallestColorGap||Sheet.WithNumbers.Contains(Gauge.Name)){
-                Findings.Add(new(Check,DccAccessibilityState.Passed,$"画面「{Name}」の目盛り「{Gauge.Name}」は、残りが少ないことが色の見え方によらず分かります。",LookPath,Gauge.Name));
+                Findings.Add(new(Check,DccAccessibilityState.Passed,T($"画面「{Name}」の目盛り「{Gauge.Name}」は、残りが少ないことが色の見え方によらず分かります。",$"The gauge “{Gauge.Name}” on screen “{Name}” shows a low level regardless of color vision.",$"El medidor «{Gauge.Name}» de la pantalla «{Name}» indica el nivel bajo sea cual sea la visión del color.",$"画面“{Name}”的量表“{Gauge.Name}”，无论色觉如何都能看出剩余量少。",$"화면 ‘{Name}’의 게이지 ‘{Gauge.Name}’은(는) 색을 보는 방식과 관계없이 잔량이 적음을 알 수 있습니다."),LookPath,Gauge.Name));
                 continue;
             }
-            Findings.Add(new(Check,DccAccessibilityState.Failed,$"画面「{Name}」の目盛り「{Gauge.Name}」は、残りが少ないときの色が、見え方によってはふだんの色と見分けられません。",LookPath,Gauge.Name){Issue=new(DccAccessibilityIssueKind.LowGauge,Full)});
+            Findings.Add(new(Check,DccAccessibilityState.Failed,T($"画面「{Name}」の目盛り「{Gauge.Name}」は、残りが少ないときの色が、見え方によってはふだんの色と見分けられません。",$"For the gauge “{Gauge.Name}” on screen “{Name}”, the low-level color cannot be told apart from the normal color with some color vision.",$"En el medidor «{Gauge.Name}» de la pantalla «{Name}», con ciertas visiones del color no se distingue el color de nivel bajo del normal.",$"画面“{Name}”的量表“{Gauge.Name}”，在某些色觉下无法区分剩余量少时的颜色与平常颜色。",$"화면 ‘{Name}’의 게이지 ‘{Gauge.Name}’은(는) 보는 방식에 따라 잔량이 적을 때의 색을 평소 색과 구분할 수 없습니다."),LookPath,Gauge.Name){Issue=new(DccAccessibilityIssueKind.LowGauge,Full)});
         }
         static Vector3? Color(UiLookValue? Value){
             if(Value is not {IsValid:true,Json.Kind:JsonValueKind.String}){return null;}
@@ -248,10 +249,10 @@ public static partial class DccAccessibilityAuditor{
         var Worst=Lights.Select(static Item=>(Item.Key,Flashes:FlashesPerSecond(Item.Value,Rate))).OrderByDescending(static Item=>Item.Flashes).FirstOrDefault();
         var Part=(Worst.Key??"").Split('/')[0].Split(':')[0];
         if(Worst.Flashes>MostFlashes){
-            Findings.Add(new("点滅",DccAccessibilityState.Failed,$"画面「{Name}」の「{Part}」は、1 秒に {Worst.Flashes} 回点滅します。{MostFlashes} 回以下にしてください。",Look,Part));
+            Findings.Add(new(T("点滅","Flashing","Parpadeo","闪烁","점멸"),DccAccessibilityState.Failed,T($"画面「{Name}」の「{Part}」は、1 秒に {Worst.Flashes} 回点滅します。{MostFlashes} 回以下にしてください。",$"“{Part}” on screen “{Name}” flashes {Worst.Flashes} times per second. Keep it to {MostFlashes} or fewer.",$"«{Part}» de la pantalla «{Name}» parpadea {Worst.Flashes} veces por segundo. Déjalo en {MostFlashes} o menos.",$"画面“{Name}”的“{Part}”每秒闪烁 {Worst.Flashes} 次。请控制在 {MostFlashes} 次以下。",$"화면 ‘{Name}’의 ‘{Part}’은(는) 1초에 {Worst.Flashes}번 점멸합니다. {MostFlashes}번 이하로 하세요."),Look,Part));
             return;
         }
-        Findings.Add(new("点滅",DccAccessibilityState.Passed,$"画面「{Name}」に、1 秒に {MostFlashes} 回を超えて点滅し続ける所はありません。",Look));
+        Findings.Add(new(T("点滅","Flashing","Parpadeo","闪烁","점멸"),DccAccessibilityState.Passed,T($"画面「{Name}」に、1 秒に {MostFlashes} 回を超えて点滅し続ける所はありません。",$"Nothing on screen “{Name}” keeps flashing more than {MostFlashes} times per second.",$"En la pantalla «{Name}» nada parpadea de forma continua más de {MostFlashes} veces por segundo.",$"画面“{Name}”中没有每秒持续闪烁超过 {MostFlashes} 次的地方。",$"화면 ‘{Name}’에는 1초에 {MostFlashes}번을 넘게 계속 점멸하는 곳이 없습니다."),Look));
     }
     /// <summary>明るくなって暗くなるまでを 1 回と数えたときの、一番多い 1 秒の回数。</summary>
     internal static int FlashesPerSecond(IReadOnlyList<float> Light,int Rate){

@@ -1,4 +1,5 @@
 using System.Text.Json.Nodes;
+using static AIGameEngine.Contracts.UiText;
 
 namespace AIGameEngine.Authoring;
 
@@ -47,13 +48,13 @@ public static class ImportedReferenceCheck{
                 }
                 var Added=Fits.Where(Mesh=>!PreviousMeshes.ContainsKey(Mesh.AssetPath!)).ToArray();
                 var Name=PreviousMeshes.GetValueOrDefault(MeshPath)??Path.GetFileName(MeshPath);
-                Issues.Add(new(Reference,$"メッシュ「{Name}」が元ファイルにありません。",
+                Issues.Add(new(Reference,T($"メッシュ「{Name}」が元ファイルにありません。",$"The mesh “{Name}” is not in the source file.",$"La malla «{Name}» no está en el archivo de origen.",$"源文件中没有网格“{Name}”。",$"메시 ‘{Name}’이(가) 원본 파일에 없습니다."),
                     Fits.Select(Mesh=>new ImportedReferenceCandidate(Value(Mesh),Mesh.Kind+" · "+Mesh.Name)).ToArray(),
                     Suggest(Previous,Added.Select(Value))));
             }else if(Clip!=null&&!Clips.Contains(Clip)){
                 var Added=Clips.Where(Name=>!PreviousClips.Contains(Name)).Order(StringComparer.Ordinal);
-                Issues.Add(new(Reference,$"クリップ「{Clip}」が元ファイルにありません。",
-                    Clips.Order(StringComparer.Ordinal).Select(Name=>new ImportedReferenceCandidate(MeshPath+":"+Name,"アニメーション · "+Name)).ToArray(),
+                Issues.Add(new(Reference,T($"クリップ「{Clip}」が元ファイルにありません。",$"The clip “{Clip}” is not in the source file.",$"El clip «{Clip}» no está en el archivo de origen.",$"源文件中没有片段“{Clip}”。",$"클립 ‘{Clip}’이(가) 원본 파일에 없습니다."),
+                    Clips.Order(StringComparer.Ordinal).Select(Name=>new ImportedReferenceCandidate(MeshPath+":"+Name,T("アニメーション · ","Animation · ","Animación · ","动画 · ","애니메이션 · ")+Name)).ToArray(),
                     Suggest(Previous,Added.Select(Name=>MeshPath+":"+Name))));
             }
         }
@@ -67,9 +68,9 @@ public static class ImportedReferenceCheck{
         var Text=Scene.Text;
         foreach(var Node in Replacements.GroupBy(Item=>Item.Reference.NodeId,StringComparer.Ordinal)){
             foreach(var Item in Node){
-                if(Item.Reference.Scene!=Scene.Path){throw new ArgumentException("別のシーンの参照は置き換えられません。",nameof(Replacements));}
+                if(Item.Reference.Scene!=Scene.Path){throw new ArgumentException(T("別のシーンの参照は置き換えられません。","References to another scene cannot be replaced.","No se pueden sustituir referencias a otra escena.","无法替换对其他场景的引用。","다른 씬의 참조는 바꿀 수 없습니다."),nameof(Replacements));}
                 if(!Item.Value.StartsWith(ImportedRoot,StringComparison.Ordinal)){
-                    throw new ArgumentException("置き換え先は取り込んだ素材のパスにしてください。",nameof(Replacements));
+                    throw new ArgumentException(T("置き換え先は取り込んだ素材のパスにしてください。","The replacement must be the path of an imported asset.","El reemplazo debe ser la ruta de un recurso importado.","替换目标必须是已导入素材的路径。","바꿀 대상은 가져온 소재의 경로여야 합니다."),nameof(Replacements));
                 }
             }
             var Edits=Node.Select(Item=>new SceneMemberEdit(Item.Reference.Component,Item.Reference.Member,
@@ -91,7 +92,7 @@ public static class ImportedReferenceCheck{
 
     private static IEnumerable<ImportedReference> References(Document Scene,string Prefix){
         if(JsonNode.Parse(Scene.Text) is not JsonObject Root||Root["root"] is not JsonObject Top){
-            throw new InvalidDataException(Scene.Path+" は有効なシーンではありません。");
+            throw new InvalidDataException(Scene.Path+T(" は有効なシーンではありません。"," is not a valid scene."," no es una escena válida."," 不是有效的场景。","은(는) 유효한 씬이 아닙니다."));
         }
         foreach(var (Node,_) in SceneEditing.Walk(Top)){
             var Id=(string?)Node["id"];

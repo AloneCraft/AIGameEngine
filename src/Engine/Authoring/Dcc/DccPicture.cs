@@ -1,5 +1,6 @@
 using System.Numerics;
 using StbImageSharp;
+using static AIGameEngine.Contracts.UiText;
 
 namespace AIGameEngine.Authoring.Dcc;
 
@@ -21,7 +22,7 @@ public sealed record DccPicture(byte[] Rgba8,int Width,int Height){
             var Image=ImageResult.FromMemory(Bytes,ColorComponents.RedGreenBlueAlpha);
             return new(Image.Data,Image.Width,Image.Height);
         }catch(Exception Error)when(!global::AIGameEngine.Contracts.ExceptionGuard.IsFatal(Error)){
-            throw new InvalidDataException($"「{Name}」を絵として読めません。PNG か JPEG を選んでください。",Error);
+            throw new InvalidDataException(T($"「{Name}」を絵として読めません。PNG か JPEG を選んでください。",$"Cannot read “{Name}” as a picture. Choose a PNG or JPEG.",$"No se puede leer “{Name}” como imagen. Elige un PNG o JPEG.",$"无法将“{Name}”作为图片读取。请选择 PNG 或 JPEG。",$"'{Name}'을(를) 그림으로 읽을 수 없습니다. PNG나 JPEG를 선택하세요."),Error);
         }
     }
 

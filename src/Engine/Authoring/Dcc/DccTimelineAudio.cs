@@ -1,4 +1,5 @@
 using AIGameEngine.Audio;
+using static AIGameEngine.Contracts.UiText;
 
 namespace AIGameEngine.Authoring.Dcc;
 
@@ -22,7 +23,7 @@ public static class DccTimelineAudio{
                 Clips.Add(new(Sound.Name,Sound.Kind,Sound.StartTick,DccAudioSynthEngine.Render(Sound.Patch,Sound.Seconds,SampleRate),SampleRate,Sound.Gain,Sound.Pan));
                 Count++;
             }else{
-                Problems.Add(Sound.Name+"：WAV も合成の設定もありません");
+                Problems.Add(Sound.Name+T("：WAV も合成の設定もありません",": no WAV and no synthesis settings",": no hay WAV ni ajustes de síntesis","：既没有 WAV 也没有合成设置",": WAV도 합성 설정도 없습니다"));
             }
         }
         foreach(var Notify in Document.Sequence.Notifies){
@@ -44,9 +45,9 @@ public static class DccTimelineAudio{
 
     /// <summary>WAV を読む。左右に分かれた音は、分かれたまま返す。</summary>
     public static (float[][] Channels,int SampleRate) ReadWav(string FullPath){
-        if(!File.Exists(FullPath)){throw new InvalidOperationException($"「{Path.GetFileName(FullPath)}」が見つかりません。");}
+        if(!File.Exists(FullPath)){throw new InvalidOperationException(T($"「{Path.GetFileName(FullPath)}」が見つかりません。",$"“{Path.GetFileName(FullPath)}” was not found.",$"No se encontró «{Path.GetFileName(FullPath)}».",$"找不到“{Path.GetFileName(FullPath)}”。",$"‘{Path.GetFileName(FullPath)}’을(를) 찾을 수 없습니다."));}
         if(!WavReader.TryRead(File.ReadAllBytes(FullPath),out var Clip,out var Error)||Clip==null){
-            throw new InvalidOperationException($"「{Path.GetFileName(FullPath)}」を WAV として読めません。{Error}");
+            throw new InvalidOperationException(T($"「{Path.GetFileName(FullPath)}」を WAV として読めません。{Error}",$"Cannot read “{Path.GetFileName(FullPath)}” as WAV. {Error}",$"No se puede leer «{Path.GetFileName(FullPath)}» como WAV. {Error}",$"无法将“{Path.GetFileName(FullPath)}”作为 WAV 读取。{Error}",$"‘{Path.GetFileName(FullPath)}’을(를) WAV로 읽을 수 없습니다. {Error}"));
         }
         var Channels=new float[Clip.Channels][];
         for(var Channel=0;Channel<Channels.Length;Channel++){
@@ -58,7 +59,7 @@ public static class DccTimelineAudio{
 
     private static bool AddSaved(List<DccAudioTrackClip> Clips,List<string> Problems,string GameDirectory,DccMotionNotify Notify,string WavPath,DccTimelineDocument Document){
         if(!File.Exists(Path.Combine(GameDirectory,WavPath))){
-            Problems.Add($"{Notify.Name}：「{WavPath}」がないため無音です。元の道具で保存すると鳴ります");
+            Problems.Add(T($"{Notify.Name}：「{WavPath}」がないため無音です。元の道具で保存すると鳴ります",$"{Notify.Name}: silent because “{WavPath}” is missing. Saving it in the original tool makes it play",$"{Notify.Name}: en silencio porque falta «{WavPath}». Sonará al guardarlo con la herramienta original",$"{Notify.Name}：缺少“{WavPath}”，因此无声。用原工具保存后即可发声",$"{Notify.Name}: ‘{WavPath}’이(가) 없어 무음입니다. 원래 도구에서 저장하면 소리가 납니다"));
             return false;
         }
         return AddWav(Clips,Problems,GameDirectory,new(){Name=Notify.Name,Kind=DccAudioTrackKind.Sfx,StartTick=Notify.Tick,WavPath=WavPath,Gain=0.65f},Document);

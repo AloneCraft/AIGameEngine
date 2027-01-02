@@ -3,6 +3,7 @@ using System.Text;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using AIGameEngine.Runtime.Behaviour;
+using static AIGameEngine.Contracts.UiText;
 
 namespace AIGameEngine.Authoring.Dcc;
 
@@ -35,7 +36,7 @@ public static class DccTimelineVideo{
         ArgumentNullException.ThrowIfNull(Render);
         ArgumentException.ThrowIfNullOrWhiteSpace(OutputDirectory);
         var (Width,Height)=(Document.VideoWidth,Document.VideoHeight);
-        if(Width<2||Height<2){throw new InvalidOperationException("動画の大きさが正しくありません。");}
+        if(Width<2||Height<2){throw new InvalidOperationException(T("動画の大きさが正しくありません。","The video size is invalid.","El tamaño del vídeo no es válido.","视频大小不正确。","동영상 크기가 올바르지 않습니다."));}
         var Runtime=DccTimelineRuntime.Export(Document);
         var Sequence=SequenceAsset.Parse(Runtime.Json);
         var Subtitles=DccTimelineSubtitles.Read(Document.Sequence);
@@ -58,11 +59,11 @@ public static class DccTimelineVideo{
                 var Tick=(long)Math.Round(Index*(double)DccTimelineDocument.TickRate/Fps);
                 var Moment=DccTimelineMoment.At(SceneText,Document.Sequence,Sequence,Cues,Tick,PlayerId);
                 var (Name,Camera)=(Moment.CameraName,Moment.Camera);
-                if(Name!=null&&Camera==null){throw new InvalidOperationException($"カットのカメラ「{Name}」がシーンにありません。先に「保存して置く」を押すか、シーンにカメラを置いてください。");}
+                if(Name!=null&&Camera==null){throw new InvalidOperationException(T($"カットのカメラ「{Name}」がシーンにありません。先に「保存して置く」を押すか、シーンにカメラを置いてください。",$"The cut camera “{Name}” is not in the scene. First press “Save and place”, or place a camera in the scene.",$"La cámara de corte «{Name}» no está en la escena. Pulse primero «Guardar y colocar» o coloque una cámara.",$"场景中没有镜头相机“{Name}”。请先按“保存并放置”，或在场景中放置相机。",$"컷 카메라 ‘{Name}’이(가) 씬에 없습니다. 먼저 ‘저장하고 배치’를 누르거나 씬에 카메라를 놓으세요."));}
                 var Text=DccTimelineMoment.WithWeather(Moment.SceneText,Moment.Values);
                 var Subtitle=DccTimelineSubtitles.At(Subtitles,Tick,Language);
                 var Pixels=Render(new(Index,Tick,Width,Height,Text,Name,Camera,Subtitle,Moment.Feel));
-                if(Pixels.Length!=Width*Height*4){throw new InvalidOperationException("描いた絵の大きさが、頼んだ大きさと違います。");}
+                if(Pixels.Length!=Width*Height*4){throw new InvalidOperationException(T("描いた絵の大きさが、頼んだ大きさと違います。","The rendered picture size differs from the requested size.","El tamaño de la imagen dibujada difiere del solicitado.","绘制出的图像大小与请求的不同。","그려진 그림의 크기가 요청한 크기와 다릅니다."));}
                 var Target=Path.Combine(Frames,$"frame_{Index:0000}.png");
                 DccVideoFileWriter.WritePngRgba8(Target,Width,Height,Pixels);
                 Hash.AppendData(Pixels);

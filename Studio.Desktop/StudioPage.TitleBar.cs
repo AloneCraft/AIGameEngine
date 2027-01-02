@@ -4,6 +4,7 @@ using Microsoft.UI.Xaml.Input;
 using Microsoft.UI.Xaml.Media;
 using Windows.Foundation;
 using Windows.Graphics;
+using static AIGameEngine.Contracts.UiText;
 
 namespace AIGameEngine.Studio;
 
@@ -100,7 +101,7 @@ public sealed partial class StudioPage{
     private bool Maximized=>this.WindowPresenter?.State==OverlappedPresenterState.Maximized;
     private void ShowWindowState(){
         Ui.SetIcon(this.MaximizeWindowButton,this.Maximized?"restore":"maximize");
-        var Name=this.Maximized?"元の大きさに戻す":"最大化";
+        var Name=this.Maximized?T("元の大きさに戻す","Restore size","Restaurar tamaño","还原大小","원래 크기로"):T("最大化","Maximize","Maximizar","最大化","최대화");
         Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(this.MaximizeWindowButton,Name);
         ToolTipService.SetToolTip(this.MaximizeWindowButton,Name);
         this.UpdateWindowAreas();

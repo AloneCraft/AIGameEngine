@@ -1,6 +1,7 @@
 using System.Text;
 using System.Text.Json;
 using System.Text.RegularExpressions;
+using static AIGameEngine.Contracts.UiText;
 
 namespace AIGameEngine.Authoring;
 
@@ -51,14 +52,14 @@ public sealed partial class GameWorkspace{
     /// </summary>
     public FileRenamed RenameFile(string Name,string Relative,string NewName){
         Relative=Relative.Replace('\\','/');
-        if(!CanRenameFile(Relative)){throw new IOException("このファイルの名前は変えられません。 "+Relative);}
+        if(!CanRenameFile(Relative)){throw new IOException(T("このファイルの名前は変えられません。 ","This file cannot be renamed. ","No se puede cambiar el nombre de este archivo. ","无法更改此文件的名称。","이 파일의 이름은 바꿀 수 없습니다. ")+Relative);}
         var Root=this.Open(Name);
         var Old=Inside(Root,Relative);
-        if(!File.Exists(Old)){throw new FileNotFoundException("ファイルが見つかりません。",Relative);}
+        if(!File.Exists(Old)){throw new FileNotFoundException(T("ファイルが見つかりません。","The file was not found.","No se encontró el archivo.","找不到文件。","파일을 찾을 수 없습니다."),Relative);}
         var FileName=System.IO.Path.GetFileName(Relative);
         var Stem=NewName.Trim();
         if(Stem.Length==0||Stem.StartsWith('.')||Stem.EndsWith('.')||Stem.IndexOfAny(System.IO.Path.GetInvalidFileNameChars())>=0||ReservedDeviceNamePattern().IsMatch(Stem)){
-            throw new ArgumentException("名前に使えない文字があります。 \\ / : * ? \" < > | と、先頭や末尾の「.」は使えません。");
+            throw new ArgumentException(T("名前に使えない文字があります。 \\ / : * ? \" < > | と、先頭や末尾の「.」は使えません。","The name has unusable characters. \\ / : * ? \" < > | and a leading or trailing “.” are not allowed.","El nombre tiene caracteres no válidos. No se admiten \\ / : * ? \" < > | ni «.» al principio o al final.","名称中有不可用字符。不能使用 \\ / : * ? \" < > | 以及开头或结尾的“.”。","이름에 쓸 수 없는 문자가 있습니다. \\ / : * ? \" < > | 와 앞뒤의 ‘.’은 쓸 수 없습니다."));
         }
         var Suffix=NameSuffix(FileName);
         var Folder=Relative[..^FileName.Length];
@@ -69,7 +70,7 @@ public sealed partial class GameWorkspace{
         Group.AddRange(Companions(Root,Folder,FileName).Select(Found=>(Folder+Found,Folder+Stem+NameSuffix(Found))));
         foreach(var (_,To) in Group){
             var New=Inside(Root,To);
-            if(!CaseOnly&&(File.Exists(New)||Directory.Exists(New)||File.Exists(New+".meta"))){throw new IOException("同じ名前のファイルがあります。 "+To[Folder.Length..]);}
+            if(!CaseOnly&&(File.Exists(New)||Directory.Exists(New)||File.Exists(New+".meta"))){throw new IOException(T("同じ名前のファイルがあります。 ","A file with the same name exists. ","Ya existe un archivo con el mismo nombre. ","存在同名文件。","같은 이름의 파일이 있습니다. ")+To[Folder.Length..]);}
         }
 
         using var Lease=WorkspaceLock.AcquireEditLock(Root);
@@ -132,9 +133,9 @@ public sealed partial class GameWorkspace{
     private static string Inside(string Root,string Relative){
         var Current=Root;
         foreach(var Part in Relative.Split('/')){
-            if(Part is "" or "." or ".."){throw new ArgumentException("ゲームの中のファイルを指定してください。");}
+            if(Part is "" or "." or ".."){throw new ArgumentException(T("ゲームの中のファイルを指定してください。","Specify a file inside the game.","Indique un archivo dentro del juego.","请指定游戏内的文件。","게임 안의 파일을 지정하세요."));}
             Current=System.IO.Path.Combine(Current,Part);
-            if(new FileInfo(Current).LinkTarget!=null){throw new IOException("リンク先の名前は変えられません。");}
+            if(new FileInfo(Current).LinkTarget!=null){throw new IOException(T("リンク先の名前は変えられません。","A link target cannot be renamed.","No se puede renombrar el destino de un enlace.","无法重命名链接目标。","링크 대상의 이름은 바꿀 수 없습니다."));}
         }
         return Current;
     }

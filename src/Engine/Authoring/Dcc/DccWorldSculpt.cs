@@ -1,5 +1,6 @@
 using System.Numerics;
 using System.Text.Json;
+using static AIGameEngine.Contracts.UiText;
 
 namespace AIGameEngine.Authoring.Dcc;
 
@@ -80,7 +81,7 @@ public sealed class DccWorldSculptRecipe{
         if(Recipe.GridSize is <8 or >64||Recipe.Heights is null||Recipe.Heights.Length!=Recipe.GridSize*Recipe.GridSize
             ||Recipe.Heights.Any(static H=>!float.IsFinite(H))||!(Recipe.CellSizeMeters>0f)||!float.IsFinite(Recipe.CellSizeMeters)
             ||Recipe.PathCurves is null||Recipe.ScatterRules is null||!float.IsFinite(Recipe.WaterLevelMeters)){
-            throw new InvalidDataException("地形の編集データが壊れています。格子の大きさと高さの数が合いません。");
+            throw new InvalidDataException(T("地形の編集データが壊れています。格子の大きさと高さの数が合いません。","The terrain edit data is corrupted. The grid size and the number of heights do not match.","Los datos de edición del terreno están dañados. El tamaño de la cuadrícula y el número de alturas no coinciden.","地形编辑数据已损坏。网格大小与高度数量不一致。","지형 편집 데이터가 손상되었습니다. 격자 크기와 높이 수가 맞지 않습니다."));
         }
         return Recipe;
     }

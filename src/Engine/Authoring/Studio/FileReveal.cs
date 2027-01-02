@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using System.Runtime.InteropServices;
+using static AIGameEngine.Contracts.UiText;
 
 namespace AIGameEngine.Studio;
 
@@ -10,13 +11,13 @@ internal static class FileReveal{
         var Root=Path.GetFullPath(GameDirectory);
         if(string.IsNullOrWhiteSpace(RelativePath)){return Root;}
         if(Path.IsPathRooted(RelativePath)){
-            throw new InvalidOperationException("ゲームフォルダ外のパスは開けません。");
+            throw new InvalidOperationException(T("ゲームフォルダ外のパスは開けません。","Paths outside the game folder cannot be opened.","No se pueden abrir rutas fuera de la carpeta del juego.","无法打开游戏文件夹之外的路径。","게임 폴더 밖의 경로는 열 수 없습니다."));
         }
         var Full=Path.GetFullPath(RelativePath,Root);
         var Relative=Path.GetRelativePath(Root,Full);
         if(Relative==".."||Relative.StartsWith(".."+Path.DirectorySeparatorChar,StringComparison.Ordinal)||
             Relative.StartsWith(".."+Path.AltDirectorySeparatorChar,StringComparison.Ordinal)||Path.IsPathRooted(Relative)){
-            throw new InvalidOperationException("ゲームフォルダ外のパスは開けません。");
+            throw new InvalidOperationException(T("ゲームフォルダ外のパスは開けません。","Paths outside the game folder cannot be opened.","No se pueden abrir rutas fuera de la carpeta del juego.","无法打开游戏文件夹之外的路径。","게임 폴더 밖의 경로는 열 수 없습니다."));
         }
         return Full;
     }
@@ -35,7 +36,7 @@ internal static class FileReveal{
     internal static void Reveal(string FullPath){
         var IsDirectory=Directory.Exists(FullPath);
         if(!IsDirectory&&!File.Exists(FullPath)){
-            throw new FileNotFoundException("対象のファイルが見つかりません。",FullPath);
+            throw new FileNotFoundException(T("対象のファイルが見つかりません。","The target file was not found.","No se encontró el archivo.","找不到目标文件。","대상 파일을 찾을 수 없습니다."),FullPath);
         }
         if(OperatingSystem.IsWindows()){
             var (FileName,Arguments)=BuildWindowsCommand(FullPath,IsDirectory);

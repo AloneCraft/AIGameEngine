@@ -2,6 +2,7 @@ using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 using Microsoft.CodeAnalysis.Text;
+using static AIGameEngine.Contracts.UiText;
 
 namespace AIGameEngine.Authoring;
 
@@ -88,7 +89,7 @@ public sealed class EffectDocument{
     /// <exception cref="FormatException"><paramref name="Text"/> が式として読めない。</exception>
     public string Replace(TextSpan Span,string Text){
         var Expression=SyntaxFactory.ParseExpression(Text);
-        if(Expression.ContainsDiagnostics||Expression.FullSpan.Length!=Text.Length||Text.Trim().Length==0){throw new FormatException($"「{Text}」は C# の式として読めません。");}
+        if(Expression.ContainsDiagnostics||Expression.FullSpan.Length!=Text.Length||Text.Trim().Length==0){throw new FormatException(T($"「{Text}」は C# の式として読めません。",$"“{Text}” cannot be read as a C# expression.",$"«{Text}» no se puede leer como expresión de C#.",$"无法将“{Text}”作为 C# 表达式读取。",$"‘{Text}’은(는) C# 식으로 읽을 수 없습니다."));}
         return this.Source.Remove(Span.Start,Span.Length).Insert(Span.Start,Text);
     }
     /// <summary>始めの値を決める。まだ書いていない値には、足す。</summary>
@@ -116,7 +117,7 @@ public sealed class EffectDocument{
     }
     /// <summary>段の最後に文を足す。</summary>
     public string Add(EffectColumn Column,string Statement){
-        if(Column.End<0){throw new InvalidOperationException($"「{Column.Name}」は式 1 つで書かれているので、文を足せません。");}
+        if(Column.End<0){throw new InvalidOperationException(T($"「{Column.Name}」は式 1 つで書かれているので、文を足せません。",$"“{Column.Name}” is written as a single expression, so statements cannot be added.",$"«{Column.Name}» está escrito como una sola expresión, así que no se pueden añadir sentencias.",$"“{Column.Name}”以单个表达式书写，无法添加语句。",$"‘{Column.Name}’은(는) 식 하나로 쓰여 있어 문을 추가할 수 없습니다."));}
         var Line=this.Source.LastIndexOf('\n',Math.Max(Column.End-1,0))+1;
         var Indent=new string([..this.Source.Skip(Line).TakeWhile(static Letter=>Letter is ' ' or '\t')]);
         var End="\n";
@@ -150,8 +151,8 @@ public sealed class EffectDocument{
             if(Birth?.ArgumentList is {} Given){Note=string.Join(" ",Given.Arguments.Select(static Item=>Item.NameEquals?.Name+" = "+NameOf(Item.Expression)));}
             if(Method.ReturnType.ToString()!="void"){
                 Kind=EffectStageKind.Draw;
-                Note="光を足す";
-                if(AttributeOf(Method.AttributeLists,"EffectDraw")?.ArgumentList?.ToString().Contains("Smoke",StringComparison.Ordinal)==true){Note="奥から重ねる";}
+                Note=T("光を足す","Add light","Sumar luz","叠加光","빛 더하기");
+                if(AttributeOf(Method.AttributeLists,"EffectDraw")?.ArgumentList?.ToString().Contains("Smoke",StringComparison.Ordinal)==true){Note=T("奥から重ねる","Blend from back","Mezclar desde atrás","从后向前叠加","뒤에서부터 겹치기");}
             }else if(Method.Parameters().Any(static Item=>Item.Modifiers.Any(SyntaxKind.RefKeyword)&&Item.Type?.ToString().Contains("EffectGrid",StringComparison.Ordinal)==true)){
                 Kind=EffectStageKind.Grid;
             }
@@ -179,34 +180,34 @@ public sealed class EffectDocument{
             switch(Statement){
                 case ExpressionStatementSyntax Plain:return this.Of(Plain.Expression,Statement.Span,false);
                 case LocalDeclarationStatementSyntax{Declaration.Variables:[{Initializer:{} Initial}Variable]}:
-                    return new(Variable.Identifier.Text+" とおく","",[Input("値",Initial.Value)],[],Statement.Span,false);
+                    return new(Variable.Identifier.Text+T(" とおく"," as"," como"," 设为"," (으)로 둠"),"",[Input(T("値","Value","Valor","值","값"),Initial.Value)],[],Statement.Span,false);
                 case ReturnStatementSyntax{Expression:{} Result}:return this.Of(Result,Statement.Span,true);
                 case IfStatementSyntax If:{
-                    var Branches=new List<EffectBranch>{new("合うとき",this.Inside(If.Statement))};
-                    if(If.Else is {} Else){Branches.Add(new("合わないとき",this.Inside(Else.Statement)));}
-                    return new("もし","",[Input("条件",If.Condition)],Branches,Statement.Span,false);
+                    var Branches=new List<EffectBranch>{new(T("合うとき","When true","Si se cumple","满足时","맞을 때"),this.Inside(If.Statement))};
+                    if(If.Else is {} Else){Branches.Add(new(T("合わないとき","Otherwise","Si no","不满足时","맞지 않을 때"),this.Inside(Else.Statement)));}
+                    return new(T("もし","If","Si","如果","만약"),"",[Input(T("条件","Condition","Condición","条件","조건"),If.Condition)],Branches,Statement.Span,false);
                 }
                 case ForStatementSyntax{Declaration.Variables:[{Initializer:{} Start}Counter],Condition:{} Condition}For:
-                    return new("くり返す",Counter.Identifier.Text,[Input("始め",Start.Value),Input("続ける条件",Condition)],[new("くり返す中身",this.Inside(For.Statement))],Statement.Span,false);
+                    return new(T("くり返す","Repeat","Repetir","重复","반복"),Counter.Identifier.Text,[Input(T("始め","Start","Inicio","起始","시작"),Start.Value),Input(T("続ける条件","Continue while","Continuar mientras","继续条件","계속 조건"),Condition)],[new(T("くり返す中身","Loop body","Cuerpo del bucle","循环内容","반복할 내용"),this.Inside(For.Statement))],Statement.Span,false);
                 default:return Raw(Statement,Statement.Span);
             }
         }
         private EffectBlock Of(ExpressionSyntax Expression,TextSpan Span,bool IsResult){
             switch(Expression){
                 case AssignmentExpressionSyntax Assign:{
-                    var Verb=Assign.OperatorToken.Text switch{"="=>" を決める","+="=>" に足す","-="=>" から引く","*="=>" に掛ける","/="=>" を割る",_=>" "+Assign.OperatorToken.Text};
-                    return new(Short(Assign.Left)+Verb,"",[Input("値",Assign.Right)],[],Span,false);
+                    var Verb=Assign.OperatorToken.Text switch{"="=>T(" を決める"," set"," fijar"," 设定"," 정하기"),"+="=>T(" に足す"," add to"," sumar a"," 加上"," 더하기"),"-="=>T(" から引く"," subtract from"," restar de"," 减去"," 빼기"),"*="=>T(" に掛ける"," multiply by"," multiplicar por"," 乘以"," 곱하기"),"/="=>T(" を割る"," divide by"," dividir entre"," 除以"," 나누기"),_=>" "+Assign.OperatorToken.Text};
+                    return new(Short(Assign.Left)+Verb,"",[Input(T("値","Value","Valor","值","값"),Assign.Right)],[],Span,false);
                 }
                 case InvocationExpressionSyntax Call when!IsResult:return this.Call(Call,Span);
                 case BaseObjectCreationExpressionSyntax Creation when IsResult:{
                     // 板 1 枚を返す式。値の名前は EffectSprite の宣言と同じ。
                     string[]Names=["Position","Size","Color","Opacity"];
-                    var Inputs=(Creation.ArgumentList?.Arguments??[]).Select((Item,Index)=>Input(Item.NameColon?.Name.Identifier.Text??Names.ElementAtOrDefault(Index)??"値",Item.Expression)).ToList();
+                    var Inputs=(Creation.ArgumentList?.Arguments??[]).Select((Item,Index)=>Input(Item.NameColon?.Name.Identifier.Text??Names.ElementAtOrDefault(Index)??T("値","Value","Valor","值","값"),Item.Expression)).ToList();
                     foreach(var Item in Creation.Initializer?.Expressions.OfType<AssignmentExpressionSyntax>()??[]){Inputs.Add(Input(Item.Left.ToString(),Item.Right));}
-                    return new("板を描く","",Inputs,[],Span,false);
+                    return new(T("板を描く","Draw quad","Dibujar placa","绘制面片","판 그리기"),"",Inputs,[],Span,false);
                 }
                 default:
-                    if(IsResult){return new("返す","",[Input("値",Expression)],[],Span,false);}
+                    if(IsResult){return new(T("返す","Return","Devolver","返回","돌려주기"),"",[Input(T("値","Value","Valor","值","값"),Expression)],[],Span,false);}
                     return Raw(Expression,Span);
             }
         }
@@ -223,7 +224,7 @@ public sealed class EffectDocument{
             foreach(var (Item,Index) in Call.ArgumentList.Arguments.Select(static (Item,Index)=>(Item,Index))){
                 // 書き換える相手は式ではないので、入力にしない。
                 if(Item.RefKindKeyword.IsKind(SyntaxKind.RefKeyword)||Item.RefKindKeyword.IsKind(SyntaxKind.OutKeyword)){continue;}
-                Inputs.Add(Input(Item.NameColon?.Name.Identifier.Text??Names.ElementAtOrDefault(Index)??"入力 "+(Index+1),Item.Expression));
+                Inputs.Add(Input(Item.NameColon?.Name.Identifier.Text??Names.ElementAtOrDefault(Index)??T("入力 ","Input ","Entrada ","输入 ","입력 ")+(Index+1),Item.Expression));
             }
             return new(Name,Note,Inputs,[],Span,false);
         }

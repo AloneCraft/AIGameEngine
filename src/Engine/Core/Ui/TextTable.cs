@@ -1,4 +1,5 @@
 using System.Text.Json;
+using static AIGameEngine.Contracts.UiText;
 
 namespace AIGameEngine.Ui;
 
@@ -21,18 +22,18 @@ public sealed class TextTable{
         var Values=new Dictionary<string,Dictionary<string,string>>(StringComparer.OrdinalIgnoreCase);
         try{
             using var Document=JsonDocument.Parse(Data.ToArray());
-            if(Document.RootElement.ValueKind!=JsonValueKind.Object){throw new FormatException("文の表は、言語の名前を並べた形で書く。");}
+            if(Document.RootElement.ValueKind!=JsonValueKind.Object){throw new FormatException(T("文の表は、言語の名前を並べた形で書く。","Write the text table as a list of language names.","Escriba la tabla de textos como lista de nombres de idioma.","文本表须按语言名称排列的格式书写。","문장 표는 언어 이름을 나열한 형태로 씁니다."));}
             foreach(var Language in Document.RootElement.EnumerateObject()){
-                if(Language.Value.ValueKind!=JsonValueKind.Object){throw new FormatException($"言語 {Language.Name} の中は、名前と文の組で書く。");}
+                if(Language.Value.ValueKind!=JsonValueKind.Object){throw new FormatException(T($"言語 {Language.Name} の中は、名前と文の組で書く。",$"Write pairs of name and text inside language {Language.Name}.",$"Dentro del idioma {Language.Name} escriba pares de nombre y texto.",$"语言 {Language.Name} 中须写成名称与文本的组合。",$"언어 {Language.Name} 안에는 이름과 문장의 쌍으로 씁니다."));}
                 var Texts=new Dictionary<string,string>(StringComparer.Ordinal);
                 foreach(var Entry in Language.Value.EnumerateObject()){
-                    if(Entry.Value.ValueKind!=JsonValueKind.String){throw new FormatException($"{Language.Name} の {Entry.Name} が文字でない。");}
+                    if(Entry.Value.ValueKind!=JsonValueKind.String){throw new FormatException(T($"{Language.Name} の {Entry.Name} が文字でない。",$"{Entry.Name} in {Language.Name} is not a string.",$"{Entry.Name} de {Language.Name} no es texto.",$"{Language.Name} 的 {Entry.Name} 不是文字。",$"{Language.Name}의 {Entry.Name}이(가) 문자가 아닙니다."));}
                     Texts[Entry.Name]=Entry.Value.GetString()!;
                 }
                 if(Values.TryAdd(Language.Name,Texts)){Order.Add(Language.Name);}
             }
         }catch(JsonException Error){
-            throw new FormatException("文の表が JSON として読めない。",Error);
+            throw new FormatException(T("文の表が JSON として読めない。","The text table cannot be read as JSON.","La tabla de textos no se puede leer como JSON.","无法将文本表作为 JSON 读取。","문장 표를 JSON으로 읽을 수 없습니다."),Error);
         }
         return new([..Order],Values);
     }

@@ -1,6 +1,7 @@
 using System.ComponentModel;
 using System.Runtime.InteropServices;
 using System.Text;
+using static AIGameEngine.Contracts.UiText;
 
 namespace AIGameEngine.Editor;
 
@@ -54,7 +55,7 @@ internal static partial class AiKeyStore{
     }
 
     internal static void Save(string Service,string Key){
-        if(!OperatingSystem.IsWindows()){throw new PlatformNotSupportedException("キーの保存は Windows だけで使えます。環境変数で渡してください。");}
+        if(!OperatingSystem.IsWindows()){throw new PlatformNotSupportedException(T("キーの保存は Windows だけで使えます。環境変数で渡してください。","Saving keys is available only on Windows. Pass it with an environment variable.","Guardar claves solo funciona en Windows. Pásela como variable de entorno.","保存密钥仅支持 Windows。请通过环境变量传入。","키 저장은 Windows에서만 쓸 수 있습니다. 환경 변수로 전달하세요."));}
         var Bytes=Encoding.UTF8.GetBytes(Key);
         var (Target,User,Blob)=(Marshal.StringToCoTaskMemUni(TargetOf(Service)),Marshal.StringToCoTaskMemUni("api-key"),Marshal.AllocCoTaskMem(Bytes.Length));
         try{

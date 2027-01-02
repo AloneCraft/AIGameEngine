@@ -1,3 +1,4 @@
+using static AIGameEngine.Contracts.UiText;
 namespace AIGameEngine.Authoring.Dcc;
 
 public static partial class DccAiCommandService{
@@ -22,10 +23,10 @@ public static partial class DccAiCommandService{
         string? PlacedScene=null;
         if(PlaceInScene){PlacedScene=PlaceInto(Workspace,GameName,ScenePath,Doc=>DccUiHudScene.Place(Doc,GameDir,Recipe,Saved.RelativePath),OpenScene);}
         var AudioOk=Sounds.ConfirmEar.Passed&&Sounds.CancelEar.Passed;
-        var Checked="配置の問題なし";
+        var Checked=T("配置の問題なし","No layout problems","Sin problemas de disposición","布局无问题","배치 문제 없음");
         if(Issues.Count>0){Checked=string.Join(" ",Issues);}
-        if(!AudioOk){Checked+=" 操作音に注意あり";}
-        var Summary=$"画面を作りました: {Saved.RelativePath}（{Checked}）。押したときの処理は {DccUiHudSource.ActionsPath(Recipe)} に書きます"+PlacedText(PlaceInScene,PlacedScene);
+        if(!AudioOk){Checked+=T(" 操作音に注意あり"," Warning on UI sounds"," Aviso en los sonidos de interfaz"," 操作音有需注意处"," 조작음에 주의 사항 있음");}
+        var Summary=T($"画面を作りました: {Saved.RelativePath}（{Checked}）。押したときの処理は {DccUiHudSource.ActionsPath(Recipe)} に書きます",$"Created a screen: {Saved.RelativePath} ({Checked}). Write press handlers in {DccUiHudSource.ActionsPath(Recipe)}",$"Pantalla creada: {Saved.RelativePath} ({Checked}). Escribe las acciones al pulsar en {DccUiHudSource.ActionsPath(Recipe)}",$"已生成画面: {Saved.RelativePath}（{Checked}）。按下时的处理写在 {DccUiHudSource.ActionsPath(Recipe)}",$"화면을 만들었습니다: {Saved.RelativePath} ({Checked}). 눌렀을 때의 처리는 {DccUiHudSource.ActionsPath(Recipe)}에 작성합니다")+PlacedText(PlaceInScene,PlacedScene);
         return new DccAiUiHudResult(Saved.RelativePath,Saved.SidecarRelativePaths[0],SafeName,Parsed.ToString(),Issues.Count==0,AudioOk,Summary);
     }
 }

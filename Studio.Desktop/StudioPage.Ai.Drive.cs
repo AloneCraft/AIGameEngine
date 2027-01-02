@@ -3,6 +3,7 @@ using System.Text;
 using AIGameEngine.Editor;
 using Microsoft.UI.Xaml.Controls.Primitives;
 using Microsoft.UI.Xaml.Input;
+using static AIGameEngine.Contracts.UiText;
 
 namespace AIGameEngine.Studio;
 
@@ -87,7 +88,7 @@ public sealed partial class StudioPage{
             case [Mcp.StudioTools.GuideCommand,..var Steps]:return this.TakeGuide(Steps);
             case [Mcp.StudioTools.MissingCommand,var Request,var Reason]:{
                 StudioSettings.AddAiMissing(this.Game??"",Request,Reason);
-                this.AddTalk($"できなかったこと　{Request}　{Reason}\n\n");
+                this.AddTalk(T($"できなかったこと　{Request}　{Reason}\n\n",$"Could not do: {Request}　{Reason}\n\n",$"No se pudo hacer: {Request}　{Reason}\n\n",$"未能完成的事：{Request}　{Reason}\n\n",$"하지 못한 일　{Request}　{Reason}\n\n"));
                 return "記録しました。作者にも、できなかったことと理由を伝えてください。";
             }
             default:return this.RunAiCommand(Args);
@@ -179,18 +180,18 @@ public sealed partial class StudioPage{
         var Ask=new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
         using var Stopped=Token.Register(()=>Ask.TrySetCanceled(Token));
         this.AiAsk=Ask;
-        this.AiAskText.Text=$"AI が「{Label}」を行おうとしています。元に戻せないことや、録音などを含む操作なので、先に確かめます。"+(this.ActiveNodeId==null?"":$"\n選んでいる物は「{this.EntityTitle.Text}」です。");
+        this.AiAskText.Text=T($"AI が「{Label}」を行おうとしています。元に戻せないことや、録音などを含む操作なので、先に確かめます。",$"AI wants to run “{Label}”. It cannot be undone or involves recording, so you are asked first.",$"La IA quiere ejecutar “{Label}”. No se puede deshacer o implica grabar, así que te preguntamos antes.",$"AI 想执行“{Label}”。该操作无法撤销或涉及录音等，请先确认。",$"AI가 ‘{Label}’ 작업을 하려 합니다. 되돌릴 수 없거나 녹음 등이 포함되어 먼저 확인합니다.")+(this.ActiveNodeId==null?"":T($"\n選んでいる物は「{this.EntityTitle.Text}」です。",$"\nSelected object: “{this.EntityTitle.Text}”.",$"\nObjeto seleccionado: “{this.EntityTitle.Text}”.",$"\n当前选中的是“{this.EntityTitle.Text}”。",$"\n선택한 대상은 ‘{this.EntityTitle.Text}’입니다."));
         this.AiAskLayer.Visibility=Visibility.Visible;
         this.AiAskRefuse.Focus(FocusState.Programmatic);
-        this.Status.Text="AI が、あなたの返事を待っています";
+        this.Status.Text=T("AI が、あなたの返事を待っています","AI is waiting for your reply","La IA espera tu respuesta","AI 正在等待你的答复","AI가 답변을 기다리고 있습니다");
         try{
             var Allowed=await Ask.Task;
-            this.AddTalk($"確認　「{Label}」を{(Allowed?"許しました":"断りました")}。\n\n");
+            this.AddTalk(T($"確認　「{Label}」を{(Allowed?"許しました":"断りました")}。\n\n",$"Check: {(Allowed?"Allowed":"Denied")} “{Label}”.\n\n",$"Confirmación: {(Allowed?"Permitido":"Rechazado")} “{Label}”.\n\n",$"确认　{(Allowed?"已允许":"已拒绝")}“{Label}”。\n\n",$"확인　‘{Label}’ 작업을 {(Allowed?"허용했습니다":"거절했습니다")}.\n\n"));
             if(!Allowed){throw new InvalidOperationException($"作者が「{Label}」を断りました。別の方法で同じことをしないでください。");}
         }finally{
             this.AiAsk=null;
             this.AiAskLayer.Visibility=Visibility.Collapsed;
-            this.Status.Text="AI が作業中…";
+            this.Status.Text=T("AI が作業中…","AI is working…","La IA está trabajando…","AI 工作中…","AI 작업 중…");
         }
     }
     private void AllowAi(object Sender,RoutedEventArgs Args)=>this.AiAsk?.TrySetResult(true);
@@ -203,7 +204,7 @@ public sealed partial class StudioPage{
 
     private void ShowAiMissing(object Sender,RoutedEventArgs Args)=>this.Command(Sender,()=>{
         var Text=StudioSettings.AiMissing;
-        this.Inspector.Text=Text.Length==0?"AI ができなかった依頼は、まだありません。":"AI ができなかった依頼（日時、ゲーム、依頼、理由）\n"+Text;
+        this.Inspector.Text=Text.Length==0?T("AI ができなかった依頼は、まだありません。","No requests the AI could not complete yet.","Aún no hay peticiones que la IA no haya podido hacer.","还没有 AI 未能完成的请求。","AI가 하지 못한 요청은 아직 없습니다."):T("AI ができなかった依頼（日時、ゲーム、依頼、理由）\n","Requests the AI could not complete (date, game, request, reason)\n{0}","Peticiones que la IA no pudo hacer (fecha, juego, petición, motivo)\n{0}","AI 未能完成的请求（时间、游戏、请求、原因）\n{0}","AI가 하지 못한 요청(일시, 게임, 요청, 이유)\n{0}")+Text;
         this.ShowPane(LogPane);
     });
 }

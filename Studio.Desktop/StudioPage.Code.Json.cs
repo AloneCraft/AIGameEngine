@@ -1,4 +1,5 @@
 using System.Text.Json;
+using static AIGameEngine.Contracts.UiText;
 
 namespace AIGameEngine.Studio;
 
@@ -31,7 +32,7 @@ public sealed partial class StudioPage{
         var Text=this.Code.Text;
         var Cursor=Math.Clamp(this.Code.SelectionStart,0,Text.Length);
         var Schema=this.SchemaOf(Text);
-        if(Schema==null){if(!Typing){this.Status.Text="この JSON には、補完に使う定義がありません。\"$schema\" がないか、ゲームをまだ組み立てていません。";}return;}
+        if(Schema==null){if(!Typing){this.Status.Text=T("この JSON には、補完に使う定義がありません。\"$schema\" がないか、ゲームをまだ組み立てていません。","This JSON has no schema for completion. It lacks \"$schema\" or the game has not been built yet.","Este JSON no tiene definición para autocompletar: falta \"$schema\" o el juego aún no se ha compilado.","此 JSON 没有用于补全的定义。缺少 \"$schema\"，或游戏尚未构建。","이 JSON에는 자동 완성용 정의가 없습니다. \"$schema\"가 없거나 게임을 아직 빌드하지 않았습니다.");}return;}
         var Found=JsonCompletion.Find(Text,Cursor,Schema.RootElement);
         var Typed=Text[Found.Start..Math.Max(Found.Start,Cursor)].TrimStart('"');
         var Matching=Found.Items.Where(Item=>Item.Label.Contains(Typed,StringComparison.OrdinalIgnoreCase)).Take(100).ToArray();
@@ -48,7 +49,7 @@ public sealed partial class StudioPage{
 
     private void InspectJson(){
         var Problem=JsonText.Check(this.Code.Text);
-        if(Problem==null){this.Status.Text="コード検査 · JSON の構文エラーはありません。";return;}
+        if(Problem==null){this.Status.Text=T("コード検査 · JSON の構文エラーはありません。","Code check · no JSON syntax errors.","Revisión de código · sin errores de sintaxis JSON.","代码检查 · 没有 JSON 语法错误。","코드 검사 · JSON 구문 오류가 없습니다.");return;}
         this.Code.Focus(FocusState.Programmatic);
         this.Code.Select(Math.Min(Problem.Offset,this.Code.Text.Length),0);
         this.TellProblem(Problem);

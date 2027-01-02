@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Text.Json.Nodes;
 using AIGameEngine.Contracts;
+using static AIGameEngine.Contracts.UiText;
 
 namespace AIGameEngine.Authoring.Dcc;
 
@@ -13,7 +14,7 @@ public static class DccLevelFlowScene{
     public static (string Text,string Id) Place(Document Doc,DccLevelFlowRecipe Recipe,DccLevelFlowReport Report){
         ArgumentNullException.ThrowIfNull(Recipe);
         ArgumentNullException.ThrowIfNull(Report);
-        if(Report.IsSample){throw new InvalidOperationException("見本の迷路は、シーンに置けません。シーンを調べてから置いてください。");}
+        if(Report.IsSample){throw new InvalidOperationException(T("見本の迷路は、シーンに置けません。シーンを調べてから置いてください。","The sample maze cannot be placed in a scene. Inspect a scene before placing.","El laberinto de muestra no se puede colocar en la escena. Analiza una escena antes de colocar.","示例迷宫无法放入场景。请先检查场景再放置。","견본 미로는 씬에 놓을 수 없습니다. 씬을 조사한 뒤 놓으세요."));}
         var (Low,High)=(Report.Squares[0].Y,Report.Squares[0].Y);
         var (MinX,MinZ,MaxX,MaxZ)=(float.PositiveInfinity,float.PositiveInfinity,float.NegativeInfinity,float.NegativeInfinity);
         foreach(var Square in Report.Squares){

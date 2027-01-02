@@ -1,5 +1,6 @@
 using System.Text;
 using System.Text.RegularExpressions;
+using static AIGameEngine.Contracts.UiText;
 
 namespace AIGameEngine.Authoring.Dcc;
 
@@ -57,7 +58,7 @@ public static partial class DccAssetDependencyAnalyzer{
     /// <param name="Unsaved">編集中で、まだ保存していないファイルの場所と中身。ここから指している素材も「使用中」にする。</param>
     public static DccAssetDependencyReport Scan(string GameDirectory,(string RelativePath,string Text)? Unsaved=null){
         ArgumentException.ThrowIfNullOrWhiteSpace(GameDirectory);
-        if(!Directory.Exists(GameDirectory)){throw new DirectoryNotFoundException("ゲームのフォルダーがありません。");}
+        if(!Directory.Exists(GameDirectory)){throw new DirectoryNotFoundException(T("ゲームのフォルダーがありません。","The game folder does not exist.","No existe la carpeta del juego.","没有游戏文件夹。","게임 폴더가 없습니다."));}
         var Root=Path.GetFullPath(GameDirectory);
         var Graph=new UseGraph(Root,[..Files(Root,"Assets").Select(File_=>Relative(Root,File_)).Order(StringComparer.Ordinal)]);
         foreach(var File_ in Sources(Root)){Graph.Read(File_);}

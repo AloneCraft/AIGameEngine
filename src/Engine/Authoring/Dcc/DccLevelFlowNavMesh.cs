@@ -1,5 +1,6 @@
 using System.Numerics;
 using System.Text.Json;
+using static AIGameEngine.Contracts.UiText;
 
 namespace AIGameEngine.Authoring.Dcc;
 
@@ -30,7 +31,7 @@ public sealed class DccLevelFlowRecipe{
 
     public static DccLevelFlowRecipe ReadJson(string Json){
         ArgumentNullException.ThrowIfNull(Json);
-        return JsonSerializer.Deserialize(Json,DccRecipeJsonContext.Default.DccLevelFlowRecipe)??throw new InvalidDataException("動線の条件ではありません。");
+        return JsonSerializer.Deserialize(Json,DccRecipeJsonContext.Default.DccLevelFlowRecipe)??throw new InvalidDataException(T("動線の条件ではありません。","These are not flow conditions.","No son condiciones de recorrido.","不是动线条件。","동선 조건이 아닙니다."));
     }
 
     public static DccLevelFlowRecipe CreateDefault(string? Name=null){

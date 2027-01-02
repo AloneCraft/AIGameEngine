@@ -1,6 +1,7 @@
 using AIGameEngine.Authoring.Dcc;
 using Microsoft.UI.Xaml.Automation;
 using SkiaSharp;
+using static AIGameEngine.Contracts.UiText;
 
 namespace AIGameEngine.Studio;
 
@@ -33,13 +34,13 @@ internal sealed partial class DccNextGenSuitePane{
         this.QuestKept=this.QuestRecipe.ToJson();
         this.BossKept=this.BossRecipe.ToJson();
         this.FoliageKept=this.FoliageRecipe.ToJson();
-        this.QuestBar=new("クエスト",Game,DccQuestGraphRecipe.Folder,DccQuestGraphRecipe.Suffix,"クエスト",
+        this.QuestBar=new(T("クエスト","Quest","Misión","任务","퀘스트"),Game,DccQuestGraphRecipe.Folder,DccQuestGraphRecipe.Suffix,"クエスト",
             Json=>this.ShowQuest(DccQuestGraphRecipe.ReadJson(Json)),()=>this.ShowQuest(DccQuestGraphRecipe.CreateEmpty("新しいクエスト")),this.SayCamera);
-        this.BossBar=new("ボス",Game,DccBossPatternRecipe.Folder,DccBossPatternRecipe.Suffix,"ボス",
+        this.BossBar=new(T("ボス","Boss","Jefe","首领","보스"),Game,DccBossPatternRecipe.Folder,DccBossPatternRecipe.Suffix,"ボス",
             Json=>this.ShowBoss(DccBossPatternRecipe.ReadJson(Json)),()=>this.ShowBoss(DccBossPatternRecipe.CreatePreset("dragon_knight","ボス")),this.SayCamera);
-        this.FlowBar=new("動線",Game,DccLevelFlowRecipe.Folder,DccLevelFlowRecipe.Suffix,"動線",
+        this.FlowBar=new(T("動線","Flow","Flujo","动线","동선"),Game,DccLevelFlowRecipe.Folder,DccLevelFlowRecipe.Suffix,"動線",
             Json=>this.ShowFlow(DccLevelFlowRecipe.ReadJson(Json)),()=>this.ShowFlow(DccLevelFlowRecipe.CreateDefault("動線")),this.SayCamera);
-        this.FoliageBar=new("植物",Game,DccFoliageRecipe.Folder,DccFoliageRecipe.Suffix,"植物",
+        this.FoliageBar=new(T("植物","Plants","Plantas","植物","식물"),Game,DccFoliageRecipe.Folder,DccFoliageRecipe.Suffix,"植物",
             Json=>this.ShowFoliage(DccFoliageRecipe.ReadJson(Json)),()=>this.ShowFoliage(DccFoliageRecipe.CreatePreset("oak","植物")),this.SayCamera);
     }
 
@@ -73,16 +74,16 @@ internal sealed partial class DccNextGenSuitePane{
     }
 
     private void BuildQuestUi(){
-        this.SidePanel.Children.Add(Ui.Line("flow","クエスト"));
+        this.SidePanel.Children.Add(Ui.Line("flow",T("クエスト","Quest","Misión","任务","퀘스트")));
         if(this.QuestBar!=null){this.SidePanel.Children.Add(this.QuestBar);}
         Button Sample(string Label,string Preset)=>SampleButton(Label,Made=>this.Swap(Made,this.QuestRecipe.ToJson()!=this.QuestKept,()=>{
             this.QuestBar?.MarkChanged();
             this.ShowQuest(DccQuestGraphRecipe.CreatePreset(Preset,this.QuestRecipe.Name));
         }));
-        this.SidePanel.Children.Add(DccPaneParts.Pairs(Sample("見本: 古代神殿","main_quest"),Sample("見本: 聖遺物の謎","branch_mystery")));
+        this.SidePanel.Children.Add(DccPaneParts.Pairs(Sample(T("見本: 古代神殿","Sample: Ancient temple","Ejemplo: templo antiguo","示例：古代神殿","예시: 고대 신전"),"main_quest"),Sample(T("見本: 聖遺物の謎","Sample: Relic mystery","Ejemplo: misterio de la reliquia","示例：圣遗物之谜","예시: 성유물의 수수께끼"),"branch_mystery")));
         this.SidePanel.Children.Add(Card(this.QuestReport));
 
-        this.SidePanel.Children.Add(Ui.Text("節を足す",Quiet:true));
+        this.SidePanel.Children.Add(Ui.Text(T("節を足す","Add node","Añadir nodo","添加节点","노드 추가"),Quiet:true));
         Button Add(DccQuestNodeKind Kind)=>Ui.Button("plus",DccQuestEdits.NameOf(Kind),()=>DccRecipeBar.Attempt(this.SayCamera,()=>this.AddQuestNode(Kind)));
         List<FrameworkElement> Kinds=[Add(DccQuestNodeKind.Dialogue),Add(DccQuestNodeKind.Choice),Add(DccQuestNodeKind.Condition),Add(DccQuestNodeKind.QuestReward),Add(DccQuestNodeKind.Ending)];
         if(this.QuestRecipe.Nodes.All(static Node=>Node.Kind!=DccQuestNodeKind.Start)){Kinds.Add(Add(DccQuestNodeKind.Start));}
@@ -90,66 +91,66 @@ internal sealed partial class DccNextGenSuitePane{
 
         var Fields=this.QuestFields=new();
         if(this.SelectedQuestNode() is {} Node){
-            this.SidePanel.Children.Add(Ui.Line("edit",$"選んだ節 · {DccQuestEdits.NameOf(Node.Kind)}"));
+            this.SidePanel.Children.Add(Ui.Line("edit",T($"選んだ節 · {DccQuestEdits.NameOf(Node.Kind)}",$"Selected node · {DccQuestEdits.NameOf(Node.Kind)}",$"Nodo elegido · {DccQuestEdits.NameOf(Node.Kind)}",$"所选节点 · {DccQuestEdits.NameOf(Node.Kind)}",$"선택한 노드 · {DccQuestEdits.NameOf(Node.Kind)}")));
             this.BuildQuestNode(Fields,Node);
         }
         this.SidePanel.Children.Add(Fields);
-        this.SidePanel.Children.Add(Ui.Line("gear","クエスト全体"));
+        this.SidePanel.Children.Add(Ui.Line("gear",T("クエスト全体","Whole quest","Toda la misión","整个任务","퀘스트 전체")));
         var Whole=new DccFieldGrid();
-        Whole.Text("題名",this.QuestRecipe.QuestTitle,Next=>{this.QuestRecipe.QuestTitle=Next;this.QuestChanged();},"ゲームの画面に出る題名");
-        Whole.Text("外の旗",string.Join(", ",this.QuestRecipe.OutsideFlags),Next=>{
+        Whole.Text(T("題名","Title","Título","标题","제목"),this.QuestRecipe.QuestTitle,Next=>{this.QuestRecipe.QuestTitle=Next;this.QuestChanged();},T("ゲームの画面に出る題名","Title shown on the game screen","Título que se ve en el juego","显示在游戏画面上的标题","게임 화면에 나오는 제목"));
+        Whole.Text(T("外の旗","Outside flags","Marcas externas","外部标志","바깥 플래그"),string.Join(", ",this.QuestRecipe.OutsideFlags),Next=>{
             this.QuestRecipe.OutsideFlags=[..Next.Split([',','、'],StringSplitOptions.RemoveEmptyEntries|StringSplitOptions.TrimEntries)];
             this.QuestChanged();
-        },"鍵を拾ったなど、ゲームの側が立てる旗の名前。「,」で区切る。ここに書くと、図の中で立てなくても、立つことがある旗として調べる");
+        },T("鍵を拾ったなど、ゲームの側が立てる旗の名前。「,」で区切る。ここに書くと、図の中で立てなくても、立つことがある旗として調べる","Names of flags the game sets, such as picking up a key. Separate with “,”. Flags listed here are treated as possibly set even if the graph never sets them","Nombres de marcas que activa el juego, como coger una llave. Sepáralas con «,». Las de aquí se consideran activables aunque el grafo no las active","游戏端设置的标志名，例如捡到钥匙。用“,”分隔。写在这里的标志即使图中未设置，也按可能成立检查","열쇠를 주움 등 게임 쪽에서 세우는 플래그 이름입니다. “,”로 구분합니다. 여기에 쓰면 그래프에서 세우지 않아도 세워질 수 있는 플래그로 검사합니다"));
         this.SidePanel.Children.Add(Whole);
 
         Button WithScript(string Icon,string Label,Action<DccDialogueScript,Button> Work){
             var Made=Ui.Button(Icon,Label);
             Made.Click+=(_,_)=>DccRecipeBar.Attempt(this.SayCamera,()=>{
                 this.QuestFields?.Commit();
-                if(this.SelectedQuestNode() is not {} From){throw new InvalidOperationException("会話を始める節を、図で選んでください。");}
+                if(this.SelectedQuestNode() is not {} From){throw new InvalidOperationException(T("会話を始める節を、図で選んでください。","Select the node in the graph where the conversation starts.","Elige en el grafo el nodo donde empieza la conversación.","请在图中选择对话开始的节点。","대화를 시작할 노드를 그래프에서 고르세요."));}
                 Work(DccQuestGraphAnalyzer.ExportToDialogueScript(this.QuestRecipe,From.Id),Made);
             });
-            ToolTipService.SetToolTip(Made,"選んだ節から次の分かれ道までのせりふを使う");
+            ToolTipService.SetToolTip(Made,T("選んだ節から次の分かれ道までのせりふを使う","Uses the lines from the selected node up to the next branch","Usa los diálogos desde el nodo elegido hasta la siguiente bifurcación","使用从所选节点到下一个分支的台词","선택한 노드부터 다음 갈림길까지의 대사를 씁니다"));
             return Made;
         }
         this.SidePanel.Children.Add(DccPaneParts.Pairs(
-            WithScript("save","会話の台本にする",(Script,_)=>this.SayCamera(this.SaveDialogue!(Script))),
-            WithScript("timeline","会話を演出にする",(Script,Made)=>this.ShowDialogue!(Script,Made))));
-        this.SidePanel.Children.Add(Ui.PrimaryButton("save","保存してシーンに置く",()=>this.SaveQuestRecipe(Place:true)));
+            WithScript("save",T("会話の台本にする","Make dialogue script","Crear guion de diálogo","生成对话脚本","대화 대본 만들기"),(Script,_)=>this.SayCamera(this.SaveDialogue!(Script))),
+            WithScript("timeline",T("会話を演出にする","Make conversation cutscene","Crear escena del diálogo","将对话做成演出","대화를 연출로 만들기"),(Script,Made)=>this.ShowDialogue!(Script,Made))));
+        this.SidePanel.Children.Add(Ui.PrimaryButton("save",T("保存してシーンに置く","Save and place in scene","Guardar y poner en la escena","保存并放入场景","저장하고 씬에 놓기"),()=>this.SaveQuestRecipe(Place:true)));
         this.CheckQuest();
     }
 
     private void BuildQuestNode(DccFieldGrid Fields,DccQuestNode Node){
-        Fields.Text("節の名前",Node.Title,Next=>{Node.Title=Next;this.QuestChanged();},"図と、ゲームの画面に出る名前");
+        Fields.Text(T("節の名前","Node name","Nombre del nodo","节点名称","노드 이름"),Node.Title,Next=>{Node.Title=Next;this.QuestChanged();},T("図と、ゲームの画面に出る名前","Name shown in the graph and on the game screen","Nombre que se ve en el grafo y en el juego","显示在图和游戏画面上的名称","그래프와 게임 화면에 나오는 이름"));
         var Kinds=Enum.GetValues<DccQuestNodeKind>();
-        Fields.Choice("種類",[..Kinds.Select(DccQuestEdits.NameOf)],Array.IndexOf(Kinds,Node.Kind),At=>{
+        Fields.Choice(T("種類","Type","Tipo","种类","종류"),[..Kinds.Select(DccQuestEdits.NameOf)],Array.IndexOf(Kinds,Node.Kind),At=>{
             var Next=Kinds[At];
             if(Next==Node.Kind){return;}
             if(!DccRecipeBar.Attempt(this.SayCamera,()=>{
-                if(Next==DccQuestNodeKind.Start&&this.QuestRecipe.Nodes.Any(static Other=>Other.Kind==DccQuestNodeKind.Start)){throw new InvalidOperationException("始まりの節は 1 つだけです。");}
+                if(Next==DccQuestNodeKind.Start&&this.QuestRecipe.Nodes.Any(static Other=>Other.Kind==DccQuestNodeKind.Start)){throw new InvalidOperationException(T("始まりの節は 1 つだけです。","There can be only one start node.","Solo puede haber un nodo inicial.","起始节点只能有 1 个。","시작 노드는 1개뿐입니다."));}
                 Node.Kind=Next;
             })){
                 this.RebuildSideAndRender();
                 return;
             }
             this.QuestChanged(Rebuild:true);
-        },"「選ぶ」は遊ぶ人が道を選ぶ。「条件で分かれる」は、通れる道のうち一番上へ自動で進む");
-        Fields.Text("話す人",Node.Speaker,Next=>{Node.Speaker=Next;this.QuestChanged();},"空なら地の文になる");
-        Fields.Text("せりふ",Node.TextJa,Next=>{Node.TextJa=Next;this.QuestChanged();},"空なら、画面に出さずに次へ進む",IsLong:true);
-        Fields.Text("要る旗",Node.RequiredFlag,Next=>{Node.RequiredFlag=Next;this.QuestChanged();},"この旗が立っているときだけ、この節へ進める。空ならいつでも進める");
-        Fields.Text("立てる旗",Node.SetFlag,Next=>{Node.SetFlag=Next;this.QuestChanged();},"この節に来たときに立てる旗");
-        Fields.Text("報酬の物",Node.RewardItem,Next=>{Node.RewardItem=Next;this.QuestChanged();},"この節に来たときに渡す物の名前。ゲームへ合図で知らせる");
-        Fields.Number("経験値",Node.RewardExp,0,1_000_000,10,Next=>{Node.RewardExp=(int)Next;this.QuestChanged();},"この節に来たときに渡す経験値");
+        },T("「選ぶ」は遊ぶ人が道を選ぶ。「条件で分かれる」は、通れる道のうち一番上へ自動で進む","“Choice” lets the player pick a path. “Condition branch” automatically takes the topmost open path","En «Elegir» el jugador escoge el camino. En «Bifurcar por condición» avanza solo por el primer camino abierto","“选择”由玩家选路。“按条件分支”自动走可通行道路中最上面的一条","“선택”은 플레이어가 길을 고릅니다. “조건 분기”는 지날 수 있는 길 중 맨 위로 자동 진행합니다"));
+        Fields.Text(T("話す人","Speaker","Quién habla","说话人","말하는 사람"),Node.Speaker,Next=>{Node.Speaker=Next;this.QuestChanged();},T("空なら地の文になる","Empty makes it narration","Vacío: texto narrativo","留空则为旁白","비우면 지문이 됩니다"));
+        Fields.Text(T("せりふ","Line","Diálogo","台词","대사"),Node.TextJa,Next=>{Node.TextJa=Next;this.QuestChanged();},T("空なら、画面に出さずに次へ進む","Empty skips ahead without showing anything","Vacío: sigue sin mostrar nada","留空则不显示直接继续","비우면 화면에 내지 않고 넘어갑니다"),IsLong:true);
+        Fields.Text(T("要る旗","Required flag","Marca necesaria","所需标志","필요한 플래그"),Node.RequiredFlag,Next=>{Node.RequiredFlag=Next;this.QuestChanged();},T("この旗が立っているときだけ、この節へ進める。空ならいつでも進める","The node is reachable only while this flag is set. Empty means always","Solo se puede llegar si esta marca está activa. Vacío: siempre","仅当此标志成立时可进入此节点。留空则随时可进入","이 플래그가 서 있을 때만 이 노드로 갈 수 있습니다. 비우면 언제나 갈 수 있습니다"));
+        Fields.Text(T("立てる旗","Flag to set","Marca que activa","设置标志","세울 플래그"),Node.SetFlag,Next=>{Node.SetFlag=Next;this.QuestChanged();},T("この節に来たときに立てる旗","Flag set on reaching this node","Marca que se activa al llegar a este nodo","到达此节点时设置的标志","이 노드에 오면 세우는 플래그"));
+        Fields.Text(T("報酬の物","Reward item","Objeto de premio","奖励物品","보상 아이템"),Node.RewardItem,Next=>{Node.RewardItem=Next;this.QuestChanged();},T("この節に来たときに渡す物の名前。ゲームへ合図で知らせる","Name of the item given on reaching this node. Sent to the game as a signal","Nombre del objeto que se entrega al llegar. Se avisa al juego con una señal","到达此节点时给予的物品名。以信号通知游戏","이 노드에 오면 주는 아이템 이름입니다. 게임에는 신호로 알립니다"));
+        Fields.Number(T("経験値","Experience","Experiencia","经验值","경험치"),Node.RewardExp,0,1_000_000,10,Next=>{Node.RewardExp=(int)Next;this.QuestChanged();},T("この節に来たときに渡す経験値","Experience given on reaching this node","Experiencia que se da al llegar a este nodo","到达此节点时给予的经验值","이 노드에 오면 주는 경험치"));
 
         foreach(var Edge in this.QuestRecipe.Edges.Where(Edge=>Edge.FromNodeId==Node.Id).ToArray()){this.BuildQuestWay(Fields,Edge);}
         if(Node.Kind!=DccQuestNodeKind.Ending){
             var Targets=this.QuestRecipe.Nodes.Where(Other=>Other.Id!=Node.Id&&Other.Kind!=DccQuestNodeKind.Start&&!this.QuestRecipe.Edges.Any(Edge=>Edge.FromNodeId==Node.Id&&Edge.ToNodeId==Other.Id)).ToArray();
-            Fields.Choice("道を足す",["行き先を選ぶ",..Targets.Select(static Other=>Other.Title)],0,At=>{
+            Fields.Choice(T("道を足す","Add path","Añadir camino","添加道路","길 추가"),[T("行き先を選ぶ","Choose destination","Elige destino","选择目标","도착지 선택"),..Targets.Select(static Other=>Other.Title)],0,At=>{
                 if(At>0){this.LinkQuest(Node.Id,Targets[At-1].Id);}
-            },"図では、節の右の丸から、行き先の節まで引いてもつながる");
+            },T("図では、節の右の丸から、行き先の節まで引いてもつながる","You can also connect by dragging from the circle on a node's right to the destination node","En el grafo también puedes conectar arrastrando desde el círculo derecho del nodo hasta el destino","也可在图中从节点右侧圆点拖到目标节点来连接","그래프에서 노드 오른쪽의 원을 도착 노드까지 끌어도 이어집니다"));
         }
-        Fields.Wide(Ui.Button("trash","この節を消す",()=>DccRecipeBar.Attempt(this.SayCamera,()=>{
+        Fields.Wide(Ui.Button("trash",T("この節を消す","Delete node","Borrar nodo","删除此节点","노드 지우기"),()=>DccRecipeBar.Attempt(this.SayCamera,()=>{
             DccQuestEdits.RemoveNode(this.QuestRecipe,Node.Id);
             this.QuestSelected=null;
             this.QuestChanged(Rebuild:true);
@@ -158,11 +159,11 @@ internal sealed partial class DccNextGenSuitePane{
 
     /// <summary>この節から出る道の 1 本。文、順を上げる、消す。</summary>
     private void BuildQuestWay(DccFieldGrid Fields,DccQuestEdge Edge){
-        var Goal=this.QuestRecipe.Nodes.FirstOrDefault(Node=>Node.Id==Edge.ToNodeId)?.Title??"（ない節）";
+        var Goal=this.QuestRecipe.Nodes.FirstOrDefault(Node=>Node.Id==Edge.ToNodeId)?.Title??T("（ない節）","(missing node)","(nodo inexistente)","（不存在的节点）","(없는 노드)");
         var Box=Fields.Text("→ "+Goal,Edge.ChoiceLabel,Next=>{
             Edge=DccQuestEdits.Relabel(this.QuestRecipe,Edge,Next);
             this.QuestChanged();
-        },"「選ぶ」の節では、選ぶときに出る文になる");
+        },T("「選ぶ」の節では、選ぶときに出る文になる","On a “Choice” node, this is the text offered to the player","En un nodo «Elegir», es el texto que se muestra al escoger","在“选择”节点中，这是选择时显示的文字","“선택” 노드에서는 고를 때 나오는 문장이 됩니다"));
         Button Small(string Icon,string Label,Action Work){
             var Made=Ui.IconButton(Icon,Label);
             Made.Click+=(_,_)=>DccRecipeBar.Attempt(this.SayCamera,()=>{
@@ -178,8 +179,8 @@ internal sealed partial class DccNextGenSuitePane{
         var At=Grid.GetRow(Box);
         Fields.Children.Remove(Box);
         Row.Children.Add(Box);
-        var Up=Small("up",$"「{Goal}」への道の順を上げる",()=>DccQuestEdits.MoveUp(this.QuestRecipe,Edge));
-        var Cut=Small("trash",$"「{Goal}」への道を消す",()=>DccQuestEdits.Disconnect(this.QuestRecipe,Edge));
+        var Up=Small("up",T($"「{Goal}」への道の順を上げる",$"Move the path to “{Goal}” up",$"Subir el camino a «{Goal}»",$"将通往“{Goal}”的道路上移",$"“{Goal}”(으)로 가는 길의 순서 올리기"),()=>DccQuestEdits.MoveUp(this.QuestRecipe,Edge));
+        var Cut=Small("trash",T($"「{Goal}」への道を消す",$"Delete the path to “{Goal}”",$"Borrar el camino a «{Goal}»",$"删除通往“{Goal}”的道路",$"“{Goal}”(으)로 가는 길 지우기"),()=>DccQuestEdits.Disconnect(this.QuestRecipe,Edge));
         Grid.SetColumn(Box,0);
         Grid.SetRow(Box,0);
         Grid.SetColumn(Up,1);
@@ -197,7 +198,7 @@ internal sealed partial class DccNextGenSuitePane{
         this.QuestReport.Children.Clear();
         var Icon="error";
         if(this.QuestAudit.Passed){Icon="ok";}
-        this.QuestReport.Children.Add(Ui.Line(Icon,"たどって調べた結果"));
+        this.QuestReport.Children.Add(Ui.Line(Icon,T("たどって調べた結果","Walkthrough results","Resultado del recorrido","遍历检查结果","따라가 본 결과")));
         this.QuestReport.Children.Add(DccPaneParts.Note(this.QuestAudit.Summary));
         foreach(var Problem in this.QuestAudit.Problems){
             if(Problem.NodeId.Length==0){
@@ -206,7 +207,7 @@ internal sealed partial class DccNextGenSuitePane{
             }
             var Made=new Button{Content=DccPaneParts.Note(Problem.Text),HorizontalAlignment=HorizontalAlignment.Stretch,HorizontalContentAlignment=HorizontalAlignment.Left};
             AutomationProperties.SetName(Made,Problem.Text);
-            ToolTipService.SetToolTip(Made,"この節を選ぶ");
+            ToolTipService.SetToolTip(Made,T("この節を選ぶ","Select this node","Seleccionar este nodo","选择此节点","이 노드 선택"));
             Made.Click+=(_,_)=>this.SelectQuest(Problem.NodeId);
             this.QuestReport.Children.Add(Made);
         }
@@ -339,15 +340,15 @@ internal sealed partial class DccNextGenSuitePane{
             Line.Color=new(104,88,160);
             if(Node.Id==this.QuestSelected){Line.Color=SKColors.White;}
             if(Wrong.Contains(Node.Id)){
-                Head+=" · 直す所あり";
+                Head+=T(" · 直す所あり"," · needs fixing"," · hay que corregir"," · 有待修正"," · 고칠 곳 있음");
                 if(Node.Id!=this.QuestSelected){Line.Color=new(255,110,110);}
             }
             C.DrawRect(Box,Line);
             C.DrawText(Head,Node.X+6,Node.Y+13,SKTextAlign.Left,Small,White);
             C.DrawText(Shorten(Node.Title,Font,NodeWide-16),Node.X+6,Node.Y+34,SKTextAlign.Left,Font,White);
             var Flags="";
-            if(Node.RequiredFlag.Length>0){Flags="要 "+Node.RequiredFlag+"　";}
-            if(Node.SetFlag.Length>0){Flags+="立 "+Node.SetFlag;}
+            if(Node.RequiredFlag.Length>0){Flags=T("要 ","Req ","Req. ","需 ","필요 ")+Node.RequiredFlag+T("　"," ","  ","　"," ");}
+            if(Node.SetFlag.Length>0){Flags+=T("立 ","Set ","Activa ","设 ","설정 ")+Node.SetFlag;}
             C.DrawText(Shorten(Flags,Small,NodeWide-16),Node.X+6,Node.Y+49,SKTextAlign.Left,Small,Gray);
             if(Node.Kind!=DccQuestNodeKind.Ending){
                 Fill.Color=new(190,160,255);
@@ -362,6 +363,6 @@ internal sealed partial class DccNextGenSuitePane{
             C.DrawText(Text,At.X,At.Y-5,SKTextAlign.Center,Small,Gray);
         }
         C.Restore();
-        C.DrawText("節を引くと動く　右の丸から引くと道ができる　空いた所を引くと見る場所が動く　ホイールで拡大",8,High-8,SKTextAlign.Left,Small,Gray);
+        C.DrawText(T("節を引くと動く　右の丸から引くと道ができる　空いた所を引くと見る場所が動く　ホイールで拡大","Drag a node to move it   drag from the right circle to make a path   drag empty space to pan   wheel to zoom","Arrastra un nodo para moverlo   desde el círculo derecho creas un camino   arrastra el fondo para desplazar   rueda para zoom","拖动节点可移动　从右侧圆点拖出可连道路　拖动空白处可平移　滚轮缩放","노드를 끌면 이동　오른쪽 원에서 끌면 길 생성　빈 곳을 끌면 화면 이동　휠로 확대"),8,High-8,SKTextAlign.Left,Small,Gray);
     });
 }

@@ -1,6 +1,7 @@
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
+using static AIGameEngine.Contracts.UiText;
 
 namespace AIGameEngine.Authoring;
 
@@ -34,7 +35,7 @@ public sealed partial class GameWorkspace{
         using var Lock=WorkspaceLock.AcquireEditLock(this.Open(Name));
         string Actual="new";
         if(File.Exists(PathName)){Actual=this.Read(Name,Relative).Revision;}
-        if(Actual!=Revision){throw new IOException("他の編集が保存されています。再読込して変更を統合してください。");}
+        if(Actual!=Revision){throw new IOException(T("他の編集が保存されています。再読込して変更を統合してください。","Another edit has been saved. Reload and merge your changes.","Se guardó otra edición. Recargue e integre los cambios.","已保存了其他编辑。请重新载入并合并更改。","다른 편집이 저장되었습니다. 다시 읽고 변경을 합치세요."));}
         if(Relative.EndsWith(".json",StringComparison.OrdinalIgnoreCase)){using var Parsed=JsonDocument.Parse(Text);}
         var Temporary=Path.Combine(Folder,"."+Guid.NewGuid().ToString("N")+".tmp");
         try{
@@ -45,7 +46,7 @@ public sealed partial class GameWorkspace{
     }
     public void SaveRefactoring(string Name,IReadOnlyList<(Document Before,string After)> Changes){
         if(Changes.Any(Item=>!Item.Before.Path.EndsWith(".cs",StringComparison.OrdinalIgnoreCase))){
-            throw new IOException("リファクタリングの対象は C# ファイルです。");
+            throw new IOException(T("リファクタリングの対象は C# ファイルです。","Refactoring targets must be C# files.","La refactorización solo se aplica a archivos C#.","重构对象必须是 C# 文件。","리팩터링 대상은 C# 파일입니다."));
         }
         this.SaveChanges(Name,Changes);
     }
@@ -60,7 +61,7 @@ public sealed partial class GameWorkspace{
                 string Revision="new";
                 if(File.Exists(PathName)){Revision=this.Read(Name,Change.Before.Path).Revision;}
                 if(!Paths.Add(PathName)||Revision!=Change.Before.Revision){
-                    throw new IOException("変更元のファイルが更新されています。読み直してください。 "+Change.Before.Path);
+                    throw new IOException(T("変更元のファイルが更新されています。読み直してください。 ","The source file has been updated. Reread it. ","El archivo de origen se actualizó. Vuelva a leerlo. ","源文件已更新。请重新读取。","원본 파일이 업데이트되었습니다. 다시 읽으세요. ")+Change.Before.Path);
                 }
                 if(PathName.EndsWith(".json",StringComparison.OrdinalIgnoreCase)){using var Parsed=JsonDocument.Parse(Change.After);}
                 Directory.CreateDirectory(Path.GetDirectoryName(PathName)!);
@@ -97,12 +98,12 @@ public sealed partial class GameWorkspace{
         var Parts=Relative.Split('/');
         if(!IsDocument(Relative)||Parts.Any(Part=>Part.Length==0||Part.StartsWith('.')||Part.TrimEnd(' ','.')!=Part||Part.IndexOfAny(Path.GetInvalidFileNameChars())>=0)
             ||new[]{"bin","obj","Assets","Generated"}.Contains(Parts[0],StringComparer.OrdinalIgnoreCase)){
-            throw new ArgumentException("ゲーム内の C#、Scenes 以下の JSON、企画 以下の Markdown のどれかを指定してください。");
+            throw new ArgumentException(T("ゲーム内の C#、Scenes 以下の JSON、企画 以下の Markdown のどれかを指定してください。","Specify C# in the game, JSON under Scenes, or Markdown under 企画.","Indique C# del juego, JSON bajo Scenes o Markdown bajo 企画.","请指定游戏内的 C#、Scenes 下的 JSON 或 企画 下的 Markdown。","게임 안의 C#, Scenes 아래 JSON, 企画 아래 Markdown 중 하나를 지정하세요."));
         }
         var Current=this.Open(Name);
         foreach(var Part in Parts){
             Current=Path.Combine(Current,Part);
-            if(new FileInfo(Current).LinkTarget!=null){throw new IOException("リンク先の編集はできません。");}
+            if(new FileInfo(Current).LinkTarget!=null){throw new IOException(T("リンク先の編集はできません。","Linked files cannot be edited.","No se pueden editar destinos de enlaces.","无法编辑链接目标。","링크 대상은 편집할 수 없습니다."));}
         }
         return Current;
     }

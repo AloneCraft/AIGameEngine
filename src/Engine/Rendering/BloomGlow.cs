@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Numerics;
 using System.Runtime.CompilerServices;
+using static AIGameEngine.Contracts.UiText;
 namespace AIGameEngine.Rendering;
 /// <summary>
 /// 幅の違うぼけを重ねる、光のにじみの設定。
@@ -57,11 +58,11 @@ public struct BloomLayers:IEquatable<BloomLayers>{
         var Result=Unreal;
         if(string.IsNullOrWhiteSpace(Text)){return Result;}
         var Rows=Text.Split('|');
-        if(Rows.Length>Count){throw new FormatException($"にじみのぼけは {Count} 枚まで：{Text}");}
+        if(Rows.Length>Count){throw new FormatException(T($"にじみのぼけは {Count} 枚まで：{Text}",$"At most {Count} bloom blurs are allowed: {Text}",$"Se admiten como máximo {Count} desenfoques de resplandor: {Text}",$"泛光模糊最多 {Count} 层：{Text}",$"번짐 블러는 {Count}개까지입니다: {Text}"));}
         for(var Index=0;Index<Rows.Length;Index++){
             if(string.IsNullOrWhiteSpace(Rows[Index])){continue;}
             var Cells=Rows[Index].Split(',');
-            if(Cells.Length!=4){throw new FormatException($"にじみのぼけは「幅,赤,緑,青」で書く：{Rows[Index]}");}
+            if(Cells.Length!=4){throw new FormatException(T($"にじみのぼけは「幅,赤,緑,青」で書く：{Rows[Index]}",$"Write a bloom blur as \"width,red,green,blue\": {Rows[Index]}",$"Escribe un desenfoque de resplandor como \"ancho,rojo,verde,azul\": {Rows[Index]}",$"泛光模糊按「宽度,红,绿,蓝」书写：{Rows[Index]}",$"번짐 블러는 \"너비,빨강,초록,파랑\"으로 씁니다: {Rows[Index]}"));}
             float Cell(int At)=>float.Parse(Cells[At],NumberStyles.Float,CultureInfo.InvariantCulture);
             Result[Index]=new(Cell(1),Cell(2),Cell(3),Cell(0));
         }

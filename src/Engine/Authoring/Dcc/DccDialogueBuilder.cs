@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Text;
 using System.Text.RegularExpressions;
 using AIGameEngine.Contracts;
+using static AIGameEngine.Contracts.UiText;
 
 namespace AIGameEngine.Authoring.Dcc;
 
@@ -13,15 +14,15 @@ public static partial class DccDialogueCutsceneBuilder{
     /// <param name="GameDirectory">録音した声と曲を読むゲームのフォルダー。録音を使わなければ省ける。</param>
     public static DccDialogueCutsceneResult Build(DccDialogueScript Script,int SampleRate=DccAudioSynthEngine.DefaultSampleRate,string GameDirectory=""){
         ArgumentNullException.ThrowIfNull(Script);
-        if(Script.Lines.Count==0){throw new InvalidOperationException("台本が空です。「話者: せりふ」の形で 1 行以上書いてください。");}
+        if(Script.Lines.Count==0){throw new InvalidOperationException(T("台本が空です。「話者: せりふ」の形で 1 行以上書いてください。","The script is empty. Write at least one line as “speaker: line”.","El guion está vacío. Escribe al menos una línea como “hablante: frase”.","台本为空。请按“说话者: 台词”的格式至少写 1 行。","대본이 비어 있습니다. '화자: 대사' 형식으로 1줄 이상 적으세요."));}
         var Document=new DccTimelineDocument{Sequence=new(){SequenceId=Script.Title.Trim()}};
         var Sides=new Dictionary<string,bool>(StringComparer.Ordinal);
         long Cursor=0;
         for(var Index=0;Index<Script.Lines.Count;Index++){
             var Line=Script.Lines[Index];
-            if(string.IsNullOrWhiteSpace(Line.TextJa)){throw new InvalidOperationException($"{Index+1} 行目のせりふが空です。");}
+            if(string.IsNullOrWhiteSpace(Line.TextJa)){throw new InvalidOperationException(T($"{Index+1} 行目のせりふが空です。",$"The line of dialogue {Index+1} is empty.",$"La frase de la línea {Index+1} está vacía.",$"第 {Index+1} 行的台词为空。",$"{Index+1}번째 줄의 대사가 비어 있습니다."));}
             var Speaker=Line.Speaker.Trim();
-            if(Speaker.Length==0){throw new InvalidOperationException($"{Index+1} 行目の話者が空です。");}
+            if(Speaker.Length==0){throw new InvalidOperationException(T($"{Index+1} 行目の話者が空です。",$"The speaker of line {Index+1} is empty.",$"El hablante de la línea {Index+1} está vacío.",$"第 {Index+1} 行的说话者为空。",$"{Index+1}번째 줄의 화자가 비어 있습니다."));}
             var Duration=Math.Clamp(Line.DurationSeconds,0.4f,30f);
             DccCapturedPerformance? Voice=null;
             if(Line.VoiceWavPath.Length>0){
@@ -74,8 +75,8 @@ public static partial class DccDialogueCutsceneBuilder{
         if(Audio.Problems.Count>0){throw new InvalidOperationException(Audio.Problems[0]);}
         var Subtitles=DccTimelineSubtitles.Read(Document.Sequence);
         var Recorded=Script.Lines.Count(static Line=>Line.VoiceWavPath.Length>0);
-        var VoiceText=$"録音した声 {Recorded} 本、仮の声 {Script.Lines.Count-Recorded} 本";
-        return new(Document,Audio.Clips,Subtitles,$"{Script.Lines.Count} つのせりふ / カメラ切り返し {Document.CameraCuts.Count} 回 / 字幕 {Subtitles.Count} 本 / {VoiceText}");
+        var VoiceText=T($"録音した声 {Recorded} 本、仮の声 {Script.Lines.Count-Recorded} 本",$"recorded voices {Recorded}, temporary voices {Script.Lines.Count-Recorded}",$"voces grabadas {Recorded}, voces provisionales {Script.Lines.Count-Recorded}",$"录音 {Recorded} 条，临时语音 {Script.Lines.Count-Recorded} 条",$"녹음 음성 {Recorded}개, 임시 음성 {Script.Lines.Count-Recorded}개");
+        return new(Document,Audio.Clips,Subtitles,T($"{Script.Lines.Count} つのせりふ / カメラ切り返し {Document.CameraCuts.Count} 回 / 字幕 {Subtitles.Count} 本 / {VoiceText}",$"{Script.Lines.Count} lines / {Document.CameraCuts.Count} camera cuts / {Subtitles.Count} subtitles / {VoiceText}",$"{Script.Lines.Count} frases / {Document.CameraCuts.Count} cambios de cámara / {Subtitles.Count} subtítulos / {VoiceText}",$"台词 {Script.Lines.Count} 句 / 镜头切换 {Document.CameraCuts.Count} 次 / 字幕 {Subtitles.Count} 条 / {VoiceText}",$"대사 {Script.Lines.Count}개 / 카메라 전환 {Document.CameraCuts.Count}회 / 자막 {Subtitles.Count}개 / {VoiceText}"));
     }
 
     /// <summary>
@@ -83,7 +84,7 @@ public static partial class DccDialogueCutsceneBuilder{
     /// </summary>
     public static DccDialogueScript ParseSimpleScript(string Title,string RawLines){
         var Script=new DccDialogueScript{Title=Title.Trim()};
-        if(Script.Title.Length==0){throw new InvalidOperationException("会話の名前を入力してください。");}
+        if(Script.Title.Length==0){throw new InvalidOperationException(T("会話の名前を入力してください。","Enter a name for the conversation.","Escribe el nombre de la conversación.","请输入对话名称。","대화 이름을 입력하세요."));}
         foreach(var Raw in (RawLines??"").Split(['\r','\n'],StringSplitOptions.RemoveEmptyEntries|StringSplitOptions.TrimEntries)){
             var Line=new DccDialogueLine{Speaker="話者",TextJa="",DurationSeconds=0f};
             var Rest=Tag().Replace(Raw,Match=>{
@@ -98,12 +99,12 @@ public static partial class DccDialogueCutsceneBuilder{
             var Parts=Rest.Split('|',2,StringSplitOptions.TrimEntries);
             Line.TextJa=Parts[0];
             if(Parts.Length>1){Line.TextEn=Parts[1];}
-            if(Line.TextJa.Length==0){throw new InvalidOperationException($"「{Raw}」にせりふがありません。「話者: せりふ」の形で書いてください。");}
+            if(Line.TextJa.Length==0){throw new InvalidOperationException(T($"「{Raw}」にせりふがありません。「話者: せりふ」の形で書いてください。",$"“{Raw}” has no dialogue. Write it as “speaker: line”.",$"“{Raw}” no tiene frase. Escríbelo como “hablante: frase”.",$"“{Raw}”没有台词。请按“说话者: 台词”的格式填写。",$"'{Raw}'에 대사가 없습니다. '화자: 대사' 형식으로 적으세요."));}
             if(Line.DurationSeconds<=0f){Line.DurationSeconds=DefaultSeconds(Line.TextJa);}
             Line.VoicePitchHz=PitchOf(Line.Speaker);
             Script.Lines.Add(Line);
         }
-        if(Script.Lines.Count==0){throw new InvalidOperationException("台本が空です。「話者: せりふ」の形で 1 行以上書いてください。");}
+        if(Script.Lines.Count==0){throw new InvalidOperationException(T("台本が空です。「話者: せりふ」の形で 1 行以上書いてください。","The script is empty. Write at least one line as “speaker: line”.","El guion está vacío. Escribe al menos una línea como “hablante: frase”.","台本为空。请按“说话者: 台词”的格式至少写 1 行。","대본이 비어 있습니다. '화자: 대사' 형식으로 1줄 이상 적으세요."));}
         return Script;
     }
 

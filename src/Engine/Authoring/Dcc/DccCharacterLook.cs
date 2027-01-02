@@ -1,5 +1,6 @@
 using System.Numerics;
 using System.Text.Json;
+using static AIGameEngine.Contracts.UiText;
 
 namespace AIGameEngine.Authoring.Dcc;
 
@@ -56,7 +57,7 @@ public sealed class DccCharacterLookRecipe{
     public Dictionary<string,string> MorphNames{get;set;}=[];
 
     [System.Text.Json.Serialization.JsonIgnore]public DccOutfitPreset Outfit=>this.Outfits.FirstOrDefault(Entry=>Entry.PresetName==this.ActiveOutfit)
-        ??throw new InvalidDataException($"衣装「{this.ActiveOutfit}」は、この設定にありません。");
+        ??throw new InvalidDataException(T($"衣装「{this.ActiveOutfit}」は、この設定にありません。",$"The outfit “{this.ActiveOutfit}” is not in these settings.",$"El atuendo “{this.ActiveOutfit}” no está en esta configuración.",$"此设置中没有服装“{this.ActiveOutfit}”。",$"의상 '{this.ActiveOutfit}'은(는) 이 설정에 없습니다."));
 
     /// <summary>付ける揺れ物。付けないときは null。</summary>
     public DccSpringBoneChain? Chain(string Name)=>this.SpringChains.FirstOrDefault(Entry=>Entry.ChainName==Name&&Entry.Enabled);
@@ -72,7 +73,7 @@ public sealed class DccCharacterLookRecipe{
     public static DccCharacterLookRecipe ReadJson(string Json){
         var Recipe=JsonSerializer.Deserialize(Json,DccRecipeJsonContext.Default.DccCharacterLookRecipe);
         if(Recipe is null||string.IsNullOrWhiteSpace(Recipe.Name)){
-            throw new InvalidDataException("見た目の設定に名前がありません。");
+            throw new InvalidDataException(T("見た目の設定に名前がありません。","The look settings have no name.","La configuración de apariencia no tiene nombre.","外观设置没有名称。","모양 설정에 이름이 없습니다."));
         }
         Recipe.Check();
         return Recipe;
@@ -89,15 +90,15 @@ public sealed class DccCharacterLookRecipe{
         foreach(var Entry in this.Outfits){
             Entry.HeadgearModel??="";
             Entry.WeaponModel??="";
-            if(!DccOutfitShapes.Headgears.Contains(Entry.Headgear)){throw new InvalidDataException($"頭の飾り「{Entry.Headgear}」は使えません。");}
-            if(Entry.Weapon!="IronSword"&&!DccOutfitShapes.Weapons.Contains(Entry.Weapon)){throw new InvalidDataException($"武器「{Entry.Weapon}」は使えません。");}
+            if(!DccOutfitShapes.Headgears.Contains(Entry.Headgear)){throw new InvalidDataException(T($"頭の飾り「{Entry.Headgear}」は使えません。",$"The headgear “{Entry.Headgear}” cannot be used.",$"No se puede usar el adorno de cabeza “{Entry.Headgear}”.",$"头饰“{Entry.Headgear}”无法使用。",$"머리 장식 '{Entry.Headgear}'은(는) 사용할 수 없습니다."));}
+            if(Entry.Weapon!="IronSword"&&!DccOutfitShapes.Weapons.Contains(Entry.Weapon)){throw new InvalidDataException(T($"武器「{Entry.Weapon}」は使えません。",$"The weapon “{Entry.Weapon}” cannot be used.",$"No se puede usar el arma “{Entry.Weapon}”.",$"武器“{Entry.Weapon}”无法使用。",$"무기 '{Entry.Weapon}'은(는) 사용할 수 없습니다."));}
             DccOutfitShapes.ReadColor(Entry.PrimaryHex);
             DccOutfitShapes.ReadColor(Entry.AccentHex);
         }
         _=this.Outfit;
         foreach(var Entry in this.SpringChains){
             if(Entry.ChainName is not ("Hair" or "Cape" or "Skirt")||Entry.SegmentCount is <2 or >8||!(Entry.Stiffness is >=0f and <=100f)||!(Entry.Damping is >=0f and <=1f)||!(Entry.GravityScale is >=0f and <=5f)||!(Entry.ColliderRadiusMeters is >=0f and <=1f)){
-                throw new InvalidDataException($"揺れ物「{Entry.ChainName}」の値が、使える範囲の外です。");
+                throw new InvalidDataException(T($"揺れ物「{Entry.ChainName}」の値が、使える範囲の外です。",$"The values of the swaying part “{Entry.ChainName}” are out of range.",$"Los valores del elemento oscilante “{Entry.ChainName}” están fuera de rango.",$"摆动物“{Entry.ChainName}”的值超出可用范围。",$"흔들림 요소 '{Entry.ChainName}'의 값이 사용할 수 있는 범위를 벗어났습니다."));
             }
         }
     }

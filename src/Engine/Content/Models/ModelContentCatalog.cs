@@ -1,6 +1,7 @@
 using System.Collections.Immutable;
 using System.Text.Json;
 using AIGameEngine.Contracts;
+using static AIGameEngine.Contracts.UiText;
 namespace AIGameEngine.Content.Models;
 /// <summary>
 /// モデルの目録の、置き場所と読み書き。元のファイルごとに 1 つの目録へ分け、全体のファイルには、その番地の一覧だけを書く。
@@ -38,7 +39,7 @@ public static class ModelContentCatalog{
             Sources.Add(new(SourceUri,Address.ToString()));
         }
         var Catalog=Encode(new(Schema,Sources.ToImmutable()));
-        ModelContentIndex.Require("モデルの目録の一覧のバイト数",Catalog.Length,ModelContentIndex.MaximumBytes);
+        ModelContentIndex.Require(T("モデルの目録の一覧のバイト数","number of bytes of the model catalog list","bytes de la lista del catálogo de modelos","模型目录列表的字节数","모델 목록 일람의 바이트 수"),Catalog.Length,ModelContentIndex.MaximumBytes);
         await ReplaceAsync(Path.GetFullPath(IndexPath),Catalog,CancellationToken).ConfigureAwait(false);
         Files.Add(Path.GetFullPath(IndexPath));
         return Files.ToImmutable();
@@ -83,7 +84,7 @@ public static class ModelContentCatalog{
     private static byte[]Encode(CatalogDocument Document)=>JsonSerializer.SerializeToUtf8Bytes(Document,ModelContentIndexJsonContext.Default.CatalogDocument);
     private static string PartPathOf(string Root,Hash256 Address)=>Path.Combine(Root,PartFolder,Address+".json");
     private static async Task<byte[]>ReadFileAsync(string PathValue,CancellationToken CancellationToken){
-        ModelContentIndex.Require("モデルの目録のバイト数",new FileInfo(PathValue).Length,ModelContentIndex.MaximumBytes);
+        ModelContentIndex.Require(T("モデルの目録のバイト数","number of bytes of the model catalog","bytes del catálogo de modelos","模型目录的字节数","모델 목록의 바이트 수"),new FileInfo(PathValue).Length,ModelContentIndex.MaximumBytes);
         CancellationToken.ThrowIfCancellationRequested();
         // ブラウザーでは、描画のスレッドが、メモリの中のファイルを読む。待つと止まるので、その場で読む。
         return OperatingSystem.IsBrowser()?File.ReadAllBytes(PathValue):await File.ReadAllBytesAsync(PathValue,CancellationToken).ConfigureAwait(false);

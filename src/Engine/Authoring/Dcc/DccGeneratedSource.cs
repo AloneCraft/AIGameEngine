@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Text;
 using AIGameEngine.Contracts;
+using static AIGameEngine.Contracts.UiText;
 
 namespace AIGameEngine.Authoring.Dcc;
 
@@ -23,7 +24,7 @@ public static class DccGeneratedSource{
     /// <summary>手で直してあれば断る。ほかのファイルを書き始める前に呼ぶと、途中まで保存した状態にならない。</summary>
     public static void RequireNotEdited(string GameDirectory,string RelativePath){
         if(IsEdited(GameDirectory,RelativePath)){
-            throw new InvalidOperationException($"「{RelativePath}」は手で直してあるため、上書きしません。別の名前で保存するか、このファイルを移してください。");
+            throw new InvalidOperationException(T($"「{RelativePath}」は手で直してあるため、上書きしません。別の名前で保存するか、このファイルを移してください。",$"“{RelativePath}” was edited by hand, so it will not be overwritten. Save with a different name or move this file.",$"“{RelativePath}” se modificó a mano, así que no se sobrescribirá. Guarda con otro nombre o mueve este archivo.",$"“{RelativePath}”已被手动修改，因此不会覆盖。请用其他名称保存，或移动此文件。",$"'{RelativePath}'은(는) 손으로 수정되어 덮어쓰지 않습니다. 다른 이름으로 저장하거나 이 파일을 옮기세요."));
         }
     }
 

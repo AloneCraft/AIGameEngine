@@ -1,3 +1,4 @@
+using static AIGameEngine.Contracts.UiText;
 namespace AIGameEngine.Authoring.Dcc;
 
 /// <summary>頼み方の種類。作る機能に「直して」と言われたときなど、合わない頼みを AI へ渡すために使う。</summary>
@@ -63,8 +64,8 @@ internal sealed record DccAiFeature(DccAiCommandKind Kind,string Label,string[] 
 
     internal string Help(){
         var Text=$"/dcc {this.Slash[0]}：{this.Label}";
-        if(this.Variants.Length>0){Text+="。種類: "+string.Join("、",this.VariantWords().Select(static Entry=>Entry.Value));}
-        if(this.Options.Length>0){Text+="。指定: "+string.Join("、",this.Options.Select(static Name=>Name+"="));}
+        if(this.Variants.Length>0){Text+=T("。種類: ",". Kinds: ",". Tipos: ","。种类: ",". 종류: ")+string.Join(T("、",", ",", ","、",", "),this.VariantWords().Select(static Entry=>Entry.Value));}
+        if(this.Options.Length>0){Text+=T("。指定: ",". Options: ",". Opciones: ","。指定: ",". 지정: ")+string.Join(T("、",", ",", ","、",", "),this.Options.Select(static Name=>Name+"="));}
         return Text;
     }
 

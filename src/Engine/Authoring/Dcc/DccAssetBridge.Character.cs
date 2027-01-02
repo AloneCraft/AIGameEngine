@@ -1,5 +1,6 @@
 using System.Text;
 using System.Text.Json.Nodes;
+using static AIGameEngine.Contracts.UiText;
 
 namespace AIGameEngine.Authoring.Dcc;
 
@@ -25,7 +26,7 @@ public static partial class DccAssetBridge{
         var Stem=SanitizeFileStem(Recipe.Name,"dcc_rig");
         var Rel=$"{CharacterFolder}/{Stem}.rig.json";
         var Model=$"{CharacterFolder}/{Stem}.glb";
-        if(string.Equals(Recipe.SourceModel,Model,StringComparison.OrdinalIgnoreCase)){throw new InvalidOperationException("元のモデルと同じ名前では保存できません。別の名前にしてください。");}
+        if(string.Equals(Recipe.SourceModel,Model,StringComparison.OrdinalIgnoreCase)){throw new InvalidOperationException(T("元のモデルと同じ名前では保存できません。別の名前にしてください。","Cannot save with the same name as the source model. Use a different name.","No se puede guardar con el mismo nombre que el modelo de origen. Usa otro nombre.","不能用与原模型相同的名称保存。请换一个名称。","원본 모델과 같은 이름으로는 저장할 수 없습니다. 다른 이름을 사용하세요."));}
         RequireOwnFile(GameDirectory,Model,Rel);
         var Result=BuildRig(GameDirectory,Recipe);
         Directory.CreateDirectory(Path.Combine(GameDirectory,CharacterFolder));
@@ -51,7 +52,7 @@ public static partial class DccAssetBridge{
         var Motion=$"Assets/Motions/{Stem}.glb";
         RequireOwnFile(GameDirectory,Motion,Rel);
         var Model=ReadCharacter(GameDirectory,Graph.Model);
-        if(Model.Skeleton is not {} Skeleton||!DccCharacterPoser.Fits(Skeleton)){throw new InvalidOperationException("このモデルの骨には、動きを付けられません。「自動リグ」で骨を付けたモデルを選んでください。");}
+        if(Model.Skeleton is not {} Skeleton||!DccCharacterPoser.Fits(Skeleton)){throw new InvalidOperationException(T("このモデルの骨には、動きを付けられません。「自動リグ」で骨を付けたモデルを選んでください。","This model’s bones cannot be animated. Choose a model rigged with Auto Rig.","No se pueden animar los huesos de este modelo. Elige un modelo con huesos creados por el rig automático.","无法给此模型的骨骼添加动作。请选择用“自动绑定”添加了骨骼的模型。","이 모델의 뼈에는 동작을 붙일 수 없습니다. '자동 리그'로 뼈를 붙인 모델을 선택하세요."));}
         var Glb=DccMotionBaker.Bake(Skeleton,Graph);
         var ModelPath=UseCharacter(GameDirectory,Graph.Model);
         var Full=WriteText(GameDirectory,Rel,Graph.ToJson());
@@ -95,7 +96,7 @@ public static partial class DccAssetBridge{
         }
         string? Clothes=null;
         if(Recipe.ClothesMaterial.Length>0){
-            if(!ReadCharacter(GameDirectory,Recipe.Model).Materials.Contains(Recipe.ClothesMaterial)){throw new InvalidOperationException($"モデルに「{Recipe.ClothesMaterial}」という材質がありません。服の材質を選び直してください。");}
+            if(!ReadCharacter(GameDirectory,Recipe.Model).Materials.Contains(Recipe.ClothesMaterial)){throw new InvalidOperationException(T($"モデルに「{Recipe.ClothesMaterial}」という材質がありません。服の材質を選び直してください。",$"The model has no material named “{Recipe.ClothesMaterial}”. Choose the clothing material again.",$"El modelo no tiene un material llamado “{Recipe.ClothesMaterial}”. Vuelve a elegir el material de la ropa.",$"模型中没有名为“{Recipe.ClothesMaterial}”的材质。请重新选择服装材质。",$"모델에 '{Recipe.ClothesMaterial}' 머티리얼이 없습니다. 옷 머티리얼을 다시 선택하세요."));}
             var Color=DccOutfitShapes.ReadColor(Outfit.PrimaryHex);
             Clothes=DccCharacterScene.ClothesMaterialPath(Stem);
             var Text=new JsonObject{["ColorR"]=Color.X,["ColorG"]=Color.Y,["ColorB"]=Color.Z,["Roughness"]=0.8f}.ToJsonString();
@@ -150,7 +151,7 @@ public static partial class DccAssetBridge{
     private static string InsideGame(string GameDirectory,string RelativePath){
         var Full=Path.GetFullPath(Path.Combine(GameDirectory,RelativePath));
         if(!Full.StartsWith(Path.GetFullPath(GameDirectory)+Path.DirectorySeparatorChar,StringComparison.OrdinalIgnoreCase)||!File.Exists(Full)){
-            throw new InvalidOperationException($"「{RelativePath}」が、ゲームの中に見つかりません。");
+            throw new InvalidOperationException(T($"「{RelativePath}」が、ゲームの中に見つかりません。",$"“{RelativePath}” was not found in the game.",$"No se encontró “{RelativePath}” en el juego.",$"在游戏中找不到“{RelativePath}”。",$"게임에서 '{RelativePath}'을(를) 찾을 수 없습니다."));
         }
         return Full;
     }

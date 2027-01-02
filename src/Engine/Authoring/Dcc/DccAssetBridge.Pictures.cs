@@ -1,4 +1,5 @@
 using System.Text.Json.Nodes;
+using static AIGameEngine.Contracts.UiText;
 
 namespace AIGameEngine.Authoring.Dcc;
 
@@ -14,7 +15,7 @@ public static partial class DccAssetBridge{
         Files.RequireOwn(Picture,Files.HasRecipe);
         var Sheet=Recipe.Sheet();
         if(Sheet.Width>MaxPictureSize){
-            throw new InvalidOperationException($"書き出す絵の幅が {Sheet.Width} 画素になります。{MaxPictureSize} 以下になるよう、コマを減らすか、1 点の大きさを小さくしてください。");
+            throw new InvalidOperationException(T($"書き出す絵の幅が {Sheet.Width} 画素になります。{MaxPictureSize} 以下になるよう、コマを減らすか、1 点の大きさを小さくしてください。",$"The exported picture would be {Sheet.Width} pixels wide. Reduce frames or the dot size so it is at most {MaxPictureSize}.",$"La imagen exportada tendría {Sheet.Width} píxeles de ancho. Reduce los fotogramas o el tamaño del punto para que no supere {MaxPictureSize}.",$"导出图片的宽度将达到 {Sheet.Width} 像素。请减少帧数或缩小单个点的大小，使其不超过 {MaxPictureSize}。",$"내보낼 그림의 너비가 {Sheet.Width}픽셀이 됩니다. {MaxPictureSize} 이하가 되도록 프레임을 줄이거나 점 크기를 작게 하세요."));
         }
         DccVideoFileWriter.WritePngRgba8(Path.Combine(GameDirectory,Picture),Sheet.Width,Sheet.Height,Sheet.Rgba);
         Files.SaveRecipe(Recipe.ToJson(),[Picture]);

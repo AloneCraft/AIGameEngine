@@ -1,4 +1,5 @@
 using System.Text.Json;
+using static AIGameEngine.Contracts.UiText;
 namespace AIGameEngine.Authoring;
 
 /// <param name="Path">ゲームからのシーンの道。</param>
@@ -58,14 +59,14 @@ public static class ProfileLevels{
         if(!string.IsNullOrWhiteSpace(Level)){
             var Asked=Level.Replace('\\','/');
             var Matches=Levels.Where(Item=>Item.Path.Equals(Asked,StringComparison.OrdinalIgnoreCase)||Item.Name.Equals(Asked,StringComparison.OrdinalIgnoreCase)).ToArray();
-            if(Matches.Length!=1){throw new InvalidDataException($"レベル「{Level}」が{(Matches.Length==0?"ありません":"2 つ以上あります。Scenes/ からの道で指定してください")}。");}
+            if(Matches.Length!=1){throw new InvalidDataException(T($"レベル「{Level}」が{(Matches.Length==0?T("ありません","does not exist","no existe","不存在","이(가) 없습니다"):T("2 つ以上あります。Scenes/ からの道で指定してください","matches two or more. Specify the path from Scenes/","coincide con dos o más. Indique la ruta desde Scenes/","有 2 个以上。请用从 Scenes/ 起的路径指定","이(가) 둘 이상 있습니다. Scenes/부터의 경로로 지정하세요"))}。",$"Level “{Level}” {(Matches.Length==0?T("ありません","does not exist","no existe","不存在","이(가) 없습니다"):T("2 つ以上あります。Scenes/ からの道で指定してください","matches two or more. Specify the path from Scenes/","coincide con dos o más. Indique la ruta desde Scenes/","有 2 个以上。请用从 Scenes/ 起的路径指定","이(가) 둘 이상 있습니다. Scenes/부터의 경로로 지정하세요"))}.",$"El nivel «{Level}» {(Matches.Length==0?T("ありません","does not exist","no existe","不存在","이(가) 없습니다"):T("2 つ以上あります。Scenes/ からの道で指定してください","matches two or more. Specify the path from Scenes/","coincide con dos o más. Indique la ruta desde Scenes/","有 2 个以上。请用从 Scenes/ 起的路径指定","이(가) 둘 이상 있습니다. Scenes/부터의 경로로 지정하세요"))}.",$"关卡“{Level}”{(Matches.Length==0?T("ありません","does not exist","no existe","不存在","이(가) 없습니다"):T("2 つ以上あります。Scenes/ からの道で指定してください","matches two or more. Specify the path from Scenes/","coincide con dos o más. Indique la ruta desde Scenes/","有 2 个以上。请用从 Scenes/ 起的路径指定","이(가) 둘 이상 있습니다. Scenes/부터의 경로로 지정하세요"))}。",$"레벨 ‘{Level}’{(Matches.Length==0?T("ありません","does not exist","no existe","不存在","이(가) 없습니다"):T("2 つ以上あります。Scenes/ からの道で指定してください","matches two or more. Specify the path from Scenes/","coincide con dos o más. Indique la ruta desde Scenes/","有 2 个以上。请用从 Scenes/ 起的路径指定","이(가) 둘 이상 있습니다. Scenes/부터의 경로로 지정하세요"))}."));}
             Chosen=Matches[0];
         }
         var Startup=Levels.Where(static Item=>Item.Startup).Select(static Item=>Item.Name).ToList();
         Dictionary<string,string> Variables=[];
         if(Chosen is null){return new("起動時のシーン",[..Startup],Variables);}
         if(!Chosen.Startup){
-            var At=Start??throw new InvalidDataException("起動時に読み込むシーンがないので、レベルを差し替えられません。");
+            var At=Start??throw new InvalidDataException(T("起動時に読み込むシーンがないので、レベルを差し替えられません。","There is no scene loaded at startup, so the level cannot be swapped.","No hay escena que cargar al inicio, así que no se puede cambiar el nivel.","没有启动时加载的场景，无法替换关卡。","시작할 때 불러올 씬이 없어 레벨을 바꿀 수 없습니다."));
             Variables["CGE_AUTOMATION_LEVEL"]=Chosen.ClassName;
             Variables["CGE_AUTOMATION_LEVEL_AT"]=At.ClassName;
             if(!At.Boot){

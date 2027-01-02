@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Text;
+using static AIGameEngine.Contracts.UiText;
 
 namespace AIGameEngine.Authoring.Dcc;
 
@@ -9,7 +10,7 @@ public static partial class DccAssetBridge{
     public static DccSavedAssetResult SaveLevelFlowAsset(string GameDirectory,DccLevelFlowRecipe Recipe,DccLevelFlowReport? Report=null){
         ArgumentException.ThrowIfNullOrWhiteSpace(GameDirectory);
         ArgumentNullException.ThrowIfNull(Recipe);
-        if(Report?.IsSample==true){throw new InvalidOperationException("見本の迷路の結果は、保存できません。シーンを調べてください。");}
+        if(Report?.IsSample==true){throw new InvalidOperationException(T("見本の迷路の結果は、保存できません。シーンを調べてください。","Results from the sample maze cannot be saved. Inspect a scene.","No se pueden guardar los resultados del laberinto de muestra. Analiza una escena.","示例迷宫的结果无法保存。请检查场景。","견본 미로의 결과는 저장할 수 없습니다. 씬을 조사하세요."));}
         var Stem=SanitizeFileStem(Recipe.Name,"stage_flow");
         var Rel=$"{DccLevelFlowRecipe.Folder}/{Stem}{DccLevelFlowRecipe.Suffix}";
         var Full=Path.Combine(GameDirectory,DccLevelFlowRecipe.Folder,Stem+DccLevelFlowRecipe.Suffix);

@@ -2,6 +2,7 @@ using System.Buffers.Binary;
 using System.ComponentModel;
 using System.Diagnostics;
 using System.Runtime.InteropServices;
+using static AIGameEngine.Contracts.UiText;
 
 namespace AIGameEngine.Studio;
 
@@ -22,17 +23,17 @@ internal static class DccSoundPreview{
             if(Playing.IsAllocated){Playing.Free();}
             Playing=GCHandle.Alloc(Wave,GCHandleType.Pinned);
             // すぐに戻る（1）、代わりの音を鳴らさない（2）、メモリーの音（4）。
-            if(!PlaySound(Playing.AddrOfPinnedObject(),0,1|2|4)){throw new InvalidOperationException("音を鳴らせません。音の出る機器を確かめてください。");}
+            if(!PlaySound(Playing.AddrOfPinnedObject(),0,1|2|4)){throw new InvalidOperationException(T("音を鳴らせません。音の出る機器を確かめてください。","Can't play sound. Check your audio output device.","No se puede reproducir. Revise el dispositivo de salida.","无法播放声音。请检查输出设备。","소리를 낼 수 없습니다. 출력 장치를 확인하세요."));}
             return;
         }
         var Player=StudioAudio.FindPlayer();
-        if(Player.Length==0){throw new InvalidOperationException("音を鳴らす道具（paplay か aplay）がありません。");}
+        if(Player.Length==0){throw new InvalidOperationException(T("音を鳴らす道具（paplay か aplay）がありません。","No sound player (paplay or aplay) found.","No hay reproductor de sonido (paplay o aplay).","没有播放声音的工具（paplay 或 aplay）。","소리를 내는 도구(paplay 또는 aplay)가 없습니다."));}
         var PathName=Path.Combine(Path.GetTempPath(),"aige-sound-preview.wav");
         File.WriteAllBytes(PathName,Wave);
         var Info=new ProcessStartInfo(Player){UseShellExecute=false,CreateNoWindow=true};
         Info.ArgumentList.Add(PathName);
         try{Process.Start(Info)?.Dispose();}
-        catch(Win32Exception Error){throw new InvalidOperationException("音を鳴らせません。"+Error.Message,Error);}
+        catch(Win32Exception Error){throw new InvalidOperationException(T("音を鳴らせません。","Can't play sound. ","No se puede reproducir. ","无法播放声音。","소리를 낼 수 없습니다. ")+Error.Message,Error);}
     }
 
     /// <summary>16 ビット、1 チャンネルの WAV にする。</summary>

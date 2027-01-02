@@ -1,5 +1,6 @@
 using System.Xml.Linq;
 using AIGameEngine.ProjectTemplates;
+using static AIGameEngine.Contracts.UiText;
 
 namespace AIGameEngine.Authoring;
 
@@ -59,18 +60,18 @@ internal static class GameProjectUpgrade{
         var PropsPath=Path.Combine(Directory,"Directory.Build.props");
         var TargetsPath=Path.Combine(Directory,"Directory.Build.targets");
         var Project=XDocument.Load(ProjectPath);
-        var Root=Project.Root??throw new InvalidDataException("プロジェクトの形式を確認してください。");
+        var Root=Project.Root??throw new InvalidDataException(T("プロジェクトの形式を確認してください。","Check the project format.","Revise el formato del proyecto.","请检查项目格式。","프로젝트 형식을 확인하세요."));
         var Package=Root.Elements("ItemGroup").Elements("PackageReference")
             .SingleOrDefault(P=>(string?)P.Attribute("Include")==GameProjectGenerator.SdkPackageId);
         if(Package==null){
             // 手で置いたゲームは、相対の場所で読み込むことがある。
-            if(Root.Elements("Import").Any(I=>((string?)I.Attribute("Project"))?.Replace('/','\\').EndsWith("build\\AIGameEngine.Game.props",StringComparison.OrdinalIgnoreCase)==true)){throw new InvalidOperationException("このゲームは、すでにエンジンのソースを使っています。");}
-            throw new InvalidDataException("プロジェクトにゲーム SDK の参照が見つかりません。");
+            if(Root.Elements("Import").Any(I=>((string?)I.Attribute("Project"))?.Replace('/','\\').EndsWith("build\\AIGameEngine.Game.props",StringComparison.OrdinalIgnoreCase)==true)){throw new InvalidOperationException(T("このゲームは、すでにエンジンのソースを使っています。","This game already uses the engine source.","Este juego ya usa el código del motor.","此游戏已在使用引擎源代码。","이 게임은 이미 엔진 소스를 사용합니다."));}
+            throw new InvalidDataException(T("プロジェクトにゲーム SDK の参照が見つかりません。","The project has no reference to the game SDK.","El proyecto no tiene referencia al SDK de juegos.","项目中找不到游戏 SDK 的引用。","프로젝트에 게임 SDK 참조가 없습니다."));
         }
         if((string?)Root.Attribute("Sdk")=="Microsoft.NET.Sdk"){
             UpgradePlatformSettings(Root);
         }else if(!Root.Elements("Import").Any(I=>(string?)I.Attribute("Sdk")=="Microsoft.NET.Sdk.WebAssembly")){
-            throw new InvalidDataException("カスタム SDK 構成のため、自動更新できません。");
+            throw new InvalidDataException(T("カスタム SDK 構成のため、自動更新できません。","Cannot update automatically because of a custom SDK setup.","No se puede actualizar automáticamente por una configuración de SDK personalizada.","自定义 SDK 结构，无法自动更新。","사용자 지정 SDK 구성이라 자동으로 업데이트할 수 없습니다."));
         }
         var Items=Package.Parent!;
         Package.Remove();
@@ -150,7 +151,7 @@ internal static class GameProjectUpgrade{
             ExistingFramework?.Value is not ("net10.0-windows10.0.19041" or "net10.0-windows10.0.19041.0")||
             ExistingRuntime?.Value!="win-x64"||
             Root.Elements("PropertyGroup").Elements().Any(P=>P.Name.LocalName is "TargetFrameworks" or "CgeTargetPlatforms" or "ApplicationId")){
-            throw new InvalidDataException("カスタムのプラットフォーム設定は手動で更新してください。");
+            throw new InvalidDataException(T("カスタムのプラットフォーム設定は手動で更新してください。","Update custom platform settings manually.","Actualice a mano la configuración de plataforma personalizada.","自定义平台设置请手动更新。","사용자 지정 플랫폼 설정은 직접 업데이트하세요."));
         }
         var Namespace=Root.Elements("PropertyGroup").Elements("RootNamespace").Single().Value;
         var Generated=XDocument.Parse(GameProjectGenerator.ProjectFile(Namespace)).Root!;

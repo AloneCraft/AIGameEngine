@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Numerics;
+using static AIGameEngine.Contracts.UiText;
 
 namespace AIGameEngine.Authoring.Dcc;
 
@@ -11,7 +12,7 @@ public static class DccColor{
         if(Clean.Length==6&&int.TryParse(Clean,NumberStyles.AllowHexSpecifier,CultureInfo.InvariantCulture,out var Value)){
             return new((byte)(Value>>16),(byte)(Value>>8),(byte)Value,255);
         }
-        throw new InvalidOperationException($"色「{Hex}」を読めません。#9A6CFF のように書いてください。");
+        throw new InvalidOperationException(T($"色「{Hex}」を読めません。#9A6CFF のように書いてください。",$"Cannot read the color “{Hex}”. Write it like #9A6CFF.",$"No se puede leer el color “{Hex}”. Escríbelo como #9A6CFF.",$"无法读取颜色“{Hex}”。请按 #9A6CFF 的格式填写。",$"색 '{Hex}'을(를) 읽을 수 없습니다. #9A6CFF처럼 적으세요."));
     }
 
     public static string ToHex(DccRgba8 Color)=>$"#{Color.R:X2}{Color.G:X2}{Color.B:X2}";

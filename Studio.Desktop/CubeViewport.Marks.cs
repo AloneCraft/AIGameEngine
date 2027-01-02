@@ -2,6 +2,7 @@ using System.Numerics;
 using Silk.NET.WebGPU;
 using Uno.WinUI.Graphics3DWebGpu;
 using GpuBuffer=Silk.NET.WebGPU.Buffer;
+using static AIGameEngine.Contracts.UiText;
 
 namespace AIGameEngine.Studio;
 
@@ -369,7 +370,7 @@ internal sealed unsafe partial class CubeViewport{
         }
         if(this.ChosenPipeline==null||this.ReachPipeline==null||this.OutlinePipeline==null||this.MarkPipeline==null
             ||this.GizmoOpaquePipeline==null||this.GizmoTranslucentPipeline==null){
-            throw new InvalidOperationException("選択とギズモの描画を準備できません。");
+            throw new InvalidOperationException(T("選択とギズモの描画を準備できません。","Can't prepare selection and gizmo drawing.","No se puede preparar el dibujo de selección y gizmo.","无法准备选择框和操纵器的绘制。","선택과 기즈모 그리기를 준비할 수 없습니다."));
         }
 
         RenderPipeline* Make(byte* Vertex,byte* Entry,TextureFormat Format,BlendState* Blend,DepthStencilState* Depth,VertexBufferLayout* Buffers){
@@ -406,7 +407,7 @@ internal sealed unsafe partial class CubeViewport{
                 Usage=TextureUsage.RenderAttachment|TextureUsage.TextureBinding,
             };
             var Made=Context.Api.DeviceCreateTexture(Context.Device,&Spec);
-            if(Made==null){throw new InvalidOperationException("選択とギズモの描画先を作成できません。");}
+            if(Made==null){throw new InvalidOperationException(T("選択とギズモの描画先を作成できません。","Can't create the draw target for selection and gizmo.","No se puede crear el destino de dibujo de selección y gizmo.","无法创建选择框和操纵器的绘制目标。","선택과 기즈모의 그리기 대상을 만들 수 없습니다."));}
             return new(Made,Context.Api.TextureCreateView(Made,null));
         }
     }
@@ -425,16 +426,16 @@ internal sealed unsafe partial class CubeViewport{
             foreach(var (Binding,View) in Views){Entries[Count++]=new(){Binding=Binding,TextureView=(TextureView*)View};}
             var Spec=new BindGroupDescriptor{Layout=Layout,Entries=Entries,EntryCount=Count};
             var Made=Api.DeviceCreateBindGroup(Context.Device,&Spec);
-            if(Made==null){throw new InvalidOperationException("描画先をシェーダーへ渡せません。");}
+            if(Made==null){throw new InvalidOperationException(T("描画先をシェーダーへ渡せません。","Can't pass the render target to the shader.","No se puede pasar el destino de dibujo al shader.","无法将绘制目标传给着色器。","그리기 대상을 셰이더에 넘길 수 없습니다."));}
             return Made;
         }finally{Api.BindGroupLayoutRelease(Layout);}
     }
 
     private void UploadMarks(WebGpuCanvasContext Context){
         var Api=Context.Api;
-        UploadFloats(Api,Context,this.Marks.Data,ref this.MarkBuffer,ref this.MarkBufferSize,"ギズモの頂点バッファーを作成できません。");
-        UploadFloats(Api,Context,this.Marks.Gizmo3D.OpaqueData,ref this.GizmoOpaqueBuffer,ref this.GizmoOpaqueBufferSize,"3D ギズモの頂点バッファーを作成できません。");
-        UploadFloats(Api,Context,this.Marks.Gizmo3D.TranslucentData,ref this.GizmoTranslucentBuffer,ref this.GizmoTranslucentBufferSize,"3D ギズモの半透明頂点バッファーを作成できません。");
+        UploadFloats(Api,Context,this.Marks.Data,ref this.MarkBuffer,ref this.MarkBufferSize,T("ギズモの頂点バッファーを作成できません。","Can't create the gizmo vertex buffer.","No se puede crear el búfer de vértices del gizmo.","无法创建操纵器顶点缓冲区。","기즈모 정점 버퍼를 만들 수 없습니다."));
+        UploadFloats(Api,Context,this.Marks.Gizmo3D.OpaqueData,ref this.GizmoOpaqueBuffer,ref this.GizmoOpaqueBufferSize,T("3D ギズモの頂点バッファーを作成できません。","Can't create the 3D gizmo vertex buffer.","No se puede crear el búfer de vértices del gizmo 3D.","无法创建 3D 操纵器顶点缓冲区。","3D 기즈모 정점 버퍼를 만들 수 없습니다."));
+        UploadFloats(Api,Context,this.Marks.Gizmo3D.TranslucentData,ref this.GizmoTranslucentBuffer,ref this.GizmoTranslucentBufferSize,T("3D ギズモの半透明頂点バッファーを作成できません。","Can't create the translucent 3D gizmo vertex buffer.","No se puede crear el búfer de vértices translúcido del gizmo 3D.","无法创建 3D 操纵器半透明顶点缓冲区。","3D 기즈모 반투명 정점 버퍼를 만들 수 없습니다."));
     }
     private static void UploadFloats(WebGPU Api,WebGpuCanvasContext Context,ReadOnlySpan<float> Data,ref GpuBuffer* Buffer,ref ulong BufferSize,string Error){
         if(Data.Length==0){return;}

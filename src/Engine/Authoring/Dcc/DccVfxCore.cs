@@ -1,5 +1,6 @@
 using System.Numerics;
 using System.Text.Json;
+using static AIGameEngine.Contracts.UiText;
 
 namespace AIGameEngine.Authoring.Dcc;
 
@@ -51,9 +52,9 @@ public sealed class DccVfxRecipe{
     public static DccVfxRecipe ReadJson(string Json){
         var Recipe=JsonSerializer.Deserialize(Json,DccRecipeJsonContext.Default.DccVfxRecipe);
         if(Recipe is null||string.IsNullOrWhiteSpace(Recipe.Name)){
-            throw new InvalidDataException("効果の設定ではありません。");
+            throw new InvalidDataException(T("効果の設定ではありません。","This is not effect settings data.","No son ajustes de efectos.","这不是效果设置。","효과 설정이 아닙니다."));
         }
-        if(KindOf(Recipe.Preset)!=Recipe.Kind){throw new InvalidDataException($"種類 {Recipe.Kind} と元の見本 {Recipe.Preset} が合いません。");}
+        if(KindOf(Recipe.Preset)!=Recipe.Kind){throw new InvalidDataException(T($"種類 {Recipe.Kind} と元の見本 {Recipe.Preset} が合いません。",$"Kind {Recipe.Kind} does not match the original sample {Recipe.Preset}.",$"El tipo {Recipe.Kind} no coincide con la muestra original {Recipe.Preset}.",$"种类 {Recipe.Kind} 与原样本 {Recipe.Preset} 不匹配。",$"종류 {Recipe.Kind}과(와) 원래 견본 {Recipe.Preset}이(가) 맞지 않습니다."));}
         return Recipe;
     }
 

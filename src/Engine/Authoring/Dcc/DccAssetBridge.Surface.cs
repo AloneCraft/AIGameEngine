@@ -1,5 +1,6 @@
 using System.Numerics;
 using System.Text.Json.Nodes;
+using static AIGameEngine.Contracts.UiText;
 
 namespace AIGameEngine.Authoring.Dcc;
 
@@ -13,7 +14,7 @@ public static partial class DccAssetBridge{
     public static DccSavedAssetResult SaveMaterialRecipe(string GameDirectory,DccMaterialRecipe Recipe){
         ArgumentException.ThrowIfNullOrWhiteSpace(GameDirectory);
         ArgumentNullException.ThrowIfNull(Recipe);
-        if(Recipe.Layers.Count==0){throw new InvalidOperationException("材質の層が 1 つもありません。");}
+        if(Recipe.Layers.Count==0){throw new InvalidOperationException(T("材質の層が 1 つもありません。","The material has no layers.","El material no tiene ninguna capa.","材质中一个图层也没有。","머티리얼에 레이어가 하나도 없습니다."));}
         var Base=Recipe.Layers[0];
         DccSurfaceProgram? Program=null;
         if(Recipe.Layers.Count>1||Base.MaskSource!=DccMaskSource.Uniform){Program=DccMaterialCompiler.BuildSurface(Recipe);}

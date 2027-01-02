@@ -4,6 +4,7 @@ using Microsoft.UI.Xaml.Automation;
 using Microsoft.UI.Xaml.Controls.Primitives;
 using Microsoft.UI.Xaml.Input;
 using SkiaSharp;
+using static AIGameEngine.Contracts.UiText;
 
 namespace AIGameEngine.Studio;
 
@@ -50,25 +51,25 @@ internal sealed partial class DccUiHudPane:UserControl{
         this.Files=new DccUiHudFiles(Host.GameDirectory(),Host.EngineRoot);
         this.Painter=new DccUiDrawPainter(this.Files);
         this.Recipe=this.Preset(DccUiPreset.TitleScreen);
-        this.Bar=new DccRecipeBar("画面",Host.GameDirectory,DccUiHudRecipe.Folder,DccUiHudRecipe.Suffix,this.Recipe.Name,
+        this.Bar=new DccRecipeBar(T("画面","Screen","Pantalla","界面","화면"),Host.GameDirectory,DccUiHudRecipe.Folder,DccUiHudRecipe.Suffix,this.Recipe.Name,
             Json=>this.Show(DccUiHudRecipe.ReadJson(Json)),()=>this.Show(this.Preset(DccUiPreset.TitleScreen)),this.Tell);
         this.Locale=new DccLocalizationPane(Host,this.Files){Visibility=Visibility.Collapsed};
 
-        this.UiTab=DccFields.Tab("panel","画面の部品",()=>this.SetLocalizationMode(false));
-        this.LocaleTab=DccFields.Tab("globe","言葉と翻訳",()=>this.SetLocalizationMode(true));
-        this.PortraitToggle=DccFields.Tab("phone","縦の画面で見る",this.Redraw);
-        AutomationProperties.SetName(this.LanguageBox,"見る言語");
+        this.UiTab=DccFields.Tab("panel",T("画面の部品","Screen parts","Partes de pantalla","界面部件","화면 부품"),()=>this.SetLocalizationMode(false));
+        this.LocaleTab=DccFields.Tab("globe",T("言葉と翻訳","Text & translation","Textos y traducción","文字与翻译","문구와 번역"),()=>this.SetLocalizationMode(true));
+        this.PortraitToggle=DccFields.Tab("phone",T("縦の画面で見る","View as portrait","Ver en vertical","竖屏查看","세로 화면 보기"),this.Redraw);
+        AutomationProperties.SetName(this.LanguageBox,T("見る言語","Preview language","Idioma de vista","查看语言","볼 언어"));
         this.LanguageBox.SelectionChanged+=(_,_)=>{
             if(this.IsFilling||this.LanguageBox.SelectedItem is not string Chosen){return;}
             this.ShownLanguage=Chosen;
             this.Redraw();
         };
-        var Presets=Ui.Button("spark","見本から作る");
+        var Presets=Ui.Button("spark",T("見本から作る","From a sample","Desde ejemplo","从示例创建","예시로 만들기"));
         Presets.Click+=(_,_)=>this.ShowPresets(Presets);
-        var Save=Ui.PrimaryButton("save","保存してシーンに置く");
+        var Save=Ui.PrimaryButton("save",T("保存してシーンに置く","Save & place in scene","Guardar y colocar","保存并放入场景","저장하고 씬에 배치"));
         Save.Click+=(_,_)=>this.Save(Save,DiscardOutsideEdits:false);
         var Top=new StackPanel{Orientation=Orientation.Horizontal,Spacing=UiScale.Gap};
-        foreach(var Item in new FrameworkElement[]{Presets,this.PortraitToggle,this.LanguageBox,Ui.Button("undo","元に戻す",this.Undo),Ui.Button("palette","見た目を細かく直す",this.OpenLook),Save}){Top.Children.Add(Item);}
+        foreach(var Item in new FrameworkElement[]{Presets,this.PortraitToggle,this.LanguageBox,Ui.Button("undo",T("元に戻す","Undo","Deshacer","撤销","되돌리기"),this.Undo),Ui.Button("palette",T("見た目を細かく直す","Fine-tune look","Ajustar aspecto","细调外观","외형 세부 수정"),this.OpenLook),Save}){Top.Children.Add(Item);}
 
         this.Board=new Border{Background=Ui.Brush("UiVoid"),BorderBrush=Ui.Brush("UiHover"),BorderThickness=new Thickness(1),Child=this.PreviewImage};
         this.Board.PointerPressed+=this.OnPressed;
@@ -126,16 +127,16 @@ internal sealed partial class DccUiHudPane:UserControl{
         this.FillScreen();
     }
 
-    private static readonly (DccUiPreset Kind,string Label)[] Presets=[
-        (DccUiPreset.TitleScreen,"タイトル画面"),
-        (DccUiPreset.ActionHud,"体力と技（HUD）"),
-        (DccUiPreset.DialogueWindow,"会話の窓"),
-        (DccUiPreset.InventoryMenu,"持ち物")
+    private static (DccUiPreset Kind,string Label)[] Presets=>[
+        (DccUiPreset.TitleScreen,T("タイトル画面","Title screen","Pantalla de título","标题画面","타이틀 화면")),
+        (DccUiPreset.ActionHud,T("体力と技（HUD）","Health & skills (HUD)","Salud y técnicas (HUD)","生命与技能（HUD）","체력과 기술(HUD)")),
+        (DccUiPreset.DialogueWindow,T("会話の窓","Dialogue window","Ventana de diálogo","对话窗口","대화 창")),
+        (DccUiPreset.InventoryMenu,T("持ち物","Inventory","Inventario","物品栏","소지품"))
     ];
     private void ShowPresets(FrameworkElement Anchor){
         var Panel=new StackPanel{Spacing=UiScale.Gap,MaxWidth=UiScale.Size(360)};
         var Popup=Ui.Flyout(Panel);
-        if(this.HasEdits){Panel.Children.Add(Ui.Text("今の編集は保存していません。見本を選ぶと、部品が全部入れ替わります。「元に戻す」で戻せます。",Quiet:true));}
+        if(this.HasEdits){Panel.Children.Add(Ui.Text(T("今の編集は保存していません。見本を選ぶと、部品が全部入れ替わります。「元に戻す」で戻せます。","Current edits are unsaved. Picking a sample replaces all parts. “Undo” brings them back.","Hay cambios sin guardar. Elegir un ejemplo sustituye todas las partes. “Deshacer” los recupera.","当前编辑未保存。选择示例会替换全部部件。可用“撤销”还原。","현재 편집은 저장되지 않았습니다. 예시를 고르면 부품이 모두 바뀝니다. ‘되돌리기’로 복구할 수 있습니다."),Quiet:true));}
         foreach(var (Kind,Label) in Presets){
             Panel.Children.Add(Ui.Button("panel",Label,()=>{
                 Popup.Hide();
@@ -168,7 +169,7 @@ internal sealed partial class DccUiHudPane:UserControl{
             this.Select(this.Recipe.Elements.Find(Element=>Element.Name==Name)??this.Selected);
             return;
         }
-        this.Tell("戻せる編集はありません。");
+        this.Tell(T("戻せる編集はありません。","Nothing to undo.","No hay nada que deshacer.","没有可撤销的编辑。","되돌릴 편집이 없습니다."));
     }
     private void Tell(string Message){
         this.SummaryText.Text=Message;
@@ -190,12 +191,12 @@ internal sealed partial class DccUiHudPane:UserControl{
             try{
                 var (Saved,Placed)=this.Host.SaveUi(this.Recipe,DccUiHudEngine.SynthesizeUiSounds(this.Recipe),DiscardOutsideEdits);
                 this.HasEdits=false;
-                var Where="開いているシーンに置きました。";
-                if(!Placed){Where="シーンを開いていないので、置いていません。シーンを開いて、もう一度保存してください。";}
-                this.SummaryText.Text=$"保存しました · {Saved.RelativePath} · {Where}押したときの処理は {DccUiHudSource.ActionsPath(this.Recipe)} に書きます。";
-                this.Host.Notify($"画面を保存しました · {Saved.RelativePath}");
+                var Where=T("開いているシーンに置きました。","Placed in the open scene.","Colocado en la escena abierta.","已放入打开的场景。","열린 씬에 배치했습니다.");
+                if(!Placed){Where=T("シーンを開いていないので、置いていません。シーンを開いて、もう一度保存してください。","No scene is open, so it was not placed. Open a scene and save again.","No hay escena abierta: no se colocó. Abre una escena y guarda de nuevo.","未打开场景，因此未放置。请打开场景后再次保存。","씬이 열려 있지 않아 배치하지 않았습니다. 씬을 열고 다시 저장하세요.");}
+                this.SummaryText.Text=T($"保存しました · {Saved.RelativePath} · {Where}押したときの処理は {DccUiHudSource.ActionsPath(this.Recipe)} に書きます。",$"Saved · {Saved.RelativePath} · {Where}Write the press handling in {DccUiHudSource.ActionsPath(this.Recipe)}.",$"Guardado · {Saved.RelativePath} · {Where}La acción al pulsar se escribe en {DccUiHudSource.ActionsPath(this.Recipe)}.",$"已保存 · {Saved.RelativePath} · {Where}按下时的处理写在 {DccUiHudSource.ActionsPath(this.Recipe)}。",$"저장했습니다 · {Saved.RelativePath} · {Where}눌렀을 때의 처리는 {DccUiHudSource.ActionsPath(this.Recipe)}에 작성합니다.");
+                this.Host.Notify(T($"画面を保存しました · {Saved.RelativePath}",$"Screen saved · {Saved.RelativePath}",$"Pantalla guardada · {Saved.RelativePath}",$"已保存界面 · {Saved.RelativePath}",$"화면을 저장했습니다 · {Saved.RelativePath}"));
             }catch(DccOutsideEditException Error){
-                DccFields.Ask(Anchor,Error.Message,"外での直しを捨てて保存する",()=>this.Save(Anchor,DiscardOutsideEdits:true));
+                DccFields.Ask(Anchor,Error.Message,T("外での直しを捨てて保存する","Discard outside edits and save","Descartar cambios externos y guardar","放弃外部修改并保存","외부 수정을 버리고 저장"),()=>this.Save(Anchor,DiscardOutsideEdits:true));
                 throw;
             }
         });
@@ -203,7 +204,7 @@ internal sealed partial class DccUiHudPane:UserControl{
 
     private void OpenLook()=>DccRecipeBar.Attempt(this.Tell,()=>{
         var Served=DccUiHudEngine.PathsOf(this.Recipe);
-        if(this.HasEdits||!File.Exists(Path.Combine(this.Host.GameDirectory(),Served.Look))){throw new InvalidOperationException("先に保存してください。保存した見た目ファイルを開きます。");}
+        if(this.HasEdits||!File.Exists(Path.Combine(this.Host.GameDirectory(),Served.Look))){throw new InvalidOperationException(T("先に保存してください。保存した見た目ファイルを開きます。","Save first. Then the saved look file opens.","Guarda primero. Después se abre el archivo de aspecto guardado.","请先保存。将打开已保存的外观文件。","먼저 저장하세요. 저장한 외형 파일을 엽니다."));}
         this.Host.OpenLook(Served.Screen,Served.Look);
     });
 
@@ -227,9 +228,9 @@ internal sealed partial class DccUiHudPane:UserControl{
         }
         Canvas.Flush();
         this.PreviewImage.Source=StudioPage.ToBitmap(Bitmap);
-        var Notes="配置の問題はありません。";
+        var Notes=T("配置の問題はありません。","No layout problems.","Sin problemas de disposición.","布局没有问题。","배치 문제가 없습니다.");
         if(this.Shown.Issues.Count>0){Notes=string.Join("\n",this.Shown.Issues);}
-        this.SummaryText.Text=$"{W}×{H} · 部品 {this.Recipe.Elements.Count} 個 · {Notes}";
+        this.SummaryText.Text=T($"{W}×{H} · 部品 {this.Recipe.Elements.Count} 個 · {Notes}",$"{W}×{H} · {this.Recipe.Elements.Count} parts · {Notes}",$"{W}×{H} · {this.Recipe.Elements.Count} partes · {Notes}",$"{W}×{H} · 部件 {this.Recipe.Elements.Count} 个 · {Notes}",$"{W}×{H} · 부품 {this.Recipe.Elements.Count}개 · {Notes}");
     });
 
     /// <summary>画面の場所を、ゲームの画面の座標にする。</summary>

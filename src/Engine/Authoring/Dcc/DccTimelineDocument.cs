@@ -1,4 +1,5 @@
 using System.Text.Json;
+using static AIGameEngine.Contracts.UiText;
 
 namespace AIGameEngine.Authoring.Dcc;
 
@@ -53,7 +54,7 @@ public sealed class DccTimelineDocument{
 
     /// <summary>名前を変える。中身はそのまま使う。</summary>
     public void Rename(string Name){
-        if(string.IsNullOrWhiteSpace(Name)){throw new InvalidOperationException("演出の名前を入力してください。");}
+        if(string.IsNullOrWhiteSpace(Name)){throw new InvalidOperationException(T("演出の名前を入力してください。","Enter a name for the sequence.","Escriba un nombre para la secuencia.","请输入演出名称。","연출 이름을 입력하세요."));}
         this.Sequence=new(){SequenceId=Name.Trim(),LengthTicks=this.Sequence.LengthTicks,ScalarTracks=this.Sequence.ScalarTracks,Notifies=this.Sequence.Notifies};
     }
 
@@ -79,11 +80,11 @@ public sealed class DccTimelineDocument{
 
     public static DccTimelineDocument ReadJson(string Json){
         var File_=JsonSerializer.Deserialize(Json,DccRecipeJsonContext.Default.DccTimelineFile);
-        if(File_==null||string.IsNullOrWhiteSpace(File_.SequenceId)){throw new InvalidDataException("演出の編集データではありません。");}
-        if(File_.LengthTicks<=0){throw new InvalidDataException("演出の長さが 0 以下です。");}
-        if(File_.ScalarTracks.Any(static Track=>string.IsNullOrWhiteSpace(Track.TargetPath)||Track.Keys.Any(static Key=>!double.IsFinite(Key.Value)))){throw new InvalidDataException("キーの中身が正しくありません。");}
-        if(File_.Roles?.Any(static Role=>string.IsNullOrWhiteSpace(Role?.Name))==true){throw new InvalidDataException("名前のない役があります。");}
-        if(File_.Roles?.Any(static Role=>Role.Turn is {} Turn&&(Turn.Length!=3||!Turn.All(double.IsFinite)))==true){throw new InvalidDataException("役の向きには 3 つの数が要ります。");}
+        if(File_==null||string.IsNullOrWhiteSpace(File_.SequenceId)){throw new InvalidDataException(T("演出の編集データではありません。","This is not sequence edit data.","No son datos de edición de secuencias.","这不是演出编辑数据。","연출 편집 데이터가 아닙니다."));}
+        if(File_.LengthTicks<=0){throw new InvalidDataException(T("演出の長さが 0 以下です。","The sequence length is 0 or less.","La duración de la secuencia es 0 o menor.","演出长度为 0 或更小。","연출 길이가 0 이하입니다."));}
+        if(File_.ScalarTracks.Any(static Track=>string.IsNullOrWhiteSpace(Track.TargetPath)||Track.Keys.Any(static Key=>!double.IsFinite(Key.Value)))){throw new InvalidDataException(T("キーの中身が正しくありません。","The contents of a key are invalid.","El contenido de una clave no es válido.","关键帧内容不正确。","키의 내용이 올바르지 않습니다."));}
+        if(File_.Roles?.Any(static Role=>string.IsNullOrWhiteSpace(Role?.Name))==true){throw new InvalidDataException(T("名前のない役があります。","There is a role without a name.","Hay un papel sin nombre.","有没有名称的角色。","이름 없는 역할이 있습니다."));}
+        if(File_.Roles?.Any(static Role=>Role.Turn is {} Turn&&(Turn.Length!=3||!Turn.All(double.IsFinite)))==true){throw new InvalidDataException(T("役の向きには 3 つの数が要ります。","A role direction needs three numbers.","La dirección de un papel necesita tres números.","角色朝向需要 3 个数值。","역할의 방향에는 숫자 3개가 필요합니다."));}
         var Result=new DccTimelineDocument{
             Sequence=new(){SequenceId=File_.SequenceId,LengthTicks=File_.LengthTicks,ScalarTracks=File_.ScalarTracks,Notifies=File_.Notifies},
             VideoWidth=File_.VideoWidth,
@@ -124,7 +125,7 @@ public static class DccTimelineEdits{
     public static int AddNotify(DccSequenceAsset Sequence,DccMotionNotify Notify){
         ArgumentNullException.ThrowIfNull(Sequence);
         ArgumentNullException.ThrowIfNull(Notify);
-        if(string.IsNullOrWhiteSpace(Notify.Name)){throw new InvalidOperationException("合図の名前を入力してください。");}
+        if(string.IsNullOrWhiteSpace(Notify.Name)){throw new InvalidOperationException(T("合図の名前を入力してください。","Enter a name for the cue.","Escriba un nombre para la señal.","请输入信号名称。","신호 이름을 입력하세요."));}
         Sequence.Notifies.RemoveAll(Old=>Old.Tick==Notify.Tick&&Old.Name==Notify.Name);
         var Index=Sequence.Notifies.FindIndex(Old=>Old.Tick>Notify.Tick);
         if(Index<0){Index=Sequence.Notifies.Count;}
@@ -137,9 +138,9 @@ public static class DccTimelineEdits{
     public static int InsertCut(List<DccCameraCut> Cuts,DccCameraCut Added){
         ArgumentNullException.ThrowIfNull(Cuts);
         ArgumentNullException.ThrowIfNull(Added);
-        if(string.IsNullOrWhiteSpace(Added.CameraName)){throw new InvalidOperationException("カメラの名前を入力してください。");}
-        if(Added.StartTick<0||Added.EndTick<=Added.StartTick){throw new InvalidOperationException("カットの終わりは、始まりより後にしてください。");}
-        if(!(Added.FovDegrees>0f&&Added.FovDegrees<180f)){throw new InvalidOperationException("カットの画角は、0 度より大きく 180 度より小さくしてください。");}
+        if(string.IsNullOrWhiteSpace(Added.CameraName)){throw new InvalidOperationException(T("カメラの名前を入力してください。","Enter a name for the camera.","Escriba un nombre para la cámara.","请输入相机名称。","카메라 이름을 입력하세요."));}
+        if(Added.StartTick<0||Added.EndTick<=Added.StartTick){throw new InvalidOperationException(T("カットの終わりは、始まりより後にしてください。","The cut must end after it starts.","El final del corte debe ser posterior al inicio.","镜头切换的结束须晚于开始。","컷의 끝은 시작보다 뒤여야 합니다."));}
+        if(!(Added.FovDegrees>0f&&Added.FovDegrees<180f)){throw new InvalidOperationException(T("カットの画角は、0 度より大きく 180 度より小さくしてください。","The cut's field of view must be greater than 0 and less than 180 degrees.","El campo de visión del corte debe ser mayor que 0 y menor que 180 grados.","镜头视角须大于 0 度且小于 180 度。","컷의 화각은 0도보다 크고 180도보다 작아야 합니다."));}
         for(var Index=Cuts.Count-1;Index>=0;Index--){
             var Old=Cuts[Index];
             if(Old.EndTick<=Added.StartTick||Old.StartTick>=Added.EndTick){continue;}
@@ -160,7 +161,7 @@ public static class DccTimelineEdits{
     /// <returns>長さの外にある物の数。</returns>
     public static int SetLength(DccTimelineDocument Document,long LengthTicks){
         ArgumentNullException.ThrowIfNull(Document);
-        if(LengthTicks<1){throw new InvalidOperationException("長さは 1 以上にしてください。");}
+        if(LengthTicks<1){throw new InvalidOperationException(T("長さは 1 以上にしてください。","The length must be 1 or more.","La duración debe ser 1 o más.","长度须为 1 以上。","길이는 1 이상이어야 합니다."));}
         Document.Sequence.LengthTicks=LengthTicks;
         return Document.Sequence.ScalarTracks.Sum(Track=>Track.Keys.Count(Key=>Key.Tick>LengthTicks))
             +Document.Sequence.Notifies.Count(Notify=>Notify.Tick>LengthTicks)

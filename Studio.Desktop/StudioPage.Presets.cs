@@ -1,5 +1,6 @@
 using Microsoft.UI.Xaml.Input;
 using Windows.System;
+using static AIGameEngine.Contracts.UiText;
 
 namespace AIGameEngine.Studio;
 
@@ -45,9 +46,9 @@ public sealed partial class StudioPage{
         foreach(var (Id,Row) in this.PresetItems){
             var Chosen=Id==Now.Id;
             Row.Background=Ui.Brush(Chosen?"UiVioletDim":"UiCell");
-            Ui.SetNote(Row,Chosen?Changed?"変更あり":"使用中":null);
+            Ui.SetNote(Row,Chosen?Changed?T("変更あり","Modified","Modificado","有更改","변경됨"):T("使用中","In use","En uso","使用中","사용 중"):null);
         }
-        Ui.SetLabel(this.PresetsButton,"並び："+Now.Title+(Changed?"（変更あり）":""));
+        Ui.SetLabel(this.PresetsButton,T("並び：","Layout: ","Diseño: ","布局：","배치: ")+Now.Title+(Changed?T("（変更あり）"," (modified)"," (modificado)","（有更改）","(변경됨)"):""));
         this.ResetPresetButton.IsEnabled=Changed;
         this.PreviousDocksButton.IsEnabled=this.PreviousDocks!=null;
         this.BringInButton.IsEnabled=this.Docks.HasOutside;
@@ -106,9 +107,9 @@ public sealed partial class StudioPage{
     private async void SavePreset(object Sender,RoutedEventArgs Args){
         try{
             var Others=this.MyPresets.Select(static Item=>Item.Title).ToArray();
-            var Name=new TextBox{Header="並びの名前",Text=DockPresets.FreeTitle(Others)};
+            var Name=new TextBox{Header=T("並びの名前","Layout name","Nombre del diseño","布局名称","배치 이름"),Text=DockPresets.FreeTitle(Others)};
             var Reason=Ui.Text("",Quiet:true);
-            var Dialog=new UiDialog{XamlRoot=this.DialogRoot,Title="今の並びを保存",Content=new StackPanel{Spacing=2,Children={Name,Reason}},PrimaryButtonText="保存",CloseButtonText="戻る"};
+            var Dialog=new UiDialog{XamlRoot=this.DialogRoot,Title=T("今の並びを保存","Save current layout","Guardar diseño actual","保存当前布局","지금 배치 저장"),Content=new StackPanel{Spacing=2,Children={Name,Reason}},PrimaryButtonText=T("保存","Save","Guardar","保存","저장"),CloseButtonText=T("戻る","Back","Volver","返回","뒤로")};
             Dialog.PrimaryButtonClick+=(_,Click)=>{
                 Reason.Text=DockPresets.Problem(Name.Text.Trim(),Others)??"";
                 Click.Cancel=Reason.Text.Length>0;
@@ -139,7 +140,7 @@ public sealed partial class StudioPage{
             var List=new StackPanel{Spacing=2};
             foreach(var Row in Rows){List.Children.Add(Row.Line);}
             List.Children.Add(Reason);
-            var Dialog=new UiDialog{XamlRoot=this.DialogRoot,Title="自分の並びを整理",Content=new ScrollViewer{Content=List,MaxHeight=UiScale.Size(360)},PrimaryButtonText="決める",CloseButtonText="戻る"};
+            var Dialog=new UiDialog{XamlRoot=this.DialogRoot,Title=T("自分の並びを整理","Manage my layouts","Organizar mis diseños","整理我的布局","내 배치 정리"),Content=new ScrollViewer{Content=List,MaxHeight=UiScale.Size(360)},PrimaryButtonText=T("決める","OK","Aceptar","确定","확인"),CloseButtonText=T("戻る","Back","Volver","返回","뒤로")};
             Dialog.PrimaryButtonClick+=(_,Click)=>{
                 var Kept=Rows.Where(static Row=>!Row.Removed).ToArray();
                 Reason.Text=Kept.Select(Row=>DockPresets.Problem(Row.Title,Kept.Where(Other=>Other!=Row).Select(static Other=>Other.Title))).FirstOrDefault(static Text=>Text!=null)??"";
@@ -160,9 +161,9 @@ public sealed partial class StudioPage{
         internal PresetRow(DockPreset Old){
             this.Old=Old;
             this.Name=new TextBox{Text=Old.Title,MinWidth=UiScale.Size(180)};
-            Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(this.Name,Old.Title+"の名前");
-            Ui.SetLabel(this.Replace,"今の並びで上書き");
-            Ui.SetLabel(this.Delete,"削除");
+            Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(this.Name,T(Old.Title+"の名前",Old.Title+" name","Nombre de "+Old.Title,Old.Title+"的名称",Old.Title+" 이름"));
+            Ui.SetLabel(this.Replace,T("今の並びで上書き","Overwrite with current","Sobrescribir con el actual","用当前布局覆盖","지금 배치로 덮어쓰기"));
+            Ui.SetLabel(this.Delete,T("削除","Delete","Borrar","删除","삭제"));
             this.Delete.Click+=(_,_)=>this.Name.IsEnabled=this.Replace.IsEnabled=!this.Removed;
             this.Line=new Grid{ColumnSpacing=2};
             foreach(var Part in new FrameworkElement[]{this.Name,this.Replace,this.Delete}){

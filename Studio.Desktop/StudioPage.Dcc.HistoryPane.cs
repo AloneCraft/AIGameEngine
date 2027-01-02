@@ -2,6 +2,7 @@ using AIGameEngine.Authoring.Dcc;
 using Microsoft.UI.Xaml.Automation;
 using Microsoft.UI.Xaml.Media.Imaging;
 using SkiaSharp;
+using static AIGameEngine.Contracts.UiText;
 
 namespace AIGameEngine.Studio;
 
@@ -18,7 +19,7 @@ internal sealed class DccHistoryPane:UserControl{
     private readonly Action<string> Notify;
     private readonly Action<FrameworkElement,DccRestorePlan,string> Restore;
     private readonly Func<string,string> Record;
-    private readonly TextBox LabelBox=new(){PlaceholderText="記録の名前（例: 夕景の案）"};
+    private readonly TextBox LabelBox=new(){PlaceholderText=T("記録の名前（例: 夕景の案）","Record name (e.g. dusk draft)","Nombre del registro (p. ej. atardecer)","记录名称（例：黄昏方案）","기록 이름(예: 노을 안)")};
     private readonly StackPanel Nodes=new(){Spacing=UiScale.Gap};
     private readonly StackPanel Detail=new(){Spacing=UiScale.Gap};
     private readonly TextBlock Summary=new(){Foreground=Ui.Brush("UiSub"),TextWrapping=TextWrapping.Wrap};
@@ -33,7 +34,7 @@ internal sealed class DccHistoryPane:UserControl{
         this.Notify=Notify;
         this.Restore=Restore;
         this.Record=Record;
-        AutomationProperties.SetName(this.LabelBox,"記録の名前");
+        AutomationProperties.SetName(this.LabelBox,T("記録の名前","Record name","Nombre del registro","记录名称","기록 이름"));
 
         var Top=new Grid{ColumnSpacing=UiScale.Gap};
         void Put(FrameworkElement Item,bool IsWide=false){
@@ -42,13 +43,13 @@ internal sealed class DccHistoryPane:UserControl{
             Top.Children.Add(Item);
         }
         Put(this.LabelBox,IsWide:true);
-        Put(Ui.PrimaryButton("plus","分岐を記録",this.RecordNow));
-        Put(this.RestoreButton(Ui.IconButton("undo","元に戻す"),()=>this.Source().PlanUndo(this.Documents),"1 つ元に戻しました","これより前の記録はありません。"));
-        Put(this.RestoreButton(Ui.IconButton("redo","やり直す"),()=>this.Source().PlanRedo(this.Documents),"1 つやり直しました","やり直せる記録はありません。"));
-        Put(this.RestoreButton(Ui.Button("ai","AI 案を取消"),()=>{
+        Put(Ui.PrimaryButton("plus",T("分岐を記録","Record branch","Registrar rama","记录分支","분기 기록"),this.RecordNow));
+        Put(this.RestoreButton(Ui.IconButton("undo",T("元に戻す","Undo","Deshacer","撤销","실행 취소")),()=>this.Source().PlanUndo(this.Documents),T("1 つ元に戻しました","Undid one step","Se deshizo un paso","已撤销一步","하나를 실행 취소했습니다"),T("これより前の記録はありません。","There is no earlier record.","No hay registros anteriores.","没有更早的记录。","이보다 이전 기록은 없습니다.")));
+        Put(this.RestoreButton(Ui.IconButton("redo",T("やり直す","Redo","Rehacer","重做","다시 실행")),()=>this.Source().PlanRedo(this.Documents),T("1 つやり直しました","Redid one step","Se rehízo un paso","已重做一步","하나를 다시 실행했습니다"),T("やり直せる記録はありません。","There is no record to redo.","No hay registros que rehacer.","没有可重做的记录。","다시 실행할 기록이 없습니다.")));
+        Put(this.RestoreButton(Ui.Button("ai",T("AI 案を取消","Undo AI draft","Anular cambio IA","撤销 AI 方案","AI 안 취소")),()=>{
             this.Source().Settle();
             return this.Source().PlanUndoAi(this.Documents);
-        },"AI の変更を取り消しました","取り消せる AI の変更はありません。"));
+        },T("AI の変更を取り消しました","AI changes were undone","Se anularon los cambios de la IA","已撤销 AI 的更改","AI의 변경을 취소했습니다"),T("取り消せる AI の変更はありません。","There are no AI changes to undo.","No hay cambios de la IA que anular.","没有可撤销的 AI 更改。","취소할 AI 변경이 없습니다.")));
 
         var Body=new Grid{ColumnSpacing=UiScale.Gap};
         Body.ColumnDefinitions.Add(new(){Width=new GridLength(1,GridUnitType.Star)});
@@ -96,7 +97,7 @@ internal sealed class DccHistoryPane:UserControl{
         this.Record(Label);
         this.LabelBox.Text="";
         this.ChosenId=null;
-        this.Notify($"「{Label}」を記録しました");
+        this.Notify(T($"「{Label}」を記録しました",$"Recorded “{Label}”",$"Se registró «{Label}»",$"已记录“{Label}”",$"“{Label}”을(를) 기록했습니다"));
         this.Refresh();
     });
 
@@ -104,12 +105,12 @@ internal sealed class DccHistoryPane:UserControl{
         var History=this.Source();
         var Tree=History.Tree;
         this.Nodes.Children.Clear();
-        this.Nodes.Children.Add(Ui.Line("flow",$"記録 {Tree.Nodes.Count} 件"));
+        this.Nodes.Children.Add(Ui.Line("flow",T($"記録 {Tree.Nodes.Count} 件",$"{Tree.Nodes.Count} records",$"{Tree.Nodes.Count} registros",$"{Tree.Nodes.Count} 条记录",$"기록 {Tree.Nodes.Count}건")));
         var Path_=Tree.PathTo(Tree.CurrentNodeId).Select(static Node=>Node.NodeId).ToHashSet(StringComparer.Ordinal);
         this.AddBranch(Tree,Tree.RootId,0,Path_);
         this.ShowDetail(History);
         var Current=Tree.Nodes[Tree.CurrentNodeId];
-        this.Summary.Text=$"今: {Current.Label}。控えは {SizeText(History.Store.TotalBytes)} です（{History.MaxNodes} 件か {SizeText(History.MaxStoreBytes)} を超えると、古い記録から消します）。書き出した動画など Exports の中は戻しません。";
+        this.Summary.Text=T($"今: {Current.Label}。控えは {SizeText(History.Store.TotalBytes)} です（{History.MaxNodes} 件か {SizeText(History.MaxStoreBytes)} を超えると、古い記録から消します）。書き出した動画など Exports の中は戻しません。",$"Now: {Current.Label}. Backups use {SizeText(History.Store.TotalBytes)} (older records are deleted beyond {History.MaxNodes} records or {SizeText(History.MaxStoreBytes)}). Contents of Exports, such as exported videos, are not restored.",$"Ahora: {Current.Label}. Las copias ocupan {SizeText(History.Store.TotalBytes)} (se borran los registros antiguos al superar {History.MaxNodes} o {SizeText(History.MaxStoreBytes)}). Lo de Exports, como los vídeos exportados, no se restaura.",$"当前：{Current.Label}。备份占用 {SizeText(History.Store.TotalBytes)}（超过 {History.MaxNodes} 条或 {SizeText(History.MaxStoreBytes)} 时删除旧记录）。导出的视频等 Exports 内容不会还原。",$"현재: {Current.Label}. 백업은 {SizeText(History.Store.TotalBytes)}입니다({History.MaxNodes}건 또는 {SizeText(History.MaxStoreBytes)}를 넘으면 오래된 기록부터 지웁니다). 내보낸 동영상 등 Exports 안은 되돌리지 않습니다.");
     }
 
     private static string SizeText(long Bytes)=>Bytes>=1L<<30?$"{Bytes/(double)(1L<<30):0.#} GB":$"{Bytes/(double)(1L<<20):0.#} MB";
@@ -139,21 +140,21 @@ internal sealed class DccHistoryPane:UserControl{
         Row.ColumnDefinitions.Add(new(){Width=new GridLength(1,GridUnitType.Star)});
         Row.ColumnDefinitions.Add(new(){Width=GridLength.Auto});
         Row.ColumnDefinitions.Add(new(){Width=GridLength.Auto});
-        var Note=Node.Changes.Count>0?$"{Node.Changes.Count} 個":"";
+        var Note=Node.Changes.Count>0?T($"{Node.Changes.Count} 個",$"{Node.Changes.Count}",$"{Node.Changes.Count}",$"{Node.Changes.Count} 个",$"{Node.Changes.Count}개"):"";
         if(Node.At is {} At){Note+=(Note.Length>0?" · ":"")+At.LocalDateTime.ToString("M/d HH:mm");}
         Row.Children.Add(Ui.Line(Node.AiPromptId==null?"flow":"ai",Node.Label,Note));
         ToolTipService.SetToolTip(Row,Node.Label);
 
-        var Switch=Ui.Button(IsCurrent?"check":"forward",IsCurrent?"現在":"切替");
+        var Switch=Ui.Button(IsCurrent?"check":"forward",IsCurrent?T("現在","Current","Actual","当前","현재"):T("切替","Switch","Cambiar","切换","전환"));
         Switch.Click+=(_,_)=>this.Attempt(()=>{
             this.Source().Settle();
             this.ChosenId=null;
-            this.Restore(Switch,this.Source().PlanSwitch(Node.NodeId,this.Documents),"切り替えました");
+            this.Restore(Switch,this.Source().PlanSwitch(Node.NodeId,this.Documents),T("切り替えました","Switched","Se cambió","已切换","전환했습니다"));
             this.Refresh();
         });
         Switch.IsEnabled=!IsCurrent;
         Grid.SetColumn(Switch,1);
-        var Look=Ui.IconButton("eye",$"{Node.Label} の中身を見る",()=>{
+        var Look=Ui.IconButton("eye",T($"{Node.Label} の中身を見る",$"View contents of {Node.Label}",$"Ver el contenido de {Node.Label}",$"查看 {Node.Label} 的内容",$"{Node.Label}의 내용 보기"),()=>{
             this.ChosenId=Node.NodeId;
             this.RefreshFromHost();
         });
@@ -167,11 +168,11 @@ internal sealed class DccHistoryPane:UserControl{
         var Tree=History.Tree;
         this.Detail.Children.Clear();
         if(this.ChosenId==null||!Tree.Nodes.TryGetValue(this.ChosenId,out var Node)){Node=Tree.Nodes[Tree.CurrentNodeId];}
-        this.Detail.Children.Add(Ui.Line("file",$"「{Node.Label}」で変わった物",Node.Changes.Count>0?$"{Node.Changes.Count} 個":null));
+        this.Detail.Children.Add(Ui.Line("file",T($"「{Node.Label}」で変わった物",$"Changed in “{Node.Label}”",$"Cambios en «{Node.Label}»",$"“{Node.Label}”中的更改",$"“{Node.Label}”에서 바뀐 항목"),Node.Changes.Count>0?T($"{Node.Changes.Count} 個",$"{Node.Changes.Count}",$"{Node.Changes.Count}",$"{Node.Changes.Count} 个",$"{Node.Changes.Count}개"):null));
         if(Node.Changes.Count==0){
             this.Detail.Children.Add(Ui.Text(Node.At==null&&Node.ParentId!=null
-                ?"前の版の記録なので、ファイルの控えがありません。切り替えても、戻るのは演出と天候だけです。"
-                :"変わったファイルはありません。",Quiet:true));
+                ?T("前の版の記録なので、ファイルの控えがありません。切り替えても、戻るのは演出と天候だけです。","This record is from an older version and has no file backup. Switching restores only the cutscene and weather.","Registro de una versión anterior, sin copia de archivos. Al cambiar solo vuelven la escena animada y el clima.","此记录来自旧版本，没有文件备份。切换时只还原演出和天气。","이전 버전의 기록이라 파일 백업이 없습니다. 전환해도 연출과 날씨만 돌아옵니다.")
+                :T("変わったファイルはありません。","No files changed.","No cambió ningún archivo.","没有文件更改。","바뀐 파일이 없습니다."),Quiet:true));
         }
         foreach(var Change in Node.Changes.Take(MostRows)){this.Detail.Children.Add(this.ChangeRow(History,Change.Path,Change.Before,Change.After,""));}
         this.AddRest(Node.Changes.Count);
@@ -179,18 +180,18 @@ internal sealed class DccHistoryPane:UserControl{
     }
 
     private void AddRest(int Count){
-        if(Count>MostRows){this.Detail.Children.Add(Ui.Text($"ほか {Count-MostRows} 個",Quiet:true));}
+        if(Count>MostRows){this.Detail.Children.Add(Ui.Text(T($"ほか {Count-MostRows} 個",$"{Count-MostRows} more",$"{Count-MostRows} más",$"另有 {Count-MostRows} 个",$"외 {Count-MostRows}개"),Quiet:true));}
     }
 
     /// <summary>今と、選んだ記録との違い。印を付けた物だけを、今へ取り込める。</summary>
     private void ShowDifference(DccHistory History,DccHistoryNode Node){
         var Files=History.Compare(Node.NodeId,this.Documents).Where(static Item=>Item.State!=DccRestoreState.Same||Item.Note.Length>0).ToArray();
         var Now=History.Tree.CurrentState;
-        var Sections=new[]{("Timeline","演出"),("Lookdev","天候と光")}
+        var Sections=new[]{("Timeline",T("演出","Cutscene","Secuencia","演出","연출")),("Lookdev",T("天候と光","Weather and light","Clima y luz","天气和光照","날씨와 빛"))}
             .Where(Entry=>!DccHistory.SameEntries(Now.Sections.GetValueOrDefault(Entry.Item1),Node.State.Sections.GetValueOrDefault(Entry.Item1))).ToArray();
-        this.Detail.Children.Add(Ui.Line("sliders","今との違い（選んで取り込める）",$"{Files.Length+Sections.Length} 個"));
+        this.Detail.Children.Add(Ui.Line("sliders",T("今との違い（選んで取り込める）","Differences from now (pick to bring in)","Diferencias con ahora (elige qué traer)","与当前的差异（可选择导入）","현재와의 차이(골라서 가져오기)"),T($"{Files.Length+Sections.Length} 個",$"{Files.Length+Sections.Length}",$"{Files.Length+Sections.Length}",$"{Files.Length+Sections.Length} 个",$"{Files.Length+Sections.Length}개")));
         if(Files.Length+Sections.Length==0){
-            this.Detail.Children.Add(Ui.Text("今と同じです。",Quiet:true));
+            this.Detail.Children.Add(Ui.Text(T("今と同じです。","Same as now.","Igual que ahora.","与当前相同。","현재와 같습니다."),Quiet:true));
             return;
         }
         var Chosen=new List<(CheckBox Box,string Key,bool IsFile)>();
@@ -201,7 +202,7 @@ internal sealed class DccHistoryPane:UserControl{
         }
         foreach(var Item in Files.Take(MostRows)){
             var Box=new CheckBox{MinWidth=0,IsEnabled=Item.State!=DccRestoreState.NoCopy};
-            AutomationProperties.SetName(Box,Item.Path+" を取り込む");
+            AutomationProperties.SetName(Box,T($"{Item.Path} を取り込む",$"Import {Item.Path}",$"Importar {Item.Path}",$"导入 {Item.Path}",$"{Item.Path} 가져오기"));
             Chosen.Add((Box,Item.Path,true));
             var Row=new Grid{ColumnSpacing=UiScale.Gap};
             Row.ColumnDefinitions.Add(new(){Width=GridLength.Auto});
@@ -213,13 +214,13 @@ internal sealed class DccHistoryPane:UserControl{
             this.Detail.Children.Add(Row);
         }
         this.AddRest(Files.Length);
-        var Take=Ui.PrimaryButton("check","選んだ物を取り込む");
+        var Take=Ui.PrimaryButton("check",T("選んだ物を取り込む","Import selected","Importar elegidos","导入所选","선택 항목 가져오기"));
         Take.Click+=(_,_)=>this.Attempt(()=>{
             HashSet<string> Keys(bool IsFile)=>[..Chosen.Where(Entry=>Entry.IsFile==IsFile&&Entry.Box.IsChecked==true).Select(static Entry=>Entry.Key)];
             var (Paths,Parts)=(Keys(true),Keys(false));
-            if(Paths.Count+Parts.Count==0){throw new InvalidOperationException("取り込む物に印を付けてください。");}
+            if(Paths.Count+Parts.Count==0){throw new InvalidOperationException(T("取り込む物に印を付けてください。","Tick the items to import.","Marca lo que quieras importar.","请勾选要导入的项目。","가져올 항목에 표시하세요."));}
             History.Settle();
-            this.Restore(Take,History.PlanTake(Node.NodeId,Paths,Parts,this.Documents),"選んだ物を取り込みました");
+            this.Restore(Take,History.PlanTake(Node.NodeId,Paths,Parts,this.Documents),T("選んだ物を取り込みました","Imported the selected items","Se importaron los elegidos","已导入所选项目","선택 항목을 가져왔습니다"));
             this.Refresh();
         });
         this.Detail.Children.Add(Take);
@@ -231,10 +232,10 @@ internal sealed class DccHistoryPane:UserControl{
         Row.RowDefinitions.Add(new(){Height=GridLength.Auto});
         Row.RowDefinitions.Add(new(){Height=GridLength.Auto});
         var (Icon,Kind)=(Before,After) switch{
-            _ when Before==After=>("file","そのまま"),
-            (null,_)=>("plus","作る"),
-            (_,null)=>("trash","消す"),
-            _=>("edit","変える"),
+            _ when Before==After=>("file",T("そのまま","Unchanged","Sin cambios","不变","그대로")),
+            (null,_)=>("plus",T("作る","Created","Creado","新建","생성")),
+            (_,null)=>("trash",T("消す","Deleted","Borrado","删除","삭제")),
+            _=>("edit",T("変える","Changed","Cambiado","更改","변경")),
         };
         Row.Children.Add(Ui.Line(Icon,PathName,Kind));
         ToolTipService.SetToolTip(Row,PathName);
@@ -244,10 +245,10 @@ internal sealed class DccHistoryPane:UserControl{
         if(Note.Length>0){Below.Children.Add(DccPaneParts.Note(Note));}
         if(Path.GetExtension(PathName).Equals(".png",StringComparison.OrdinalIgnoreCase)){
             var Pictures=new StackPanel{Orientation=Orientation.Horizontal,Spacing=UiScale.Gap};
-            foreach(var (Stamp,Label) in new[]{(Before,"前"),(After,"後")}){
-                if(Stamp==null||Stamp==Before&&Label=="後"){continue;}
+            foreach(var (Stamp,Label) in new[]{(Before,T("前","Before","Antes","前","전")),(After,T("後","After","Después","后","후"))}){
+                if(Stamp==null||Stamp==Before&&Label==T("後","After","Después","后","후")){continue;}
                 var View=new Image{Width=UiScale.Size(72),Height=UiScale.Size(72),Stretch=Stretch.Uniform};
-                AutomationProperties.SetName(View,$"{PathName} の{Label}の絵");
+                AutomationProperties.SetName(View,T($"{PathName} の{Label}の絵",$"{Label} image of {PathName}",$"Imagen de {PathName} ({Label})",$"{PathName} 的{Label}图",$"{PathName}의 {Label} 그림"));
                 // 画面に置かれて、画素数が分かってから描く。
                 View.Loaded+=(_,_)=>View.Source??=Thumbnail(View,History,Stamp);
                 Pictures.Children.Add(View);

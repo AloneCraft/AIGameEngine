@@ -8,6 +8,7 @@ using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.Emit;
 using Microsoft.CodeAnalysis.Text;
+using static AIGameEngine.Contracts.UiText;
 
 namespace AIGameEngine.Compiler;
 
@@ -24,7 +25,7 @@ public static class KitCompiler{
         var Arguments=CSharpCommandLineParser.Default.Parse(Kit.Options,KitIndex.GameRoot,sdkDirectory:null);
         // 元の C# と dll の名前は引数にないので、その誤りだけは起きる。
         var Bad=Arguments.Errors.FirstOrDefault(Error=>Error.Severity==DiagnosticSeverity.Error&&Error.Id is not ("CS2008" or "CS1562"));
-        if(Bad!=null){throw new InvalidDataException("束の中の、コンパイルの設定を読めません。"+Bad.GetMessage());}
+        if(Bad!=null){throw new InvalidDataException(T("束の中の、コンパイルの設定を読めません。","Cannot read the compile settings in the bundle. ","No se puede leer la configuración de compilación del paquete. ","无法读取包中的编译设置。","묶음 안의 컴파일 설정을 읽을 수 없습니다. ")+Bad.GetMessage());}
         var References=Kit.References.Select(MetadataReference(Item)=>MetadataReference.CreateFromImage(Read(Item),filePath:Item.Name)).ToImmutableArray();
         var Loaded=Load(Kit.Generators.Select(Read)).ToDictionary(Item=>Item.GetName().Name!);
         var Generators=Kit.Steps.Select(Item=>Start(Loaded[Item.Assembly].GetType(Item.Type,throwOnError:true)!)).ToImmutableArray();

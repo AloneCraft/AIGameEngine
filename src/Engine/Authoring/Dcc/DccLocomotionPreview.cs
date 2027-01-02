@@ -1,5 +1,6 @@
 using System.Numerics;
 using System.Text.Json;
+using AIGameEngine.Contracts;
 
 namespace AIGameEngine.Authoring.Dcc;
 
@@ -34,7 +35,7 @@ public sealed class DccLocomotionGraph{
 
     /// <summary>1 つの切り替えにかける時間を決める。</summary>
     public void SetBlendDuration(DccMotionStateKind From,DccMotionStateKind To,float Seconds){
-        if(From==To){throw new ArgumentException("同じ動きへの切り替えは決められません。",nameof(To));}
+        if(From==To){throw new ArgumentException(UiText.T("同じ動きへの切り替えは決められません。","A transition to the same motion cannot be defined.","No se puede definir una transición al mismo movimiento.","无法设置切换到相同动作。","같은 동작으로의 전환은 정할 수 없습니다."),nameof(To));}
         this.Transitions.RemoveAll(Rule=>Rule.From==From&&Rule.To==To);
         this.Transitions.Add(new(From,To,Math.Clamp(Seconds,0.02f,1f)));
     }
@@ -44,14 +45,14 @@ public sealed class DccLocomotionGraph{
     public static DccLocomotionGraph ReadJson(string Json){
         var Graph=JsonSerializer.Deserialize(Json,DccRecipeJsonContext.Default.DccLocomotionGraph);
         if(Graph is null||string.IsNullOrWhiteSpace(Graph.Name)){
-            throw new InvalidDataException("動きの設定に名前がありません。");
+            throw new InvalidDataException(UiText.T("動きの設定に名前がありません。","The motion settings have no name.","La configuración de movimiento no tiene nombre.","动作设置没有名称。","동작 설정에 이름이 없습니다."));
         }
         Graph.Model??="";
         Graph.Transitions??=[];
         Graph.GroundMaterialTag=GroundMaterials.FirstOrDefault(Name=>Name.Equals(Graph.GroundMaterialTag?.Trim(),StringComparison.OrdinalIgnoreCase))
-            ??throw new InvalidDataException($"地面の材質「{Graph.GroundMaterialTag}」は使えません。");
+            ??throw new InvalidDataException(UiText.T($"地面の材質「{Graph.GroundMaterialTag}」は使えません。",$"The ground material “{Graph.GroundMaterialTag}” cannot be used.",$"No se puede usar el material del suelo “{Graph.GroundMaterialTag}”.",$"地面材质“{Graph.GroundMaterialTag}”无法使用。",$"지면 머티리얼 '{Graph.GroundMaterialTag}'은(는) 사용할 수 없습니다."));
         if(!(Graph.DefaultBlendSeconds is >=0f and <=5f)||!(Graph.FootstepVolume is >=0f and <=1f)||Graph.Transitions.Any(static Rule=>Rule is null||!(Rule.BlendDurationSeconds is >=0f and <=5f))){
-            throw new InvalidDataException("動きの設定の値が、使える範囲の外です。");
+            throw new InvalidDataException(UiText.T("動きの設定の値が、使える範囲の外です。","A motion setting value is out of range.","Un valor de la configuración de movimiento está fuera de rango.","动作设置的值超出可用范围。","동작 설정 값이 사용할 수 있는 범위를 벗어났습니다."));
         }
         return Graph;
     }

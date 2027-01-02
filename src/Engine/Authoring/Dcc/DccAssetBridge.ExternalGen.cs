@@ -1,5 +1,6 @@
 using System.Text;
 using System.Text.Json;
+using static AIGameEngine.Contracts.UiText;
 
 namespace AIGameEngine.Authoring.Dcc;
 
@@ -15,7 +16,7 @@ public static partial class DccAssetBridge{
         var Files=new List<string>();
         if(!IsPreview){
             var Media=DccGeneratedMedia.Read(Result.Payload);
-            if(Media.Count==0){throw new InvalidDataException("相手の応答に、ゲームで使える素材（PNG、JPEG、WAV、GLB）がありませんでした。何も保存していません。送り先とモデル名を確かめてください。");}
+            if(Media.Count==0){throw new InvalidDataException(T("相手の応答に、ゲームで使える素材（PNG、JPEG、WAV、GLB）がありませんでした。何も保存していません。送り先とモデル名を確かめてください。","The response contained no assets usable in the game (PNG, JPEG, WAV, GLB). Nothing was saved. Check the destination and model name.","La respuesta no contenía recursos utilizables en el juego (PNG, JPEG, WAV, GLB). No se guardó nada. Comprueba el destino y el nombre del modelo.","对方的响应中没有游戏可用的资源（PNG、JPEG、WAV、GLB）。未保存任何内容。请检查发送目标和模型名称。","상대의 응답에 게임에서 쓸 수 있는 에셋(PNG, JPEG, WAV, GLB)이 없었습니다. 아무것도 저장하지 않았습니다. 보낼 곳과 모델 이름을 확인하세요."));}
             var Folder=Path.Combine(GameDirectory,GeneratedFolder);
             Directory.CreateDirectory(Folder);
             foreach(var One in Media){
@@ -37,6 +38,6 @@ public static partial class DccAssetBridge{
         var Log=Path.Combine(GameDirectory,GenerationLog);
         if(!File.Exists(Log)){return [];}
         try{return JsonSerializer.Deserialize(File.ReadAllText(Log),DccRecipeJsonContext.Default.ListDccGenerationEntry)??[];}
-        catch(JsonException Error){throw new InvalidDataException($"外部生成の記録「{GenerationLog}」を読めません。{Error.Message}",Error);}
+        catch(JsonException Error){throw new InvalidDataException(T($"外部生成の記録「{GenerationLog}」を読めません。{Error.Message}",$"Cannot read the external generation log “{GenerationLog}”. {Error.Message}",$"No se puede leer el registro de generación externa “{GenerationLog}”. {Error.Message}",$"无法读取外部生成记录“{GenerationLog}”。{Error.Message}",$"외부 생성 기록 '{GenerationLog}'을(를) 읽을 수 없습니다. {Error.Message}"),Error);}
     }
 }

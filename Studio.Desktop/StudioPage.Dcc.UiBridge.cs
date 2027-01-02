@@ -1,4 +1,5 @@
 using AIGameEngine.Authoring.Dcc;
+using static AIGameEngine.Contracts.UiText;
 
 namespace AIGameEngine.Studio;
 
@@ -39,7 +40,7 @@ public sealed partial class StudioPage{
         this.RecordDccHistory("A11y",$"見やすさを直した: {Fixes.Changes.Count} か所","Author",new Dictionary<string,string>{["LastAsset"]=Fixes.Files.FirstOrDefault()??""});
         if(this.UiHudWorkspace is not {} Open){return;}
         if(Open.HasUnsaved){
-            this.Status.Text="直しました。編集中の画面が保存されていないので、続ける前に「画面を開く」で開き直してください。";
+            this.Status.Text=T("直しました。編集中の画面が保存されていないので、続ける前に「画面を開く」で開き直してください。","Fixed. The screen being edited isn't saved; reopen it with “Open screen” before continuing.","Corregido. La pantalla en edición no está guardada; vuelva a abrirla con «Abrir pantalla».","已修正。正在编辑的界面未保存，继续前请用“打开界面”重新打开。","고쳤습니다. 편집 중인 화면이 저장되지 않았으니 계속하기 전에 ‘화면 열기’로 다시 여세요.");
             return;
         }
         // 古い中身のまま保存して、直しを消さないように、次に開くときに読み直す。

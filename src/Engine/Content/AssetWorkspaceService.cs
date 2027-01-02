@@ -1,5 +1,6 @@
 using System.Security.Cryptography;
 using AIGameEngine.Contracts;
+using static AIGameEngine.Contracts.UiText;
 namespace AIGameEngine.Content;
 /// <summary>評価済みプロジェクトソースの読み取り専用ビュー。探索による書き込み、インポート、ID割り当ては行わない。</summary>
 public static class AssetWorkspaceService{
@@ -43,7 +44,7 @@ public static class AssetWorkspaceService{
                             }
                             var MetadataRoot=string.IsNullOrEmpty(Source.MetadataRoot)?Source.ProjectRoot:Source.MetadataRoot;
                             var Failure=AssetImportStatus.Read(MetadataRoot,Metadata.AssetId);
-                            if(Failure.Length>0){Item.State=AssetWorkspaceState.ImportFailed;Item.Diagnostic="最新設定の取り込み失敗: "+Failure;}
+                            if(Failure.Length>0){Item.State=AssetWorkspaceState.ImportFailed;Item.Diagnostic=T("最新設定の取り込み失敗: ","Failed to import with the latest settings: ","Error al importar con los ajustes actuales: ","按最新设置导入失败: ","최신 설정 가져오기 실패: ")+Failure;}
                             if(!Source.ReadOnly&&Metadata.SourceUri!=Path.GetRelativePath(MetadataRoot,Source.SourcePath).Replace('\\','/')){
                                 Item.State=AssetWorkspaceState.InvalidMetadata;Item.Diagnostic="ASSET_SOURCE_MISMATCH";
                             }else if(!Source.ReadOnly&&Kind==AssetWorkspaceKind.Model&&AssetMetadata.IsRetiredModelImporter(Metadata.Importer)){

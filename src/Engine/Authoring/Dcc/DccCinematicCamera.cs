@@ -1,5 +1,6 @@
 using System.Numerics;
 using System.Text.Json;
+using static AIGameEngine.Contracts.UiText;
 
 namespace AIGameEngine.Authoring.Dcc;
 
@@ -41,7 +42,7 @@ public sealed class DccCinematicCameraRecipe{
     public static DccCinematicCameraRecipe ReadJson(string Json){
         ArgumentNullException.ThrowIfNull(Json);
         return JsonSerializer.Deserialize(Json,DccRecipeJsonContext.Default.DccCinematicCameraRecipe)
-            ??throw new InvalidOperationException("シネマティックカメラレシピの読み込みに失敗しました。");
+            ??throw new InvalidOperationException(T("シネマティックカメラレシピの読み込みに失敗しました。","Failed to load the cinematic camera recipe.","No se pudo cargar la receta de cámara cinematográfica.","读取电影镜头配方失败。","시네마틱 카메라 레시피를 불러오지 못했습니다."));
     }
 
     public static DccCinematicCameraRecipe CreatePreset(string Preset="orbit",string? Name=null){
@@ -71,7 +72,7 @@ public sealed class DccCinematicCameraRecipe{
                 FocalLengthMm=50f,ApertureFStop=2.8f,FocusDistanceMeters=4.2f,DurationSeconds=4.0f,
                 SubjectScreenX=0.333f,SubjectScreenY=0.36f,HandheldShakeAmount=0.06f
             },
-            _=>throw new ArgumentException($"カメラワークの見本「{Preset}」はありません。orbit、crane、dialogue、dolly から選んでください。",nameof(Preset))
+            _=>throw new ArgumentException(T($"カメラワークの見本「{Preset}」はありません。orbit、crane、dialogue、dolly から選んでください。",$"There is no camera work sample “{Preset}”. Choose orbit, crane, dialogue, or dolly.",$"No existe la muestra de cámara “{Preset}”. Elige orbit, crane, dialogue o dolly.",$"没有运镜示例“{Preset}”。请从 orbit、crane、dialogue、dolly 中选择。",$"카메라 워크 견본 '{Preset}'은(는) 없습니다. orbit, crane, dialogue, dolly 중에서 선택하세요."),nameof(Preset))
         };
     }
 }
@@ -124,12 +125,12 @@ public static class DccCinematicCameraEngine{
         var Inside=Points.All(static Point=>Point.Screen.X is >=0f and <=1f&&Point.Screen.Y is >=0f and <=1f);
         var Sharp=Points.All(Point=>Point.DistanceMeters>=Near&&Point.DistanceMeters<=Far);
         var FarText=$"{Far:0.0}m";
-        if(float.IsPositiveInfinity(Far)){FarText="無限遠";}
-        var InsideText="被写体は画面の中";
-        if(!Inside){InsideText="被写体が画面の外に出る";}
-        var SharpText="ピントが合う";
-        if(!Sharp){SharpText="ピントが外れる時刻がある";}
-        var Summary=$"「{Recipe.Name}」{Recipe.FocalLengthMm:0}mm（画角 {Fov:0.0}°）/ F{Recipe.ApertureFStop:0.0} / ピント {Near:0.0}m～{FarText}、被写体まで {Points.Min(static Point=>Point.DistanceMeters):0.0}～{Points.Max(static Point=>Point.DistanceMeters):0.0}m：{SharpText} / {InsideText}、三分割の交点への近さ {Score*100f:0}% / 遮る物と壁は未測定";
+        if(float.IsPositiveInfinity(Far)){FarText=T("無限遠","infinity","infinito","无限远","무한대");}
+        var InsideText=T("被写体は画面の中","subject stays in frame","el sujeto está en pantalla","被摄体在画面内","피사체가 화면 안에 있음");
+        if(!Inside){InsideText=T("被写体が画面の外に出る","subject leaves the frame","el sujeto sale de la pantalla","被摄体超出画面","피사체가 화면 밖으로 나감");}
+        var SharpText=T("ピントが合う","in focus","enfocado","合焦","초점이 맞음");
+        if(!Sharp){SharpText=T("ピントが外れる時刻がある","out of focus at some times","hay momentos desenfocados","有时失焦","초점이 벗어나는 시점이 있음");}
+        var Summary=T($"「{Recipe.Name}」{Recipe.FocalLengthMm:0}mm（画角 {Fov:0.0}°）/ F{Recipe.ApertureFStop:0.0} / ピント {Near:0.0}m～{FarText}、被写体まで {Points.Min(static Point=>Point.DistanceMeters):0.0}～{Points.Max(static Point=>Point.DistanceMeters):0.0}m：{SharpText} / {InsideText}、三分割の交点への近さ {Score*100f:0}% / 遮る物と壁は未測定",$"“{Recipe.Name}” {Recipe.FocalLengthMm:0}mm (angle {Fov:0.0}°) / F{Recipe.ApertureFStop:0.0} / focus {Near:0.0}m–{FarText}, subject at {Points.Min(static Point=>Point.DistanceMeters):0.0}–{Points.Max(static Point=>Point.DistanceMeters):0.0}m: {SharpText} / {InsideText}, closeness to rule-of-thirds points {Score*100f:0}% / occluders and walls not measured",$"“{Recipe.Name}” {Recipe.FocalLengthMm:0} mm (ángulo {Fov:0.0}°) / F{Recipe.ApertureFStop:0.0} / foco {Near:0.0} m–{FarText}, sujeto a {Points.Min(static Point=>Point.DistanceMeters):0.0}–{Points.Max(static Point=>Point.DistanceMeters):0.0} m: {SharpText} / {InsideText}, cercanía a los puntos de tercios {Score*100f:0} % / obstáculos y muros sin medir",$"“{Recipe.Name}”{Recipe.FocalLengthMm:0}mm（视角 {Fov:0.0}°）/ F{Recipe.ApertureFStop:0.0} / 焦点 {Near:0.0}m～{FarText}，到被摄体 {Points.Min(static Point=>Point.DistanceMeters):0.0}～{Points.Max(static Point=>Point.DistanceMeters):0.0}m：{SharpText} / {InsideText}，与三分法交点的接近度 {Score*100f:0}% / 未测量遮挡物和墙壁",$"'{Recipe.Name}' {Recipe.FocalLengthMm:0}mm(화각 {Fov:0.0}°) / F{Recipe.ApertureFStop:0.0} / 초점 {Near:0.0}m～{FarText}, 피사체까지 {Points.Min(static Point=>Point.DistanceMeters):0.0}～{Points.Max(static Point=>Point.DistanceMeters):0.0}m: {SharpText} / {InsideText}, 삼분할 교점 근접도 {Score*100f:0}% / 가리는 물체와 벽은 미측정");
         return new(Points,Fov,Blur,Score,Inside&&Sharp,Sharp,(Near,Far),Summary);
     }
 
@@ -167,17 +168,17 @@ public static class DccCinematicCameraEngine{
     public static void Check(DccCinematicCameraRecipe Recipe){
         ArgumentNullException.ThrowIfNull(Recipe);
         static void Within(string Label,float Value,float Low,float High){
-            if(!(Value>=Low&&Value<=High)){throw new InvalidOperationException($"{Label}は {Low:0.##}～{High:0.##} にしてください。");}
+            if(!(Value>=Low&&Value<=High)){throw new InvalidOperationException(T($"{Label}は {Low:0.##}～{High:0.##} にしてください。",$"Set {Label} to a value from {Low:0.##} to {High:0.##}.",$"{Label} debe estar entre {Low:0.##} y {High:0.##}.",$"请将{Label}设为 {Low:0.##}～{High:0.##}。",$"{Label}은(는) {Low:0.##}～{High:0.##}(으)로 하세요."));}
         }
-        Within("焦点距離",Recipe.FocalLengthMm,8f,400f);
-        Within("F 値",Recipe.ApertureFStop,0.7f,32f);
-        Within("ピントの距離",Recipe.FocusDistanceMeters,0.1f,10000f);
-        Within("長さ",Recipe.DurationSeconds,0.1f,600f);
-        Within("地面からの高さ",Recipe.CollisionGuardRadiusMeters,0f,100f);
-        Within("画面の横の位置",Recipe.SubjectScreenX,0f,1f);
-        Within("画面の縦の位置",Recipe.SubjectScreenY,0f,1f);
-        Within("手ぶれ",Recipe.HandheldShakeAmount,0f,10f);
-        Within("軌道の大きさ",Recipe.RailScale,0.05f,100f);
+        Within(T("焦点距離","Focal length","Distancia focal","焦距","초점 거리"),Recipe.FocalLengthMm,8f,400f);
+        Within(T("F 値","F-number","Número F","光圈值","F값"),Recipe.ApertureFStop,0.7f,32f);
+        Within(T("ピントの距離","Focus distance","Distancia de enfoque","对焦距离","초점 거리"),Recipe.FocusDistanceMeters,0.1f,10000f);
+        Within(T("長さ","Duration","Duración","时长","길이"),Recipe.DurationSeconds,0.1f,600f);
+        Within(T("地面からの高さ","Height above ground","Altura sobre el suelo","离地高度","지면에서의 높이"),Recipe.CollisionGuardRadiusMeters,0f,100f);
+        Within(T("画面の横の位置","Horizontal screen position","Posición horizontal en pantalla","画面横向位置","화면 가로 위치"),Recipe.SubjectScreenX,0f,1f);
+        Within(T("画面の縦の位置","Vertical screen position","Posición vertical en pantalla","画面纵向位置","화면 세로 위치"),Recipe.SubjectScreenY,0f,1f);
+        Within(T("手ぶれ","Camera shake","Temblor de cámara","手抖","손떨림"),Recipe.HandheldShakeAmount,0f,10f);
+        Within(T("軌道の大きさ","Rail size","Tamaño de la trayectoria","轨道大小","궤도 크기"),Recipe.RailScale,0.05f,100f);
     }
 
     /// <summary>縦 24 mm の撮像面での、縦の画角。</summary>

@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using AIGameEngine.Authoring;
+using static AIGameEngine.Contracts.UiText;
 
 namespace AIGameEngine.Studio;
 
@@ -99,33 +100,33 @@ public sealed partial class StudioPage{
     }
     private string CurrentBuildNoticeUnlocked(){
         var Elapsed=this.BuildClock.IsRunning?$" ({(int)this.BuildClock.Elapsed.TotalSeconds}s)":"";
-        if(this.BuildSummary.Length>0){return $"裏ビルド中{Elapsed} · {this.BuildSummary}（クリックで詳細）";}
-        return $"裏ビルド中{Elapsed} · 準備しています…（クリックで詳細）";
+        if(this.BuildSummary.Length>0){return T($"裏ビルド中{Elapsed} · {this.BuildSummary}（クリックで詳細）",$"Background build{Elapsed} · {this.BuildSummary} (click for details)",$"Compilando en segundo plano{Elapsed} · {this.BuildSummary} (clic para detalles)",$"后台构建中{Elapsed} · {this.BuildSummary}（点击查看详情）",$"백그라운드 빌드 중{Elapsed} · {this.BuildSummary}(클릭하면 상세)");}
+        return T($"裏ビルド中{Elapsed} · 準備しています…（クリックで詳細）",$"Background build{Elapsed} · preparing… (click for details)",$"Compilando en segundo plano{Elapsed} · preparando… (clic para detalles)",$"后台构建中{Elapsed} · 准备中…（点击查看详情）",$"백그라운드 빌드 중{Elapsed} · 준비 중…(클릭하면 상세)");
     }
     private static string? SummarizeBuildLine(string Line){
         var Trimmed=Line.Trim();
         if(Trimmed.Length==0){return null;}
         if(Trimmed.Contains(": error ",StringComparison.OrdinalIgnoreCase)){
             var At=Trimmed.IndexOf(": error ",StringComparison.OrdinalIgnoreCase);
-            return "エラー: "+Trimmed[(At+8)..].Trim();
+            return T("エラー: ","Error: ","Error: ","错误: ","오류: ")+Trimmed[(At+8)..].Trim();
         }
-        if(Trimmed.Contains("material programs:",StringComparison.OrdinalIgnoreCase)){return "マテリアル: "+Trimmed;}
+        if(Trimmed.Contains("material programs:",StringComparison.OrdinalIgnoreCase)){return T("マテリアル: ","Material: ","Material: ","材质: ","머티리얼: ")+Trimmed;}
         if(Trimmed.Contains(".cgeshaderartifact",StringComparison.OrdinalIgnoreCase)){
             var Name=Path.GetFileName(Trimmed.Split(' ',StringSplitOptions.RemoveEmptyEntries).FirstOrDefault(P=>P.Contains(".cgeshaderartifact",StringComparison.OrdinalIgnoreCase))??Trimmed);
-            return "シェーダー: "+Name;
+            return T("シェーダー: ","Shader: ","Shader: ","着色器: ","셰이더: ")+Name;
         }
-        if(Trimmed.Contains(".cgefracture",StringComparison.OrdinalIgnoreCase)){return "破壊ベイク: "+Path.GetFileName(Trimmed);}
-        if(Trimmed.Contains(".cgenav",StringComparison.OrdinalIgnoreCase)){return "経路ベイク: "+Path.GetFileName(Trimmed);}
+        if(Trimmed.Contains(".cgefracture",StringComparison.OrdinalIgnoreCase)){return T("破壊ベイク: ","Fracture bake: ","Bake de fractura: ","破坏烘焙: ","파괴 베이크: ")+Path.GetFileName(Trimmed);}
+        if(Trimmed.Contains(".cgenav",StringComparison.OrdinalIgnoreCase)){return T("経路ベイク: ","Nav bake: ","Bake de rutas: ","路径烘焙: ","경로 베이크: ")+Path.GetFileName(Trimmed);}
         var GlbAt=Trimmed.IndexOf(".glb",StringComparison.OrdinalIgnoreCase);
         if(GlbAt>0){
             var Start=Trimmed.LastIndexOfAny(['/','\\',' '],GlbAt)+1;
-            return "モデル取り込み: "+Trimmed[Start..(GlbAt+4)];
+            return T("モデル取り込み: ","Model import: ","Importación de modelo: ","模型导入: ","모델 가져오기: ")+Trimmed[Start..(GlbAt+4)];
         }
         if(Trimmed.Contains(" -> ",StringComparison.Ordinal)&&Trimmed.EndsWith(".dll",StringComparison.OrdinalIgnoreCase)){
-            return "コンパイル完了: "+Path.GetFileName(Trimmed);
+            return T("コンパイル完了: ","Compiled: ","Compilado: ","编译完成: ","컴파일 완료: ")+Path.GetFileName(Trimmed);
         }
         if(Trimmed.Contains("復元対象",StringComparison.Ordinal)||Trimmed.Contains("Restored",StringComparison.OrdinalIgnoreCase)){
-            return "パッケージを復元中…";
+            return T("パッケージを復元中…","Restoring packages…","Restaurando paquetes…","正在还原包…","패키지 복원 중…");
         }
         return null;
     }
@@ -162,7 +163,7 @@ public sealed partial class StudioPage{
         this.ShowViewState();
     }
     /// <summary>ほかの道具でビルドした後にも行うので、理由を 1 つに決めつけない。</summary>
-    private const string BuildingNotice="裏でビルドしています。初めてのときと、素材や設定が変わったときに行います…";
+    private static string BuildingNotice=>T("裏でビルドしています。初めてのときと、素材や設定が変わったときに行います…","Building in the background. This happens the first time and when assets or settings change…","Compilando en segundo plano. Ocurre la primera vez y al cambiar recursos o ajustes…","正在后台构建。首次以及素材或设置变化时进行…","백그라운드에서 빌드 중입니다. 처음이거나 에셋·설정이 바뀌면 합니다…");
     private void CloseLive(){
         // 待っている先回りの起動も、前のゲームのものなのでやめる。
         this.PreparedCount++;
@@ -196,10 +197,10 @@ public sealed partial class StudioPage{
                 Elapsed=this.BuildClock.Elapsed;
             }
             this.FlushBuildProgress(ForceLog:WasBuilding);
-            if(WasBuilding&&this.Status.Text.StartsWith("裏ビルド中",StringComparison.Ordinal)){
+            if(WasBuilding&&this.Status.Text.StartsWith(T("裏ビルド中","Background build","Compilando en segundo plano","后台构建中","백그라운드 빌드 중"),StringComparison.Ordinal)){
                 this.Status.Text=Succeeded
-                    ?$"裏ビルド完了 ({(int)Elapsed.TotalSeconds}s)"
-                    :"ビルドに失敗しました。下部のログを確認してください。";
+                    ?T($"裏ビルド完了 ({(int)Elapsed.TotalSeconds}s)",$"Background build done ({(int)Elapsed.TotalSeconds}s)",$"Compilación en segundo plano lista ({(int)Elapsed.TotalSeconds}s)",$"后台构建完成 ({(int)Elapsed.TotalSeconds}s)",$"백그라운드 빌드 완료 ({(int)Elapsed.TotalSeconds}s)")
+                    :T("ビルドに失敗しました。下部のログを確認してください。","Build failed. Check the log below.","Error de compilación. Revise el registro inferior.","构建失败。请查看下方日志。","빌드에 실패했습니다. 아래 로그를 확인하세요.");
             }
             this.ShowViewState();
             this.BuildTurn.Release();
@@ -288,9 +289,9 @@ public sealed partial class StudioPage{
         if(Errors==0){this.SolveLogProblem(From);}
         if(Errors==0||(this.HasChanges&&this.Current?.Path.EndsWith(".cs",StringComparison.OrdinalIgnoreCase)==true)){return;}
         this.ShowLogProblem(WithErrorsFirst(Found.Output),From);
-        var Where="配布用のビルド";
-        if(From==LogSource.BrowserCheck){Where="ブラウザーへ配布するビルド";}
-        this.Status.Text=$"動きますが、{Where}では誤りになる所が {Errors} 件あります。下部のログを確認してください。";
+        var Where=T("配布用のビルド","release build","la compilación de distribución","发布构建","배포용 빌드");
+        if(From==LogSource.BrowserCheck){Where=T("ブラウザーへ配布するビルド","browser build","la compilación para navegador","浏览器发布构建","브라우저 배포용 빌드");}
+        this.Status.Text=T($"動きますが、{Where}では誤りになる所が {Errors} 件あります。下部のログを確認してください。",$"It runs, but {Errors} places would be errors in the {Where}. Check the log below.",$"Funciona, pero hay {Errors} errores en {Where}. Revise el registro inferior.",$"可以运行，但在{Where}中有 {Errors} 处会出错。请查看下方日志。",$"동작하지만 {Where}에서는 오류가 되는 곳이 {Errors}건 있습니다. 아래 로그를 확인하세요.");
     }
 
     /// <summary>前の版の Studio が残した、もう使わない写しを片付ける。開いた直後の読み込みの邪魔をしない。</summary>
@@ -375,7 +376,7 @@ public sealed partial class StudioPage{
                 }
                 if(Child.ExitCode==0){
                     if(WasActive&&this.EndPlayModeAndRevert()){
-                        this.Status.Text="ゲームを停止し、実行中の変更を取り消しました";
+                        this.Status.Text=T("ゲームを停止し、実行中の変更を取り消しました","Stopped the game and reverted changes made while running","Juego detenido; cambios de la ejecución descartados","已停止游戏，撤销了运行中的更改","게임을 멈추고 실행 중 변경을 취소했습니다");
                     }
                     // 動いている間に書いた注意は、ブラウザーと同じように、ログに載せるだけにする。
                     if(Game.Number==this.RunCount&&this.Game==Game.Name&&!this.ShowsLogProblem&&await Errors is {Length:>0} Notes){this.Inspector.Text=Notes;}
@@ -419,12 +420,12 @@ public sealed partial class StudioPage{
                 if(WasActive){this.EndPlayModeAndRevert();}
                 if(Game.Number!=this.RunCount||this.Game!=Game.Name){
                     // 直した後の今の版が止まったように見せない。
-                    this.Status.Text=$"前に始めた「{Game.Name}」が誤りで終わりました。";
+                    this.Status.Text=T($"前に始めた「{Game.Name}」が誤りで終わりました。",$"The previously started “{Game.Name}” ended with an error.",$"«{Game.Name}», iniciado antes, terminó con error.",$"之前启动的“{Game.Name}”出错结束。",$"앞서 시작한 ‘{Game.Name}’이(가) 오류로 끝났습니다.");
                     return;
                 }
                 this.Inspector.Text=await Errors;
                 this.Docks.Show(LogPane);
-                this.ShowError(new IOException("ゲームが誤りで終わりました。理由は下部のログにあります。"));
+                this.ShowError(new IOException(T("ゲームが誤りで終わりました。理由は下部のログにあります。","The game ended with an error. See the log below.","El juego terminó con error. Vea el registro inferior.","游戏出错结束。原因见下方日志。","게임이 오류로 끝났습니다. 이유는 아래 로그에 있습니다.")));
             }
         });
     }

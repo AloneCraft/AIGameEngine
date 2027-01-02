@@ -1,6 +1,7 @@
 using System.Net.Http.Headers;
 using System.Text;
 using System.Text.Json;
+using static AIGameEngine.Contracts.UiText;
 
 namespace AIGameEngine.Authoring.Dcc;
 
@@ -27,15 +28,15 @@ public sealed class DccHttpExternalGenerator:IExternalGenerator {
     public DccHttpExternalGenerator(DccHttpGeneratorConfig Config,HttpClient? Client=null,Func<string,string?>? ReadEnv=null){
         ArgumentNullException.ThrowIfNull(Config);
         if(string.IsNullOrWhiteSpace(Config.ProviderName)){
-            throw new ArgumentException("送り先の名前がありません。");
+            throw new ArgumentException(T("送り先の名前がありません。","The destination has no name.","El destino no tiene nombre.","发送目标没有名称。","보낼 곳의 이름이 없습니다."));
         }
         // 鍵を送るので、暗号にしない http は、この PC の中だけに限る。
         if(!Uri.TryCreate(Config.EndpointUrl,UriKind.Absolute,out var Parsed)||!(Parsed.Scheme=="https"||Parsed.Scheme=="http"&&Parsed.IsLoopback)){
-            throw new ArgumentException("送り先は https:// で始まる URL を書いてください。");
+            throw new ArgumentException(T("送り先は https:// で始まる URL を書いてください。","Enter a destination URL starting with https://.","Escribe una URL de destino que empiece por https://.","发送目标请填写以 https:// 开头的 URL。","보낼 곳은 https://로 시작하는 URL을 적으세요."));
         }
         // 鍵そのものを書いた人がいても、画面や記録に出さない。
         if(string.IsNullOrWhiteSpace(Config.ApiKeyEnvVar)||Config.ApiKeyEnvVar.Length>64||!Config.ApiKeyEnvVar.All(static Letter=>char.IsAsciiLetterOrDigit(Letter)||Letter=='_')){
-            throw new ArgumentException("鍵の環境変数は、英字、数字、「_」の名前で書いてください。鍵そのものは書かないでください。");
+            throw new ArgumentException(T("鍵の環境変数は、英字、数字、「_」の名前で書いてください。鍵そのものは書かないでください。","Enter the key’s environment variable name using letters, digits, and “_”. Do not enter the key itself.","Escribe el nombre de la variable de entorno de la clave con letras, dígitos y “_”. No escribas la clave.","密钥的环境变量请用字母、数字和“_”组成的名称。请勿填写密钥本身。","키의 환경 변수는 영문자, 숫자, '_'로 된 이름을 적으세요. 키 자체는 적지 마세요."));
         }
         this.Config=Config;
         this.Client=Client??new HttpClient{Timeout=TimeSpan.FromMinutes(5)};
@@ -48,12 +49,12 @@ public sealed class DccHttpExternalGenerator:IExternalGenerator {
     public async Task<byte[]> GenerateAsync(DccExternalGenerationRequest Request,CancellationToken Token){
         ArgumentNullException.ThrowIfNull(Request);
         if(!Request.AuthorApproved){
-            throw new UnauthorizedAccessException("送る内容と金額を確かめて、承認してから実行してください。");
+            throw new UnauthorizedAccessException(T("送る内容と金額を確かめて、承認してから実行してください。","Check what will be sent and the cost, approve, then run.","Revisa lo que se enviará y el coste, apruébalo y ejecuta.","请确认发送内容和金额，批准后再执行。","보낼 내용과 금액을 확인하고 승인한 뒤 실행하세요."));
         }
         string? ApiKey=null;
         if(!string.IsNullOrWhiteSpace(this.Config.ApiKeyEnvVar)){ApiKey=this.ReadEnv(this.Config.ApiKeyEnvVar);}
         if(string.IsNullOrWhiteSpace(ApiKey)){
-            throw new InvalidOperationException($"環境変数「{this.Config.ApiKeyEnvVar}」に鍵がありません。Windows の環境変数に入れて、Studio を開き直してください。");
+            throw new InvalidOperationException(T($"環境変数「{this.Config.ApiKeyEnvVar}」に鍵がありません。Windows の環境変数に入れて、Studio を開き直してください。",$"The environment variable “{this.Config.ApiKeyEnvVar}” has no key. Set it in Windows environment variables and reopen Studio.",$"La variable de entorno “{this.Config.ApiKeyEnvVar}” no tiene clave. Añádela en las variables de entorno de Windows y vuelve a abrir Studio.",$"环境变量“{this.Config.ApiKeyEnvVar}”中没有密钥。请在 Windows 环境变量中设置后重新打开 Studio。",$"환경 변수 '{this.Config.ApiKeyEnvVar}'에 키가 없습니다. Windows 환경 변수에 넣고 Studio를 다시 여세요."));
         }
         var Model=Request.ModelName;
         if(string.IsNullOrWhiteSpace(Model)){Model=this.Config.ModelName;}
@@ -74,7 +75,7 @@ public sealed class DccHttpExternalGenerator:IExternalGenerator {
         using var Response=await this.Client.SendAsync(Message,Token).ConfigureAwait(false);
         if(!Response.IsSuccessStatusCode){
             // 応答の中身には秘密が入ることがあるため、番号だけを伝える。
-            throw new HttpRequestException($"相手のサービスが断りました（HTTP {(int)Response.StatusCode} {Response.ReasonPhrase}）。");
+            throw new HttpRequestException(T($"相手のサービスが断りました（HTTP {(int)Response.StatusCode} {Response.ReasonPhrase}）。",$"The service refused (HTTP {(int)Response.StatusCode} {Response.ReasonPhrase}).",$"El servicio rechazó la solicitud (HTTP {(int)Response.StatusCode} {Response.ReasonPhrase}).",$"对方服务拒绝了请求（HTTP {(int)Response.StatusCode} {Response.ReasonPhrase}）。",$"상대 서비스가 거부했습니다(HTTP {(int)Response.StatusCode} {Response.ReasonPhrase})."));
         }
         return await Response.Content.ReadAsByteArrayAsync(Token).ConfigureAwait(false);
     }

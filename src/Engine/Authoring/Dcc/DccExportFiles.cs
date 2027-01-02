@@ -3,6 +3,7 @@ using System.IO.Compression;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
+using static AIGameEngine.Contracts.UiText;
 
 namespace AIGameEngine.Authoring.Dcc;
 
@@ -83,7 +84,7 @@ public static class DccVideoFileWriter {
     public static (float[] MonoPcm,int SampleRate) ReadWavMono16(string FilePath){
         var Bytes=File.ReadAllBytes(FilePath);
         if(Bytes.Length<44||Encoding.ASCII.GetString(Bytes,0,4)!="RIFF"||Encoding.ASCII.GetString(Bytes,8,4)!="WAVE"){
-            throw new InvalidDataException("RIFF/WAVE 形式のファイルではありません。");
+            throw new InvalidDataException(T("RIFF/WAVE 形式のファイルではありません。","This is not a RIFF/WAVE file.","No es un archivo RIFF/WAVE.","不是 RIFF/WAVE 格式的文件。","RIFF/WAVE 형식의 파일이 아닙니다."));
         }
         var SampleRate=44100;
         var Channels=1;
@@ -108,7 +109,7 @@ public static class DccVideoFileWriter {
             Offset+=ChunkSize+(ChunkSize&1);
         }
         if(DataOffset<0||BitsPerSample!=16||Channels<=0){
-            throw new InvalidDataException("16-bit PCM WAV のデータチャンクを読み込めません。");
+            throw new InvalidDataException(T("16-bit PCM WAV のデータチャンクを読み込めません。","Cannot read the 16-bit PCM WAV data chunk.","No se puede leer el bloque de datos WAV PCM de 16 bits.","无法读取 16-bit PCM WAV 的数据块。","16-bit PCM WAV의 데이터 청크를 읽을 수 없습니다."));
         }
         var FrameSize=Channels*2;
         var FrameCount=DataSize/FrameSize;
@@ -204,7 +205,7 @@ public static class DccVideoFileWriter {
             File.Delete(Mp4Path);
             return (null,Problem);
         }
-        if(!File.Exists(Mp4Path)){return (null,"ffmpeg は終わりましたが、MP4 がありません");}
+        if(!File.Exists(Mp4Path)){return (null,T("ffmpeg は終わりましたが、MP4 がありません","ffmpeg finished, but there is no MP4","ffmpeg terminó, pero no hay MP4","ffmpeg 已结束，但没有 MP4","ffmpeg가 끝났지만 MP4가 없습니다"));}
         return (Mp4Path,"");
     }
 }
@@ -231,8 +232,8 @@ public static class DccPerformanceFileLoader {
     public static DccCapturedPerformance LoadPoseJson(string FilePath,float GroundHeight=0f,int Fps=30){
         var Json=File.ReadAllText(FilePath,Encoding.UTF8);
         var Rows=JsonSerializer.Deserialize<List<PoseSampleDto>>(Json,JsonOptions)
-            ??throw new InvalidDataException("実写ポーズ JSON の形式が正しくありません。");
-        if(Rows.Count==0){throw new InvalidDataException("実写ポーズ JSON にコマがありません。");}
+            ??throw new InvalidDataException(T("実写ポーズ JSON の形式が正しくありません。","The live-action pose JSON format is invalid.","El formato del JSON de poses reales no es válido.","实拍姿势 JSON 的格式不正确。","실사 포즈 JSON의 형식이 올바르지 않습니다."));
+        if(Rows.Count==0){throw new InvalidDataException(T("実写ポーズ JSON にコマがありません。","The live-action pose JSON has no frames.","El JSON de poses reales no tiene fotogramas.","实拍姿势 JSON 中没有帧。","실사 포즈 JSON에 프레임이 없습니다."));}
         var Samples=Rows.Select(static R=>new DccVideoPoseSample(
             R.FrameIndex,
             ToVec3(R.Hip,"Hip"),
@@ -252,7 +253,7 @@ public static class DccPerformanceFileLoader {
     }
 
     private static System.Numerics.Vector3 ToVec3(float[]? Values,string Name){
-        if(Values is not {Length:>=3}){throw new InvalidDataException($"実写ポーズ JSON に「{Name}」の位置がありません。");}
+        if(Values is not {Length:>=3}){throw new InvalidDataException(T($"実写ポーズ JSON に「{Name}」の位置がありません。",$"The live-action pose JSON has no position for “{Name}”.",$"El JSON de poses reales no tiene la posición de “{Name}”.",$"实拍姿势 JSON 中没有“{Name}”的位置。",$"실사 포즈 JSON에 '{Name}'의 위치가 없습니다."));}
         return new(Values[0],Values[1],Values[2]);
     }
 }

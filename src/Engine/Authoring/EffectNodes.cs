@@ -1,6 +1,7 @@
 using System.Globalization;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
+using static AIGameEngine.Contracts.UiText;
 
 namespace AIGameEngine.Authoring;
 
@@ -56,7 +57,7 @@ public sealed class EffectGraph{
     /// <exception cref="FormatException"><paramref name="Expression"/> が式として読めない。</exception>
     public static EffectGraph Read(string Expression){
         var Parsed=SyntaxFactory.ParseExpression(Expression);
-        if(Parsed.ContainsDiagnostics||Parsed.FullSpan.Length!=Expression.Length){throw new FormatException($"「{Expression}」は C# の式として読めません。");}
+        if(Parsed.ContainsDiagnostics||Parsed.FullSpan.Length!=Expression.Length){throw new FormatException(T($"「{Expression}」は C# の式として読めません。",$"“{Expression}” cannot be read as a C# expression.",$"«{Expression}» no se puede leer como expresión de C#.",$"无法将“{Expression}”作为 C# 表达式读取。",$"‘{Expression}’은(는) C# 식으로 읽을 수 없습니다."));}
         return new(Of(Parsed));
     }
     /// <summary>図を C# の式にする。</summary>
@@ -64,9 +65,9 @@ public sealed class EffectGraph{
 
     /// <summary>ノードを、別のノードに置き換える。<paramref name="Keep"/> があれば、元のノードを新しいノードの 1 番目の入力につなぐ。</summary>
     public void Replace(EffectNode Old,EffectNode New,bool Keep=false){
-        if(Below(New).Contains(this.Root)||Below(New).Contains(Old)){throw new InvalidOperationException("ノードを輪につなぐことはできません。");}
+        if(Below(New).Contains(this.Root)||Below(New).Contains(Old)){throw new InvalidOperationException(T("ノードを輪につなぐことはできません。","Nodes cannot be connected into a loop.","Los nodos no se pueden conectar en bucle.","节点不能连接成环。","노드를 고리로 연결할 수 없습니다."));}
         if(Keep){
-            if(New.Inputs.Count==0){throw new InvalidOperationException("入力のないノードには、つなげません。");}
+            if(New.Inputs.Count==0){throw new InvalidOperationException(T("入力のないノードには、つなげません。","You cannot connect to a node without inputs.","No se puede conectar a un nodo sin entradas.","无法连接到没有输入的节点。","입력이 없는 노드에는 연결할 수 없습니다."));}
             New.Inputs[0]=Old;
         }
         if(ReferenceEquals(this.Root,Old)){
@@ -170,15 +171,15 @@ public sealed class EffectGraph{
     }
 
     /// <summary>足せるノードの一覧。どれも GPU で動く。</summary>
-    public static IReadOnlyList<EffectFunction>Functions{get;}=[
-        new("足す",EffectNodeKind.Operator,"+",["A","B"],["0f","0f"]),new("引く",EffectNodeKind.Operator,"-",["A","B"],["0f","0f"]),
-        new("掛ける",EffectNodeKind.Operator,"*",["A","B"],["1f","1f"]),new("割る",EffectNodeKind.Operator,"/",["A","B"],["1f","1f"]),
-        new("間を取る",EffectNodeKind.Call,"float.Lerp",["A","B","割合"],["0f","1f","0.5f"]),new("間を取る（向き）",EffectNodeKind.Call,"Vector3.Lerp",["A","B","割合"],["Vector3.Zero","Vector3.One","0.5f"]),
-        new("範囲に収める",EffectNodeKind.Call,"Math.Clamp",["値","下","上"],["0f","0f","1f"]),new("小さい方",EffectNodeKind.Call,"MathF.Min",["A","B"],["0f","1f"]),new("大きい方",EffectNodeKind.Call,"MathF.Max",["A","B"],["0f","0f"]),
-        new("サイン",EffectNodeKind.Call,"MathF.Sin",["角度"],["0f"]),new("コサイン",EffectNodeKind.Call,"MathF.Cos",["角度"],["0f"]),new("平方根",EffectNodeKind.Call,"MathF.Sqrt",["値"],["1f"]),
-        new("累乗",EffectNodeKind.Call,"MathF.Pow",["値","指数"],["1f","2f"]),new("絶対値",EffectNodeKind.Call,"MathF.Abs",["値"],["0f"]),new("切り捨て",EffectNodeKind.Call,"MathF.Floor",["値"],["0f"]),
-        new("向き",EffectNodeKind.Call,"new Vector3",["X","Y","Z"],["0f","1f","0f"]),new("向きをそろえる",EffectNodeKind.Call,"Vector3.Normalize",["向き"],["Vector3.UnitY"]),new("内積",EffectNodeKind.Call,"Vector3.Dot",["A","B"],["Vector3.UnitY","Vector3.UnitY"]),
-        new("うねる空気",EffectNodeKind.Call,"Motion.Turbulence",["場所","細かさ","時刻"],["Vector3.Zero","0.7f","0f"]),
+    public static IReadOnlyList<EffectFunction>Functions=>[
+        new(T("足す","Add","Sumar","加","더하기"),EffectNodeKind.Operator,"+",["A","B"],["0f","0f"]),new(T("引く","Subtract","Restar","减","빼기"),EffectNodeKind.Operator,"-",["A","B"],["0f","0f"]),
+        new(T("掛ける","Multiply","Multiplicar","乘","곱하기"),EffectNodeKind.Operator,"*",["A","B"],["1f","1f"]),new(T("割る","Divide","Dividir","除","나누기"),EffectNodeKind.Operator,"/",["A","B"],["1f","1f"]),
+        new(T("間を取る","Blend","Interpolar","插值","사이값"),EffectNodeKind.Call,"float.Lerp",["A","B",T("割合","Ratio","Proporción","比例","비율")],["0f","1f","0.5f"]),new(T("間を取る（向き）","Blend (direction)","Interpolar (dirección)","插值（方向）","사이값(방향)"),EffectNodeKind.Call,"Vector3.Lerp",["A","B",T("割合","Ratio","Proporción","比例","비율")],["Vector3.Zero","Vector3.One","0.5f"]),
+        new(T("範囲に収める","Clamp","Limitar","限制范围","범위 제한"),EffectNodeKind.Call,"Math.Clamp",[T("値","Value","Valor","值","값"),T("下","Min","Mín.","下限","하한"),T("上","Max","Máx.","上限","상한")],["0f","0f","1f"]),new(T("小さい方","Smaller","El menor","较小值","작은 쪽"),EffectNodeKind.Call,"MathF.Min",["A","B"],["0f","1f"]),new(T("大きい方","Larger","El mayor","较大值","큰 쪽"),EffectNodeKind.Call,"MathF.Max",["A","B"],["0f","0f"]),
+        new(T("サイン","Sine","Seno","正弦","사인"),EffectNodeKind.Call,"MathF.Sin",[T("角度","Angle","Ángulo","角度","각도")],["0f"]),new(T("コサイン","Cosine","Coseno","余弦","코사인"),EffectNodeKind.Call,"MathF.Cos",[T("角度","Angle","Ángulo","角度","각도")],["0f"]),new(T("平方根","Square root","Raíz cuadrada","平方根","제곱근"),EffectNodeKind.Call,"MathF.Sqrt",[T("値","Value","Valor","值","값")],["1f"]),
+        new(T("累乗","Power","Potencia","幂","거듭제곱"),EffectNodeKind.Call,"MathF.Pow",[T("値","Value","Valor","值","값"),T("指数","Exponent","Exponente","指数","지수")],["1f","2f"]),new(T("絶対値","Absolute value","Valor absoluto","绝对值","절댓값"),EffectNodeKind.Call,"MathF.Abs",[T("値","Value","Valor","值","값")],["0f"]),new(T("切り捨て","Floor","Redondear abajo","向下取整","버림"),EffectNodeKind.Call,"MathF.Floor",[T("値","Value","Valor","值","값")],["0f"]),
+        new(T("向き","Direction","Dirección","方向","방향"),EffectNodeKind.Call,"new Vector3",["X","Y","Z"],["0f","1f","0f"]),new(T("向きをそろえる","Normalize direction","Normalizar dirección","归一化方向","방향 맞추기"),EffectNodeKind.Call,"Vector3.Normalize",[T("向き","Direction","Dirección","方向","방향")],["Vector3.UnitY"]),new(T("内積","Dot product","Producto escalar","点积","내적"),EffectNodeKind.Call,"Vector3.Dot",["A","B"],["Vector3.UnitY","Vector3.UnitY"]),
+        new(T("うねる空気","Turbulent air","Aire turbulento","湍流空气","일렁이는 공기"),EffectNodeKind.Call,"Motion.Turbulence",[T("場所","Position","Posición","位置","위치"),T("細かさ","Fineness","Finura","细密度","세밀함"),T("時刻","Time","Tiempo","时刻","시각")],["Vector3.Zero","0.7f","0f"]),
     ];
     public static EffectNode Create(EffectFunction Function)=>new(Function.Kind,Function.Text,[..Function.Samples.Select(static Text=>Of(SyntaxFactory.ParseExpression(Text)))]);
 }

@@ -1,6 +1,7 @@
 using System.Text.Json;
 using AIGameEngine.Authoring;
 using Microsoft.UI.Dispatching;
+using static AIGameEngine.Contracts.UiText;
 
 namespace AIGameEngine.Studio;
 
@@ -98,16 +99,16 @@ public sealed partial class StudioPage{
         this.ShowUnsaved();
     }
     private void ShowGraph(object Sender,RoutedEventArgs Args)=>this.Command(Sender,()=>{
-        if(this.GraphPane.Editing is null){throw new InvalidOperationException("グラフを書いた C# のファイルを開いてください。");}
+        if(this.GraphPane.Editing is null){throw new InvalidOperationException(T("グラフを書いた C# のファイルを開いてください。","Open the C# file that contains the graph.","Abre el archivo C# que contiene el grafo.","请打开编写了图的 C# 文件。","그래프를 작성한 C# 파일을 여세요."));}
         this.SyncGraph();
         this.SetCenter(Center.Graph);
         this.GraphPane.Select(this.GraphPane.Selected??BehaviorGraphView.RootName,Focus:true);
         this.CheckGraph();
     });
     private async void AddGraph(object Sender,RoutedEventArgs Args)=>await this.GuardCode(async()=>{
-        if(!this.CanAnalyze){throw new InvalidOperationException("グラフを足す C# のファイルを開いてください。");}
-        var Name=new TextBox{Header="グラフの名前（部品の名前になります）"};
-        var Dialog=new UiDialog{XamlRoot=this.DialogRoot,Title="行動のグラフを足す",Content=Name,PrimaryButtonText="足す",CloseButtonText="戻る"};
+        if(!this.CanAnalyze){throw new InvalidOperationException(T("グラフを足す C# のファイルを開いてください。","Open the C# file to add the graph to.","Abre el archivo C# donde añadir el grafo.","请打开要添加图的 C# 文件。","그래프를 추가할 C# 파일을 여세요."));}
+        var Name=new TextBox{Header=T("グラフの名前（部品の名前になります）","Graph name (becomes the component name)","Nombre del grafo (será el del componente)","图名称（将作为组件名）","그래프 이름(컴포넌트 이름이 됩니다)")};
+        var Dialog=new UiDialog{XamlRoot=this.DialogRoot,Title=T("行動のグラフを足す","Add behavior graph","Añadir grafo de comportamiento","添加行为图","행동 그래프 추가"),Content=Name,PrimaryButtonText=T("足す","Add","Añadir","添加","추가"),CloseButtonText=T("戻る","Back","Volver","返回","뒤로")};
         if(await Dialog.ShowAsync()!=ContentDialogResult.Primary||string.IsNullOrWhiteSpace(Name.Text)||this.Current is not {} Doc){return;}
         this.SyncGraph();
         var Editing=this.GraphPane.Editing??new BehaviorGraphEditing(this.CodeWithLineEnds(Doc));

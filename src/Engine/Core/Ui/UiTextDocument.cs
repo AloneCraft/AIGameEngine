@@ -1,5 +1,6 @@
 using System.Text;
 using System.Text.Json;
+using static AIGameEngine.Contracts.UiText;
 namespace AIGameEngine.Ui;
 /// <summary>
 /// JSON のファイルを、値の字だけを差し替えて直す。書き直さないので、触っていない所は 1 文字も変わらない。
@@ -13,7 +14,7 @@ public sealed class UiTextDocument{
         this.File=File;
         this.Saved=Utf8;
         this.Current=Utf8;
-        if(this.Root() is null){throw new ArgumentException($"{File} は JSON として読めない。",nameof(Utf8));}
+        if(this.Root() is null){throw new ArgumentException(T($"{File} は JSON として読めない。",$"Cannot read {File} as JSON.",$"No se puede leer {File} como JSON.",$"无法将 {File} 作为 JSON 读取。",$"{File}은(는) JSON으로 읽을 수 없습니다."),nameof(Utf8));}
     }
     public string File{get;}
     public byte[]Current{get;private set;}
@@ -57,7 +58,7 @@ public sealed class UiTextDocument{
     public void Insert(string Json,params object[]Path){
         using(JsonDocument.Parse(Json)){}
         if(Path is not [..,int Index]||this.Find(Path[..^1]) is not {Kind:JsonValueKind.Array}Owner||Index<0||Index>Owner.Items.Count){
-            throw new ArgumentException("足せる場所がない。",nameof(Path));
+            throw new ArgumentException(T("足せる場所がない。","There is no place to add to.","No hay dónde añadir.","没有可添加的位置。","추가할 수 있는 곳이 없습니다."),nameof(Path));
         }
         if(Index==Owner.Items.Count){
             this.Append(Owner,Index,Json);
@@ -67,7 +68,7 @@ public sealed class UiTextDocument{
     }
     /// <summary>鍵か、並びの値を 1 つ消す。無ければ何もしない。</summary>
     public void Remove(params object[]Path){
-        if(Path.Length==0){throw new ArgumentException("全体は消せない。",nameof(Path));}
+        if(Path.Length==0){throw new ArgumentException(T("全体は消せない。","The whole document cannot be removed.","No se puede borrar todo el documento.","不能删除整个内容。","전체는 지울 수 없습니다."),nameof(Path));}
         if(this.Find(Path[..^1]) is not {}Owner){return;}
         var Entries=Spans(Owner);
         var Index=IndexOf(Owner,Path[^1]);
@@ -108,7 +109,7 @@ public sealed class UiTextDocument{
     private void Append(UiJsonNode Owner,object Step,string Json){
         var IsObject=Owner.Kind==JsonValueKind.Object&&Step is string;
         if(!IsObject&&!(Owner.Kind==JsonValueKind.Array&&Step is int Number&&Number==Owner.Items.Count)){
-            throw new ArgumentException($"{Step} は足せない。",nameof(Step));
+            throw new ArgumentException(T($"{Step} は足せない。",$"{Step} cannot be added.",$"No se puede añadir {Step}.",$"无法添加 {Step}。",$"{Step}은(는) 추가할 수 없습니다."),nameof(Step));
         }
         var Entry=Json;
         if(IsObject){Entry=Quoted((string)Step)+": "+Json;}

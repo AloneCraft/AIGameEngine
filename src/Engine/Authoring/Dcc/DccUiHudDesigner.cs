@@ -1,4 +1,5 @@
 using System.Text.Json;
+using static AIGameEngine.Contracts.UiText;
 
 namespace AIGameEngine.Authoring.Dcc;
 
@@ -95,7 +96,7 @@ public sealed class DccUiHudRecipe{
     public static DccUiHudRecipe ReadJson(string Json){
         var Recipe=JsonSerializer.Deserialize(Json,DccRecipeJsonContext.Default.DccUiHudRecipe);
         if(Recipe is null||string.IsNullOrWhiteSpace(Recipe.Name)){
-            throw new InvalidDataException("画面の編集データに名前がありません。");
+            throw new InvalidDataException(T("画面の編集データに名前がありません。","The screen edit data has no name.","Los datos de edición de la pantalla no tienen nombre.","画面编辑数据没有名称。","화면 편집 데이터에 이름이 없습니다."));
         }
         return Recipe;
     }
@@ -120,7 +121,7 @@ public sealed class DccUiHudRecipe{
         "action_hud" or "actionhud" or "hud"=>DccUiPreset.ActionHud,
         "dialogue" or "dialoguewindow" or "dialogue_window" or "会話"=>DccUiPreset.DialogueWindow,
         "inventory" or "inventorymenu" or "inventory_menu" or "インベントリ"=>DccUiPreset.InventoryMenu,
-        _=>throw new InvalidOperationException($"画面の見本「{Preset}」はありません。title、action_hud、dialogue、inventory のどれかを指定してください。")
+        _=>throw new InvalidOperationException(T($"画面の見本「{Preset}」はありません。title、action_hud、dialogue、inventory のどれかを指定してください。",$"There is no screen sample “{Preset}”. Specify title, action_hud, dialogue or inventory.",$"No existe la muestra de pantalla «{Preset}». Indique title, action_hud, dialogue o inventory.",$"没有画面样本“{Preset}”。请指定 title、action_hud、dialogue 或 inventory。",$"화면 견본 ‘{Preset}’이(가) 없습니다. title, action_hud, dialogue, inventory 중 하나를 지정하세요."))
     };
 
     public static DccUiHudRecipe CreatePreset(DccUiPreset Preset,string? CustomName=null)=>Preset switch{

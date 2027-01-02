@@ -1,4 +1,5 @@
 using System.Globalization;
+using static AIGameEngine.Contracts.UiText;
 
 namespace AIGameEngine.Authoring.Dcc;
 
@@ -15,8 +16,8 @@ public static partial class DccAiCommandService{
 
     /// <summary>文の指示で使える機能の一覧。</summary>
     public static string DescribeCommands()=>string.Join("\n",DccAiFeature.All.Select(static Feature=>Feature.Help()))
-        +"\n/dcc undo、/dcc redo、/dcc undo-ai：道具の履歴を戻す、やり直す、AI の変更を取り消す"
-        +"\n書き方: /dcc 機能 名前 種類 指定=値。シーンに置くかは place=yes か place=no で選べます。";
+        +T("\n/dcc undo、/dcc redo、/dcc undo-ai：道具の履歴を戻す、やり直す、AI の変更を取り消す","\n/dcc undo, /dcc redo, /dcc undo-ai: undo or redo the tool history, or undo AI changes","\n/dcc undo, /dcc redo, /dcc undo-ai: deshacer o rehacer el historial de herramientas, o deshacer cambios de la IA","\n/dcc undo、/dcc redo、/dcc undo-ai：撤销、重做工具历史，取消 AI 的更改","\n/dcc undo, /dcc redo, /dcc undo-ai: 도구 기록 되돌리기, 다시 실행, AI 변경 취소")
+        +T("\n書き方: /dcc 機能 名前 種類 指定=値。シーンに置くかは place=yes か place=no で選べます。","\nFormat: /dcc feature name kind option=value. Choose whether to place it in the scene with place=yes or place=no.","\nFormato: /dcc función nombre tipo opción=valor. Elige si colocarlo en la escena con place=yes o place=no.","\n写法: /dcc 功能 名称 种类 指定=值。用 place=yes 或 place=no 选择是否放入场景。","\n작성법: /dcc 기능 이름 종류 지정=값. 씬에 배치할지는 place=yes 또는 place=no로 고릅니다.");
 
     /// <summary>履歴や画面に出す、機能の名前。</summary>
     public static string LabelOf(DccAiCommandKind Kind)=>DccAiFeature.All.FirstOrDefault(Feature=>Feature.Kind==Kind)?.Label??Kind.ToString();
@@ -147,14 +148,15 @@ public static partial class DccAiCommandService{
     private static float Number(DccAiParsedCommand Command,string Key,float Fallback,float Minimum,float Maximum){
         if(Command.Options?.GetValueOrDefault(Key) is not {} Written){return Fallback;}
         if(!float.TryParse(Written,NumberStyles.Float,CultureInfo.InvariantCulture,out var Value)||!(Value>=Minimum&&Value<=Maximum)){
-            throw new InvalidOperationException(string.Create(CultureInfo.InvariantCulture,$"{LabelOf(Command.Kind)}の {Key} は {Minimum} から {Maximum} までの数にしてください。指定された値: {Written}"));
+            var (Least,Most)=(Minimum.ToString(CultureInfo.InvariantCulture),Maximum.ToString(CultureInfo.InvariantCulture));
+            throw new InvalidOperationException(T($"{LabelOf(Command.Kind)}の {Key} は {Least} から {Most} までの数にしてください。指定された値: {Written}",$"{Key} of {LabelOf(Command.Kind)} must be a number from {Least} to {Most}. Given: {Written}",$"{Key} de {LabelOf(Command.Kind)} debe ser un número de {Least} a {Most}. Valor indicado: {Written}",$"{LabelOf(Command.Kind)}的 {Key} 请设为 {Least} 到 {Most} 的数。指定的值: {Written}",$"{LabelOf(Command.Kind)}의 {Key}은(는) {Least}에서 {Most}까지의 수로 하세요. 지정한 값: {Written}"));
         }
         return Value;
     }
 
     private static int Whole(DccAiParsedCommand Command,string Key,int Fallback,int Minimum,int Maximum){
         var Value=Number(Command,Key,Fallback,Minimum,Maximum);
-        if(Value!=MathF.Truncate(Value)){throw new InvalidOperationException($"{LabelOf(Command.Kind)}の {Key} は整数にしてください。指定された値: {Value.ToString(CultureInfo.InvariantCulture)}");}
+        if(Value!=MathF.Truncate(Value)){throw new InvalidOperationException(T($"{LabelOf(Command.Kind)}の {Key} は整数にしてください。指定された値: {Value.ToString(CultureInfo.InvariantCulture)}",$"{Key} of {LabelOf(Command.Kind)} must be an integer. Given: {Value.ToString(CultureInfo.InvariantCulture)}",$"{Key} de {LabelOf(Command.Kind)} debe ser un entero. Valor indicado: {Value.ToString(CultureInfo.InvariantCulture)}",$"{LabelOf(Command.Kind)}的 {Key} 请设为整数。指定的值: {Value.ToString(CultureInfo.InvariantCulture)}",$"{LabelOf(Command.Kind)}의 {Key}은(는) 정수로 하세요. 지정한 값: {Value.ToString(CultureInfo.InvariantCulture)}"));}
         return (int)Value;
     }
 }

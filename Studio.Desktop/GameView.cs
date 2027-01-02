@@ -3,6 +3,7 @@ using System.IO.MemoryMappedFiles;
 using AIGameEngine.Authoring;
 using AIGameEngine.Editor;
 using AIGameEngine.Contracts;
+using static AIGameEngine.Contracts.UiText;
 
 namespace AIGameEngine.Studio;
 
@@ -107,7 +108,7 @@ internal sealed class GameView:IDisposable{
         finally{this.Client=null;}
     }
     private void Work(){
-        if(!OperatingSystem.IsWindows()){throw new PlatformNotSupportedException("ゲームと同じ表示には Windows が必要です。");}
+        if(!OperatingSystem.IsWindows()){throw new PlatformNotSupportedException(T("ゲームと同じ表示には Windows が必要です。","The same view as the game requires Windows.","La vista como en el juego requiere Windows.","与游戏相同的显示需要 Windows。","게임과 같은 표시에는 Windows가 필요합니다."));}
         var Name="AIGameEngine.View."+Guid.NewGuid().ToString("N");
         using var Memory=MemoryMappedFile.CreateNew(Name,RenderPreviewHostProtocol.MaximumImagePixels*4L);
         using var View=Memory.CreateViewAccessor();

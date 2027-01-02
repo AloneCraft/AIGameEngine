@@ -2,6 +2,7 @@ using System.Numerics;
 using AIGameEngine.Rendering;
 using AIGameEngine.Runtime.Windows;
 using AIGameEngine.Ui;
+using static AIGameEngine.Contracts.UiText;
 
 namespace AIGameEngine.Authoring.Dcc;
 
@@ -86,7 +87,7 @@ internal sealed class DccUiHudFiles:IUiAssets{
     /// <summary>使う字体を決める。指定があればそれを使い、無ければ字が全部そろっている物を選ぶ。</summary>
     internal string ChooseFont(string Written,string Letters){
         if(Written.Length>0){
-            if(!this.Exists(Written)){throw new InvalidOperationException($"字体「{Written}」がゲームにありません。字体を「自動」にするか、ある物を選んでください。");}
+            if(!this.Exists(Written)){throw new InvalidOperationException(T($"字体「{Written}」がゲームにありません。字体を「自動」にするか、ある物を選んでください。",$"The game has no font “{Written}”. Set the font to “Auto” or pick an existing one.",$"El juego no tiene la fuente «{Written}». Ponga la fuente en «Automática» o elija una existente.",$"游戏中没有字体“{Written}”。请将字体设为“自动”或选择现有字体。",$"게임에 글꼴 ‘{Written}’이(가) 없습니다. 글꼴을 ‘자동’으로 하거나 있는 것을 고르세요."));}
             return Written;
         }
         foreach(var Own in FontsIn(this.GameDirectory)){
@@ -100,7 +101,7 @@ internal sealed class DccUiHudFiles:IUiAssets{
             this.Fonts.Remove(Served);
             return Served;
         }
-        throw new InvalidOperationException("日本語を出せる字体がありません。エンジンの Cge font で作った .cgefont を、ゲームの Assets/Fonts に入れてください。");
+        throw new InvalidOperationException(T("日本語を出せる字体がありません。エンジンの Cge font で作った .cgefont を、ゲームの Assets/Fonts に入れてください。","There is no font that can show Japanese. Put a .cgefont made with the engine's Cge font into the game's Assets/Fonts.","No hay ninguna fuente que muestre japonés. Ponga en Assets/Fonts del juego un .cgefont creado con Cge font del motor.","没有可显示日语的字体。请将用引擎的 Cge font 制作的 .cgefont 放入游戏的 Assets/Fonts。","일본어를 표시할 수 있는 글꼴이 없습니다. 엔진의 Cge font로 만든 .cgefont를 게임의 Assets/Fonts에 넣으세요."));
     }
     /// <summary>文をゲームの画面に出す字体を用意する。ゲームになければ、エンジンの持つ日本語の字体を写す。</summary>
     /// <param name="Note">字が出ないときの知らせ。なければ空。</param>
@@ -116,11 +117,11 @@ internal sealed class DccUiHudFiles:IUiAssets{
             // 字が全部そろう字体はない。ある物を使い、出ない字を知らせる。
         }
         if(FontsIn(GameDirectory) is not [var Own,..]){
-            Note="字体（.cgefont）が Assets にないため、ゲームの画面に文は出ません。日本語の字体を Assets に入れて、もう一度置いてください";
+            Note=T("字体（.cgefont）が Assets にないため、ゲームの画面に文は出ません。日本語の字体を Assets に入れて、もう一度置いてください","There is no font (.cgefont) in Assets, so no text will appear on the game screen. Add a Japanese font to Assets and place it again","No hay fuente (.cgefont) en Assets, así que no saldrá texto en la pantalla. Añada una fuente japonesa a Assets y vuelva a colocarla","Assets 中没有字体（.cgefont），游戏画面不会显示文字。请将日语字体放入 Assets 后重新放置","Assets에 글꼴(.cgefont)이 없어 게임 화면에 글이 나오지 않습니다. 일본어 글꼴을 Assets에 넣고 다시 배치하세요");
             return "";
         }
         var Missing=Files.MissingLetters(Own,Letters);
-        Note=$"字体「{Own}」には、次の字がないため、ゲームの画面に出ません。「{string.Concat(Missing.EnumerateRunes().Take(20))}」";
+        Note=T($"字体「{Own}」には、次の字がないため、ゲームの画面に出ません。「{string.Concat(Missing.EnumerateRunes().Take(20))}」",$"Font “{Own}” lacks the following characters, so they will not appear on the game screen. “{string.Concat(Missing.EnumerateRunes().Take(20))}”",$"La fuente «{Own}» carece de estos caracteres, así que no aparecerán en pantalla. «{string.Concat(Missing.EnumerateRunes().Take(20))}»",$"字体“{Own}”缺少以下字符，游戏画面中不会显示。“{string.Concat(Missing.EnumerateRunes().Take(20))}”",$"글꼴 ‘{Own}’에 다음 글자가 없어 게임 화면에 나오지 않습니다. ‘{string.Concat(Missing.EnumerateRunes().Take(20))}’");
         return Own;
     }
     /// <summary>エンジンと一緒に配られる見本のゲームから、自由に使える日本語の字体と、その許諾の文を探す。</summary>

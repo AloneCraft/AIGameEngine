@@ -1,6 +1,7 @@
 using System.Numerics;
 using System.Text.Json.Nodes;
 using AIGameEngine.Studio;
+using static AIGameEngine.Contracts.UiText;
 
 namespace AIGameEngine.Authoring.Dcc;
 
@@ -43,7 +44,7 @@ public static class DccFoliageScene{
         var Files=DccFoliageFiles.Of(Recipe);
         var (World,Scene)=Ground(Doc.Text,Recipe,GameDirectory);
         Scattered=DccFoliageScatter.Scatter(Recipe,World,Scene);
-        if(Scattered.Spots.Count==0){throw new InvalidOperationException("植えられる所がありません。"+string.Join("、",Scattered.Skipped)+"は植えません。場所か坂の条件を変えてください。");}
+        if(Scattered.Spots.Count==0){throw new InvalidOperationException(T("植えられる所がありません。","There is nowhere to plant. ","No hay ningún sitio donde plantar. ","没有可种植的地方。","심을 수 있는 곳이 없습니다. ")+string.Join(T("、",", ",", ","、",", "),Scattered.Skipped)+T("は植えません。場所か坂の条件を変えてください。"," were excluded. Change the location or slope conditions."," quedaron excluidos. Cambia el lugar o las condiciones de pendiente.","不会种植。请更改位置或坡度条件。","에는 심지 않습니다. 장소나 경사 조건을 바꾸세요."));}
         var Model=DccFoliageGenerator.Generate(Recipe);
         var First=FirstPlace(Find(Doc.Text,Files).World,Scene);
         List<JsonObject> Parts=[
@@ -69,9 +70,9 @@ public static class DccFoliageScene{
     /// <summary>置いた結果の文。</summary>
     public static string Describe(DccFoliageScatterResult Scattered){
         ArgumentNullException.ThrowIfNull(Scattered);
-        var Text=$"{Scattered.Spots.Count} 本";
-        if(!Scattered.HasGround){Text+="（当たりのある地面がないため、高さ 0 に置きました）";}
-        if(Scattered.Skipped.Count>0){Text+="（"+string.Join("、",Scattered.Skipped)+"には植えていません）";}
+        var Text=T($"{Scattered.Spots.Count} 本",$"{Scattered.Spots.Count} trees",$"{Scattered.Spots.Count} árboles",$"{Scattered.Spots.Count} 棵",$"{Scattered.Spots.Count}그루");
+        if(!Scattered.HasGround){Text+=T("（当たりのある地面がないため、高さ 0 に置きました）"," (there is no ground with collision, so they were placed at height 0)"," (no hay suelo con colisión, así que se colocaron a altura 0)","（没有带碰撞的地面，因此放在高度 0 处）","(충돌이 있는 지면이 없어 높이 0에 배치했습니다)");}
+        if(Scattered.Skipped.Count>0){Text+=T("（"," (not planted: "," (sin plantar: ","（未种植：","(심지 않은 곳: ")+string.Join(T("、",", ",", ","、",", "),Scattered.Skipped)+T("には植えていません）",")",")","）",")");}
         return Text;
     }
 
@@ -79,7 +80,7 @@ public static class DccFoliageScene{
 
     /// <summary>置いてある森と、その場所。置いていなければ、シーンの一番外の物の場所。</summary>
     private static (JsonObject? Node,Matrix4x4 World) Find(string SceneText,DccFoliageFiles Files){
-        var Root=JsonNode.Parse(SceneText)?["root"]?.AsObject()??throw new InvalidDataException("シーンにルートがありません。");
+        var Root=JsonNode.Parse(SceneText)?["root"]?.AsObject()??throw new InvalidDataException(T("シーンにルートがありません。","The scene has no root.","La escena no tiene raíz.","场景没有根节点。","씬에 루트가 없습니다."));
         var Home=ScenePreviewGeometry.WorldOf(ScenePreviewGeometry.ComponentsOf(Root),Matrix4x4.Identity);
         (JsonObject?,Matrix4x4) Look(JsonObject Node,Matrix4x4 World){
             if(IsSame(Node,Files)){return (Node,World);}

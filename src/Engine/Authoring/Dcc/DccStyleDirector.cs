@@ -1,3 +1,4 @@
+using static AIGameEngine.Contracts.UiText;
 namespace AIGameEngine.Authoring.Dcc;
 
 public sealed record DccStyleGuide(
@@ -19,7 +20,7 @@ public sealed record DccStyleGuide(
     /// <summary>下限が上限を越えていれば断る。</summary>
     public void Validate(){
         if(this.MinSaturation>this.MaxSaturation||this.MinLuminance>this.MaxLuminance||this.MinOutlineWidthMm>this.MaxOutlineWidthMm||this.MinLoudnessLufs>this.MaxLoudnessLufs||this.MinReverbWet>this.MaxReverbWet){
-            throw new InvalidOperationException("基準の下限が、上限より大きくなっています。");
+            throw new InvalidOperationException(T("基準の下限が、上限より大きくなっています。","The lower limit of the guide is greater than the upper limit.","El límite inferior de la guía es mayor que el superior.","基准的下限大于上限。","기준의 하한이 상한보다 큽니다."));
         }
     }
 }
@@ -71,17 +72,17 @@ public static class DccStyleDirector{
         }
         var Actual=Value.Value;
         if(Actual<Min||Actual>Max){
-            Violations.Add(new DccStyleViolation(Metric,Actual,Min,Max,$"{Describe(Metric)} {Actual:0.##} が、基準の {Min:0.##}～{Max:0.##} を{(Actual<Min?"下回ります":"上回ります")}。"));
+            Violations.Add(new DccStyleViolation(Metric,Actual,Min,Max,T($"{Describe(Metric)} {Actual:0.##} が、基準の {Min:0.##}～{Max:0.##} を{(Actual<Min?T("下回ります","is below","está por debajo de","低于","보다 낮습니다"):T("上回ります","is above","está por encima de","高于","보다 높습니다"))}。",$"{Describe(Metric)} {Actual:0.##} {(Actual<Min?T("下回ります","is below","está por debajo de","低于","보다 낮습니다"):T("上回ります","is above","está por encima de","高于","보다 높습니다"))} the guide range {Min:0.##}–{Max:0.##}.",$"{Describe(Metric)}: {Actual:0.##} {(Actual<Min?T("下回ります","is below","está por debajo de","低于","보다 낮습니다"):T("上回ります","is above","está por encima de","高于","보다 높습니다"))} el rango de la guía {Min:0.##}–{Max:0.##}.",$"{Describe(Metric)} 的{Actual:0.##}{(Actual<Min?T("下回ります","is below","está por debajo de","低于","보다 낮습니다"):T("上回ります","is above","está por encima de","高于","보다 높습니다"))}基准范围 {Min:0.##}～{Max:0.##}。",$"{Describe(Metric)}의 {Actual:0.##}이(가) 기준 {Min:0.##}～{Max:0.##}{(Actual<Min?T("下回ります","is below","está por debajo de","低于","보다 낮습니다"):T("上回ります","is above","está por encima de","高于","보다 높습니다"))}.")));
         }
     }
 
     private static string Describe(string Metric)=>Metric switch{
-        "Saturation"=>"鮮やかさ",
-        "Luminance"=>"明るさ",
-        "OutlineWidthMm"=>"輪郭線の太さ[mm]",
-        "DetailDensityPerMeter"=>"細かさ[個/m]",
-        "LoudnessLufs"=>"音の大きさ[LUFS]",
-        _=>"響きの量",
+        "Saturation"=>T("鮮やかさ","Saturation","Saturación","鲜艳度","채도"),
+        "Luminance"=>T("明るさ","Luminance","Luminosidad","亮度","밝기"),
+        "OutlineWidthMm"=>T("輪郭線の太さ[mm]","Outline width [mm]","Grosor del contorno [mm]","轮廓线粗细[mm]","윤곽선 굵기[mm]"),
+        "DetailDensityPerMeter"=>T("細かさ[個/m]","Detail density [per m]","Densidad de detalle [por m]","细节密度[个/m]","세밀함[개/m]"),
+        "LoudnessLufs"=>T("音の大きさ[LUFS]","Loudness [LUFS]","Volumen [LUFS]","音量[LUFS]","음량[LUFS]"),
+        _=>T("響きの量","Reverb amount","Cantidad de reverberación","混响量","잔향 양"),
     };
 
     private static double? ClampOptional(double? Value,double Min,double Max){

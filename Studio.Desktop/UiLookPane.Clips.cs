@@ -1,5 +1,6 @@
 using System.Globalization;
 using AIGameEngine.Ui;
+using static AIGameEngine.Contracts.UiText;
 
 namespace AIGameEngine.Studio;
 
@@ -8,7 +9,7 @@ namespace AIGameEngine.Studio;
 /// 鍵は [時刻, 値] の組。
 /// </summary>
 internal sealed partial class UiLookPane{
-    private const string ClipPrefix="時間割 ";
+    private static string ClipPrefix=>T("時間割 ","Timeline clip ","Clip temporal ","时间轨 ","시간표 ");
     private static string? ClipOf(string Target){
         if(!Target.StartsWith(ClipPrefix,StringComparison.Ordinal)){return null;}
         return Target[ClipPrefix.Length..];
@@ -21,7 +22,7 @@ internal sealed partial class UiLookPane{
         if(Node.Find("tracks") is not {} Tracks){return;}
         for(var Index=0;Index<Tracks.Items.Count;Index++){
             var Track=Tracks.Items[Index];
-            var Title=Track.Find("target")?.Text+" の "+Track.Find("property")?.Text;
+            var Title=Track.Find("target")?.Text+T(" の "," · "," · "," 的 ","의 ")+Track.Find("property")?.Text;
             this.Rows.Children.Add(new TextBlock{Text=Title,Margin=new Thickness(0,6,0,0),TextWrapping=TextWrapping.Wrap});
             if(Track.Find("keys") is not {} Keys){continue;}
             for(var Key=0;Key<Keys.Items.Count;Key++){
@@ -31,14 +32,14 @@ internal sealed partial class UiLookPane{
         }
     }
     private Grid KeyRow(string Target,string Clip,int Track,int Key,UiJsonNode Node){
-        var Name=Target+" の "+Track+" 番の鍵 "+Key;
+        var Name=T($"{Target} の {Track} 番の鍵 {Key}",$"{Target} track {Track} key {Key}",$"{Target} pista {Track} clave {Key}",$"{Target} 的第 {Track} 轨关键帧 {Key}",$"{Target}의 {Track}번 키 {Key}");
         object[] Path=["clips",Clip,"tracks",Track,"keys",Key];
         var Row=new Grid{ColumnSpacing=UiScale.Gap};
         foreach(var Width in new[]{new GridLength(UiScale.Size(64)),new GridLength(1,GridUnitType.Star),GridLength.Auto,GridLength.Auto}){Row.ColumnDefinitions.Add(new(){Width=Width});}
-        Put(this.ValueBox(Target,Name+" の時刻",[..Path,0],this.TextOf(Node.Items[0])),0);
-        Put(this.ValueBox(Target,Name+" の値",[..Path,1],this.TextOf(Node.Items[1])),1);
-        Put(Ui.IconButton("plus","この後に鍵を足す",()=>this.AddKey(Target,Clip,Track,Key)),2);
-        Put(Ui.IconButton("close","この鍵を消す",()=>this.RemoveKey(Target,Clip,Track,Key)),3);
+        Put(this.ValueBox(Target,Name+T(" の時刻"," time"," tiempo"," 的时刻","의 시각"),[..Path,0],this.TextOf(Node.Items[0])),0);
+        Put(this.ValueBox(Target,Name+T(" の値"," value"," valor"," 的值","의 값"),[..Path,1],this.TextOf(Node.Items[1])),1);
+        Put(Ui.IconButton("plus",T("この後に鍵を足す","Add key after this","Añadir clave después","在此后添加关键帧","이 뒤에 키 추가"),()=>this.AddKey(Target,Clip,Track,Key)),2);
+        Put(Ui.IconButton("close",T("この鍵を消す","Delete this key","Borrar esta clave","删除此关键帧","이 키 삭제"),()=>this.RemoveKey(Target,Clip,Track,Key)),3);
         return Row;
         void Put(FrameworkElement Item,int Column){
             Grid.SetColumn(Item,Column);

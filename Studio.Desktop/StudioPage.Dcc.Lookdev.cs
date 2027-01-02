@@ -1,6 +1,7 @@
 using AIGameEngine.Authoring.Dcc;
 using Microsoft.UI.Xaml.Automation;
 using SkiaSharp;
+using static AIGameEngine.Contracts.UiText;
 
 namespace AIGameEngine.Studio;
 
@@ -34,23 +35,23 @@ internal sealed class DccLookdevPane:UserControl{
         this.RegisterTimelineKeys=RegisterTimelineKeys;
         this.BranchPresetsToMultiverse=BranchPresetsToMultiverse;
         this.SaveLookdev=SaveLookdev;
-        this.Bar=new DccRecipeBar("天候",GameDirectory,"Assets/Lookdev",".lookdev.json","GoldenSunset",
+        this.Bar=new DccRecipeBar(T("天候","Weather","Clima","天气","날씨"),GameDirectory,"Assets/Lookdev",".lookdev.json","GoldenSunset",
             Json=>this.Show(DccLookdevSettings.ReadJson(Json)),()=>this.Show(DccLookdevSettings.CreatePreset(DccTimeOfDayPreset.Sunset)),Notify);
 
         var TopBar=new StackPanel{Orientation=Orientation.Horizontal,Spacing=UiScale.Gap};
-        TopBar.Children.Add(Ui.Button("light","朝",()=>this.ApplyPreset(DccTimeOfDayPreset.Morning)));
-        TopBar.Children.Add(Ui.Button("light","昼",()=>this.ApplyPreset(DccTimeOfDayPreset.Noon)));
-        TopBar.Children.Add(Ui.Button("sky","夕景",()=>this.ApplyPreset(DccTimeOfDayPreset.Sunset)));
-        TopBar.Children.Add(Ui.Button("material","雨夜",()=>this.ApplyPreset(DccTimeOfDayPreset.RainyNight)));
-        TopBar.Children.Add(Ui.Button("flow","3案をマルチバース比較",()=>{
+        TopBar.Children.Add(Ui.Button("light",T("朝","Morning","Mañana","早晨","아침"),()=>this.ApplyPreset(DccTimeOfDayPreset.Morning)));
+        TopBar.Children.Add(Ui.Button("light",T("昼","Noon","Mediodía","中午","낮"),()=>this.ApplyPreset(DccTimeOfDayPreset.Noon)));
+        TopBar.Children.Add(Ui.Button("sky",T("夕景","Sunset","Atardecer","黄昏","노을"),()=>this.ApplyPreset(DccTimeOfDayPreset.Sunset)));
+        TopBar.Children.Add(Ui.Button("material",T("雨夜","Rainy night","Noche lluviosa","雨夜","비 오는 밤"),()=>this.ApplyPreset(DccTimeOfDayPreset.RainyNight)));
+        TopBar.Children.Add(Ui.Button("flow",T("3案をマルチバース比較","Compare 3 variants","Comparar 3 variantes","3 个方案分支比较","3개 안 비교"),()=>{
             this.BranchPresetsToMultiverse([
                 DccLookdevSettings.CreatePreset(DccTimeOfDayPreset.Noon,"昼案_Noon"),
                 DccLookdevSettings.CreatePreset(DccTimeOfDayPreset.Sunset,"夕景案_Sunset"),
                 DccLookdevSettings.CreatePreset(DccTimeOfDayPreset.RainyNight,"雨夜案_RainyNight")
             ]);
         }));
-        TopBar.Children.Add(Ui.Button("key","タイムラインへキー登録",()=>DccRecipeBar.Attempt(Notify,()=>this.RegisterTimelineKeys(this.Settings))));
-        TopBar.Children.Add(Ui.PrimaryButton("save","Assets保存",this.SaveCurrent));
+        TopBar.Children.Add(Ui.Button("key",T("タイムラインへキー登録","Key to timeline","Registrar en la línea","记录到时间轴","타임라인에 키 등록"),()=>DccRecipeBar.Attempt(Notify,()=>this.RegisterTimelineKeys(this.Settings))));
+        TopBar.Children.Add(Ui.PrimaryButton("save",T("Assets保存","Save to Assets","Guardar en Assets","保存到 Assets","Assets에 저장"),this.SaveCurrent));
 
         var Body=new Grid{ColumnSpacing=UiScale.Gap};
         Body.ColumnDefinitions.Add(new(){Width=new GridLength(1,GridUnitType.Star)});
@@ -104,22 +105,22 @@ internal sealed class DccLookdevPane:UserControl{
     private void SaveCurrent()=>this.Bar.Save(Name=>{
         this.Settings.Name=Name;
         var (Saved,Placed)=this.SaveLookdev(this.Settings);
-        var Where="開いているシーンがないので、シーンには置いていません。";
-        if(Placed){Where="シーンの太陽・空・霧・雲・露出に入れました。Ctrl+S でシーンも保存してください。";}
-        this.SummaryText.Text=$"保存しました · {Saved.RelativePath} · {Where}";
+        var Where=T("開いているシーンがないので、シーンには置いていません。","No scene is open, so nothing was placed.","No hay escena abierta; no se colocó.","没有打开的场景，因此未放入场景。","열린 씬이 없어 씬에 배치하지 않았습니다.");
+        if(Placed){Where=T("シーンの太陽・空・霧・雲・露出に入れました。Ctrl+S でシーンも保存してください。","Applied to the scene's sun, sky, fog, clouds and exposure. Press Ctrl+S to save the scene too.","Aplicado al sol, cielo, niebla, nubes y exposición de la escena. Guarda la escena con Ctrl+S.","已写入场景的太阳、天空、雾、云和曝光。请按 Ctrl+S 同时保存场景。","씬의 태양·하늘·안개·구름·노출에 넣었습니다. Ctrl+S로 씬도 저장하세요.");}
+        this.SummaryText.Text=T($"保存しました · {Saved.RelativePath} · {Where}",$"Saved · {Saved.RelativePath} · {Where}",$"Guardado · {Saved.RelativePath} · {Where}",$"已保存 · {Saved.RelativePath} · {Where}",$"저장했습니다 · {Saved.RelativePath} · {Where}");
         this.Notify(this.SummaryText.Text);
     });
 
     private void RebuildSliders(){
         this.ControlsPanel.Children.Clear();
-        this.ControlsPanel.Children.Add(Ui.Line("sky",$"大気・天候（{this.Settings.Preset}）"));
-        this.ControlsPanel.Children.Add(MakeSlider("時刻 (0-24h)",0,24,this.Settings.HourOfDay,V=>{this.Settings.HourOfDay=(float)V;this.Edited();}));
-        this.ControlsPanel.Children.Add(MakeSlider("太陽方位 (°)",0,360,this.Settings.SunAzimuthDegrees,V=>{this.Settings.SunAzimuthDegrees=(float)V;this.Edited();}));
-        this.ControlsPanel.Children.Add(MakeSlider("霧の濃さ",0,1,this.Settings.FogDensity,V=>{this.Settings.FogDensity=(float)V;this.Edited();}));
-        this.ControlsPanel.Children.Add(MakeSlider("雲量",0,1,this.Settings.CloudCoverage,V=>{this.Settings.CloudCoverage=(float)V;this.Edited();}));
-        this.ControlsPanel.Children.Add(MakeSlider("光のにじみ",0,1.5,this.Settings.BloomIntensity,V=>{this.Settings.BloomIntensity=(float)V;this.Edited();}));
-        this.ControlsPanel.Children.Add(MakeSlider("露出 (EV)",-2.0,2.0,this.Settings.ExposureEv,V=>{this.Settings.ExposureEv=(float)V;this.Edited();}));
-        this.ControlsPanel.Children.Add(MakeSlider("雨の強さ",0,1,this.Settings.RainIntensity,V=>{this.Settings.RainIntensity=(float)V;this.Edited();}));
+        this.ControlsPanel.Children.Add(Ui.Line("sky",T($"大気・天候（{this.Settings.Preset}）",$"Atmosphere and weather ({this.Settings.Preset})",$"Atmósfera y clima ({this.Settings.Preset})",$"大气与天气（{this.Settings.Preset}）",$"대기·날씨({this.Settings.Preset})")));
+        this.ControlsPanel.Children.Add(MakeSlider(T("時刻 (0-24h)","Time of day (0-24h)","Hora (0-24h)","时刻 (0-24h)","시각 (0-24h)"),0,24,this.Settings.HourOfDay,V=>{this.Settings.HourOfDay=(float)V;this.Edited();}));
+        this.ControlsPanel.Children.Add(MakeSlider(T("太陽方位 (°)","Sun azimuth (°)","Azimut solar (°)","太阳方位 (°)","태양 방위 (°)"),0,360,this.Settings.SunAzimuthDegrees,V=>{this.Settings.SunAzimuthDegrees=(float)V;this.Edited();}));
+        this.ControlsPanel.Children.Add(MakeSlider(T("霧の濃さ","Fog density","Densidad de niebla","雾浓度","안개 농도"),0,1,this.Settings.FogDensity,V=>{this.Settings.FogDensity=(float)V;this.Edited();}));
+        this.ControlsPanel.Children.Add(MakeSlider(T("雲量","Cloud cover","Nubosidad","云量","구름 양"),0,1,this.Settings.CloudCoverage,V=>{this.Settings.CloudCoverage=(float)V;this.Edited();}));
+        this.ControlsPanel.Children.Add(MakeSlider(T("光のにじみ","Bloom","Resplandor","光晕","블룸"),0,1.5,this.Settings.BloomIntensity,V=>{this.Settings.BloomIntensity=(float)V;this.Edited();}));
+        this.ControlsPanel.Children.Add(MakeSlider(T("露出 (EV)","Exposure (EV)","Exposición (EV)","曝光 (EV)","노출 (EV)"),-2.0,2.0,this.Settings.ExposureEv,V=>{this.Settings.ExposureEv=(float)V;this.Edited();}));
+        this.ControlsPanel.Children.Add(MakeSlider(T("雨の強さ","Rain intensity","Intensidad de lluvia","雨量","비 세기"),0,1,this.Settings.RainIntensity,V=>{this.Settings.RainIntensity=(float)V;this.Edited();}));
     }
 
     private void Edited(){
@@ -202,8 +203,8 @@ internal sealed class DccLookdevPane:UserControl{
         }
 
         this.PreviewImage.Source=StudioPage.ToBitmap(Bitmap);
-        var RainNote=this.Settings.RainIntensity>=0.02f?" · 雨は、保存してゲームを動かすと降ります":"";
-        this.SummaryText.Text=$"{this.Settings.HourOfDay:0.0} 時 / 太陽の高さ {Eval.SunElevationDegrees:0.0}° / 太陽の強さ {Eval.SunIntensity:0.00} / 霧 {this.Settings.FogDensity:0.00} / 露出 {this.Settings.ExposureEv:+0.0;-0.0;0.0} EV · 左の絵は見本です{RainNote}";
+        var RainNote=this.Settings.RainIntensity>=0.02f?T(" · 雨は、保存してゲームを動かすと降ります"," · Rain falls once saved and the game runs"," · La lluvia se ve al guardar y ejecutar el juego"," · 保存并运行游戏后才会下雨"," · 비는 저장하고 게임을 실행하면 내립니다"):"";
+        this.SummaryText.Text=T($"{this.Settings.HourOfDay:0.0} 時 / 太陽の高さ {Eval.SunElevationDegrees:0.0}° / 太陽の強さ {Eval.SunIntensity:0.00} / 霧 {this.Settings.FogDensity:0.00} / 露出 {this.Settings.ExposureEv:+0.0;-0.0;0.0} EV · 左の絵は見本です{RainNote}",$"{this.Settings.HourOfDay:0.0} h / sun elevation {Eval.SunElevationDegrees:0.0}° / sun intensity {Eval.SunIntensity:0.00} / fog {this.Settings.FogDensity:0.00} / exposure {this.Settings.ExposureEv:+0.0;-0.0;0.0} EV · The left image is a sample{RainNote}",$"{this.Settings.HourOfDay:0.0} h / altura solar {Eval.SunElevationDegrees:0.0}° / intensidad {Eval.SunIntensity:0.00} / niebla {this.Settings.FogDensity:0.00} / exposición {this.Settings.ExposureEv:+0.0;-0.0;0.0} EV · La imagen izquierda es una muestra{RainNote}",$"{this.Settings.HourOfDay:0.0} 时 / 太阳高度 {Eval.SunElevationDegrees:0.0}° / 太阳强度 {Eval.SunIntensity:0.00} / 雾 {this.Settings.FogDensity:0.00} / 曝光 {this.Settings.ExposureEv:+0.0;-0.0;0.0} EV · 左图为示意{RainNote}",$"{this.Settings.HourOfDay:0.0}시 / 태양 높이 {Eval.SunElevationDegrees:0.0}° / 태양 세기 {Eval.SunIntensity:0.00} / 안개 {this.Settings.FogDensity:0.00} / 노출 {this.Settings.ExposureEv:+0.0;-0.0;0.0} EV · 왼쪽 그림은 예시입니다{RainNote}");
     }
 
     private static StackPanel MakeSlider(string Label,double Min,double Max,double Value,Action<double> Changed){

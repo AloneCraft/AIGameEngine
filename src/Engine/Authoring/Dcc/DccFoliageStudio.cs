@@ -1,4 +1,5 @@
 using System.Text.Json;
+using static AIGameEngine.Contracts.UiText;
 
 namespace AIGameEngine.Authoring.Dcc;
 
@@ -52,7 +53,7 @@ public sealed class DccFoliageRecipe{
     public static DccFoliageRecipe ReadJson(string Json){
         ArgumentNullException.ThrowIfNull(Json);
         return JsonSerializer.Deserialize(Json,DccRecipeJsonContext.Default.DccFoliageRecipe)
-            ??throw new InvalidDataException("植物の編集データではありません。");
+            ??throw new InvalidDataException(T("植物の編集データではありません。","This is not plant edit data.","No son datos de edición de una planta.","不是植物的编辑数据。","식물 편집 데이터가 아닙니다."));
     }
 
     /// <summary>見本から作る。散らし方の番号は名前から決め、別の名前の植物が同じ場所に重ならないようにする。</summary>
@@ -86,7 +87,7 @@ public sealed class DccFoliageRecipe{
                 Kind=DccFoliageKind.OakTree,Season=DccSeasonKind.Autumn,
                 HeightMeters=4.6f,CanopyRadiusMeters=2.0f,BranchCount=5,WindSpeedMps=3.5f
             },
-            _=>throw new ArgumentException($"植物の見本「{Preset}」はありません。oak、pine、sakura、bush のどれかを指定してください。",nameof(Preset))
+            _=>throw new ArgumentException(T($"植物の見本「{Preset}」はありません。oak、pine、sakura、bush のどれかを指定してください。",$"There is no plant sample “{Preset}”. Specify oak, pine, sakura, or bush.",$"No existe la muestra de planta “{Preset}”. Indica oak, pine, sakura o bush.",$"没有植物示例“{Preset}”。请指定 oak、pine、sakura、bush 之一。",$"식물 견본 '{Preset}'은(는) 없습니다. oak, pine, sakura, bush 중 하나를 지정하세요."),nameof(Preset))
         };
     }
 }

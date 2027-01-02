@@ -1,3 +1,4 @@
+using static AIGameEngine.Contracts.UiText;
 namespace AIGameEngine.Authoring.Dcc;
 
 public enum DccMainTab{
@@ -44,27 +45,27 @@ public interface IExternalGenerator{
 }
 
 public sealed class DccUiShellState{
-    private static readonly DccToolCommand[] Catalog=[
-        new("scene.move","移動",DccSelectionKind.SceneObject),
-        new("scene.rotate","回転",DccSelectionKind.SceneObject),
-        new("scene.scale","拡縮",DccSelectionKind.SceneObject),
-        new("geo.sculpt","粘土スカルプト",DccSelectionKind.Geometry3D),
-        new("geo.curve","カーブ描画",DccSelectionKind.Geometry3D),
-        new("geo.csg","パーツ合体・くり抜き",DccSelectionKind.Geometry3D),
-        new("mat.layer-add","材質レイヤーを追加",DccSelectionKind.Material),
-        new("mat.open-graph","材質グラフを開く",DccSelectionKind.Material),
-        new("pixel.brush","ドット筆",DccSelectionKind.Pixel2D),
-        new("pixel.fill","塗りつぶし",DccSelectionKind.Pixel2D),
-        new("pixel.palette","パレット切替",DccSelectionKind.Pixel2D),
-        new("rig.autorig","自動リグ",DccSelectionKind.RigMotion),
-        new("rig.preview-physics","物理プレビュー",DccSelectionKind.RigMotion),
-        new("audio.piano-roll","ピアノロール",DccSelectionKind.Audio),
-        new("audio.hum-to-music","鼻歌から作曲",DccSelectionKind.Audio),
-        new("seq.add-key","キー登録",DccSelectionKind.Sequencer),
-        new("seq.export-video","高画質動画書き出し",DccSelectionKind.Sequencer),
-        new("vfx.particles","パーティクル",DccSelectionKind.VfxPhysics),
-        new("vfx.destruction","破壊物理",DccSelectionKind.VfxPhysics),
-        new("vfx.fluid","流体・水しぶき",DccSelectionKind.VfxPhysics)
+    private static DccToolCommand[] Catalog=>[
+        new("scene.move",T("移動","Move","Mover","移动","이동"),DccSelectionKind.SceneObject),
+        new("scene.rotate",T("回転","Rotate","Rotar","旋转","회전"),DccSelectionKind.SceneObject),
+        new("scene.scale",T("拡縮","Scale","Escalar","缩放","크기"),DccSelectionKind.SceneObject),
+        new("geo.sculpt",T("粘土スカルプト","Clay sculpt","Escultura de arcilla","黏土雕刻","점토 스컬프트"),DccSelectionKind.Geometry3D),
+        new("geo.curve",T("カーブ描画","Draw curve","Dibujar curva","曲线绘制","곡선 그리기"),DccSelectionKind.Geometry3D),
+        new("geo.csg",T("パーツ合体・くり抜き","Merge and cut parts","Unir y recortar piezas","零件合并与挖空","파츠 합치기·파내기"),DccSelectionKind.Geometry3D),
+        new("mat.layer-add",T("材質レイヤーを追加","Add material layer","Añadir capa de material","添加材质层","재질 레이어 추가"),DccSelectionKind.Material),
+        new("mat.open-graph",T("材質グラフを開く","Open material graph","Abrir grafo de material","打开材质图","재질 그래프 열기"),DccSelectionKind.Material),
+        new("pixel.brush",T("ドット筆","Pixel brush","Pincel de píxel","像素画笔","도트 붓"),DccSelectionKind.Pixel2D),
+        new("pixel.fill",T("塗りつぶし","Fill","Relleno","填充","채우기"),DccSelectionKind.Pixel2D),
+        new("pixel.palette",T("パレット切替","Switch palette","Cambiar paleta","切换调色板","팔레트 전환"),DccSelectionKind.Pixel2D),
+        new("rig.autorig",T("自動リグ","Auto rig","Rig automático","自动绑定","자동 리그"),DccSelectionKind.RigMotion),
+        new("rig.preview-physics",T("物理プレビュー","Physics preview","Vista previa de física","物理预览","물리 미리보기"),DccSelectionKind.RigMotion),
+        new("audio.piano-roll",T("ピアノロール","Piano roll","Piano roll","钢琴卷帘","피아노 롤"),DccSelectionKind.Audio),
+        new("audio.hum-to-music",T("鼻歌から作曲","Compose from humming","Componer tarareando","哼唱作曲","콧노래로 작곡"),DccSelectionKind.Audio),
+        new("seq.add-key",T("キー登録","Add key","Añadir clave","添加关键帧","키 등록"),DccSelectionKind.Sequencer),
+        new("seq.export-video",T("高画質動画書き出し","Export high-quality video","Exportar vídeo de alta calidad","导出高画质视频","고화질 동영상 내보내기"),DccSelectionKind.Sequencer),
+        new("vfx.particles",T("パーティクル","Particles","Partículas","粒子","파티클"),DccSelectionKind.VfxPhysics),
+        new("vfx.destruction",T("破壊物理","Destruction physics","Física de destrucción","破坏物理","파괴 물리"),DccSelectionKind.VfxPhysics),
+        new("vfx.fluid",T("流体・水しぶき","Fluids and splashes","Fluidos y salpicaduras","流体与水花","유체·물보라"),DccSelectionKind.VfxPhysics)
     ];
 
     private DccMainTab CurrentTab=DccMainTab.Scene;
@@ -138,10 +139,10 @@ public static class DccExternalGeneratorGateway{
         ArgumentNullException.ThrowIfNull(Generator);
         ArgumentNullException.ThrowIfNull(Request);
         if(!Request.AuthorApproved){
-            throw new UnauthorizedAccessException("送る内容と金額を確かめて、承認してから実行してください。");
+            throw new UnauthorizedAccessException(T("送る内容と金額を確かめて、承認してから実行してください。","Check what is sent and the cost, and approve before running.","Revise el contenido y el coste, y apruebe antes de ejecutar.","请确认发送内容和金额，批准后再执行。","보낼 내용과 금액을 확인하고 승인한 뒤 실행하세요."));
         }
         if(!string.Equals(Generator.ProviderName,Request.ProviderName,StringComparison.Ordinal)){
-            throw new InvalidOperationException($"承認した送り先「{Request.ProviderName}」と、実際の送り先「{Generator.ProviderName}」が違います。");
+            throw new InvalidOperationException(T($"承認した送り先「{Request.ProviderName}」と、実際の送り先「{Generator.ProviderName}」が違います。",$"The approved destination “{Request.ProviderName}” differs from the actual destination “{Generator.ProviderName}”.",$"El destino aprobado «{Request.ProviderName}» difiere del destino real «{Generator.ProviderName}».",$"已批准的发送目标“{Request.ProviderName}”与实际目标“{Generator.ProviderName}”不一致。",$"승인한 보낼 곳 ‘{Request.ProviderName}’과(와) 실제 보낼 곳 ‘{Generator.ProviderName}’이(가) 다릅니다."));
         }
     }
     private static DccAssetProvenance RecordOf(DccExternalGenerationRequest Request,DateTimeOffset NowUtc)=>new(Request.ProviderName,Request.ModelName,Request.Prompt,Request.LicenseTerms,NowUtc);

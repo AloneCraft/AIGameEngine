@@ -1,6 +1,7 @@
 using System.Collections.Immutable;
 using System.Numerics;
 using AIGameEngine.Cooking;
+using static AIGameEngine.Contracts.UiText;
 namespace AIGameEngine.Interchange;
 public static class InterchangeValidator{
     public static ImmutableArray<ImportDiagnostic> Validate(InterchangeDocument Document,bool RequireEngine=false){
@@ -16,10 +17,10 @@ public static class InterchangeValidator{
         }
         if(!float.IsFinite(Document.Space.MetersPerUnit)||Document.Space.MetersPerUnit<=0f){Error("IMP102","MetersPerUnit must be finite and positive.");}
         foreach(var (Kind,Count,Maximum) in new[]{
-            ("部品（ノード）",Document.Nodes.Length,1000000),("形（メッシュ）",Document.Meshes.Length,65535),("材質",Document.Materials.Length,65535),("テクスチャ",Document.Textures.Length,65535),
-            ("動き",Document.Clips.Length,65535),("骨組み",Document.Skeletons.Length,65535),("スキン",Document.Skins.Length,65535),("画像",Document.Images.Length,65535),
-            ("光",Document.Lights.Length,65535),("カメラ",Document.Cameras.Length,65535)}){
-            if(Count>Maximum){Error("IMP803",string.Create(System.Globalization.CultureInfo.InvariantCulture,$"{Kind}が {Count:N0} 個あり、上限の {Maximum:N0} 個を超えています。"));}
+            (T("部品（ノード）","Parts (nodes)","Piezas (nodos)","部件（节点）","부품(노드)"),Document.Nodes.Length,1000000),(T("形（メッシュ）","Shapes (meshes)","Formas (mallas)","形状（网格）","형태(메시)"),Document.Meshes.Length,65535),(T("材質","Materials","Materiales","材质","재질"),Document.Materials.Length,65535),(T("テクスチャ","Textures","Texturas","纹理","텍스처"),Document.Textures.Length,65535),
+            (T("動き","Animations","Animaciones","动画","동작"),Document.Clips.Length,65535),(T("骨組み","Skeletons","Esqueletos","骨架","골격"),Document.Skeletons.Length,65535),(T("スキン","Skins","Pieles","蒙皮","스킨"),Document.Skins.Length,65535),(T("画像","Images","Imágenes","图像","이미지"),Document.Images.Length,65535),
+            (T("光","Lights","Luces","光源","광원"),Document.Lights.Length,65535),(T("カメラ","Cameras","Cámaras","相机","카메라"),Document.Cameras.Length,65535)}){
+            if(Count>Maximum){Error("IMP803",T(string.Create(System.Globalization.CultureInfo.InvariantCulture,$"{Kind}が {Count:N0} 個あり、上限の {Maximum:N0} 個を超えています。"),string.Create(System.Globalization.CultureInfo.InvariantCulture,$"{Kind}: {Count:N0} items, over the limit of {Maximum:N0}."),string.Create(System.Globalization.CultureInfo.InvariantCulture,$"{Kind}: hay {Count:N0}, más del límite de {Maximum:N0}."),string.Create(System.Globalization.CultureInfo.InvariantCulture,$"{Kind}有 {Count:N0} 个，超过上限 {Maximum:N0} 个。"),string.Create(System.Globalization.CultureInfo.InvariantCulture,$"{Kind}이(가) {Count:N0}개로 상한 {Maximum:N0}개를 넘었습니다.")));}
         }
         for(var Index=0;Index<Document.Nodes.Length;Index++){
             var Node=Document.Nodes[Index];

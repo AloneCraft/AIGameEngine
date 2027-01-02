@@ -9,6 +9,7 @@ using Microsoft.UI.Xaml.Input;
 using Microsoft.UI.Xaml.Media.Imaging;
 using SkiaSharp;
 using Windows.Foundation;
+using static AIGameEngine.Contracts.UiText;
 
 namespace AIGameEngine.Studio;
 
@@ -46,7 +47,7 @@ public sealed partial class StudioPage{
 
 /// <summary>骨を付ける、動きを試す、見た目を整える、の 3 つの画面。どれも、実際のモデルを動かして見せる。</summary>
 internal sealed partial class DccRigPane:UserControl{
-    private const string SampleName="見本の体";
+    private static string SampleName=>T("見本の体","Sample body","Cuerpo de ejemplo","示例身体","예시 몸");
     private readonly Func<string> GameDirectory;
     private readonly Action<string> Notify;
     private readonly Func<DccRigRecipe,bool,(DccSavedAssetResult Saved,bool Placed,DccRigReport Report)> SaveRig;
@@ -89,18 +90,18 @@ internal sealed partial class DccRigPane:UserControl{
         this.SaveMotion=SaveMotion;
         this.SaveLook=SaveLook;
         this.PickFile=PickFile;
-        this.RigTab=DccPaneParts.Toggle("rig","自動リグ",()=>this.SetTabIndex(0));
-        this.MotionTab=DccPaneParts.Toggle("run","モーション遷移・試遊",()=>this.SetTabIndex(1));
-        this.LookTab=DccPaneParts.Toggle("palette","表情・着せ替え・揺れ物",()=>this.SetTabIndex(2));
+        this.RigTab=DccPaneParts.Toggle("rig",T("自動リグ","Auto rig","Rig automático","自动绑定","자동 리그"),()=>this.SetTabIndex(0));
+        this.MotionTab=DccPaneParts.Toggle("run",T("モーション遷移・試遊","Motion blend / playtest","Transiciones / prueba","动作过渡・试玩","모션 전환·시험"),()=>this.SetTabIndex(1));
+        this.LookTab=DccPaneParts.Toggle("palette",T("表情・着せ替え・揺れ物","Face, outfits, jiggle","Cara, ropa, balanceo","表情・换装・摇摆物","표정·옷 갈아입기·흔들림"),()=>this.SetTabIndex(2));
         var TopBar=new StackPanel{Orientation=Orientation.Horizontal,Spacing=UiScale.Gap};
         foreach(var Item in new FrameworkElement[]{
             this.RigTab,this.MotionTab,this.LookTab,
-            Ui.Button("save","保存",()=>this.Save(Place:false)),
-            Ui.PrimaryButton("save","保存＋シーンに置く",()=>this.Save(Place:true))
+            Ui.Button("save",T("保存","Save","Guardar","保存","저장"),()=>this.Save(Place:false)),
+            Ui.PrimaryButton("save",T("保存＋シーンに置く","Save + place in scene","Guardar + colocar","保存并放入场景","저장+씬에 놓기"),()=>this.Save(Place:true))
         }){TopBar.Children.Add(Item);}
 
         this.PreviewHost=new Border{Background=Ui.Brush("UiVoid"),BorderBrush=Ui.Brush("UiHover"),BorderThickness=new Thickness(1),Child=this.Preview};
-        AutomationProperties.SetName(this.PreviewHost,"キャラクターの絵");
+        AutomationProperties.SetName(this.PreviewHost,T("キャラクターの絵","Character view","Vista del personaje","角色画面","캐릭터 화면"));
         this.PreviewHost.PointerPressed+=(_,Args)=>{
             this.DragFrom=Args.GetCurrentPoint(this.PreviewHost).Position;
             this.PreviewHost.CapturePointer(Args.Pointer);
@@ -288,7 +289,7 @@ internal sealed partial class DccRigPane:UserControl{
 
     private async void PickModel(Action<string> Use){
         try{
-            if(await this.PickFile("モデル（GLB）","*.glb") is {} Path){Use(DccCharacterFiles.Bring(this.GameDirectory(),Path));}
+            if(await this.PickFile(T("モデル（GLB）","Model (GLB)","Modelo (GLB)","模型（GLB）","모델(GLB)"),"*.glb") is {} Path){Use(DccCharacterFiles.Bring(this.GameDirectory(),Path));}
         }catch(Exception Error)when(!global::AIGameEngine.Contracts.ExceptionGuard.IsFatal(Error)){
             this.Report(Error.Message);
         }

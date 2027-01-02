@@ -1,6 +1,7 @@
 using System.Numerics;
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using static AIGameEngine.Contracts.UiText;
 
 namespace AIGameEngine.Authoring.Dcc;
 
@@ -48,11 +49,11 @@ public sealed class DccShapeRecipe{
     public static DccShapeRecipe ReadJson(string Json){
         ArgumentNullException.ThrowIfNull(Json);
         var Recipe=JsonSerializer.Deserialize(Json,DccShapeJsonContext.Default.DccShapeRecipe)
-            ??throw new InvalidDataException("造形の編集データではありません。");
-        if(!BaseShapes.Contains(Recipe.BaseShape)){throw new InvalidDataException($"元の形「{Recipe.BaseShape}」はありません。");}
+            ??throw new InvalidDataException(T("造形の編集データではありません。","This is not shape edit data.","No son datos de edición de formas.","这不是造型编辑数据。","조형 편집 데이터가 아닙니다."));
+        if(!BaseShapes.Contains(Recipe.BaseShape)){throw new InvalidDataException(T($"元の形「{Recipe.BaseShape}」はありません。",$"There is no base shape “{Recipe.BaseShape}”.",$"No existe la forma base «{Recipe.BaseShape}».",$"没有基础形状“{Recipe.BaseShape}”。",$"기본 형태 ‘{Recipe.BaseShape}’이(가) 없습니다."));}
         if(!(Recipe.Scale>0f)||!float.IsFinite(Recipe.Scale)||Recipe.Strokes.Any(static Stroke=>!(Stroke.Radius>0f)||!float.IsFinite(Stroke.Radius)||!IsFinite(Stroke.Center))||
             Recipe.CurvePoints.Any(static Point=>!IsFinite(Point))||!IsFinite(Recipe.Anchor)){
-            throw new InvalidDataException("大きさか場所に、使えない値があります。");
+            throw new InvalidDataException(T("大きさか場所に、使えない値があります。","The size or position has a value that cannot be used.","El tamaño o la posición tienen un valor no válido.","大小或位置中有无法使用的值。","크기나 위치에 사용할 수 없는 값이 있습니다."));
         }
         return Recipe;
     }
@@ -123,7 +124,7 @@ public sealed class DccShapeRecipe{
             DccSdfNode.Box(new Vector3(-0.20f,0f,0f)*Scale,new Vector3(0.46f,0.46f,0.46f)*Scale),
             DccSdfNode.Sphere(new Vector3(0.32f,0.08f,0f)*Scale,0.44f*Scale),
             Blend*Scale),
-        _=>throw new InvalidDataException($"元の形「{Shape}」はありません。")
+        _=>throw new InvalidDataException(T($"元の形「{Shape}」はありません。",$"There is no base shape “{Shape}”.",$"No existe la forma base «{Shape}».",$"没有基础形状“{Shape}”。",$"기본 형태 ‘{Shape}’이(가) 없습니다."))
     };
 
     private static bool IsFinite(Vector3 Value)=>float.IsFinite(Value.X)&&float.IsFinite(Value.Y)&&float.IsFinite(Value.Z);
