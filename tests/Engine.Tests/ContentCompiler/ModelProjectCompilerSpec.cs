@@ -1,4 +1,6 @@
 using System.Text;
+using AIGameEngine.Content;
+using AIGameEngine.Content.Models;
 using AIGameEngine.ContentCompiler;
 using AIGameEngine.Contracts;
 
@@ -95,6 +97,13 @@ public sealed class ModelProjectCompilerSpec:IDisposable{
             Put(Path.Combine(this.Output,"fbx.json"),Old,"{\"Address\":\""+new string('b',64)+"\"}");
             Put(Path.Combine(this.Folder,"obj","cge-content","prepared-1","x.json"),Old,"{\"Address\":\""+new string('c',64)+"\"}");
             Put(Path.Combine(Documents,"x.import.json"),Old,"{\"IrHash\":\""+new string('b',64)+"\"}");
+            //1 つ前の目録が指す物は、重なって動くビルドが写しているかもしれないので残す。どこからも指されない、元のファイルごとの目録は消す
+            var Uri=new AssetUri(new AssetKey(AssetId.Parse("00000000-0000-5000-8000-000000000001"),null));
+            var Previous=(await ModelContentCatalog.WriteAsync(Path.Combine(this.Output,"content-index.json"),new([new("Assets/前.glb",Uri.Key.AssetId.ToString(),"前",ContentArtifactKind.Model,Uri.ToString(),
+                new string('1',64),new string('e',64),1,false)])))[0];
+            File.SetLastWriteTimeUtc(Previous,Old);
+            Kept=[..Kept,Object('e',Old),Previous];
+            Unused=[..Unused,Put(Path.Combine(this.Output,"index",new string('f',64)+".json"),Old,"{}")];
             Assert.True((await this.Compile().WaitAsync(Limit)).Succeeded);
             Assert.DoesNotContain(Unused,File.Exists);
             Assert.False(Directory.Exists(Abandoned));

@@ -27,23 +27,28 @@ public static class ModelImportPipeline{
         if(!Diagnostics.Any(D=>D.Severity==ImportSeverity.Error)){
             ValidateBind(Document,(Severity,Code,Message)=>Diagnostics.Add(new(Severity,Code,"cge.pipeline@1",ImportPhase.Validate,Message,new(Document.Provenance.SourceUri))));
         }
-        return [..Diagnostics.Take(256)];
+        return [..Diagnostics.Take(ImportDiagnosticList.Maximum)];
     }
     public static ModelImportPipelineResult Normalize(InterchangeDocument Document){
-        var Diagnostics=InterchangeValidator.Validate(Document).ToBuilder();
-        void Report(ImportSeverity Severity,string Code,string Message){
-            var Diagnostic=new ImportDiagnostic(Severity,Code,"cge.pipeline@1",ImportPhase.Normalize,Message,new(Document.Provenance.SourceUri));
-            if(Diagnostics.Count<256){Diagnostics.Add(Diagnostic);}
-            else if(Severity==ImportSeverity.Error){
-                for(var Index=Diagnostics.Count-1;Index>=0;Index--){if(Diagnostics[Index].Severity!=ImportSeverity.Error){Diagnostics[Index]=Diagnostic;break;}}
-            }
+        var Diagnostics=new ImportDiagnosticList();
+        var Result=Normalize(Document,Diagnostics.Add);
+        return new(Result,Diagnostics.ToImmutable());
+    }
+    /// <summary>エンジンの決まりに合わせた形にする。知らせは 1 件ずつ <paramref name="Notify"/> に渡し、ここでは省かない。誤りがあれば null を返す。</summary>
+    public static InterchangeDocument?Normalize(InterchangeDocument Document,Action<ImportDiagnostic>Notify){
+        var Failed=false;
+        void Send(ImportDiagnostic Diagnostic){
+            Failed|=Diagnostic.Severity==ImportSeverity.Error;
+            Notify(Diagnostic);
         }
+        void Report(ImportSeverity Severity,string Code,string Message)=>Send(new(Severity,Code,"cge.pipeline@1",ImportPhase.Normalize,Message,new(Document.Provenance.SourceUri)));
+        foreach(var Diagnostic in InterchangeValidator.Validate(Document)){Send(Diagnostic);}
         if(!Document.Provenance.License.Confirmed||Document.Provenance.License.Kind=="Unknown"){Report(ImportSeverity.Warning,"IMP703","Asset licence is unconfirmed; shipping policy must resolve it before release.");}
         foreach(var Restriction in Document.Provenance.License.Restrictions){
             if(Restriction=="UE-Only"){Report(ImportSeverity.Error,"IMP701","This asset is restricted to Unreal Engine.");}
             if(Restriction=="UnityCompanion"){Report(ImportSeverity.Error,"IMP702","This asset is restricted to Unity.");}
         }
-        if(Diagnostics.Any(D=>D.Severity==ImportSeverity.Error)){return new(null,[..Diagnostics.Take(256)]);}
+        if(Failed){return null;}
         if(Document.Space.State==InterchangeSpaceState.Source){
             if(Document.Meshes.Any(M=>M.Vertices.Influences is{PerVertex:>8})){Report(ImportSeverity.Warning,"IMP106","v1 keeps the first eight influence slots and renormalizes without reordering.");}
             if(Document.Clips.Any(Clip=>Clip.Transforms.Any(Track=>Track.Translation?.Interpolation==InterchangeInterpolation.CubicSpline||Track.Rotation?.Interpolation==InterchangeInterpolation.CubicSpline||Track.Scale?.Interpolation==InterchangeInterpolation.CubicSpline))){Report(ImportSeverity.Warning,"IMP130","v1 samples cubic transform values as linear keys, preserving the existing reader behaviour.");}
@@ -67,9 +72,10 @@ public static class ModelImportPipeline{
         }
         foreach(var Diagnostic in InterchangeValidator.Validate(Document,true)){Report(Diagnostic.Severity,Diagnostic.Code,Diagnostic.Message);}
         ValidateBind(Document,Report);
-        if(Document.Skins.Length>1&&!Diagnostics.Any(D=>D.Severity==ImportSeverity.Error)){Document=MergeSkins(Document,Report);}
+        if(Document.Skins.Length>1&&!Failed){Document=MergeSkins(Document,Report);}
         foreach(var Diagnostic in ValidateEngine(Document)){Report(Diagnostic.Severity,Diagnostic.Code,Diagnostic.Message);}
-        return new(Diagnostics.Any(D=>D.Severity==ImportSeverity.Error)?null:Document,[..Diagnostics.Take(256)]);
+        if(Failed){return null;}
+        return Document;
     }
     private static InterchangeDocument Convert<TSource>(InterchangeDocument Document) where TSource:struct,ICoordinateConvention{
         var Unit=Document.Space.MetersPerUnit;
@@ -148,13 +154,26 @@ public static class ModelImportPipeline{
         var Names=NamesFor(Values.Select(GetName),Kind,Report);
         return [..Values.Select((Value,Index)=>SetName(Value,Names[Index]))];
     }
+    /// <summary>重ならない名前を配る。2 つ目からは ~2、~3 と付ける。次に試す番号を名前ごとに覚え、同じ名前がどれだけ多くても手間を増やさない。</summary>
+    private sealed class Unrepeated{
+        private readonly HashSet<string>Used=new(StringComparer.Ordinal);
+        private readonly Dictionary<string,int>Next=new(StringComparer.Ordinal);
+        internal string Take(string Base){
+            var Result=Base;
+            while(!this.Used.Add(Result)){
+                var Suffix=this.Next.GetValueOrDefault(Base,2);
+                this.Next[Base]=Suffix+1;
+                Result=Base+"~"+Suffix;
+            }
+            return Result;
+        }
+    }
     private static string[]NamesFor(IEnumerable<string>Source,string Kind,Action<ImportSeverity,string,string>Report){
-        var Seen=new HashSet<string>(StringComparer.Ordinal);
+        var Free=new Unrepeated();
         return Source.Select((Name,Index)=>{
             var Base=string.IsNullOrWhiteSpace(Name)?$"{Kind}[{Index}]":Name.Normalize(NormalizationForm.FormC);
             if(string.IsNullOrWhiteSpace(Name)){Report(ImportSeverity.Warning,"IMP150",$"Assigned structural name '{Base}'.");}
-            var Result=Base;
-            for(var Suffix=2;!Seen.Add(Result);Suffix++){Result=Base+"~"+Suffix;}
+            var Result=Free.Take(Base);
             if(Result!=Base){Report(ImportSeverity.Warning,"IMP151",$"Disambiguated '{Base}' as '{Result}'.");}
             return Result;
         }).ToArray();
@@ -162,15 +181,14 @@ public static class ModelImportPipeline{
     private static string[]NodeNames(ImmutableArray<InterchangeNode>Nodes,Action<ImportSeverity,string,string>Report){
         var Siblings=new Dictionary<int,int>();
         var Names=new string[Nodes.Length];
-        var Seen=new HashSet<string>(StringComparer.Ordinal);
+        var Free=new Unrepeated();
         for(var Index=0;Index<Nodes.Length;Index++){
             var Node=Nodes[Index];
             var Ordinal=Siblings.GetValueOrDefault(Node.ParentIndex);
             Siblings[Node.ParentIndex]=Ordinal+1;
             var Base=string.IsNullOrWhiteSpace(Node.Name)?(Node.ParentIndex<0?"":Names[Node.ParentIndex]+"/")+"_"+Ordinal:Node.Name.Normalize(NormalizationForm.FormC);
             if(string.IsNullOrWhiteSpace(Node.Name)){Report(ImportSeverity.Warning,"IMP150",$"Assigned structural node name '{Base}'.");}
-            var Name=Base;
-            for(var Suffix=2;!Seen.Add(Name);Suffix++){Name=Base+"~"+Suffix;}
+            var Name=Free.Take(Base);
             if(Name!=Base){Report(ImportSeverity.Warning,"IMP151",$"Disambiguated node '{Base}' as '{Name}'.");}
             Names[Index]=Name;
         }
