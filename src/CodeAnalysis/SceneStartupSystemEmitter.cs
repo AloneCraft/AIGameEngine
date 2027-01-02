@@ -106,22 +106,15 @@ internal static class SceneStartupSystemEmitter{
         Lines.Add("        }");
         Lines.Add("        Done = true;");
 
-        // 速さの測定で選んだレベルは、CGE_AUTOMATION_LEVEL_AT のシーンの場所で読み込む。
-        // CGE_AUTOMATION_LEVEL_REPLACE が 1 なら、そのシーンは読み込まない。起動時に読み込むシーンは、選んでも読み込み方が変わらない。
+        // 自動実行で選んだレベルは、CGE_AUTOMATION_LEVEL_AT のシーンの場所で読み込む。指定が足りないときと、名前が無いときは、ここで止める。
+        // 起動時に読み込むシーンしか無いゲームでも確かめる。指定を黙って無視すると、元の場面のまま成功して見えるため。
         var Levels=Scenes.Where(static Other=>!Other.IsStartupScene).ToArray();
-        if(Levels.Length>0){
-            Lines.Add($"        if (global::System.Environment.GetEnvironmentVariable(\"CGE_AUTOMATION_LEVEL_AT\") == \"{Scene.ClassFullyQualifiedName}\") {{");
-            Lines.Add("            switch (global::System.Environment.GetEnvironmentVariable(\"CGE_AUTOMATION_LEVEL\")) {");
-            foreach(var Level in Levels){
-                Lines.Add($"                case \"{Level.ClassFullyQualifiedName}\": State.World.InstantiateSceneDeferred<{Level.GlobalQualifiedName}>(); break;");
-            }
-            Lines.Add("                default: throw new global::System.InvalidOperationException(\"CGE_AUTOMATION_LEVEL のシーンがありません。\");");
-            Lines.Add("            }");
-            Lines.Add("            if (global::System.Environment.GetEnvironmentVariable(\"CGE_AUTOMATION_LEVEL_REPLACE\") == \"1\") {");
-            Lines.Add("                return;");
-            Lines.Add("            }");
-            Lines.Add("        }");
+        Lines.Add($"        switch (global::AIGameEngine.Entities.AutomationLevel.Choose(\"{Scene.ClassFullyQualifiedName}\", {Names(Scenes.Where(static Other=>Other.IsStartupScene))}, {Names(Levels)})) {{");
+        Lines.Add("            case null: break;");
+        foreach(var Level in Levels){
+            Lines.Add($"            case \"{Level.ClassFullyQualifiedName}\": State.World.InstantiateSceneDeferred<{Level.GlobalQualifiedName}>(); if (global::AIGameEngine.Entities.AutomationLevel.Replaces) {{ return; }} break;");
         }
+        Lines.Add("        }");
 
         // State.Worldはget-onlyプロパティなのでrefを取れない。InstantiateScene<TScene>()は
         // Worldのインスタンスメソッドなのでプロパティの値に対して呼べる。Worldのフィールドはすべて
@@ -137,6 +130,8 @@ internal static class SceneStartupSystemEmitter{
 
         Context.AddSource(HintName,SourceText.From(string.Join("\n",Lines),Encoding.UTF8));
     }
+
+    private static string Names(IEnumerable<SceneEmitModel>Scenes)=>"["+string.Join(", ",Scenes.Select(static Scene=>$"\"{Scene.ClassFullyQualifiedName}\""))+"]";
 
     private static string HiddenSystemSimpleName(SceneEmitModel Scene)=>$"{Scene.ClassName}__StartupSystem";
 }
