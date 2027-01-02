@@ -1,4 +1,5 @@
 using Microsoft.UI.Xaml.Automation;
+using static AIGameEngine.Contracts.UiText;
 
 namespace AIGameEngine.Studio;
 
@@ -62,9 +63,9 @@ internal static partial class DccPaneParts{
     }
 
     internal static string SavedText((Authoring.Dcc.DccSavedAssetResult Saved,bool Placed) Result,bool Requested){
-        var Text=$"保存しました · {Result.Saved.RelativePath}";
-        if(Result.Placed){return Text+" · シーンに置きました。Ctrl+S でシーンも保存してください。";}
-        if(Requested){return Text+" · シーンを開いていないため、置いていません。";}
+        var Text=T($"保存しました · {Result.Saved.RelativePath}",$"Saved · {Result.Saved.RelativePath}",$"Guardado · {Result.Saved.RelativePath}",$"已保存 · {Result.Saved.RelativePath}",$"저장했습니다 · {Result.Saved.RelativePath}");
+        if(Result.Placed){return Text+T(" · シーンに置きました。Ctrl+S でシーンも保存してください。"," · Placed in the scene. Save the scene too with Ctrl+S."," · Colocado en la escena. Guárdala con Ctrl+S."," · 已放入场景。请用 Ctrl+S 保存场景。"," · 씬에 놓았습니다. Ctrl+S로 씬도 저장하세요.");}
+        if(Requested){return Text+T(" · シーンを開いていないため、置いていません。"," · Not placed because no scene is open."," · No se colocó: no hay escena abierta."," · 未打开场景，未放置。"," · 씬이 열려 있지 않아 놓지 않았습니다.");}
         return Text;
     }
 }

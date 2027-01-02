@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Numerics;
 using System.Text.Json.Nodes;
 using AIGameEngine.Runtime.Behaviour;
+using static AIGameEngine.Contracts.UiText;
 
 namespace AIGameEngine.Authoring;
 
@@ -20,7 +21,13 @@ public sealed record SceneCameraPose(Vector3 Position,Vector3 Turn,float FovDegr
 /// <param name="FontPath">字幕の字体。空なら、エンジンの字体。</param>
 /// <param name="HasGameCamera">演出のカメラのほかに、ゲーム中に使うカメラがあるか。</param>
 public sealed record SceneSequencePlan(string Name,string AssetPath,IReadOnlyList<string> Targets,IReadOnlyDictionary<string,SceneCameraPose> Cameras,
-    string SoundPath,string TextPath,string Cues,string FontPath,bool HasGameCamera);
+    string SoundPath,string TextPath,string Cues,string FontPath,bool HasGameCamera){
+    /// <summary>時間割の役。キーのない役も入れる。</summary>
+    public IReadOnlyList<string> Roles{get;init;}=[];
+    /// <summary>直す演出の ID。なければ、同じ時間割を再生する最初の物。別の時間割の演出なら、新しく置いて、役の相手を引き継ぐ。</summary>
+    public string? PlayerId{get;init;}
+    internal bool WasPlaced{get;init;}
+}
 
 /// <param name="Notes">置けなかった物、動かない物と理由。</param>
 public sealed record ScenePlacedSequence(string Text,string Id,IReadOnlyList<string> Notes);
@@ -58,38 +65,36 @@ public static partial class SceneEditing{
         var Root=Scene["root"]!.AsObject();
         var Siblings=ChildrenOf(Root);
         var Notes=new List<string>();
-        var Player=Walk(Root).Select(static Entry=>Entry.Node).FirstOrDefault(Node=>(string?)MembersOf(Node,SequenceType)?["Asset"]==Plan.AssetPath)
-            ??NewPlayer(Siblings,Plan.Name);
+        var Player=PlayerFor(Root,Plan.AssetPath,Plan.PlayerId);
+        Plan=Plan with{WasPlaced=Player!=null};
+        Player??=NewPlayer(Root,Siblings,Plan);
         SetMembers(Player,TransformType,new(),new());
         var Initial=new JsonObject();
         // 2 つ同時に流すと、カメラの取り合いになる。
         if(MembersOf(Player,SequenceType)==null&&Walk(Root).Any(static Entry=>MembersOf(Entry.Node,TimelinePlaybackType)!=null&&MembersOf(Entry.Node,SequenceType) is {} Other&&(bool?)Other["Playing"]!=false)){
             Initial["Playing"]=false;
-            Notes.Add("先に流れる演出があるため、止めて置きました。流すときは Sequence の Playing を true にしてください");
+            Notes.Add(T("先に流れる演出があるため、止めて置きました。流すときは Sequence の Playing を true にしてください","A sequence that plays first exists, so it was placed stopped. To play it, set Playing of Sequence to true","Hay otra secuencia que se reproduce antes, así que se colocó detenida. Para reproducirla, ponga Playing de Sequence en true","已有先播放的演出，因此以停止状态放置。要播放请将 Sequence 的 Playing 设为 true","먼저 재생되는 연출이 있어 멈춘 채 놓았습니다. 재생하려면 Sequence의 Playing을 true로 하세요"));
         }
         SetMembers(Player,SequenceType,new(){["Asset"]=Plan.AssetPath},Initial);
         SetMembers(Player,TimelinePlaybackType,new(){["SwitchCamera"]=Plan.Cameras.Count>0},new());
         // 読み込んだときに、使えるカメラがちょうど 1 つになるようにする。
         var NeedsActive=!Plan.HasGameCamera&&!Walk(Root).Any(static Entry=>MembersOf(Entry.Node,CameraType) is {} Camera&&(bool?)Camera["Active"]!=false);
         foreach(var (Name,Pose) in Plan.Cameras){
-            var Camera=FindSequenceTarget(Root,Name);
+            // 相手を外したカメラは、作り直さない。
+            if(RoleNode(Player,Name) is {} Eye&&string.IsNullOrEmpty((string?)MembersOf(Eye,SequenceRoleType)!["Target"])){continue;}
+            var Camera=FindSequenceTarget(Root,Name,Player);
             if(Camera==null){
                 Camera=NamedOrNew(Siblings,Name);
                 Camera["components"]=new JsonArray(PoseComponent(Pose),
                     Component(CameraType,new(){["Active"]=NeedsActive,["FovY"]=Turns(Pose.FovDegrees),["FarZ"]=1000}));
                 NeedsActive=false;
-                Notes.Add($"カメラ「{Name}」を新しく置きました。場所はシーンで直せます");
+                if(RoleNode(Player,Name)!=null){WriteRole(Player,Name,MarkActor(Root,Player,Camera,Name));}
+                Notes.Add(T($"カメラ「{Name}」を新しく置きました。場所はシーンで直せます",$"Placed a new camera “{Name}”. Adjust its position in the scene",$"Se colocó la cámara nueva «{Name}». Puede ajustar su posición en la escena",$"已新放置相机“{Name}”。位置可在场景中调整",$"카메라 ‘{Name}’을(를) 새로 놓았습니다. 위치는 씬에서 고칠 수 있습니다"));
             }else if(MembersOf(Camera,CameraType)==null){
-                Notes.Add($"「{Name}」はカメラではないため、カットに使えません");
-                continue;
+                Notes.Add(T($"「{Name}」はカメラではないため、カットに使えません",$"“{Name}” is not a camera, so it cannot be used for cuts",$"«{Name}» no es una cámara, así que no sirve para cortes",$"“{Name}”不是相机，无法用于镜头切换",$"‘{Name}’은(는) 카메라가 아니라 컷에 쓸 수 없습니다"));
             }
-            MarkTarget(Camera,Name,Notes);
         }
-        foreach(var Name in Plan.Targets){
-            if(Plan.Cameras.ContainsKey(Name)){continue;}
-            if(FindSequenceTarget(Root,Name) is {} Target){MarkTarget(Target,Name,Notes);}
-            else{Notes.Add($"「{Name}」がシーンにないため、動きません");}
-        }
+        PlaceRoles(Root,Player,Plan,[..Plan.Roles.Concat(Plan.Targets).Concat(Plan.Cameras.Keys).Distinct(StringComparer.Ordinal)],Notes);
         PlaceSequenceSound(Siblings,Plan);
         return new(Format(Scene),(string)Player["id"]!,Notes);
     }
@@ -117,17 +122,28 @@ public static partial class SceneEditing{
     }
 
     /// <summary>その時間割を再生する物。なければ null。</summary>
-    public static string? SequencePlayerOf(string SceneText,string AssetPath)=>
-        (string?)Walk(Parse(new("",SceneText,""))["root"]!.AsObject()).Select(static Entry=>Entry.Node).FirstOrDefault(Node=>(string?)MembersOf(Node,SequenceType)?["Asset"]==AssetPath)?["id"];
+    /// <param name="PlayerId">いくつもあるときに選ぶ物。その時間割の演出でなければ、最初の物にする。</param>
+    public static string? SequencePlayerOf(string SceneText,string AssetPath,string? PlayerId=null)=>
+        (string?)PlayerFor(Parse(new("",SceneText,""))["root"]!.AsObject(),AssetPath,PlayerId)?["id"];
+
+    private static JsonObject? PlayerFor(JsonObject Root,string AssetPath,string? PlayerId){
+        JsonObject[] Players=[..Walk(Root).Select(static Entry=>Entry.Node).Where(Node=>(string?)MembersOf(Node,SequenceType)?["Asset"]==AssetPath)];
+        return Players.FirstOrDefault(Node=>(string?)Node["id"]==PlayerId)??Players.FirstOrDefault();
+    }
 
     /// <summary>時間割の名前が指す物。目印、物の名前、「物の名前/中の物の名前」の順に探す。</summary>
     internal static JsonObject? FindSequenceTarget(JsonObject Root,string Name){
-        var Nodes=Walk(Root).Select(static Entry=>Entry.Node).ToList();
+        // 役の子は、役と同じ名前なので除く。
+        var Nodes=Walk(Root).Select(static Entry=>Entry.Node).Where(static Node=>!IsRoleNode(Node)).ToList();
         var Found=Nodes.FirstOrDefault(Node=>(string?)MembersOf(Node,SequenceTargetType)?["Name"]==Name)??Nodes.FirstOrDefault(Node=>(string?)Node["name"]==Name);
         if(Found!=null){return Found;}
         var Slash=Name.LastIndexOf('/');
         if(Slash<=0||FindSequenceTarget(Root,Name[..Slash]) is not {} Owner){return null;}
-        var Part=Name[(Slash+1)..];
+        return FindSequencePart(Owner,Name[(Slash+1)..]);
+    }
+
+    /// <summary>物の中の、その名前の物。顔の項目なら、その形の変化を持つ物。</summary>
+    private static JsonObject? FindSequencePart(JsonObject Owner,string Part){
         var Inside=Walk(Owner).Skip(1).Select(static Entry=>Entry.Node).ToList();
         if(Inside.FirstOrDefault(Node=>(string?)Node["name"]==Part) is {} Child){return Child;}
         if(!FaceShapes.TryGetValue(Part,out var Shapes)){return null;}
@@ -189,23 +205,31 @@ public static partial class SceneEditing{
     /// <summary>
     /// ゲームと同じ時間割の読み手で、ある時刻の値をシーンに書き込む。元のシーンのファイルには書かない。動画と下見で使う。
     /// </summary>
+    /// <param name="PlayerId">役の相手を読む演出。なければ、時間割の名前で探す。</param>
     /// <returns>書き込んだシーンと、その時刻のカメラの名前。カットがなければ名前は null。</returns>
-    public static (string Text,string? Camera) ApplySequence(string SceneText,SequenceAsset Sequence,double Seconds){
+    public static (string Text,string? Camera) ApplySequence(string SceneText,SequenceAsset Sequence,double Seconds,string? PlayerId=null){
         ArgumentNullException.ThrowIfNull(Sequence);
         var Scene=Parse(new("",SceneText,""));
         var Root=Scene["root"]!.AsObject();
-        var Found=new Dictionary<string,JsonObject?>(StringComparer.Ordinal);
+        var Player=SequencePlayer(Root,PlayerId);
+        HashSet<string> Starting=[];
+        if(Player!=null){Starting=[..RolesOf(Root,Player).Where(static Role=>Role.FromStart).Select(static Role=>Role.Role)];}
+        var Found=new Dictionary<string,(JsonObject? Node,SequencePose? Start)>(StringComparer.Ordinal);
         string? Active=null;
         Sequence.Evaluate(Numerics.LogicalScalar.FromSingle((float)Seconds),(Name,Property,Value)=>{
             if(Property==SequenceProperty.Camera){
                 Active=Value.Text;
                 return;
             }
-            if(!Found.TryGetValue(Name,out var Node)){
-                Node=FindSequenceTarget(Root,Name);
-                Found.Add(Name,Node);
+            if(!Found.TryGetValue(Name,out var Actor)){
+                Actor.Node=FindSequenceTarget(Root,Name,Player);
+                // 値を書き込む前の姿が、始まりの姿になる。
+                if(Actor.Node!=null&&Starting.Contains(Name)){Actor.Start=SequencePoseOf(Actor.Node);}
+                Found.Add(Name,Actor);
             }
-            if(Node!=null){WriteSequenceValue(Node,Property,Value);}
+            if(Actor.Node==null){return;}
+            if(Actor.Start is {} Start){Value=FromStart(Sequence,Name,Start,Property,Value);}
+            WriteSequenceValue(Actor.Node,Property,Value);
         });
         return (Format(Scene),Active);
     }
@@ -222,9 +246,9 @@ public static partial class SceneEditing{
     }
 
     /// <summary>その名前のカメラの、世界での位置と向き（四元数）と縦の画角（度）。なければ null。</summary>
-    public static (Vector3 Position,Quaternion Rotation,float FovDegrees)? CameraInWorld(string SceneText,string Name){
+    public static (Vector3 Position,Quaternion Rotation,float FovDegrees)? CameraInWorld(string SceneText,string Name,string? PlayerId=null){
         var Root=Parse(new("",SceneText,""))["root"]!.AsObject();
-        if(FindSequenceTarget(Root,Name) is not {} Camera||ReadSequenceValue(Camera,"Fov") is not {} Fov){return null;}
+        if(FindSequenceTarget(Root,Name,PlayerId) is not {} Camera||ReadSequenceValue(Camera,"Fov") is not {} Fov){return null;}
         var (Position,Rotation,_)=WorldOf(Root,Camera);
         return (Position,Rotation,(float)Fov[0]);
     }
@@ -269,18 +293,6 @@ public static partial class SceneEditing{
         if(Plan.FontPath.Length>0){Text["Font"]=Plan.FontPath;}
         SetMembers(Node,ScreenTextType,new(),Text);
         SetMembers(Node,SubtitlesType,new(){["Table"]=Plan.TextPath,["Cues"]=Plan.Cues},new());
-    }
-
-    private static void MarkTarget(JsonObject Node,string Name,List<string> Notes){
-        if(Node.ContainsKey("scene")){
-            Notes.Add($"「{Name}」は別のシーンを置いた物なので、動きません。そのシーンの中の物に SequenceTarget を付けてください");
-            return;
-        }
-        if((string?)MembersOf(Node,SequenceTargetType)?["Name"] is {Length:>0} Old){
-            if(Old!=Name){Notes.Add($"「{Name}」には別の目印「{Old}」が付いているため、動きません");}
-            return;
-        }
-        SetMembers(Node,SequenceTargetType,new(){["Name"]=Name},new());
     }
 
     private static void WriteSequenceValue(JsonObject Node,SequenceProperty Property,SequenceValue Value){
@@ -334,6 +346,15 @@ public static partial class SceneEditing{
     private static decimal Turns(float Degrees)=>Math.Round((decimal)Degrees/360m,7);
 
     /// <summary>演出を再生する物。名前が「演出」で始まらなければ、頭に付ける。同じ名前の別の演出があれば、もう 1 つ作る。</summary>
+    /// <summary>新しい演出。別の名前で保存したときは、元の演出の隣に置き、役の相手を引き継ぐ。</summary>
+    private static JsonObject NewPlayer(JsonObject Root,JsonArray Siblings,SceneSequencePlan Plan){
+        if(SequencePlayer(Root,Plan.PlayerId) is not {} Source){return NewPlayer(Siblings,Plan.Name);}
+        // 近い物を相手に選ぶので、同じ枝に置く。
+        var Player=NewPlayer(Source.Parent!.AsArray(),Plan.Name);
+        foreach(var Role in RolesOf(Root,Source)){WriteRole(Player,Role.Role,Role.Target,Role.FromStart);}
+        return Player;
+    }
+
     private static JsonObject NewPlayer(JsonArray Siblings,string Name){
         if(!Name.StartsWith("演出",StringComparison.Ordinal)){Name="演出 "+Name;}
         if(ChildNamed(Siblings,Name) is {} Old&&MembersOf(Old,SequenceType)==null){return Old;}

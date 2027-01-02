@@ -3,6 +3,7 @@ using System.Numerics;
 using System.Runtime.InteropServices;
 using System.Text;
 using System.Text.Json.Nodes;
+using static AIGameEngine.Contracts.UiText;
 
 namespace AIGameEngine.Authoring.Dcc;
 
@@ -17,28 +18,28 @@ internal sealed partial class DccGlbFile{
     /// <param name="Folder">別のファイルになっている画像と数値を探す場所。</param>
     internal static DccGlbFile Parse(byte[] Bytes,string Folder){
         if(Bytes.Length<20||BinaryPrimitives.ReadUInt32LittleEndian(Bytes)!=Magic||BinaryPrimitives.ReadUInt32LittleEndian(Bytes.AsSpan(16))!=JsonChunk){
-            throw new InvalidDataException("GLB ファイルではありません。");
+            throw new InvalidDataException(T("GLB ファイルではありません。","This is not a GLB file.","No es un archivo GLB.","不是 GLB 文件。","GLB 파일이 아닙니다."));
         }
         var JsonLength=(int)BinaryPrimitives.ReadUInt32LittleEndian(Bytes.AsSpan(12));
-        if(JsonLength<0||JsonLength>Bytes.Length-20){throw new InvalidDataException("GLB ファイルが途中で切れています。");}
-        var Result=new DccGlbFile{Root=JsonNode.Parse(Bytes.AsSpan(20,JsonLength)) as JsonObject??throw new InvalidDataException("GLB の中身を読めません。")};
+        if(JsonLength<0||JsonLength>Bytes.Length-20){throw new InvalidDataException(T("GLB ファイルが途中で切れています。","The GLB file is truncated.","El archivo GLB está cortado.","GLB 文件中途被截断。","GLB 파일이 중간에 끊겼습니다."));}
+        var Result=new DccGlbFile{Root=JsonNode.Parse(Bytes.AsSpan(20,JsonLength)) as JsonObject??throw new InvalidDataException(T("GLB の中身を読めません。","Cannot read the GLB contents.","No se puede leer el contenido del GLB.","无法读取 GLB 的内容。","GLB의 내용을 읽을 수 없습니다."))};
         var Next=20+JsonLength;
         if(Next+8<=Bytes.Length&&BinaryPrimitives.ReadUInt32LittleEndian(Bytes.AsSpan(Next+4))==BinaryChunk){
             var Length=(int)BinaryPrimitives.ReadUInt32LittleEndian(Bytes.AsSpan(Next));
-            if(Length<0||Length>Bytes.Length-Next-8){throw new InvalidDataException("GLB ファイルが途中で切れています。");}
+            if(Length<0||Length>Bytes.Length-Next-8){throw new InvalidDataException(T("GLB ファイルが途中で切れています。","The GLB file is truncated.","El archivo GLB está cortado.","GLB 文件中途被截断。","GLB 파일이 중간에 끊겼습니다."));}
             Result.Binary.Write(Bytes,Next+8,Length);
         }
         foreach(var Name in Strings(Result.Root["extensionsRequired"])){
-            if(Name is "KHR_draco_mesh_compression" or "EXT_meshopt_compression"){throw new InvalidDataException("圧縮された GLB（"+Name+"）には対応していません。圧縮せずに書き出してください。");}
+            if(Name is "KHR_draco_mesh_compression" or "EXT_meshopt_compression"){throw new InvalidDataException(T("圧縮された GLB（","Compressed GLB (","No se admite GLB comprimido (","不支持压缩的 GLB（","압축된 GLB(")+Name+T("）には対応していません。圧縮せずに書き出してください。",") is not supported. Export without compression.","). Expórtalo sin compresión.","）。请不压缩导出。",")는 지원하지 않습니다. 압축하지 말고 내보내세요."));}
         }
         if(Result.Array("buffers").Count>1||(string?)Result.Array("buffers").FirstOrDefault()?["uri"]!=null){
-            throw new InvalidDataException("数値が別のファイルに分かれています。1 つの GLB として書き出してください。");
+            throw new InvalidDataException(T("数値が別のファイルに分かれています。1 つの GLB として書き出してください。","Numeric data is split into separate files. Export as a single GLB.","Los datos numéricos están en archivos separados. Expórtalo como un único GLB.","数值分散在别的文件中。请导出为单个 GLB。","수치가 다른 파일에 나뉘어 있습니다. 하나의 GLB로 내보내세요."));
         }
         // 保存先が変わっても絵が外れないよう、別のファイルの画像を中へ入れる。
         foreach(var Image in Result.Array("images").OfType<JsonObject>()){
             if((string?)Image["uri"] is not {} Uri||Uri.StartsWith("data:",StringComparison.Ordinal)){continue;}
             var Full=Path.Combine(Folder,global::System.Uri.UnescapeDataString(Uri));
-            if(!File.Exists(Full)){throw new InvalidDataException("画像が見つかりません: "+Uri);}
+            if(!File.Exists(Full)){throw new InvalidDataException(T("画像が見つかりません: ","Image not found: ","No se encontró la imagen: ","找不到图像：","이미지를 찾을 수 없습니다: ")+Uri);}
             Image["bufferView"]=Result.AddView(File.ReadAllBytes(Full),null);
             Image["mimeType"]=Path.GetExtension(Full).Equals(".png",StringComparison.OrdinalIgnoreCase)?"image/png":"image/jpeg";
             Image.Remove("uri");
@@ -144,7 +145,7 @@ internal sealed partial class DccGlbFile{
         var Places=new Dictionary<int,int>();
         for(var Index=0;Index<Owners.Count;Index++){
             var Old=(int)Owners[Index][Fields[Index]]!;
-            if((uint)Old>=(uint)Count){throw new InvalidDataException("GLB の番号が範囲の外です。");}
+            if((uint)Old>=(uint)Count){throw new InvalidDataException(T("GLB の番号が範囲の外です。","A GLB index is out of range.","Un índice del GLB está fuera de rango.","GLB 的编号超出范围。","GLB의 번호가 범위를 벗어났습니다."));}
             if(!Places.TryGetValue(Old,out var New)){Places.Add(Old,New=Places.Count);}
             Owners[Index][Fields[Index]]=New;
         }

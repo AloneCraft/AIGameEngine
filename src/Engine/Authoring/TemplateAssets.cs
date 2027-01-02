@@ -1,6 +1,7 @@
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using System.Xml.Linq;
+using static AIGameEngine.Contracts.UiText;
 namespace AIGameEngine.Authoring;
 internal static class TemplateAssets{
     internal const string LocalFile=".aige.local.props";
@@ -10,16 +11,16 @@ internal static class TemplateAssets{
         var Manifest=Path.Combine(Directory,"bindings.json");
         if(!File.Exists(Manifest)){return;}
         var Bindings=JsonSerializer.Deserialize<Dictionary<string,string>>(File.ReadAllText(Manifest));
-        if(Bindings is null||Bindings.Count==0){throw new InvalidDataException("TopDown の衝突素材の対応表が空です。");}
+        if(Bindings is null||Bindings.Count==0){throw new InvalidDataException(T("TopDown の衝突素材の対応表が空です。","The TopDown collision asset table is empty.","La tabla de recursos de colisión TopDown está vacía.","TopDown 的碰撞素材对应表为空。","TopDown 충돌 소재 대응표가 비어 있습니다."));}
         foreach(var FileName in Bindings.Values){
             if(string.IsNullOrEmpty(FileName)||FileName.IndexOfAny(['/','\\',':'])>=0||!FileName.EndsWith(".gltf",StringComparison.Ordinal)
                 ||!File.Exists(Path.Combine(Directory,FileName))){
-                throw new InvalidDataException($"TopDown の衝突素材が見つかりません。 {FileName}");
+                throw new InvalidDataException(T($"TopDown の衝突素材が見つかりません。 {FileName}",$"A TopDown collision asset was not found. {FileName}",$"No se encontró un recurso de colisión TopDown. {FileName}",$"找不到 TopDown 的碰撞素材。{FileName}",$"TopDown 충돌 소재를 찾을 수 없습니다. {FileName}"));
             }
         }
         var ScenePath=Path.Combine(Game,"Scenes","Lvl_TopDown.json");
         if(JsonNode.Parse(File.ReadAllText(ScenePath)) is not JsonObject Scene||Scene["root"] is not JsonObject Root){
-            throw new InvalidDataException("TopDown シーンを読み込めません。");
+            throw new InvalidDataException(T("TopDown シーンを読み込めません。","Cannot load the TopDown scene.","No se puede cargar la escena TopDown.","无法读取 TopDown 场景。","TopDown 씬을 읽을 수 없습니다."));
         }
         foreach(var (Node,_) in SceneEditing.Walk(Root)){
             if(Node["components"] is not JsonArray Components){continue;}

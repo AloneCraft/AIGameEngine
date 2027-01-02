@@ -1,5 +1,6 @@
 using System.Buffers.Binary;
 using System.Text.Json;
+using static AIGameEngine.Contracts.UiText;
 
 namespace AIGameEngine.Authoring.Dcc;
 
@@ -39,14 +40,14 @@ public static class DccCharacterFiles{
     /// <summary>選んだ GLB をゲームで使える道にする。ゲームの外の物は <c>Assets/Models</c> へ写す。</summary>
     public static string Bring(string GameDirectory,string FilePath){
         var Full=Path.GetFullPath(FilePath);
-        if(!Path.GetExtension(Full).Equals(".glb",StringComparison.OrdinalIgnoreCase)||HasBones(Full)==null){throw new InvalidOperationException("GLB ファイルを選んでください。");}
+        if(!Path.GetExtension(Full).Equals(".glb",StringComparison.OrdinalIgnoreCase)||HasBones(Full)==null){throw new InvalidOperationException(T("GLB ファイルを選んでください。","Choose a GLB file.","Elige un archivo GLB.","请选择 GLB 文件。","GLB 파일을 선택하세요."));}
         var Inside=Path.GetRelativePath(Path.GetFullPath(GameDirectory),Full).Replace('\\','/');
         if(Inside.StartsWith("Assets/",StringComparison.OrdinalIgnoreCase)){return Inside;}
         var Target=$"{ImportFolder}/{Path.GetFileName(Full)}";
         var TargetFull=Path.Combine(GameDirectory,Target);
         if(File.Exists(TargetFull)){
             if(File.ReadAllBytes(TargetFull).AsSpan().SequenceEqual(File.ReadAllBytes(Full))){return Target;}
-            throw new InvalidOperationException($"「{Target}」には、別の物がもうあります。名前を変えてから選んでください。");
+            throw new InvalidOperationException(T($"「{Target}」には、別の物がもうあります。名前を変えてから選んでください。",$"Something else already exists at “{Target}”. Rename it before choosing.",$"Ya existe otra cosa en “{Target}”. Cambia el nombre antes de elegir.",$"“{Target}”处已有其他内容。请改名后再选择。",$"'{Target}'에는 이미 다른 것이 있습니다. 이름을 바꾼 뒤 선택하세요."));
         }
         Directory.CreateDirectory(Path.GetDirectoryName(TargetFull)!);
         File.Copy(Full,TargetFull);

@@ -2,6 +2,7 @@ using AIGameEngine.Authoring.Dcc;
 using Microsoft.UI.Xaml.Automation;
 using Microsoft.UI.Xaml.Input;
 using SkiaSharp;
+using static AIGameEngine.Contracts.UiText;
 
 namespace AIGameEngine.Studio;
 
@@ -28,7 +29,7 @@ public sealed partial class StudioPage{
 
     private void InitializeVisualTimeline(){
         this.TimelineVisualImage=new Image{Stretch=Stretch.Fill,HorizontalAlignment=HorizontalAlignment.Stretch,VerticalAlignment=VerticalAlignment.Stretch};
-        AutomationProperties.SetName(this.TimelineVisualImage,"視覚タイムライン");
+        AutomationProperties.SetName(this.TimelineVisualImage,T("視覚タイムライン","Visual timeline","Línea de tiempo visual","可视时间轴","비주얼 타임라인"));
         this.TimelineVisualHost.Child=this.TimelineVisualImage;
         this.TimelineVisualHost.SizeChanged+=(_,_)=>this.RedrawVisualTimeline();
         this.TimelineVisualHost.PointerPressed+=this.TimelinePointerPressed;
@@ -231,10 +232,10 @@ public sealed partial class StudioPage{
             this.DrawKeys(Pen,this.TimelineRows[Index],Top+Index*TimelineRowHeight,Width);
         }
         Top+=Rows*TimelineRowHeight+Blank;
-        Pen.Text("合図",8,Top+TimelineRowHeight*.5f+4,Quiet:true);
+        Pen.Text(T("合図","Cue","Señal","信号","신호"),8,Top+TimelineRowHeight*.5f+4,Quiet:true);
         this.DrawFlags(Pen,TimelineItemKind.Notify,this.PlainNotifies(),Top,Width);
         Canvas.DrawLine(0,Top+TimelineRowHeight,Width,Top+TimelineRowHeight,Pen.Grid);
-        Pen.Text("音",8,Top+TimelineRowHeight*1.5f+4,Quiet:true);
+        Pen.Text(T("音","Sound","Sonido","声音","소리"),8,Top+TimelineRowHeight*1.5f+4,Quiet:true);
         this.DrawFlags(Pen,TimelineItemKind.Sound,[..this.Timeline.Sounds.Select(static (Entry,Index)=>(Entry.StartTick,Entry.Name,Index))],Top+TimelineRowHeight,Width);
         var Head=this.TickToPositionX(this.TimelineTick,Width);
         Canvas.DrawLine(Head,0,Head,Height,Pen.Head);
@@ -254,12 +255,12 @@ public sealed partial class StudioPage{
             Pen.Canvas.DrawLine(X,0,X,Height,Pen.Grid);
             Pen.Text($"{Tick/(double)DccTimelineDocument.TickRate:0.##}s",X+3,16,Quiet:true);
         }
-        Pen.Text("時刻",8,16,Quiet:true);
+        Pen.Text(T("時刻","Time","Tiempo","时间","시각"),8,16,Quiet:true);
     }
 
     private void DrawCuts(TimelinePen Pen,int Width){
         Pen.Canvas.DrawLine(0,TimelineRulerHeight+TimelineCutHeight,Width,TimelineRulerHeight+TimelineCutHeight,Pen.Grid);
-        Pen.Text("カット",8,TimelineRulerHeight+15,Quiet:true);
+        Pen.Text(T("カット","Cut","Corte","镜头","컷"),8,TimelineRulerHeight+15,Quiet:true);
         SKColor[] Colors=[new(72,54,126),new(52,86,118),new(88,62,98),new(56,92,84)];
         for(var Index=0;Index<this.Timeline.CameraCuts.Count;Index++){
             var Cut=this.Timeline.CameraCuts[Index];
@@ -301,7 +302,7 @@ public sealed partial class StudioPage{
     /// <summary>字幕は、名前の代わりに文を見せる。</summary>
     private static string NotifyLabel(DccMotionNotify Notify){
         if(!Notify.Name.StartsWith(DccTimelineSubtitles.Prefix,StringComparison.Ordinal)){return Notify.Name;}
-        return "「"+Notify.Payload.Split('|')[0].Trim()+"」";
+        return T("「","“","“","“","‘")+Notify.Payload.Split('|')[0].Trim()+T("」","”","”","”","’");
     }
 
     /// <summary>旗と名前。次の旗までに入らない名前は切る。</summary>

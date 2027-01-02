@@ -1,5 +1,6 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using static AIGameEngine.Contracts.UiText;
 
 namespace AIGameEngine.Authoring.Dcc;
 
@@ -34,11 +35,11 @@ public sealed class DccPixelRecipe{
     public static DccPixelRecipe ReadJson(string Json){
         ArgumentNullException.ThrowIfNull(Json);
         var Recipe=JsonSerializer.Deserialize(Json,DccRecipeJsonContext.Default.DccPixelRecipe)
-            ??throw new InvalidDataException("ドット絵の編集データではありません。");
+            ??throw new InvalidDataException(T("ドット絵の編集データではありません。","This is not pixel art edit data.","No son datos de edición de pixel art.","不是像素画编辑数据。","도트 그림 편집 데이터가 아닙니다."));
         if(Recipe.Width is <1 or >MaxSize||Recipe.Height is <1 or >MaxSize||Recipe.Frames.Count is 0 or >MaxFrames||Recipe.Palette.Count is 0 or >256||
             Recipe.ExportScale is <1 or >32||!(Recipe.FramesPerSecond>=0f)||
             Recipe.Frames.Any(Frame=>Frame.Length!=Recipe.Width*Recipe.Height||Frame.Any(Color=>Color>=Recipe.Palette.Count))){
-            throw new InvalidDataException("絵の大きさ、コマ、色のどれかが合っていません。");
+            throw new InvalidDataException(T("絵の大きさ、コマ、色のどれかが合っていません。","The picture size, frames, or colors do not match.","El tamaño, los fotogramas o los colores de la imagen no coinciden.","图片的大小、帧或颜色有不匹配之处。","그림의 크기, 프레임, 색 중 맞지 않는 것이 있습니다."));
         }
         return Recipe;
     }
@@ -75,6 +76,6 @@ public sealed class DccPixelRecipe{
     }
 
     internal static void RequireSize(int Width,int Height){
-        if(Width is <1 or >MaxSize||Height is <1 or >MaxSize){throw new InvalidOperationException($"絵の大きさは、縦も横も 1 から {MaxSize} までです。");}
+        if(Width is <1 or >MaxSize||Height is <1 or >MaxSize){throw new InvalidOperationException(T($"絵の大きさは、縦も横も 1 から {MaxSize} までです。",$"Picture width and height must each be from 1 to {MaxSize}.",$"El ancho y el alto de la imagen deben estar entre 1 y {MaxSize}.",$"图片的宽和高都须在 1 到 {MaxSize} 之间。",$"그림의 크기는 가로세로 모두 1에서 {MaxSize}까지입니다."));}
     }
 }

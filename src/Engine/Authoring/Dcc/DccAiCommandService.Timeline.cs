@@ -1,3 +1,4 @@
+using static AIGameEngine.Contracts.UiText;
 namespace AIGameEngine.Authoring.Dcc;
 
 /// <param name="SequenceRelativePath">ゲームが再生する時間割。</param>
@@ -46,21 +47,22 @@ public static partial class DccAiCommandService{
         var GameDir=Workspace.GameDirectory(GameName);
         var Opened=DccRecipeFiles.Target(GameDir,DccTimelineDocument.Folder,DccTimelineDocument.Suffix,SequenceId);
         if(!File.Exists(Opened)){
-            var Known=string.Join("、",DccRecipeFiles.List(GameDir,DccTimelineDocument.Folder,DccTimelineDocument.Suffix).Select(static Entry=>Entry.Name));
-            if(Known.Length==0){Known="まだ 1 つもありません";}
-            throw new InvalidOperationException($"保存した演出「{SequenceId}」がありません。保存した演出：{Known}。会話カットシーンかタイムラインで作ってから書き出してください。");
+            var Known=string.Join(T("、",", ",", ","、",", "),DccRecipeFiles.List(GameDir,DccTimelineDocument.Folder,DccTimelineDocument.Suffix).Select(static Entry=>Entry.Name));
+            if(Known.Length==0){Known=T("まだ 1 つもありません","none yet","todavía ninguna","还一个都没有","아직 하나도 없습니다");}
+            throw new InvalidOperationException(T($"保存した演出「{SequenceId}」がありません。保存した演出：{Known}。会話カットシーンかタイムラインで作ってから書き出してください。",$"There is no saved sequence “{SequenceId}”. Saved sequences: {Known}. Create it with a dialogue cutscene or the timeline, then export.",$"No existe la secuencia guardada «{SequenceId}». Secuencias guardadas: {Known}. Créala con una escena de diálogo o la línea de tiempo y luego expórtala.",$"没有已保存的演出“{SequenceId}”。已保存的演出：{Known}。请先用对话过场或时间轴制作后再导出。",$"저장한 연출 ‘{SequenceId}’이(가) 없습니다. 저장한 연출: {Known}. 대화 컷신이나 타임라인에서 만든 뒤 내보내세요."));
         }
         var Document=DccTimelineDocument.ReadJson(File.ReadAllText(Opened));
         // ファイル名を名前にする。中の名前と違っていても、別のファイルに書かない。
         Document.Rename(Path.GetFileName(Opened)[..^DccTimelineDocument.Suffix.Length]);
         var Outside=0;
         if(LengthTicks>0){Outside=DccTimelineEdits.SetLength(Document,LengthTicks);}
+        DccTimelineCast.Renew(Document,SceneText:null,PlayerId:null);
         var Saved=DccAssetBridge.SaveTimelineAsset(GameDir,Document);
         var (Scene,Notes)=PlaceTimeline(Workspace,GameName,GameDir,Document,Saved,PlaceInScene,ScenePath,OpenScene);
-        if(Outside>0){Notes=[..Notes,$"長さの外にある {Outside} 個は、残してありますが流れません"];}
+        if(Outside>0){Notes=[..Notes,T($"長さの外にある {Outside} 個は、残してありますが流れません",$"{Outside} items beyond the length are kept but will not play",$"{Outside} elementos fuera de la duración se conservan pero no se reproducen",$"长度之外的 {Outside} 个会保留，但不会播放",$"길이를 벗어난 {Outside}개는 남아 있지만 재생되지 않습니다")];}
         var Sounds=DccTimelineAudio.Collect(Document,GameDir).SoundCount;
         var Subtitles=DccTimelineSubtitles.Read(Document.Sequence).Count;
-        var Summary=$"演出を書き出しました: {Saved.RuntimePath}（{Document.LengthSeconds:0.0} 秒、カット {Document.CameraCuts.Count}、字幕 {Subtitles}、音 {Sounds}）"+PlacedText(PlaceInScene,Scene)+NotesText(Notes);
+        var Summary=T($"演出を書き出しました: {Saved.RuntimePath}（{Document.LengthSeconds:0.0} 秒、カット {Document.CameraCuts.Count}、字幕 {Subtitles}、音 {Sounds}）",$"Exported the sequence: {Saved.RuntimePath} ({Document.LengthSeconds:0.0} s, cuts {Document.CameraCuts.Count}, subtitles {Subtitles}, sounds {Sounds})",$"Secuencia exportada: {Saved.RuntimePath} ({Document.LengthSeconds:0.0} s, cortes {Document.CameraCuts.Count}, subtítulos {Subtitles}, sonidos {Sounds})",$"已导出演出: {Saved.RuntimePath}（{Document.LengthSeconds:0.0} 秒，镜头 {Document.CameraCuts.Count}，字幕 {Subtitles}，声音 {Sounds}）",$"연출을 내보냈습니다: {Saved.RuntimePath} ({Document.LengthSeconds:0.0}초, 컷 {Document.CameraCuts.Count}, 자막 {Subtitles}, 소리 {Sounds})")+PlacedText(PlaceInScene,Scene)+NotesText(Notes);
         return new(Saved.RuntimePath,Saved.Saved.RelativePath,Saved.SoundPath,Document.LengthSeconds,Document.CameraCuts.Count,Subtitles,Sounds,Notes,Summary);
     }
 
@@ -78,10 +80,10 @@ public static partial class DccAiCommandService{
         ArgumentException.ThrowIfNullOrWhiteSpace(GameName);
         var GameDir=Workspace.GameDirectory(GameName);
         var Script=DccDialogueScript.CreateSample(Preset);
-        var Source="見本の台本から作りました: ";
+        var Source=T("見本の台本から作りました: ","Created from a sample script: ","Creado a partir de un guion de muestra: ","已根据示例脚本生成: ","견본 대본으로 만들었습니다: ");
         if(!string.IsNullOrWhiteSpace(RawLines)){
             Script=DccDialogueCutsceneBuilder.ParseSimpleScript(Title,RawLines);
-            Source="台本から作りました: ";
+            Source=T("台本から作りました: ","Created from the script: ","Creado a partir del guion: ","已根据脚本生成: ","대본으로 만들었습니다: ");
         }
         if(!string.IsNullOrWhiteSpace(Title)){Script.Title=Title;}
         Script.Title=FreeTimelineName(GameDir,DccAssetBridge.SanitizeFileStem(Script.Title,"dcc_dialogue"),DccDialogueScript.Suffix);
@@ -121,12 +123,12 @@ public static partial class DccAiCommandService{
             },OpenScene);
         }
         if(Saved==null){
-            if(SubjectName.Length>0){Notes=["シーンに置いていないため、写す物の場所に合わせていません"];}
+            if(SubjectName.Length>0){Notes=[T("シーンに置いていないため、写す物の場所に合わせていません","Not placed in a scene, so it is not aligned to the subject's position","No se colocó en una escena, así que no se ajustó a la posición del sujeto","未放入场景，因此未对齐拍摄对象的位置","씬에 배치하지 않아 촬영 대상의 위치에 맞추지 않았습니다")];}
             var Written=DccAssetBridge.SaveTimelineAsset(GameDir,DccCinematicCameraEngine.BuildTimeline(Recipe));
             Saved=DccAssetBridge.SaveCinematicCameraAsset(GameDir,Recipe) with{SidecarRelativePaths=[Written.RuntimePath]};
         }
         return new(Saved.RelativePath,SafeName,Recipe.RailKind.ToString(),Eval.VerticalFovDegrees,Eval.RuleOfThirdsScore,Eval.FramingPassed,
-            "カメラワークを保存しました: "+Eval.Summary+PlacedText(PlaceInScene,Scene)+NotesText(Notes),Saved.SidecarRelativePaths[0]);
+            T("カメラワークを保存しました: ","Saved the camera work: ","Movimiento de cámara guardado: ","已保存运镜: ","카메라 워크를 저장했습니다: ")+Eval.Summary+PlacedText(PlaceInScene,Scene)+NotesText(Notes),Saved.SidecarRelativePaths[0]);
     }
 
     private static (string? Scene,IReadOnlyList<string> Notes) PlaceTimeline(GameWorkspace Workspace,string GameName,string GameDir,DccTimelineDocument Document,DccSavedTimeline Saved,bool PlaceInScene,string? ScenePath,DccOpenScenePlacer? OpenScene){
@@ -151,6 +153,6 @@ public static partial class DccAiCommandService{
 
     private static string NotesText(IReadOnlyList<string> Notes){
         if(Notes.Count==0){return "";}
-        return " · 注意: "+string.Join(" / ",Notes);
+        return T(" · 注意: "," · Note: "," · Aviso: "," · 注意: "," · 주의: ")+string.Join(" / ",Notes);
     }
 }

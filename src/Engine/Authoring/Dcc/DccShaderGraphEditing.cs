@@ -1,3 +1,5 @@
+using static AIGameEngine.Contracts.UiText;
+
 namespace AIGameEngine.Authoring.Dcc;
 
 public sealed partial class DccShaderGraphRecipe{
@@ -26,7 +28,7 @@ public sealed partial class DccShaderGraphRecipe{
 
     /// <summary>まだどこにもつながないノードを足す。</summary>
     public DccShaderNode AddNode(DccShaderNodeKind Kind){
-        if(Kind==DccShaderNodeKind.MasterOutput){throw new InvalidOperationException("出力のノードは 1 つだけです。");}
+        if(Kind==DccShaderNodeKind.MasterOutput){throw new InvalidOperationException(T("出力のノードは 1 つだけです。","There can be only one output node.","Solo puede haber un nodo de salida.","输出节点只能有 1 个。","출력 노드는 1개만 가능합니다."));}
         var Number=1;
         while(this.Nodes.Any(Node=>Node.Id=="node"+Number)){Number++;}
         var Node=new DccShaderNode{Id="node"+Number,Title=TitleOf(Kind),Kind=Kind};
@@ -38,7 +40,7 @@ public sealed partial class DccShaderGraphRecipe{
     /// <summary>ノードと、そこへ出入りするつながりを消す。</summary>
     public void RemoveNode(string Id){
         var Node=this.Require(Id);
-        if(Node.Kind==DccShaderNodeKind.MasterOutput){throw new InvalidOperationException("出力のノードは消せません。");}
+        if(Node.Kind==DccShaderNodeKind.MasterOutput){throw new InvalidOperationException(T("出力のノードは消せません。","The output node cannot be deleted.","No se puede borrar el nodo de salida.","输出节点无法删除。","출력 노드는 삭제할 수 없습니다."));}
         this.Nodes.Remove(Node);
         this.Connections.RemoveAll(Line=>Line.FromNodeId==Id||Line.ToNodeId==Id);
         this.Arrange();
@@ -46,9 +48,9 @@ public sealed partial class DccShaderGraphRecipe{
 
     /// <summary>入力の 1 つにつなぐ。前のつなぎ先は外れる。<paramref name="FromId"/> が null なら外すだけ。</summary>
     public void Connect(string ToId,string Input,string? FromId){
-        if(!InputsOf(this.Require(ToId).Kind).Contains(Input)){throw new InvalidOperationException($"入力「{Input}」はありません。");}
-        if(FromId!=null&&(FromId==ToId||this.Reaches(ToId,FromId))){throw new InvalidOperationException("つなぐと輪になるので、つなげません。");}
-        if(FromId!=null&&this.Require(FromId).Kind==DccShaderNodeKind.MasterOutput){throw new InvalidOperationException("出力のノードからは、つなげません。");}
+        if(!InputsOf(this.Require(ToId).Kind).Contains(Input)){throw new InvalidOperationException(T($"入力「{Input}」はありません。",$"There is no input “{Input}”.",$"No existe la entrada “{Input}”.",$"没有输入“{Input}”。",$"입력 '{Input}'은(는) 없습니다."));}
+        if(FromId!=null&&(FromId==ToId||this.Reaches(ToId,FromId))){throw new InvalidOperationException(T("つなぐと輪になるので、つなげません。","Connecting would create a loop, so it cannot be connected.","Al conectar se formaría un bucle, así que no se puede.","连接后会形成环，因此无法连接。","연결하면 고리가 되므로 연결할 수 없습니다."));}
+        if(FromId!=null&&this.Require(FromId).Kind==DccShaderNodeKind.MasterOutput){throw new InvalidOperationException(T("出力のノードからは、つなげません。","Nothing can be connected from the output node.","No se puede conectar nada desde el nodo de salida.","不能从输出节点引出连接。","출력 노드에서는 연결할 수 없습니다."));}
         this.Connections.RemoveAll(Line=>Line.ToNodeId==ToId&&IsInput(Line,Input));
         if(FromId!=null){this.Connections.Add(new(FromId,ToId,Input));}
         this.Arrange();
@@ -59,18 +61,18 @@ public sealed partial class DccShaderGraphRecipe{
 
     /// <summary>出力に届くノードを、計算する順に並べる。最後が出力。つながりが壊れていれば、理由を付けて断る。</summary>
     internal List<DccShaderNode> Order(){
-        if(this.Nodes.Select(static Node=>Node.Id).Distinct(StringComparer.Ordinal).Count()!=this.Nodes.Count){throw new InvalidOperationException("同じ番号のノードが 2 つあります。");}
-        if(this.Nodes.Count(static Node=>Node.Kind==DccShaderNodeKind.MasterOutput)!=1){throw new InvalidOperationException("出力のノードが、ちょうど 1 つ必要です。");}
+        if(this.Nodes.Select(static Node=>Node.Id).Distinct(StringComparer.Ordinal).Count()!=this.Nodes.Count){throw new InvalidOperationException(T("同じ番号のノードが 2 つあります。","Two nodes have the same ID.","Hay dos nodos con el mismo número.","有 2 个编号相同的节点。","같은 번호의 노드가 2개 있습니다."));}
+        if(this.Nodes.Count(static Node=>Node.Kind==DccShaderNodeKind.MasterOutput)!=1){throw new InvalidOperationException(T("出力のノードが、ちょうど 1 つ必要です。","Exactly one output node is required.","Se necesita exactamente un nodo de salida.","需要恰好 1 个输出节点。","출력 노드가 정확히 1개 필요합니다."));}
         foreach(var Line in this.Connections){
             this.Require(Line.FromNodeId);
             var To=this.Require(Line.ToNodeId);
-            if(!InputsOf(To.Kind).Any(Input=>IsInput(Line,Input))){throw new InvalidOperationException($"「{To.Title}」に、入力「{Line.ToInput}」はありません。");}
+            if(!InputsOf(To.Kind).Any(Input=>IsInput(Line,Input))){throw new InvalidOperationException(T($"「{To.Title}」に、入力「{Line.ToInput}」はありません。",$"“{To.Title}” has no input “{Line.ToInput}”.",$"“{To.Title}” no tiene la entrada “{Line.ToInput}”.",$"“{To.Title}”没有输入“{Line.ToInput}”。",$"'{To.Title}'에 입력 '{Line.ToInput}'은(는) 없습니다."));}
         }
         var Sorted=new List<DccShaderNode>();
         var Open=new HashSet<string>(StringComparer.Ordinal);
         void Visit(DccShaderNode Node){
             if(Sorted.Contains(Node)){return;}
-            if(!Open.Add(Node.Id)){throw new InvalidOperationException("ノードのつながりが輪になっています。");}
+            if(!Open.Add(Node.Id)){throw new InvalidOperationException(T("ノードのつながりが輪になっています。","The node connections form a loop.","Las conexiones de nodos forman un bucle.","节点连接形成了环。","노드 연결이 고리를 이룹니다."));}
             foreach(var Input in InputsOf(Node.Kind)){
                 if(this.SourceOf(Node.Id,Input) is {} From){Visit(this.Require(From));}
             }
@@ -107,7 +109,7 @@ public sealed partial class DccShaderGraphRecipe{
 
     private bool Reaches(string From,string To)=>this.Connections.Any(Line=>Line.FromNodeId==From&&(Line.ToNodeId==To||this.Reaches(Line.ToNodeId,To)));
 
-    private DccShaderNode Require(string Id)=>this.Nodes.FirstOrDefault(Node=>Node.Id==Id)??throw new InvalidOperationException($"ノード「{Id}」がありません。");
+    private DccShaderNode Require(string Id)=>this.Nodes.FirstOrDefault(Node=>Node.Id==Id)??throw new InvalidOperationException(T($"ノード「{Id}」がありません。",$"There is no node “{Id}”.",$"No existe el nodo “{Id}”.",$"没有节点“{Id}”。",$"노드 '{Id}'이(가) 없습니다."));
 
     private static bool IsInput(DccShaderConnection Line,string Input)=>string.Equals(Line.ToInput,Input,StringComparison.OrdinalIgnoreCase);
 }

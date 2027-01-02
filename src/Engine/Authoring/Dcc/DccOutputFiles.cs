@@ -2,6 +2,7 @@ using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
 using System.Text.Json.Nodes;
+using static AIGameEngine.Contracts.UiText;
 
 namespace AIGameEngine.Authoring.Dcc;
 
@@ -39,9 +40,9 @@ internal sealed class DccOutputFiles{
         if(!File.Exists(Full)||(string?)this.Written?[RelativePath]==Stamp(Full)){return;}
         if(IsOldOutput!=null&&this.Written==null&&IsOldOutput(Full)){return;}
         if(this.Written?[RelativePath]!=null){
-            throw new InvalidOperationException($"「{RelativePath}」は手で直してあるため、上書きしません。別の名前で保存するか、このファイルを移してください。");
+            throw new InvalidOperationException(T($"「{RelativePath}」は手で直してあるため、上書きしません。別の名前で保存するか、このファイルを移してください。",$"“{RelativePath}” was edited by hand, so it will not be overwritten. Save with a different name or move this file.",$"“{RelativePath}” se modificó a mano, así que no se sobrescribirá. Guarda con otro nombre o mueve este archivo.",$"“{RelativePath}”已被手动修改，因此不会覆盖。请用其他名称保存，或移动此文件。",$"'{RelativePath}'은(는) 손으로 수정되어 덮어쓰지 않습니다. 다른 이름으로 저장하거나 이 파일을 옮기세요."));
         }
-        throw new InvalidOperationException($"「{RelativePath}」は、この道具で作った物ではありません。別の名前にしてください。");
+        throw new InvalidOperationException(T($"「{RelativePath}」は、この道具で作った物ではありません。別の名前にしてください。",$"“{RelativePath}” was not created by this tool. Use a different name.",$"“{RelativePath}” no fue creado con esta herramienta. Usa otro nombre.",$"“{RelativePath}”不是用此工具创建的。请换一个名称。",$"'{RelativePath}'은(는) 이 도구로 만든 것이 아닙니다. 다른 이름을 사용하세요."));
     }
 
     /// <summary>印がなくても、編集データが残っていれば、この道具が書いた物とみなす。画像や形のように、ほかの道具と名前が重ならない物に使う。</summary>

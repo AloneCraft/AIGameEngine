@@ -7,6 +7,7 @@ using Microsoft.UI.Xaml.Media.Animation;
 using Windows.Foundation;
 using Windows.System;
 using Windows.UI.Core;
+using static AIGameEngine.Contracts.UiText;
 
 namespace AIGameEngine.Studio;
 
@@ -16,7 +17,7 @@ public sealed partial class StudioPage{
     private sealed record FindEntry(string Icon,string Label,string Note,Action Run,Button? Target=null,string Keywords=""){
         /// <summary>無効なボタンの操作は、黙って飛ばずに断る。</summary>
         public void RequireUsable(){
-            if(this.Target is {IsEnabled:false}){throw new InvalidOperationException($"「{this.Label}」は、今は使えません。");}
+            if(this.Target is {IsEnabled:false}){throw new InvalidOperationException(T($"「{this.Label}」は、今は使えません。",$"\"{this.Label}\" is not available right now.",$"«{this.Label}» no está disponible ahora.",$"“{this.Label}”现在无法使用。",$"\"{this.Label}\"은(는) 지금 사용할 수 없습니다."));}
         }
     }
     private string TargetTag="Windows";
@@ -30,31 +31,31 @@ public sealed partial class StudioPage{
         }
     }
 
-    private static readonly (string Key,string Meaning)[] Keys=[
-        ("F1","操作・ファイル・シーンの物を探す"),
-        ("F6 / Shift+F6","次の区画、前の区画へ移る"),
-        ("Ctrl+S","保存"),
-        ("Ctrl+Enter","AI チャット：指示を送信"),
-        ("F5","ビルドして実行"),
-        ("Ctrl+L","シーン：Ctrl を押したままマウスを動かして、太陽を動かす"),
-        ("Ctrl+B","中央の窓だけを広げる、元の並びに戻す"),
-        ("Ctrl+Space","コンテンツブラウザを出す、隠す（コードの中では補完）"),
-        ("Ctrl+＋ / Ctrl+− / Ctrl+0","文字を大きく、小さく、100% に戻す"),
-        ("Q / W / E","シーン：移動、回転、拡縮"),
-        ("F","シーン：選択中の物へフォーカス"),
-        ("Shift+Ctrl（移動・回転）","シーン：視点基準の移動（左右・上下）／視点奥行軸で回転"),
-        ("右ドラッグ＋WASD/QE","シーン：視点の移動と見回し（Q 下／E 上、押し続けて加速、Shift でさらに加速）"),
-        ("中ドラッグ / ホイール","シーン：平行に動かす、近づく・離れる"),
-        ("↑ ↓ / ← →","一覧：物を選ぶ、子を閉じる・開く"),
-        ("F2","一覧と詳細：物の名前を変える"),
-        ("Tab / Enter","一覧：詳細の部品へ跳ぶ"),
-        ("↑ ↓ ← →","詳細：行と欄を移る"),
-        ("Enter / F2","詳細：欄の編集を始める。Enter で決め、Esc で戻す"),
-        ("数字 / -","詳細：数値の欄で、そのまま入力を始める"),
-        ("Delete","詳細：既定値に戻す"),
-        ("Tab / Shift+Tab","詳細：次の部品、前の部品へ跳ぶ"),
-        ("Esc","詳細：一覧へ戻る。メニューや重ねた画面を閉じる"),
-        ("Ctrl+Space / F12 / F2","コード：補完、定義へ移動、名前を変更"),
+    private static (string Key,string Meaning)[] Keys=>[
+        ("F1",T("操作・ファイル・シーンの物を探す","Search actions, files and scene objects","Buscar acciones, archivos y objetos","搜索操作、文件和场景对象","작업·파일·씬 객체 찾기")),
+        ("F6 / Shift+F6",T("次の区画、前の区画へ移る","Next / previous area","Zona siguiente / anterior","移到下一个、上一个区域","다음, 이전 구역으로 이동")),
+        ("Ctrl+S",T("保存","Save","Guardar","保存","저장")),
+        ("Ctrl+Enter",T("AI チャット：指示を送信","AI chat: send instruction","Chat IA: enviar instrucción","AI 聊天：发送指令","AI 채팅: 지시 보내기")),
+        ("F5",T("ビルドして実行","Build and run","Compilar y ejecutar","生成并运行","빌드하고 실행")),
+        ("Ctrl+L",T("シーン：Ctrl を押したままマウスを動かして、太陽を動かす","Scene: move the sun by moving the mouse while holding Ctrl","Escena: mover el sol con el ratón manteniendo Ctrl","场景：按住 Ctrl 移动鼠标来移动太阳","씬: Ctrl을 누른 채 마우스를 움직여 태양 이동")),
+        ("Ctrl+B",T("中央の窓だけを広げる、元の並びに戻す","Maximize the center window / restore layout","Ampliar la ventana central / restaurar","放大中央窗口、还原布局","가운데 창만 넓히기, 원래 배치로")),
+        ("Ctrl+Space",T("コンテンツブラウザを出す、隠す（コードの中では補完）","Show / hide content browser (completion in code)","Mostrar u ocultar el explorador (completar en código)","显示或隐藏内容浏览器（代码中为补全）","콘텐츠 브라우저 표시/숨김(코드에서는 자동 완성)")),
+        ("Ctrl+＋ / Ctrl+− / Ctrl+0",T("文字を大きく、小さく、100% に戻す","Text larger, smaller, back to 100%","Texto más grande, más pequeño, 100 %","文字放大、缩小、恢复 100%","글자 크게, 작게, 100%로")),
+        ("Q / W / E",T("シーン：移動、回転、拡縮","Scene: move, rotate, scale","Escena: mover, rotar, escalar","场景：移动、旋转、缩放","씬: 이동, 회전, 크기")),
+        ("F",T("シーン：選択中の物へフォーカス","Scene: focus on selection","Escena: enfocar la selección","场景：聚焦所选对象","씬: 선택한 객체에 초점")),
+        (T("Shift+Ctrl（移動・回転）","Shift+Ctrl (move / rotate)","Shift+Ctrl (mover / rotar)","Shift+Ctrl（移动、旋转）","Shift+Ctrl(이동·회전)"),T("シーン：視点基準の移動（左右・上下）／視点奥行軸で回転","Scene: view-relative move (sideways/vertical) / rotate around view depth axis","Escena: mover según la vista (lateral/vertical) / rotar sobre el eje de profundidad","场景：按视角移动（左右、上下）／绕视线轴旋转","씬: 시점 기준 이동(좌우·상하) / 시점 깊이 축 회전")),
+        (T("右ドラッグ＋WASD/QE","Right drag + WASD/QE","Arrastrar derecho + WASD/QE","右键拖动＋WASD/QE","오른쪽 드래그+WASD/QE"),T("シーン：視点の移動と見回し（Q 下／E 上、押し続けて加速、Shift でさらに加速）","Scene: fly and look around (Q down / E up, hold to accelerate, Shift for more)","Escena: desplazarse y mirar (Q abajo / E arriba, mantener acelera, Shift más)","场景：移动和环顾视角（Q 下／E 上，按住加速，Shift 更快）","씬: 시점 이동과 둘러보기(Q 아래 / E 위, 누르고 있으면 가속, Shift로 추가 가속)")),
+        (T("中ドラッグ / ホイール","Middle drag / wheel","Arrastrar central / rueda","中键拖动 / 滚轮","가운데 드래그 / 휠"),T("シーン：平行に動かす、近づく・離れる","Scene: pan, zoom in/out","Escena: desplazar, acercar y alejar","场景：平移、拉近拉远","씬: 평행 이동, 확대·축소")),
+        ("↑ ↓ / ← →",T("一覧：物を選ぶ、子を閉じる・開く","Lists: select, collapse / expand","Listas: seleccionar, plegar / desplegar","列表：选择对象、折叠和展开","목록: 선택, 자식 접기·펼치기")),
+        ("F2",T("一覧と詳細：物の名前を変える","Lists and details: rename object","Lista y detalles: renombrar","列表和详细信息：重命名对象","목록과 상세: 이름 바꾸기")),
+        ("Tab / Enter",T("一覧：詳細の部品へ跳ぶ","List: jump to components in details","Lista: ir a componentes en detalles","列表：跳到详细信息中的组件","목록: 상세의 컴포넌트로 이동")),
+        ("↑ ↓ ← →",T("詳細：行と欄を移る","Details: move between rows and fields","Detalles: moverse entre filas y campos","详细信息：在行和字段间移动","상세: 행과 칸 이동")),
+        ("Enter / F2",T("詳細：欄の編集を始める。Enter で決め、Esc で戻す","Details: edit field; Enter confirms, Esc reverts","Detalles: editar campo; Enter confirma, Esc revierte","详细信息：开始编辑字段；Enter 确定，Esc 还原","상세: 칸 편집 시작. Enter로 확정, Esc로 되돌리기")),
+        (T("数字 / -","Digits / -","Números / -","数字 / -","숫자 / -"),T("詳細：数値の欄で、そのまま入力を始める","Details: start typing into a numeric field","Detalles: escribir directamente en un campo numérico","详细信息：在数值字段直接开始输入","상세: 숫자 칸에 바로 입력 시작")),
+        ("Delete",T("詳細：既定値に戻す","Details: reset to default","Detalles: valor predeterminado","详细信息：恢复默认值","상세: 기본값으로 되돌리기")),
+        ("Tab / Shift+Tab",T("詳細：次の部品、前の部品へ跳ぶ","Details: next / previous component","Detalles: componente siguiente / anterior","详细信息：跳到下一个、上一个组件","상세: 다음, 이전 컴포넌트로 이동")),
+        ("Esc",T("詳細：一覧へ戻る。メニューや重ねた画面を閉じる","Details: back to list; close menus and overlays","Detalles: volver a la lista; cerrar menús y paneles","详细信息：返回列表；关闭菜单和浮层","상세: 목록으로. 메뉴와 겹친 화면 닫기")),
+        ("Ctrl+Space / F12 / F2",T("コード：補完、定義へ移動、名前を変更","Code: completion, go to definition, rename","Código: completar, ir a definición, renombrar","代码：补全、转到定义、重命名","코드: 자동 완성, 정의로 이동, 이름 바꾸기")),
     ];
 
     private StudioTheme Theme=>this.Resources.MergedDictionaries.OfType<StudioTheme>().Single();
@@ -157,7 +158,7 @@ public sealed partial class StudioPage{
         this.TargetTag=(string)Item.Tag;
         Ui.SetIcon(this.TargetButton,Ui.GetIcon(Item));
         // 通常のビルドのときだけ種類を書き、よく使う構成は名前だけにする。
-        Ui.SetLabel(this.TargetButton,Ui.GetLabel(Item)+(this.TargetTag is "Android" or "Browser"?" 通常":""));
+        Ui.SetLabel(this.TargetButton,Ui.GetLabel(Item)+(this.TargetTag is "Android" or "Browser"?T(" 通常"," Normal"," Normal"," 普通"," 일반"):""));
         if(this.TargetTag!="Browser"){this.SolveLogProblem(LogSource.BrowserCheck);}
         // 土台ができていれば、最初の「実行」の前にコンパイラーを温めておく。土台がまだなら、何もしない。
         if(this.TargetTag=="Browser"&&this.Game is {} Name&&OperatingSystem.IsWindows()){this.WarmBrowser(this.BrowserLiveFor(Name));}
@@ -189,11 +190,11 @@ public sealed partial class StudioPage{
     }
     private void OpenHelp(object Sender,RoutedEventArgs Args)=>this.OpenPane(KeysPane);
     private void ShowGameName(){
-        Ui.SetLabel(this.GameButton,this.Game??"ゲームを開く・作る");
+        Ui.SetLabel(this.GameButton,this.Game??T("ゲームを開く・作る","Open or create a game","Abrir o crear juego","打开或创建游戏","게임 열기·만들기"));
         this.LevelTab.Visibility=this.Game==null?Visibility.Collapsed:Visibility.Visible;
         var Level=Path.GetFileNameWithoutExtension(this.OpenScenePath)??this.Game??"";
         this.LevelTab.Content=Ui.Enlarge(Ui.Line("level",Level,null,Ui.Tint(ContentType.Level.Color)));
-        Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(this.LevelTab,"レベル "+Level);
+        Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(this.LevelTab,T("レベル ","Level ","Nivel ","关卡 ","레벨 ")+Level);
         this.ShowWindowTitle();
     }
 
@@ -211,32 +212,32 @@ public sealed partial class StudioPage{
         foreach(var Target in new[]{this.SaveButton,this.RunGameButton,this.AddFloorButton}){
             yield return Press(Ui.GetIcon(Target)!,Ui.GetLabel(Target)!,Target);
         }
-        yield return new("cube","シーンを表示","操作",()=>this.ShowViewport(this.ViewportDock,new RoutedEventArgs()));
-        yield return new("timeline","タイムラインを表示","操作",()=>this.ShowTimeline(this.TimelineDock,new RoutedEventArgs()));
-        yield return new("code","コード・グラフを表示","操作",()=>this.ShowSource(this.SourceDock,new RoutedEventArgs()));
-        if(this.GraphTab.Visibility==Visibility.Visible){yield return new("flow","行動のグラフを表示","操作",()=>this.ShowGraph(this.GraphTab,new RoutedEventArgs()));}
-        if(this.CanAnalyze){yield return new("flow","行動のグラフを足す","操作",()=>this.AddGraph(this.SourceDock,new RoutedEventArgs()));}
-        if(this.GameHasScreens()){yield return new("panel","画面の見た目を直す","操作",()=>this.ShowLook(this.LookTab,new RoutedEventArgs()));}
-        yield return new("move","移動","操作",()=>this.SelectTool("Position"));
-        yield return new("rotate","回転","操作",()=>this.SelectTool("Rotation"));
-        yield return new("scale","拡縮","操作",()=>this.SelectTool("Scale"));
-        yield return new("light","太陽を動かす","操作",this.ShowSun);
-        yield return new("cube","軽い表示","操作",()=>this.ChooseView(false));
-        if(OperatingSystem.IsWindows()){yield return new("game","ゲームと同じ表示","操作",()=>this.ChooseView(true));}
-        yield return new("ai","AI に相談","操作",()=>this.ShowPane(ChatPane));
-        yield return new("log","出力ログを開く","操作",()=>this.ShowPane(LogPane));
-        yield return new("folder","コンテンツブラウザを開く","操作",()=>this.ShowPane(ContentPane));
-        yield return new("layers","アウトライナーを開く","操作",()=>this.ShowPane(OutlinerPane));
-        yield return new("sliders","詳細を開く","操作",()=>this.ShowPane(DetailPane));
-        yield return new("home","ホームを開く","操作",()=>this.ShowHome(true));
+        yield return new("cube",T("シーンを表示","Show scene","Mostrar escena","显示场景","씬 표시"),"操作",()=>this.ShowViewport(this.ViewportDock,new RoutedEventArgs()));
+        yield return new("timeline",T("タイムラインを表示","Show timeline","Mostrar línea de tiempo","显示时间轴","타임라인 표시"),"操作",()=>this.ShowTimeline(this.TimelineDock,new RoutedEventArgs()));
+        yield return new("code",T("コード・グラフを表示","Show code & graph","Mostrar código y grafo","显示代码和图","코드·그래프 표시"),"操作",()=>this.ShowSource(this.SourceDock,new RoutedEventArgs()));
+        if(this.GraphTab.Visibility==Visibility.Visible){yield return new("flow",T("行動のグラフを表示","Show behavior graph","Mostrar grafo de comportamiento","显示行为图","행동 그래프 표시"),"操作",()=>this.ShowGraph(this.GraphTab,new RoutedEventArgs()));}
+        if(this.CanAnalyze){yield return new("flow",T("行動のグラフを足す","Add behavior graph","Añadir grafo de comportamiento","添加行为图","행동 그래프 추가"),"操作",()=>this.AddGraph(this.SourceDock,new RoutedEventArgs()));}
+        if(this.GameHasScreens()){yield return new("panel",T("画面の見た目を直す","Edit screen look","Editar aspecto de pantallas","修改界面外观","화면 모양 고치기"),"操作",()=>this.ShowLook(this.LookTab,new RoutedEventArgs()));}
+        yield return new("move",T("移動","Move","Mover","移动","이동"),"操作",()=>this.SelectTool("Position"));
+        yield return new("rotate",T("回転","Rotate","Rotar","旋转","회전"),"操作",()=>this.SelectTool("Rotation"));
+        yield return new("scale",T("拡縮","Scale","Escalar","缩放","크기"),"操作",()=>this.SelectTool("Scale"));
+        yield return new("light",T("太陽を動かす","Move the sun","Mover el sol","移动太阳","태양 움직이기"),"操作",this.ShowSun);
+        yield return new("cube",T("軽い表示","Light view","Vista ligera","轻量显示","가벼운 표시"),"操作",()=>this.ChooseView(false));
+        if(OperatingSystem.IsWindows()){yield return new("game",T("ゲームと同じ表示","Same view as game","Vista como en el juego","与游戏相同的显示","게임과 같은 표시"),"操作",()=>this.ChooseView(true));}
+        yield return new("ai",T("AI に相談","Ask AI","Consultar a la IA","咨询 AI","AI에게 상담"),"操作",()=>this.ShowPane(ChatPane));
+        yield return new("log",T("出力ログを開く","Open output log","Abrir registro de salida","打开输出日志","출력 로그 열기"),"操作",()=>this.ShowPane(LogPane));
+        yield return new("folder",T("コンテンツブラウザを開く","Open content browser","Abrir explorador de contenido","打开内容浏览器","콘텐츠 브라우저 열기"),"操作",()=>this.ShowPane(ContentPane));
+        yield return new("layers",T("アウトライナーを開く","Open Outliner","Abrir Esquema","打开大纲","아웃라이너 열기"),"操作",()=>this.ShowPane(OutlinerPane));
+        yield return new("sliders",T("詳細を開く","Open details","Abrir detalles","打开详细信息","상세 열기"),"操作",()=>this.ShowPane(DetailPane));
+        yield return new("home",T("ホームを開く","Open home","Abrir inicio","打开主页","홈 열기"),"操作",()=>this.ShowHome(true));
         foreach(var Menu in this.Menus){
             if(Menu==this.CodeMenu&&!this.CanAnalyze){continue;}
             foreach(var Item in MenuButtons(Menu)){
                 if(Item.Visibility!=Visibility.Visible||Item==this.ToolFindAllButton||Item==this.PresetsButton||this.IsToolGroup(Item)){continue;}
                 //絵だけのボタン（文字を大きく、小さく）は、読み上げの名前を使う。名前がないと、検索がそこで止まる。
                 var Label=Ui.GetLabel(Item)??Microsoft.UI.Xaml.Automation.AutomationProperties.GetName(Item);
-                if(Menu==this.TargetMenu&&Item!=this.BuildButton){Label="実行先："+Label+" "+Ui.GetNote(Item);}
-                if(this.PresetItems.ContainsValue(Item)){Label="並び："+Label;}
+                if(Menu==this.TargetMenu&&Item!=this.BuildButton){Label=T("実行先：","Target: ","Destino: ","运行目标：","실행 대상: ")+Label+" "+Ui.GetNote(Item);}
+                if(this.PresetItems.ContainsValue(Item)){Label=T("並び：","Layout: ","Disposición: ","布局：","배치: ")+Label;}
                 var Target=Item;
                 // 「終了」は、題名の帯の × と同じく、作業中も使えるようにする。
                 if(Item==this.ExitButton){Target=this.CloseWindowButton;}
@@ -255,16 +256,25 @@ public sealed partial class StudioPage{
             });
         }
     }
+    /// <summary>種類は日本語のまま比べるので、画面に出すときだけ訳す。</summary>
+    private static string NoteText(string Note){
+        switch(Note){
+            case "操作":return T("操作","Action","Acción","操作","작업");
+            case "ファイル":return T("ファイル","File","Archivo","文件","파일");
+            case "シーンの物":return T("シーンの物","Scene object","Objeto de escena","场景对象","씬 객체");
+            default:return Note;
+        }
+    }
     private void ShowFound(){
         var Words=this.FindBox.Text.Split([' ','　'],StringSplitOptions.RemoveEmptyEntries);
         this.FindResults.Items.Clear();
         var Seen=new HashSet<string>(StringComparer.Ordinal);
         foreach(var Entry in this.FindEntries().Where(Item=>Words.All(Word=>
             Item.Label.Contains(Word,StringComparison.OrdinalIgnoreCase)
-            ||Item.Note.Contains(Word,StringComparison.OrdinalIgnoreCase)
+            ||NoteText(Item.Note).Contains(Word,StringComparison.OrdinalIgnoreCase)
             ||Item.Keywords.Contains(Word,StringComparison.OrdinalIgnoreCase)))){
             if(!Seen.Add($"{Entry.Note}:{Entry.Label}")){continue;}
-            var Row=Ui.Line(Entry.Icon,Entry.Label,Entry.Note);
+            var Row=Ui.Line(Entry.Icon,Entry.Label,NoteText(Entry.Note));
             Row.Tag=Entry;
             this.FindResults.Items.Add(Row);
             if(this.FindResults.Items.Count>=200){break;}

@@ -1,5 +1,6 @@
 using System.Numerics;
 using AIGameEngine.Runtime.Behaviour;
+using static AIGameEngine.Contracts.UiText;
 
 namespace AIGameEngine.Authoring.Dcc;
 
@@ -10,12 +11,13 @@ namespace AIGameEngine.Authoring.Dcc;
 /// <param name="Feel">手触りの合図による遅れ、揺れ、光り。</param>
 public sealed record DccTimelineMoment(string SceneText,string? CameraName,(Vector3 Position,Quaternion Rotation,float FovDegrees)? Camera,IReadOnlyDictionary<string,double> Values,DccGameFeelMoment Feel){
     /// <summary>止めとゆっくりの合図があれば、その分だけ遅れた時刻の絵になる。</summary>
-    public static DccTimelineMoment At(string SceneText,DccSequenceAsset Edited,SequenceAsset Sequence,IReadOnlyList<DccGameFeelCue> Cues,long Tick){
+    /// <param name="PlayerId">役の相手を読む、置いた演出。</param>
+    public static DccTimelineMoment At(string SceneText,DccSequenceAsset Edited,SequenceAsset Sequence,IReadOnlyList<DccGameFeelCue> Cues,long Tick,string? PlayerId=null){
         ArgumentNullException.ThrowIfNull(Edited);
         var Feel=DccGameFeelTimeline.Evaluate(Cues,Tick);
-        var (Text,Name)=SceneEditing.ApplySequence(SceneText,Sequence,Feel.Tick/(double)DccTimelineDocument.TickRate);
+        var (Text,Name)=SceneEditing.ApplySequence(SceneText,Sequence,Feel.Tick/(double)DccTimelineDocument.TickRate,PlayerId);
         (Vector3,Quaternion,float)? Camera=null;
-        if(Name!=null){Camera=SceneEditing.CameraInWorld(Text,Name);}
+        if(Name!=null){Camera=SceneEditing.CameraInWorld(Text,Name,PlayerId);}
         return new(Text,Name,Camera,DccUnifiedSequencer.EvaluateAtTick(Edited,Feel.Tick).ScalarValues,Feel);
     }
 
@@ -37,7 +39,7 @@ public sealed record DccTimelineMoment(string SceneText,string? CameraName,(Vect
             if(!Known.TryGetValue(Name,out var Recipe)){
                 var Target=DccRecipeFiles.Target(GameDirectory,"Assets/Feel",".gamefeel.json",Name);
                 if(File.Exists(Target)){Recipe=DccGameFeelRecipe.ReadJson(File.ReadAllText(Target));}
-                else{Problems?.Add($"手触り「{Name}」の設定（Assets/Feel/{Path.GetFileName(Target)}）がないため、止めや揺れが出ません");}
+                else{Problems?.Add(T($"手触り「{Name}」の設定（Assets/Feel/{Path.GetFileName(Target)}）がないため、止めや揺れが出ません",$"Feel “{Name}” has no settings (Assets/Feel/{Path.GetFileName(Target)}), so there is no freeze or shake",$"La sensación «{Name}» no tiene ajustes (Assets/Feel/{Path.GetFileName(Target)}), así que no hay pausa ni sacudida",$"手感“{Name}”没有设置（Assets/Feel/{Path.GetFileName(Target)}），因此不会出现顿帧或震动",$"타격감 ‘{Name}’의 설정(Assets/Feel/{Path.GetFileName(Target)})이 없어 정지나 흔들림이 나타나지 않습니다"));}
                 Known[Name]=Recipe;
             }
             if(Recipe!=null){Cues.Add(new(Notify.Tick,Recipe));}

@@ -6,6 +6,7 @@ using Microsoft.UI.Xaml.Input;
 using Microsoft.UI.Xaml.Media;
 using SkiaSharp;
 using Windows.UI;
+using static AIGameEngine.Contracts.UiText;
 
 namespace AIGameEngine.Studio;
 
@@ -66,20 +67,20 @@ internal sealed class DccDotEditor:UserControl{
         this.Notify=Notify;
         this.GameDirectory=GameDirectory;
         this.SaveDots=SaveDots;
-        this.Bar=new("ドット絵",GameDirectory,DccPixelRecipe.Folder,DccPixelRecipe.Suffix,"DccSprite",Json=>this.Open(DccPixelRecipe.ReadJson(Json)),()=>this.Open(NewRecipe()),Notify);
-        this.BrushTab=DccPaneParts.Toggle("brush","ドット筆",()=>this.SelectTool("brush"));
-        this.FillTab=DccPaneParts.Toggle("fill","塗りつぶし",()=>this.SelectTool("fill"));
-        this.EraseTab=DccPaneParts.Toggle("minus","消しゴム",()=>this.SelectTool("erase"));
-        this.MirrorTab=DccPaneParts.Toggle("sliders","左右対称",this.Render);
+        this.Bar=new(T("ドット絵","Pixel art","Pixel art","像素画","도트 그림"),GameDirectory,DccPixelRecipe.Folder,DccPixelRecipe.Suffix,"DccSprite",Json=>this.Open(DccPixelRecipe.ReadJson(Json)),()=>this.Open(NewRecipe()),Notify);
+        this.BrushTab=DccPaneParts.Toggle("brush",T("ドット筆","Pixel brush","Pincel de píxel","像素笔","도트 붓"),()=>this.SelectTool("brush"));
+        this.FillTab=DccPaneParts.Toggle("fill",T("塗りつぶし","Fill","Rellenar","填充","채우기"),()=>this.SelectTool("fill"));
+        this.EraseTab=DccPaneParts.Toggle("minus",T("消しゴム","Eraser","Borrador","橡皮擦","지우개"),()=>this.SelectTool("erase"));
+        this.MirrorTab=DccPaneParts.Toggle("sliders",T("左右対称","Mirror","Simetría","左右对称","좌우 대칭"),this.Render);
         this.MirrorTab.IsChecked=true;
-        this.PlayTab=DccPaneParts.Toggle("run","再生",this.TogglePlay);
+        this.PlayTab=DccPaneParts.Toggle("run",T("再生","Play","Reproducir","播放","재생"),this.TogglePlay);
         this.Timer=this.DispatcherQueue.CreateTimer();
         this.Timer.Tick+=(_,_)=>this.PlayNext();
         this.Unloaded+=(_,_)=>this.Stop();
 
         DccPaneParts.RedrawWhenResized(this.Preview,()=>this.DispatcherQueue.TryEnqueue(this.Render));
         this.CanvasHost=new Border{Background=Ui.Brush("UiVoid"),BorderBrush=Ui.Brush("UiHover"),BorderThickness=new Thickness(1),Child=this.Preview};
-        AutomationProperties.SetName(this.CanvasHost,"ドット絵キャンバス");
+        AutomationProperties.SetName(this.CanvasHost,T("ドット絵キャンバス","Pixel art canvas","Lienzo de pixel art","像素画画布","도트 그림 캔버스"));
         this.CanvasHost.PointerPressed+=this.OnPressed;
         this.CanvasHost.PointerMoved+=this.OnMoved;
         this.CanvasHost.PointerReleased+=(_,Args)=>{
@@ -88,14 +89,14 @@ internal sealed class DccDotEditor:UserControl{
         };
         this.CanvasHost.PointerCaptureLost+=(_,_)=>this.EndStroke();
         this.Content=DccPaneParts.Layout([
-            Chosen("palette","ドット絵"),
-            Ui.Button("layers","画像・法線・9-Slice",OpenTextures),
+            Chosen("palette",T("ドット絵","Pixel art","Pixel art","像素画","도트 그림")),
+            Ui.Button("layers",T("画像・法線・9-Slice","Textures · normals · 9-slice","Imagen · normal · 9-Slice","图像·法线·9-Slice","이미지·노멀·9-Slice"),OpenTextures),
             this.BrushTab,this.FillTab,this.EraseTab,this.MirrorTab,
-            Ui.Button("undo","元に戻す",()=>this.Step(this.Session.Undo(),"戻せる操作はありません。")),
-            Ui.Button("redo","やり直す",()=>this.Step(this.Session.Redo(),"やり直せる操作はありません。")),
+            Ui.Button("undo",T("元に戻す","Undo","Deshacer","撤销","되돌리기"),()=>this.Step(this.Session.Undo(),T("戻せる操作はありません。","Nothing to undo.","No hay nada que deshacer.","没有可撤销的操作。","되돌릴 작업이 없습니다."))),
+            Ui.Button("redo",T("やり直す","Redo","Rehacer","重做","다시 실행"),()=>this.Step(this.Session.Redo(),T("やり直せる操作はありません。","Nothing to redo.","No hay nada que rehacer.","没有可重做的操作。","다시 실행할 작업이 없습니다."))),
             this.PlayTab,
-            Ui.Button("save","Assets保存",()=>this.Save(Place:false)),
-            Ui.PrimaryButton("save","保存＋配置",()=>this.Save(Place:true))
+            Ui.Button("save",T("Assets保存","Save to Assets","Guardar en Assets","保存到 Assets","Assets 저장"),()=>this.Save(Place:false)),
+            Ui.PrimaryButton("save",T("保存＋配置","Save + place","Guardar y colocar","保存并放置","저장+배치"),()=>this.Save(Place:true))
         ],this.CanvasHost,this.Side,250,this.SummaryText);
         this.SelectTool("brush");
         this.RebuildSide();
@@ -164,43 +165,43 @@ internal sealed class DccDotEditor:UserControl{
         Items.Add(this.Bar);
         var (Width,Height)=(Recipe.Width,Recipe.Height);
         Items.Add(DccPaneParts.Pairs(
-            DccPaneParts.Number("幅",Width,1,DccPixelRecipe.MaxSize,Value=>Width=Value),
-            DccPaneParts.Number("高さ",Height,1,DccPixelRecipe.MaxSize,Value=>Height=Value)));
-        Items.Add(Ui.Button("size","大きさを変える",()=>this.Edit(()=>this.Session.Resize(Width,Height))));
-        Items.Add(Ui.Line("film",$"コマ {this.Session.ActiveFrame+1} / {Recipe.Frames.Count}"));
+            DccPaneParts.Number(T("幅","Width","Ancho","宽","폭"),Width,1,DccPixelRecipe.MaxSize,Value=>Width=Value),
+            DccPaneParts.Number(T("高さ","Height","Alto","高","높이"),Height,1,DccPixelRecipe.MaxSize,Value=>Height=Value)));
+        Items.Add(Ui.Button("size",T("大きさを変える","Resize","Cambiar tamaño","调整大小","크기 바꾸기"),()=>this.Edit(()=>this.Session.Resize(Width,Height))));
+        Items.Add(Ui.Line("film",T($"コマ {this.Session.ActiveFrame+1} / {Recipe.Frames.Count}",$"Frame {this.Session.ActiveFrame+1} / {Recipe.Frames.Count}",$"Fotograma {this.Session.ActiveFrame+1} / {Recipe.Frames.Count}",$"帧 {this.Session.ActiveFrame+1} / {Recipe.Frames.Count}",$"프레임 {this.Session.ActiveFrame+1} / {Recipe.Frames.Count}")));
         Items.Add(DccPaneParts.Pairs(
-            Ui.Button("back","前のコマ",()=>this.ShowFrame(this.Session.ActiveFrame-1)),
-            Ui.Button("forward","次のコマ",()=>this.ShowFrame(this.Session.ActiveFrame+1)),
-            Ui.Button("plus","空のコマ",()=>this.Edit(()=>this.Session.AddFrame(Copy:false))),
-            Ui.Button("copy","コマを写す",()=>this.Edit(()=>this.Session.AddFrame(Copy:true))),
-            Ui.Button("trash","コマを消す",()=>this.Edit(this.Session.RemoveFrame)),
-            DccPaneParts.Check("くり返す",Recipe.Loop,Value=>{Recipe.Loop=Value;this.Bar.MarkChanged();})));
-        Items.Add(DccPaneParts.Slider("1 秒のコマ数",1,30,1,Recipe.FramesPerSecond,Value=>{Recipe.FramesPerSecond=Value;this.Bar.MarkChanged();}));
-        Items.Add(DccPaneParts.Slider("PNG での 1 点の画素数",1,32,1,Recipe.ExportScale,Value=>{Recipe.ExportScale=(int)MathF.Round(Value);this.Bar.MarkChanged();}));
-        var Read=Ui.Button("import","画像を読み込む");
+            Ui.Button("back",T("前のコマ","Previous frame","Fotograma anterior","上一帧","이전 프레임"),()=>this.ShowFrame(this.Session.ActiveFrame-1)),
+            Ui.Button("forward",T("次のコマ","Next frame","Fotograma siguiente","下一帧","다음 프레임"),()=>this.ShowFrame(this.Session.ActiveFrame+1)),
+            Ui.Button("plus",T("空のコマ","Empty frame","Fotograma vacío","空白帧","빈 프레임"),()=>this.Edit(()=>this.Session.AddFrame(Copy:false))),
+            Ui.Button("copy",T("コマを写す","Copy frame","Duplicar fotograma","复制帧","프레임 복사"),()=>this.Edit(()=>this.Session.AddFrame(Copy:true))),
+            Ui.Button("trash",T("コマを消す","Delete frame","Borrar fotograma","删除帧","프레임 삭제"),()=>this.Edit(this.Session.RemoveFrame)),
+            DccPaneParts.Check(T("くり返す","Loop","Bucle","循环","반복"),Recipe.Loop,Value=>{Recipe.Loop=Value;this.Bar.MarkChanged();})));
+        Items.Add(DccPaneParts.Slider(T("1 秒のコマ数","Frames per second","Fotogramas por segundo","每秒帧数","초당 프레임 수"),1,30,1,Recipe.FramesPerSecond,Value=>{Recipe.FramesPerSecond=Value;this.Bar.MarkChanged();}));
+        Items.Add(DccPaneParts.Slider(T("PNG での 1 点の画素数","PNG pixels per dot","Píxeles PNG por punto","PNG 中每点像素数","PNG에서 1점의 픽셀 수"),1,32,1,Recipe.ExportScale,Value=>{Recipe.ExportScale=(int)MathF.Round(Value);this.Bar.MarkChanged();}));
+        var Read=Ui.Button("import",T("画像を読み込む","Load image","Cargar imagen","读取图片","이미지 불러오기"));
         Read.Click+=(_,_)=>DccRecipeBar.Attempt(this.Notify,()=>this.ShowPictures(Read));
         Items.Add(Read);
-        Items.Add(Ui.Line("palette","色"));
+        Items.Add(Ui.Line("palette",T("色","Color","Color","颜色","색")));
         if(this.ActiveColor>0){
-            Items.Add(DccPaneParts.Color($"{this.ActiveColor} 番の色",DccColor.ToHex(Recipe.Palette[this.ActiveColor]),this.Notify,Hex=>{
+            Items.Add(DccPaneParts.Color(T($"{this.ActiveColor} 番の色",$"Color {this.ActiveColor}",$"Color {this.ActiveColor}",$"{this.ActiveColor} 号色",$"{this.ActiveColor}번 색"),DccColor.ToHex(Recipe.Palette[this.ActiveColor]),this.Notify,Hex=>{
                 this.Session.SetColor(this.ActiveColor,DccColor.Parse(Hex));
                 this.Bar.MarkChanged();
                 this.DispatcherQueue.TryEnqueue(this.RebuildSide);
             }));
         }
         Items.Add(DccPaneParts.Pairs(
-            Ui.Button("plus","色を足す",()=>this.Edit(()=>{
+            Ui.Button("plus",T("色を足す","Add color","Añadir color","添加颜色","색 추가"),()=>this.Edit(()=>{
                 this.Session.AddColor(Recipe.Palette[this.ActiveColor] with{A=255});
                 this.ActiveColor=(byte)(Recipe.Palette.Count-1);
             })),
-            Ui.Button("palette","パレット切替",this.CyclePalette)));
+            Ui.Button("palette",T("パレット切替","Switch palette","Cambiar paleta","切换调色板","팔레트 전환"),this.CyclePalette)));
         for(var Index=0;Index<Recipe.Palette.Count;Index++){Items.Add(this.ColorRow((byte)Index,Recipe.Palette[Index]));}
         this.Render();
     }
 
     private Button ColorRow(byte Index,DccRgba8 Color_){
         var Chosen=Index==this.ActiveColor;
-        var Label="0: 透明";
+        var Label=T("0: 透明","0: transparent","0: transparente","0: 透明","0: 투명");
         var Opacity=(byte)40;
         if(Index>0){
             Label=$"{Index}: {DccColor.ToHex(Color_)}";
@@ -212,7 +213,7 @@ internal sealed class DccDotEditor:UserControl{
         Content_.Children.Add(new Border{Width=UiScale.Size(18),Height=UiScale.Size(18),Background=new SolidColorBrush(Color.FromArgb(Opacity,Color_.R,Color_.G,Color_.B)),BorderBrush=Edge,BorderThickness=new Thickness(2)});
         Content_.Children.Add(new TextBlock{Text=Label,VerticalAlignment=VerticalAlignment.Center});
         var Row=new Button{HorizontalAlignment=HorizontalAlignment.Stretch,HorizontalContentAlignment=HorizontalAlignment.Left,Content=Content_};
-        AutomationProperties.SetName(Row,$"パレット色 {Index}");
+        AutomationProperties.SetName(Row,T($"パレット色 {Index}",$"Palette color {Index}",$"Color de paleta {Index}",$"调色板颜色 {Index}",$"팔레트 색 {Index}"));
         Row.Click+=(_,_)=>{
             this.ActiveColor=Index;
             this.RebuildSide();
@@ -225,11 +226,11 @@ internal sealed class DccDotEditor:UserControl{
         var Root=Path.Combine(this.GameDirectory(),"Assets");
         string[] Files=[];
         if(Directory.Exists(Root)){Files=[..Directory.EnumerateFiles(Root,"*.png",SearchOption.AllDirectories).Order(StringComparer.Ordinal)];}
-        if(Files.Length==0){throw new InvalidOperationException("ゲームの Assets に PNG がありません。先に、画像を素材として取り込んでください。");}
+        if(Files.Length==0){throw new InvalidOperationException(T("ゲームの Assets に PNG がありません。先に、画像を素材として取り込んでください。","The game's Assets has no PNG. Import an image as an asset first.","No hay PNG en Assets del juego. Importa antes una imagen como recurso.","游戏的 Assets 中没有 PNG。请先将图片作为素材导入。","게임의 Assets에 PNG가 없습니다. 먼저 이미지를 소재로 가져오세요."));}
         var Panel=new StackPanel{Spacing=UiScale.Gap};
         var Popup=Ui.Flyout(new ScrollViewer{Content=Panel,MaxHeight=UiScale.Size(420)});
-        Panel.Children.Add(DccPaneParts.Number("横に並んだコマの数",this.ImportColumns,1,DccPixelRecipe.MaxFrames,Value=>this.ImportColumns=Value));
-        Panel.Children.Add(Ui.Text("今の絵と取り替えます。「元に戻す」で戻せます。",Quiet:true));
+        Panel.Children.Add(DccPaneParts.Number(T("横に並んだコマの数","Frames in a row","Fotogramas en horizontal","横向排列的帧数","가로로 늘어선 프레임 수"),this.ImportColumns,1,DccPixelRecipe.MaxFrames,Value=>this.ImportColumns=Value));
+        Panel.Children.Add(Ui.Text(T("今の絵と取り替えます。「元に戻す」で戻せます。","This replaces the current art. \"Undo\" restores it.","Sustituye el dibujo actual. «Deshacer» lo restaura.","将替换当前画面。可用“撤销”恢复。","지금 그림을 바꿉니다. \"되돌리기\"로 되돌릴 수 있습니다."),Quiet:true));
         foreach(var File_ in Files){
             Panel.Children.Add(Ui.Button("texture",Path.GetRelativePath(Root,File_).Replace('\\','/'),()=>{
                 Popup.Hide();
@@ -240,9 +241,9 @@ internal sealed class DccDotEditor:UserControl{
     }
 
     private void ReadPicture(string FullPath){
-        using var Source=SKBitmap.Decode(FullPath)??throw new InvalidOperationException($"「{Path.GetFileName(FullPath)}」を画像として読めません。");
+        using var Source=SKBitmap.Decode(FullPath)??throw new InvalidOperationException(T($"「{Path.GetFileName(FullPath)}」を画像として読めません。",$"Cannot read \"{Path.GetFileName(FullPath)}\" as an image.",$"No se puede leer «{Path.GetFileName(FullPath)}» como imagen.",$"无法将“{Path.GetFileName(FullPath)}”读取为图片。",$"\"{Path.GetFileName(FullPath)}\"을(를) 이미지로 읽을 수 없습니다."));
         using var Plain=new SKBitmap(new SKImageInfo(Source.Width,Source.Height,SKColorType.Rgba8888,SKAlphaType.Unpremul));
-        if(!Source.CopyTo(Plain,SKColorType.Rgba8888)){throw new InvalidOperationException($"「{Path.GetFileName(FullPath)}」を画像として読めません。");}
+        if(!Source.CopyTo(Plain,SKColorType.Rgba8888)){throw new InvalidOperationException(T($"「{Path.GetFileName(FullPath)}」を画像として読めません。",$"Cannot read \"{Path.GetFileName(FullPath)}\" as an image.",$"No se puede leer «{Path.GetFileName(FullPath)}» como imagen.",$"无法将“{Path.GetFileName(FullPath)}”读取为图片。",$"\"{Path.GetFileName(FullPath)}\"을(를) 이미지로 읽을 수 없습니다."));}
         var Rgba=new byte[Plain.Width*Plain.Height*4];
         for(var Y=0;Y<Plain.Height;Y++){
             for(var X=0;X<Plain.Width;X++){
@@ -269,7 +270,7 @@ internal sealed class DccDotEditor:UserControl{
         }
         if(this.Session.Recipe.Frames.Count<2){
             this.Stop();
-            this.Notify("コマが 1 つだけです。「コマを写す」で増やすと、動きを見られます。");
+            this.Notify(T("コマが 1 つだけです。「コマを写す」で増やすと、動きを見られます。","There is only one frame. Add more with \"Copy frame\" to see motion.","Solo hay un fotograma. Añade más con «Duplicar fotograma» para ver movimiento.","只有一帧。用“复制帧”增加后即可看到动画。","프레임이 하나뿐입니다. \"프레임 복사\"로 늘리면 움직임을 볼 수 있습니다."));
             return;
         }
         this.PlayedFrame=0;
@@ -291,9 +292,9 @@ internal sealed class DccDotEditor:UserControl{
     private void Save(bool Place)=>this.Bar.Save(Name=>{
         this.Session.Recipe.Name=Name;
         var (Saved,Placed)=this.SaveDots(this.Session.Recipe,Place);
-        var Text="保存しました · "+Saved.RelativePath;
-        if(Placed){Text+="。シーンに、立てた絵として置きました";}
-        else if(Place){Text+="。シーンを開いていないので、まだ置いていません";}
+        var Text=T("保存しました · ","Saved · ","Guardado · ","已保存 · ","저장했습니다 · ")+Saved.RelativePath;
+        if(Placed){Text+=T("。シーンに、立てた絵として置きました",". Placed in the scene as a standing sprite",". Colocado en la escena como imagen en pie","。已作为立牌图片放入场景",". 씬에 세운 그림으로 놓았습니다");}
+        else if(Place){Text+=T("。シーンを開いていないので、まだ置いていません",". No scene is open, so it was not placed",". No hay escena abierta; aún no se ha colocado","。未打开场景，尚未放置",". 씬을 열지 않아 아직 놓지 않았습니다");}
         this.SummaryText.Text=Text;
         this.Notify(Text);
     });
@@ -387,6 +388,6 @@ internal sealed class DccDotEditor:UserControl{
         }
         Canvas.Flush();
         this.Preview.Source=StudioPage.ToBitmap(Bitmap);
-        this.SummaryText.Text=$"{Recipe.Width}×{Recipe.Height} 点 · コマ {Shown+1} / {Recipe.Frames.Count} · シーンでの大きさ {Recipe.Width*DccPixelRecipe.MetersPerDot:0.##}×{Recipe.Height*DccPixelRecipe.MetersPerDot:0.##} m";
+        this.SummaryText.Text=T($"{Recipe.Width}×{Recipe.Height} 点 · コマ {Shown+1} / {Recipe.Frames.Count} · シーンでの大きさ {Recipe.Width*DccPixelRecipe.MetersPerDot:0.##}×{Recipe.Height*DccPixelRecipe.MetersPerDot:0.##} m",$"{Recipe.Width}×{Recipe.Height} dots · frame {Shown+1} / {Recipe.Frames.Count} · size in scene {Recipe.Width*DccPixelRecipe.MetersPerDot:0.##}×{Recipe.Height*DccPixelRecipe.MetersPerDot:0.##} m",$"{Recipe.Width}×{Recipe.Height} puntos · fotograma {Shown+1} / {Recipe.Frames.Count} · tamaño en escena {Recipe.Width*DccPixelRecipe.MetersPerDot:0.##}×{Recipe.Height*DccPixelRecipe.MetersPerDot:0.##} m",$"{Recipe.Width}×{Recipe.Height} 点 · 帧 {Shown+1} / {Recipe.Frames.Count} · 场景中大小 {Recipe.Width*DccPixelRecipe.MetersPerDot:0.##}×{Recipe.Height*DccPixelRecipe.MetersPerDot:0.##} m",$"{Recipe.Width}×{Recipe.Height}점 · 프레임 {Shown+1} / {Recipe.Frames.Count} · 씬에서의 크기 {Recipe.Width*DccPixelRecipe.MetersPerDot:0.##}×{Recipe.Height*DccPixelRecipe.MetersPerDot:0.##} m");
     }
 }

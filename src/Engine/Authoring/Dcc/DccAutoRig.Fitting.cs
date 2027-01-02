@@ -1,4 +1,5 @@
 using System.Numerics;
+using static AIGameEngine.Contracts.UiText;
 
 namespace AIGameEngine.Authoring.Dcc;
 
@@ -10,7 +11,7 @@ public static partial class DccAutoRig{
     /// <param name="Hip">身長を 1 としたときの、脚の付け根、肩、首の高さ。</param>
     public static IReadOnlyList<DccRigBone> FitHumanoid(IReadOnlyList<Vector3> Vertices,float Hip=0.5f,float Shoulder=0.81f,float Neck=0.86f){
         ArgumentNullException.ThrowIfNull(Vertices);
-        if(Vertices.Count==0){throw new ArgumentException("頂点がありません。",nameof(Vertices));}
+        if(Vertices.Count==0){throw new ArgumentException(T("頂点がありません。","There are no vertices.","No hay vértices.","没有顶点。","정점이 없습니다."),nameof(Vertices));}
         var (Low,High)=(Vertices.Aggregate(Vector3.Min),Vertices.Aggregate(Vector3.Max));
         var Height=High.Y-Low.Y;
         var Middle=(Low.X+High.X)/2f;

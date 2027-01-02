@@ -9,6 +9,7 @@ using AIGameEngine.Geometry;
 using AIGameEngine.Import.Gltf;
 using AIGameEngine.Rendering;
 using AIGameEngine.Runtime.Windows;
+using static AIGameEngine.Contracts.UiText;
 
 namespace AIGameEngine.Studio;
 
@@ -32,7 +33,7 @@ internal sealed partial record ScenePreviewGeometry{
 
     internal static ScenePreviewGeometry Read(string Text,Func<string,ImportedScene?> Resolve,CancellationToken Token,Func<string,byte[]?>? ResolveBytes=null,Func<string,string?>? ResolveFile=null){
         var Scene=JsonNode.Parse(Text);
-        var Root=Scene?["root"]?.AsObject()??throw new InvalidDataException("シーンにルートがありません。");
+        var Root=Scene?["root"]?.AsObject()??throw new InvalidDataException(T("シーンにルートがありません。","The scene has no root.","La escena no tiene raíz.","场景没有根节点。","씬에 루트가 없습니다."));
         var Models=new Dictionary<string,(ImportedScene Scene,(int MeshIndex,Matrix4x4 Local,Vector3 Color,ImportedWorldGrid? Grid,int? MaterialIndex)[] Parts)?>(StringComparer.Ordinal);
         var Placements=new Dictionary<string,Matrix4x4[]?>(StringComparer.Ordinal);
         var MaterialColors=new Dictionary<string,Vector3?>(StringComparer.Ordinal);
@@ -503,7 +504,7 @@ internal sealed partial record ScenePreviewGeometry{
     }
 
     internal static IEnumerable<string> MeshAssets(string Text){
-        var Root=JsonNode.Parse(Text)?["root"]?.AsObject()??throw new InvalidDataException("シーンにルートがありません。");
+        var Root=JsonNode.Parse(Text)?["root"]?.AsObject()??throw new InvalidDataException(T("シーンにルートがありません。","The scene has no root.","La escena no tiene raíz.","场景没有根节点。","씬에 루트가 없습니다."));
         return Visit(Root).Distinct(StringComparer.Ordinal);
         static IEnumerable<string> Visit(JsonObject Node){
             foreach(var Component in ComponentsOf(Node)){
@@ -520,9 +521,9 @@ internal sealed partial record ScenePreviewGeometry{
 
     internal static JsonObject[] ComponentsOf(JsonObject Node)=>(Node["components"] as JsonArray??[]).OfType<JsonObject>().ToArray();
     internal static Vector3 RelativeToSceneRoot(string Text,Vector3 Position){
-        var Root=JsonNode.Parse(Text)?["root"]?.AsObject()??throw new InvalidDataException("シーンにルートがありません。");
+        var Root=JsonNode.Parse(Text)?["root"]?.AsObject()??throw new InvalidDataException(T("シーンにルートがありません。","The scene has no root.","La escena no tiene raíz.","场景没有根节点。","씬에 루트가 없습니다."));
         if(!Matrix4x4.Invert(WorldOf(ComponentsOf(Root),Matrix4x4.Identity),out var Inverse)){
-            throw new InvalidOperationException("シーンルートの変換を逆変換できません。");
+            throw new InvalidOperationException(T("シーンルートの変換を逆変換できません。","Cannot invert the scene root transform.","No se puede invertir la transformación de la raíz.","无法对场景根节点的变换求逆。","씬 루트 변환의 역변환을 할 수 없습니다."));
         }
         return Vector3.Transform(Position,Inverse);
     }

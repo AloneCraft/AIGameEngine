@@ -2,6 +2,7 @@ using AIGameEngine.Authoring;
 using AIGameEngine.Authoring.Dcc;
 using Microsoft.UI.Dispatching;
 using Microsoft.UI.Xaml.Controls.Primitives;
+using static AIGameEngine.Contracts.UiText;
 
 namespace AIGameEngine.Studio;
 
@@ -11,7 +12,7 @@ public sealed partial class StudioPage{
     private long TimelineTick;
     private bool ShowingTimeline;
 
-    private static string SecondsText(long Tick)=>$"{Tick/(double)DccTimelineDocument.TickRate:0.00} 秒";
+    private static string SecondsText(long Tick)=>T($"{Tick/(double)DccTimelineDocument.TickRate:0.00} 秒",$"{Tick/(double)DccTimelineDocument.TickRate:0.00} s",$"{Tick/(double)DccTimelineDocument.TickRate:0.00} s",$"{Tick/(double)DccTimelineDocument.TickRate:0.00} 秒",$"{Tick/(double)DccTimelineDocument.TickRate:0.00}초");
 
     /// <summary>今のゲームの演出を、最初から画面に並べる。ゲームを替えたとき、開いたとき、置き換えたときに呼ぶ。</summary>
     private void ShowTimelineDocument(){
@@ -19,7 +20,7 @@ public sealed partial class StudioPage{
         this.TimelineSelection=null;
         this.DropDrafts();
         if(this.Dcc.TimelineBar==null){
-            this.Dcc.TimelineBar=new DccRecipeBar("演出",this.CurrentGameDirectory,DccTimelineDocument.Folder,DccTimelineDocument.Suffix,"演出",
+            this.Dcc.TimelineBar=new DccRecipeBar(T("演出","Sequence","Secuencia","演出","연출"),this.CurrentGameDirectory,DccTimelineDocument.Folder,DccTimelineDocument.Suffix,"演出",
                 this.OpenTimeline,()=>this.ReplaceTimeline(new()),Text=>this.Status.Text=Text);
         }
         this.TimelineNameHost.Child=this.Dcc.TimelineBar;
@@ -35,6 +36,7 @@ public sealed partial class StudioPage{
     /// <summary>保存してある中身か、空の演出に替える。</summary>
     private void ReplaceTimeline(DccTimelineDocument Next){
         this.Dcc.Timeline=Next;
+        this.ChosenPlayer=null;
         this.Dcc.TimelineKept=Next.ToJson();
         this.Dcc.TimelineBar?.MarkKept();
         this.ShowTimelineDocument();
@@ -56,7 +58,7 @@ public sealed partial class StudioPage{
 
     private void ToggleTimelinePlayback(object Sender,RoutedEventArgs Args){
         if(this.TimelinePlayToggle.IsChecked==true){
-            Ui.SetLabel(this.TimelinePlayToggle,"停止");
+            Ui.SetLabel(this.TimelinePlayToggle,T("停止","Stop","Detener","停止","정지"));
             if(this.TimelineTimer==null){
                 this.TimelineTimer=this.DispatcherQueue.CreateTimer();
                 this.TimelineTimer.Interval=TimeSpan.FromMilliseconds(33);
@@ -68,7 +70,7 @@ public sealed partial class StudioPage{
             }
             this.TimelineTimer.Start();
         }else{
-            Ui.SetLabel(this.TimelinePlayToggle,"再生");
+            Ui.SetLabel(this.TimelinePlayToggle,T("再生","Play back","Reproducir","播放","재생"));
             this.TimelineTimer?.Stop();
         }
     }
@@ -76,7 +78,7 @@ public sealed partial class StudioPage{
     private void RewindTimeline(object Sender,RoutedEventArgs Args)=>this.Command(Sender,()=>{
         this.TimelineTimer?.Stop();
         this.TimelinePlayToggle.IsChecked=false;
-        Ui.SetLabel(this.TimelinePlayToggle,"再生");
+        Ui.SetLabel(this.TimelinePlayToggle,T("再生","Play back","Reproducir","播放","재생"));
         this.SetTimelineTick(0);
     });
 
@@ -91,8 +93,8 @@ public sealed partial class StudioPage{
             var Outside=DccTimelineEdits.SetLength(this.Timeline,Math.Max(1,(long)Math.Round(Args.NewValue*DccTimelineDocument.TickRate)));
             this.TimelineTick=Math.Min(this.TimelineTick,this.TimelineSequence.LengthTicks);
             this.TimelineEdited("長さを変更");
-            this.TimelineSummary.Text=$"長さを {SecondsText(this.TimelineSequence.LengthTicks)} にしました。";
-            if(Outside>0){this.TimelineSummary.Text+=$"終わりより後ろに {Outside} 個の物があり、流れません。消していないので、長くすると戻ります。";}
+            this.TimelineSummary.Text=T($"長さを {SecondsText(this.TimelineSequence.LengthTicks)} にしました。",$"Length set to {SecondsText(this.TimelineSequence.LengthTicks)}.",$"Duración ajustada a {SecondsText(this.TimelineSequence.LengthTicks)}.",$"时长已设为 {SecondsText(this.TimelineSequence.LengthTicks)}。",$"길이를 {SecondsText(this.TimelineSequence.LengthTicks)}(으)로 했습니다.");
+            if(Outside>0){this.TimelineSummary.Text+=T($"終わりより後ろに {Outside} 個の物があり、流れません。消していないので、長くすると戻ります。",$" {Outside} items are past the end and will not play. They are not deleted; lengthen to restore them.",$" Hay {Outside} elementos tras el final que no se reproducen. No se borraron; alarga para recuperarlos.",$"结束之后有 {Outside} 个项目不会播放。它们未被删除，延长后即可恢复。",$" 끝 뒤에 {Outside}개 항목이 있어 재생되지 않습니다. 지우지 않았으므로 늘리면 돌아옵니다.");}
         });
     }
 
@@ -100,7 +102,7 @@ public sealed partial class StudioPage{
         var Next=Math.Clamp(Tick,0,this.TimelineSequence.LengthTicks);
         if(Next!=this.TimelineTick){
             this.TimelineTick=Next;
-            if(this.DropDrafts()){this.Status.Text="◇ を押していない変更は消えました。";}
+            if(this.DropDrafts()){this.Status.Text=T("◇ を押していない変更は消えました。","Changes not keyed with ◇ were discarded.","Se perdieron los cambios no registrados con ◇.","未按 ◇ 记录的更改已丢失。","◇를 누르지 않은 변경은 사라졌습니다.");}
         }
         this.ShowTimelineTime();
         this.RedrawVisualTimeline();
@@ -147,7 +149,7 @@ public sealed partial class StudioPage{
         return this.Workspace.Read(this.Game,ScenePath).Text;
     }
 
-    private string RequireOpenScene()=>this.ReadOpenScene()??throw new InvalidOperationException("先にシーンを開いてください。");
+    private string RequireOpenScene()=>this.ReadOpenScene()??throw new InvalidOperationException(T("先にシーンを開いてください。","Open a scene first.","Abre primero una escena.","请先打开场景。","먼저 씬을 여세요."));
 
     /// <summary>新しいカメラは、今の 3D 画面の視点に置く。</summary>
     private SceneCameraPose CurrentViewPose(){
@@ -157,7 +159,7 @@ public sealed partial class StudioPage{
 
     private void SaveTimelineAsset(object Sender,RoutedEventArgs Args)=>this.Command(Sender,()=>{
         if(this.Timeline.IsEmpty&&this.Timeline.Roles.Count==0&&this.OpenTimelineAsset==null){
-            throw new InvalidOperationException("まだ何も入っていません。アウトライナーから、動かす物をタイムラインへ落としてください。");
+            throw new InvalidOperationException(T("まだ何も入っていません。アウトライナーから、動かす物をタイムラインへ落としてください。","The timeline is empty. Drag the object to animate from the Outliner onto it.","Aún está vacía. Arrastra desde el esquema a la línea de tiempo el objeto que quieras animar.","还没有任何内容。请从大纲把要移动的对象拖到时间轴。","아직 아무것도 없습니다. 아웃라이너에서 움직일 오브젝트를 타임라인에 끌어다 놓으세요."));
         }
         this.SaveTimeline();
     });
@@ -171,7 +173,7 @@ public sealed partial class StudioPage{
             try{this.TimelineSummary.Text=this.WriteTimeline(this.Timeline,KeepsChoice);}finally{this.PlacingTimeline=false;}
             this.Dcc.TimelineKept=this.Timeline.ToJson();
             this.RecordDccHistory("Timeline","演出を保存: "+Name);
-            this.Status.Text="演出を保存しました · "+Name;
+            this.Status.Text=T("演出を保存しました · ","Sequence saved · ","Secuencia guardada · ","演出已保存 · ","연출을 저장했습니다 · ")+Name;
         });
         this.ShowUnsaved();
         return Saved;
@@ -180,25 +182,33 @@ public sealed partial class StudioPage{
     /// <summary>演出を保存し、シーンを開いていれば置く。したことと、動かない物の理由を返す。</summary>
     private string WriteTimeline(DccTimelineDocument Document,bool KeepsChoice){
         var Directory=this.CurrentGameDirectory();
+        this.RenewTimeline(Document);
         var Saved=DccAssetBridge.SaveTimelineAsset(Directory,Document);
         var Notes=Saved.Notes;
         string Where;
         try{
             (string Text,string Id) Put(Document Scene){
-                var Result=DccTimelineScene.Place(Scene,Directory,Document,Saved,this.CurrentViewPose(),this.Workspace.EngineRoot);
-                Notes=Result.Notes;
+                var Result=DccTimelineScene.Place(Scene,Directory,Document,Saved,this.CurrentViewPose(),this.Workspace.EngineRoot,this.TimelinePlayerIn(Scene.Text)??this.ChosenPlayer);
+                (Notes,this.ChosenPlayer)=(Result.Notes,Result.Id);
                 return (Result.Text,Result.Id);
             }
-            var Title=$"演出「{Document.Sequence.SequenceId}」";
+            var Title=T($"演出「{Document.Sequence.SequenceId}」",$"Sequence \"{Document.Sequence.SequenceId}\"",$"Secuencia \"{Document.Sequence.SequenceId}\"",$"演出“{Document.Sequence.SequenceId}”",$"연출 \"{Document.Sequence.SequenceId}\"");
             bool Placed;
             if(KeepsChoice){Placed=this.PlaceTimelineQuietly(Put,Title,Saved.RuntimePath);}
             else{Placed=this.PlaceInOpenScene(Title,Saved.RuntimePath,Put);}
-            Where="シーンを開いていないため、置いていません。";
-            if(Placed){Where="シーンに置きました。Ctrl+S でシーンも保存してください。";}
+            Where=T("シーンを開いていないため、置いていません。","Not placed because no scene is open.","No se colocó porque no hay escena abierta.","未打开场景，因此未放置。","씬을 열지 않아 배치하지 않았습니다.");
+            if(Placed){Where=T("シーンに置きました。Ctrl+S でシーンも保存してください。","Placed in the scene. Press Ctrl+S to save the scene too.","Colocado en la escena. Guarda la escena con Ctrl+S.","已放入场景。请按 Ctrl+S 同时保存场景。","씬에 배치했습니다. Ctrl+S로 씬도 저장하세요.");}
         }catch(Exception Error)when(Error is InvalidOperationException or InvalidDataException or System.Text.Json.JsonException){
-            Where="シーンには置けませんでした。"+Error.Message;
+            Where=T("シーンには置けませんでした。","Could not place it in the scene. ","No se pudo colocar en la escena. ","无法放入场景。","씬에 배치하지 못했습니다. ")+Error.Message;
         }
-        return Joined($"保存しました · {Saved.Saved.RelativePath} · {Where}",Notes);
+        return Joined(T($"保存しました · {Saved.Saved.RelativePath} · {Where}",$"Saved · {Saved.Saved.RelativePath} · {Where}",$"Guardado · {Saved.Saved.RelativePath} · {Where}",$"已保存 · {Saved.Saved.RelativePath} · {Where}",$"저장했습니다 · {Saved.Saved.RelativePath} · {Where}"),Notes);
+    }
+
+    /// <summary>古いファイルを今の形にしてから書く。書きかけで読めないシーンなら、手本の向きは次の保存で覚える。</summary>
+    private void RenewTimeline(DccTimelineDocument Document){
+        var Scene=this.PeekScene()?.Text;
+        try{DccTimelineCast.Renew(Document,Scene,this.TimelinePlayerIn(Scene));}
+        catch(Exception Error)when(Error is InvalidDataException or InvalidOperationException){DccTimelineCast.Renew(Document,null,null);}
     }
 
     private static string Joined(string Text,IReadOnlyList<string> Notes){

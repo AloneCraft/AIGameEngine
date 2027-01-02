@@ -2,6 +2,7 @@ using AIGameEngine.Authoring;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Automation;
 using Microsoft.UI.Xaml.Controls;
+using static AIGameEngine.Contracts.UiText;
 
 namespace AIGameEngine.Studio;
 
@@ -37,14 +38,14 @@ public sealed partial class StudioPage{
         this.UndoMenuItem.IsEnabled=History?.CanUndo==true;
         this.RedoMenuItem.IsEnabled=History?.CanRedo==true;
         var RedoCount=History!=null?Math.Max(0,History.Entries.Count-1-History.Cursor):0;
-        Ui.SetLabel(this.HistoryButton,UndoCount>0?$"履歴 ({UndoCount})":"履歴");
+        Ui.SetLabel(this.HistoryButton,UndoCount>0?T($"履歴 ({UndoCount})",$"History ({UndoCount})",$"Historial ({UndoCount})",$"历史 ({UndoCount})",$"기록 ({UndoCount})"):T("履歴","History","Historial","历史","기록"));
         var Tip=UndoCount>0||RedoCount>0
-            ?$"変更履歴（戻す: {UndoCount} / やり直す: {RedoCount}） · Ctrl+Z / Ctrl+Y"
-            :"変更履歴（Ctrl+Z / Ctrl+Y）";
+            ?T($"変更履歴（戻す: {UndoCount} / やり直す: {RedoCount}） · Ctrl+Z / Ctrl+Y",$"Change history (undo: {UndoCount} / redo: {RedoCount}) · Ctrl+Z / Ctrl+Y",$"Historial (deshacer: {UndoCount} / rehacer: {RedoCount}) · Ctrl+Z / Ctrl+Y",$"更改历史（撤销：{UndoCount} / 重做：{RedoCount}） · Ctrl+Z / Ctrl+Y",$"변경 기록(취소: {UndoCount} / 다시: {RedoCount}) · Ctrl+Z / Ctrl+Y")
+            :T("変更履歴（Ctrl+Z / Ctrl+Y）","Change history (Ctrl+Z / Ctrl+Y)","Historial (Ctrl+Z / Ctrl+Y)","更改历史（Ctrl+Z / Ctrl+Y）","변경 기록(Ctrl+Z / Ctrl+Y)");
         ToolTipService.SetToolTip(this.HistoryButton,Tip);
     }
 
-    private string NodeDisplayName(string? Id)=>Id!=null&&this.FindNode(Id) is {} Node?Node.Entry.Name:"ノード";
+    private string NodeDisplayName(string? Id)=>Id!=null&&this.FindNode(Id) is {} Node?Node.Entry.Name:T("ノード","Node","Nodo","节点","노드");
 
     private bool UndoSceneEdit(){
         if(this.Current is not {} Saved||!IsScenePath(Saved.Path)){return false;}
@@ -52,10 +53,10 @@ public sealed partial class StudioPage{
         this.FlushInspector();
         var History=this.CurrentSceneHistory();
         if(History?.Undo() is not {} Entry){
-            this.Status.Text="これ以上元に戻せません。";
+            this.Status.Text=T("これ以上元に戻せません。","Nothing more to undo.","No hay más que deshacer.","无法继续撤销。","더 이상 되돌릴 수 없습니다.");
             return false;
         }
-        this.ApplyHistoryEntry(Saved,Entry,"元に戻しました");
+        this.ApplyHistoryEntry(Saved,Entry,T("元に戻しました","Undone","Deshecho","已撤销","실행을 취소했습니다"));
         return true;
     }
 
@@ -65,10 +66,10 @@ public sealed partial class StudioPage{
         this.FlushInspector();
         var History=this.CurrentSceneHistory();
         if(History?.Redo() is not {} Entry){
-            this.Status.Text="これ以上やり直せません。";
+            this.Status.Text=T("これ以上やり直せません。","Nothing more to redo.","No hay más que rehacer.","无法继续重做。","더 이상 다시 실행할 수 없습니다.");
             return false;
         }
-        this.ApplyHistoryEntry(Saved,Entry,"やり直しました");
+        this.ApplyHistoryEntry(Saved,Entry,T("やり直しました","Redone","Rehecho","已重做","다시 실행했습니다"));
         return true;
     }
 
@@ -77,7 +78,7 @@ public sealed partial class StudioPage{
         this.FlushInspector();
         var History=this.CurrentSceneHistory();
         if(History?.JumpTo(Index) is not {} Entry){return;}
-        this.ApplyHistoryEntry(Saved,Entry,"履歴を戻しました");
+        this.ApplyHistoryEntry(Saved,Entry,T("履歴を戻しました","Restored from history","Restaurado del historial","已按历史还原","기록을 되돌렸습니다"));
     }
 
     private void ApplyHistoryEntry(Document Saved,SceneEditEntry Entry,string Verb){
@@ -112,14 +113,14 @@ public sealed partial class StudioPage{
         var Quick=new Grid{ColumnSpacing=2};
         Quick.ColumnDefinitions.Add(new(){Width=new(1,GridUnitType.Star)});
         Quick.ColumnDefinitions.Add(new(){Width=new(1,GridUnitType.Star)});
-        var UndoBtn=Ui.Button("undo","元に戻す");
+        var UndoBtn=Ui.Button("undo",T("元に戻す","Undo","Deshacer","撤销","실행 취소"));
         UndoBtn.HorizontalAlignment=HorizontalAlignment.Stretch;
         UndoBtn.IsEnabled=History?.CanUndo==true;
-        ToolTipService.SetToolTip(UndoBtn,"元に戻す（Ctrl+Z）");
-        var RedoBtn=Ui.Button("redo","やり直す");
+        ToolTipService.SetToolTip(UndoBtn,T("元に戻す（Ctrl+Z）","Undo (Ctrl+Z)","Deshacer (Ctrl+Z)","撤销（Ctrl+Z）","실행 취소(Ctrl+Z)"));
+        var RedoBtn=Ui.Button("redo",T("やり直す","Redo","Rehacer","重做","다시 실행"));
         RedoBtn.HorizontalAlignment=HorizontalAlignment.Stretch;
         RedoBtn.IsEnabled=History?.CanRedo==true;
-        ToolTipService.SetToolTip(RedoBtn,"やり直す（Ctrl+Y）");
+        ToolTipService.SetToolTip(RedoBtn,T("やり直す（Ctrl+Y）","Redo (Ctrl+Y)","Rehacer (Ctrl+Y)","重做（Ctrl+Y）","다시 실행(Ctrl+Y)"));
         Grid.SetColumn(RedoBtn,1);
         Quick.Children.Add(UndoBtn);
         Quick.Children.Add(RedoBtn);
@@ -132,7 +133,7 @@ public sealed partial class StudioPage{
 
         if(History==null||History.Entries.Count==0){
             Root.Children.Add(new TextBlock{
-                Text="まだ変更履歴はありません。\n移動・回転・拡縮・追加・編集するとここに追加されます。",
+                Text=T("まだ変更履歴はありません。\n移動・回転・拡縮・追加・編集するとここに追加されます。","No change history yet.\nMoving, rotating, scaling, adding and editing appear here.","Aún no hay historial.\nAquí aparecen al mover, girar, escalar, añadir o editar.","还没有更改历史。\n移动、旋转、缩放、添加、编辑后会显示在这里。","아직 변경 기록이 없습니다.\n이동·회전·크기·추가·편집하면 여기에 추가됩니다."),
                 Foreground=Ui.Brush("UiSub"),
                 TextWrapping=TextWrapping.Wrap,
                 Margin=new Thickness(1),
@@ -171,7 +172,7 @@ public sealed partial class StudioPage{
                     });
                 }
                 var Right=new TextBlock{
-                    Text=IsCurrent?"現在":Entry.At.LocalDateTime.ToString("HH:mm:ss"),
+                    Text=IsCurrent?T("現在","Now","Actual","当前","현재"):Entry.At.LocalDateTime.ToString("HH:mm:ss"),
                     FontSize=Math.Max(10,UiScale.Text-2),
                     Foreground=Ui.Brush(IsCurrent?"UiVioletSoft":"UiSub"),
                     VerticalAlignment=VerticalAlignment.Center,

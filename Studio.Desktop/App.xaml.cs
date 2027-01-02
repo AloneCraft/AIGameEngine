@@ -31,22 +31,42 @@ public sealed partial class App:Application{
         //コマンドから動かすときは、利用者が使っている窓からキー入力を奪わずに表示する。
         if(this.Controlled){QuietWindow.Run(this.OpenStudio);}else{this.OpenStudio();}
     }
+    private StudioPage? Studio;
     private void OpenStudio(){
-        var Studio=new StudioPage(this.Options!,this.InitialGame,this.InitialScene,AtHome:this.InitialGame==null&&StudioSettings.StartAtHome);
-        this.StudioWindow=new Window{Content=Studio};
-        Studio.AttachWindow(this.StudioWindow);
-        this.StudioWindow.Activated+=(_,Args)=>{if(Args.WindowActivationState==WindowActivationState.Deactivated){Studio.ClearViewportInput();}};
+        AIGameEngine.Contracts.UiText.Current=StudioSettings.Language;
+        this.StudioWindow=new Window();
+        this.ShowStudio(this.InitialGame,this.InitialScene,this.InitialGame==null&&StudioSettings.StartAtHome);
+        this.StudioWindow.Activated+=(_,Args)=>{if(Args.WindowActivationState==WindowActivationState.Deactivated){this.Studio!.ClearViewportInput();}};
         this.StudioWindow.AppWindow.Closing+=(_,Args)=>{
-            Args.Cancel=!Studio.ConfirmClose();
+            Args.Cancel=!this.Studio!.ConfirmClose();
             // 親の窓が消えると、外へ出した窓も OS が壊すので、先に自分で閉じる。
-            if(!Args.Cancel){Studio.CloseOutside();}
+            if(!Args.Cancel){this.Studio.CloseOutside();}
         };
-        this.StudioWindow.Closed+=(_,_)=>Studio.Stop();
+        this.StudioWindow.Closed+=(_,_)=>this.Studio!.Stop();
         if(this.Controlled){
             this.StudioWindow.AppWindow.Show(false);
-            Studio.StartControl();
+            this.Studio!.StartControl();
         }else{
             this.StudioWindow.Activate();
         }
+    }
+    private void ShowStudio(string? Game,string? Scene,bool AtHome){
+        var Page=new StudioPage(this.Options!,Game,Scene,AtHome);
+        this.Studio=Page;
+        this.StudioWindow!.Content=Page;
+        Page.AttachWindow(this.StudioWindow);
+        Page.LanguageChanged+=this.RebuildStudio;
+    }
+    /// <summary>表示言語を替えたら、同じゲームと場面を開いて画面を作り直す。</summary>
+    private void RebuildStudio(){
+        var Old=this.Studio!;
+        var (Game,Scene)=Old.Opened;
+        Old.LanguageChanged-=this.RebuildStudio;
+        Old.CloseOutside();
+        Old.DetachWindow();
+        Old.Stop();
+        this.ShowStudio(Game,Scene,Game==null);
+        //操作コマンドの受け口は、古い画面と一緒に閉じている。
+        if(this.Controlled){this.Studio!.StartControl();}
     }
 }

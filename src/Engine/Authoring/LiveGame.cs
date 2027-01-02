@@ -1,3 +1,4 @@
+using static AIGameEngine.Contracts.UiText;
 namespace AIGameEngine.Authoring;
 
 /// <summary>編集中の版を作る相手。</summary>
@@ -18,7 +19,7 @@ public sealed record GameVersion(string AssemblyPath,LiveAssembly? Code){
 }
 
 /// <summary>ゲームを作れなかった。<see cref="Output"/> に、コンパイラーかビルドの出力がある。</summary>
-public sealed class GameBuildException(string Output):IOException("ビルドに失敗しました。理由はログにあります。"){
+public sealed class GameBuildException(string Output):IOException(T("ビルドに失敗しました。理由はログにあります。","The build failed. See the log for the reason.","La compilación falló. El motivo está en el registro.","构建失败。原因见日志。","빌드에 실패했습니다. 이유는 로그에 있습니다.")){
     public string Output{get;}=Output;
 }
 
@@ -168,7 +169,7 @@ public sealed class LiveGame:IDisposable{
         return new(Path,null);
     }
     private async Task<GameVersion> Compile(BuildNeed Need,Dictionary<string,string> Edited,CancellationToken Token){
-        var Path=this.Built()??throw new FileNotFoundException("ビルドしたゲームが見つかりません。");
+        var Path=this.Built()??throw new FileNotFoundException(T("ビルドしたゲームが見つかりません。","The built game was not found.","No se encontró el juego compilado.","找不到已构建的游戏。","빌드한 게임을 찾을 수 없습니다."));
         if(Need==BuildNeed.None&&Edited.Count==0){
             this.RestoreTypes();
             return new(Path,null);

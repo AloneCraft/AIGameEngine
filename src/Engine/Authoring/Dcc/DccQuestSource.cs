@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Text;
 using AIGameEngine.Contracts;
+using static AIGameEngine.Contracts.UiText;
 
 namespace AIGameEngine.Authoring.Dcc;
 
@@ -15,11 +16,11 @@ public static class DccQuestSource{
 
     public static string Write(DccQuestGraphRecipe Recipe){
         ArgumentNullException.ThrowIfNull(Recipe);
-        if(string.IsNullOrWhiteSpace(Recipe.Name)){throw new InvalidOperationException("クエストの名前を入れてください。");}
-        if(Recipe.Nodes.Count(static Node=>Node.Kind==DccQuestNodeKind.Start)!=1){throw new InvalidOperationException("始まりの節を 1 つにしてください。");}
-        if(Recipe.Nodes.Select(static Node=>Node.Id).Distinct(StringComparer.Ordinal).Count()!=Recipe.Nodes.Count){throw new InvalidOperationException("同じ番号の節があります。");}
+        if(string.IsNullOrWhiteSpace(Recipe.Name)){throw new InvalidOperationException(T("クエストの名前を入れてください。","Enter the quest name.","Escribe el nombre de la misión.","请输入任务名称。","퀘스트 이름을 입력하세요."));}
+        if(Recipe.Nodes.Count(static Node=>Node.Kind==DccQuestNodeKind.Start)!=1){throw new InvalidOperationException(T("始まりの節を 1 つにしてください。","Keep exactly one start node.","Debe haber exactamente un nodo inicial.","请使起始节点为 1 个。","시작 노드를 1개로 하세요."));}
+        if(Recipe.Nodes.Select(static Node=>Node.Id).Distinct(StringComparer.Ordinal).Count()!=Recipe.Nodes.Count){throw new InvalidOperationException(T("同じ番号の節があります。","There are nodes with the same ID.","Hay nodos con el mismo número.","存在编号相同的节点。","같은 번호의 노드가 있습니다."));}
         foreach(var Flag in Recipe.Nodes.SelectMany(static Node=>new[]{Node.RequiredFlag,Node.SetFlag})){
-            if(Flag.Contains('|')){throw new InvalidOperationException($"旗「{Flag}」の名前に「|」は使えません。");}
+            if(Flag.Contains('|')){throw new InvalidOperationException(T($"旗「{Flag}」の名前に「|」は使えません。",$"The flag name “{Flag}” cannot contain “|”.",$"El nombre de la marca “{Flag}” no puede contener “|”.",$"标记“{Flag}”的名称不能使用“|”。",$"플래그 '{Flag}'의 이름에는 '|'를 사용할 수 없습니다."));}
         }
         var Known=Recipe.Nodes.Select(static Node=>Node.Id).ToHashSet(StringComparer.Ordinal);
         var Code=new StringBuilder("namespace DccTools;\n");

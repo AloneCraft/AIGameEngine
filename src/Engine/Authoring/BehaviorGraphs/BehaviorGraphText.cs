@@ -2,6 +2,7 @@ using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 using Microsoft.CodeAnalysis.Text;
+using static AIGameEngine.Contracts.UiText;
 
 namespace AIGameEngine.Authoring;
 
@@ -16,7 +17,7 @@ internal static class BehaviorGraphText{
         var Text=SourceText.From(Source.Text).WithChanges(Changes.OrderBy(static Change=>Change.Span.Start)).ToString();
         // 書き換えたために読めなくなったら、元のままにする。
         var Before=Errors(Source.Root);
-        if(Errors((CompilationUnitSyntax)CSharpSyntaxTree.ParseText(Text).GetRoot())>Before){throw new ArgumentException("その値を書くと、C# として読めなくなります。");}
+        if(Errors((CompilationUnitSyntax)CSharpSyntaxTree.ParseText(Text).GetRoot())>Before){throw new ArgumentException(T("その値を書くと、C# として読めなくなります。","Writing that value would make the code unreadable as C#.","Con ese valor, el código dejaría de ser C# válido.","写入该值后将无法作为 C# 读取。","그 값을 쓰면 C#으로 읽을 수 없게 됩니다."));}
         return Text;
         static int Errors(CompilationUnitSyntax Root)=>Root.GetDiagnostics().Count(static Item=>Item.Severity==DiagnosticSeverity.Error);
     }
@@ -254,7 +255,7 @@ internal static class BehaviorGraphText{
             // 終わる数は、子の前に 2 つそろえて書く。
             var Comma_=Comma(Graph,Node);
             var Both=string.Join(Comma_,Node.Shape.Values.Select(Item=>Item.Key==Key?Value:Node.ValueOf(Item.Key) is {Length:>0} Now?Now:Item.Default));
-            var Rest=Node.HasCounts?throw new InvalidOperationException("成功の数と失敗の数を、2 つとも書いてください。"):List.Arguments.Count>0?Comma_:"";
+            var Rest=Node.HasCounts?throw new InvalidOperationException(T("成功の数と失敗の数を、2 つとも書いてください。","Write both the success count and the failure count.","Escribe tanto el número de éxitos como el de fallos.","请同时填写成功数和失败数。","성공 수와 실패 수를 모두 쓰세요.")):List.Arguments.Count>0?Comma_:"";
             return [Insert(List.OpenParenToken.Span.End,Both+Rest)];
         }
         var Order=Node.ParameterNames;
@@ -286,7 +287,7 @@ internal static class BehaviorGraphText{
         var IsCondition=Key==BehaviorNodeShape.WhenKey;
         if(Node.When is not {} When){
             if(Value.Length==0){return [];}
-            return IsCondition?[Insert(Node.Call!.Span.End,$".When({Value})")]:throw new InvalidOperationException("先に、行う条件を入れてください。");
+            return IsCondition?[Insert(Node.Call!.Span.End,$".When({Value})")]:throw new InvalidOperationException(T("先に、行う条件を入れてください。","Enter the run condition first.","Introduce primero la condición de ejecución.","请先填写执行条件。","먼저 실행 조건을 입력하세요."));
         }
         // 条件が無ければ、変わった時の決まりも要らない。
         if(IsCondition&&Value.Length==0){return [Replace(TextSpan.FromBounds(Node.Call!.Span.End,When.Span.End),"")];}

@@ -1,3 +1,5 @@
+using static AIGameEngine.Contracts.UiText;
+
 namespace AIGameEngine.Authoring.Dcc;
 
 /// <param name="Lufs">耳の感じ方に合わせた音の大きさ。無音なら null。</param>
@@ -10,7 +12,7 @@ public static class DccLoudness{
 
     public static DccLoudnessResult Measure(IReadOnlyList<float[]> Channels,int SampleRate){
         ArgumentNullException.ThrowIfNull(Channels);
-        if(SampleRate<=0){throw new ArgumentOutOfRangeException(nameof(SampleRate),"音の細かさが正しくありません。");}
+        if(SampleRate<=0){throw new ArgumentOutOfRangeException(nameof(SampleRate),T("音の細かさが正しくありません。","The audio sample rate is invalid.","La frecuencia de muestreo no es válida.","声音的采样率不正确。","소리의 샘플링 레이트가 올바르지 않습니다."));}
         var Length=Channels.Count==0?0:Channels[0].Length;
         if(Length==0){return new(null,0f);}
         var Peak=Channels.Max(static Samples=>Samples.Max(MathF.Abs));

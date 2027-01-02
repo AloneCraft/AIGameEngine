@@ -1,6 +1,7 @@
 using AIGameEngine.Authoring;
 using Microsoft.UI.Xaml.Input;
 using Windows.System;
+using static AIGameEngine.Contracts.UiText;
 
 namespace AIGameEngine.Studio;
 
@@ -23,7 +24,7 @@ public sealed partial class StudioPage{
             var Index=Files.SelectedIndex;
             if(Index>=Changes.Length){
                 var Asset=Assets[Index-Changes.Length];
-                Diff.Text=(Asset.IsNew?"新しい素材":"中身が変わった素材")+$"（{Math.Max(1,Asset.Bytes/1024):N0} KB）。文書がこの素材を使っているときは、一緒に選んでください。";
+                Diff.Text=(Asset.IsNew?T("新しい素材","New asset","Recurso nuevo","新素材","새 에셋"):T("中身が変わった素材","Changed asset","Recurso modificado","内容已更改的素材","내용이 바뀐 에셋"))+T($"（{Math.Max(1,Asset.Bytes/1024):N0} KB）。文書がこの素材を使っているときは、一緒に選んでください。",$" ({Math.Max(1,Asset.Bytes/1024):N0} KB). If the document uses this asset, select them together.",$" ({Math.Max(1,Asset.Bytes/1024):N0} KB). Si el documento usa este recurso, elígelos juntos.",$"（{Math.Max(1,Asset.Bytes/1024):N0} KB）。若文档使用此素材，请一并选择。",$"({Math.Max(1,Asset.Bytes/1024):N0} KB). 문서가 이 에셋을 쓰면 함께 선택하세요.");
             }else if(Index>=0){
                 var Change=Changes[Index];
                 Diff.Text=ChangeDescription.Describe(Change.Before,Change.After);

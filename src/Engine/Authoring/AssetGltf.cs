@@ -1,6 +1,7 @@
 using System.Buffers.Binary;
 using System.Text.Json;
 using System.Text.Json.Nodes;
+using static AIGameEngine.Contracts.UiText;
 
 namespace AIGameEngine.Authoring;
 
@@ -13,35 +14,35 @@ internal sealed class AssetGltf(JsonObject Model,byte[] Binary){
     internal int PartCount=>ArrayOf(Model,"meshes").OfType<JsonObject>().Sum(static Mesh=>ArrayOf(Mesh,"primitives").Count);
 
     internal static AssetGltf Read(string PathName){
-        if(new FileInfo(PathName).Length>MaxSize){throw new InvalidDataException("モデルが 256 MiB を超えています。");}
+        if(new FileInfo(PathName).Length>MaxSize){throw new InvalidDataException(T("モデルが 256 MiB を超えています。","The model exceeds 256 MiB.","El modelo supera 256 MiB.","模型超过 256 MiB。","모델이 256 MiB를 넘습니다."));}
         var Data=File.ReadAllBytes(PathName);
         JsonObject Model;
         byte[] OriginalBinary=[];
         if(Path.GetExtension(PathName).Equals(".glb",StringComparison.OrdinalIgnoreCase)){
             if(Data.Length<20||Word(Data,0)!=Magic||Word(Data,4)!=2||Word(Data,8)!=Data.Length||Word(Data,16)!=JsonChunk){
-                throw new InvalidDataException("有効な GLB 2.0 ファイルが必要です。");
+                throw new InvalidDataException(T("有効な GLB 2.0 ファイルが必要です。","A valid GLB 2.0 file is required.","Se necesita un archivo GLB 2.0 válido.","需要有效的 GLB 2.0 文件。","올바른 GLB 2.0 파일이 필요합니다."));
             }
             var End=checked(20+(int)Word(Data,12));
             Model=JsonNode.Parse(Data.AsSpan(20,End-20))!.AsObject();
             if(End<Data.Length){
                 if(Data.Length-End<8||Word(Data,End+4)!=BinaryChunk||Word(Data,End)!=Data.Length-End-8){
-                    throw new InvalidDataException("GLB のバイナリチャンクが不正です。");
+                    throw new InvalidDataException(T("GLB のバイナリチャンクが不正です。","The GLB binary chunk is invalid.","El bloque binario del GLB no es válido.","GLB 的二进制块无效。","GLB 바이너리 청크가 잘못되었습니다."));
                 }
                 OriginalBinary=Data[(End+8)..];
             }
         }else{
             Model=JsonNode.Parse(Data)!.AsObject();
         }
-        if((string?)Model["asset"]?["version"]!="2.0"){throw new InvalidDataException("glTF 2.0 のみ読み込めます。");}
+        if((string?)Model["asset"]?["version"]!="2.0"){throw new InvalidDataException(T("glTF 2.0 のみ読み込めます。","Only glTF 2.0 can be loaded.","Solo se puede cargar glTF 2.0.","只能读取 glTF 2.0。","glTF 2.0만 읽을 수 있습니다."));}
         using var Combined=new MemoryStream();
         var Buffers=ArrayOf(Model,"buffers");
         var Offsets=new int[Buffers.Count];
         for(var Index=0;Index<Buffers.Count;Index++){
             var Buffer=Buffers[Index]!.AsObject();
             var Bytes=(string?)Buffer["uri"] is {} Uri?ReadResource(PathName,Uri):Index==0?OriginalBinary:
-                throw new InvalidDataException("バッファーの参照がありません。");
+                throw new InvalidDataException(T("バッファーの参照がありません。","A buffer reference is missing.","Falta la referencia del búfer.","缺少缓冲区引用。","버퍼 참조가 없습니다."));
             var Length=(int)Buffer["byteLength"]!;
-            if(Length<0||Length>Bytes.Length){throw new InvalidDataException("バッファーの長さが不正です。");}
+            if(Length<0||Length>Bytes.Length){throw new InvalidDataException(T("バッファーの長さが不正です。","The buffer length is invalid.","La longitud del búfer no es válida.","缓冲区长度无效。","버퍼 길이가 잘못되었습니다."));}
             Offsets[Index]=Append(Combined,Bytes.AsSpan(0,Length));
         }
         var Views=ArrayOf(Model,"bufferViews");
@@ -54,7 +55,7 @@ internal sealed class AssetGltf(JsonObject Model,byte[] Binary){
             var Mime=Uri.StartsWith("data:image/png;",StringComparison.OrdinalIgnoreCase)||Uri.EndsWith(".png",StringComparison.OrdinalIgnoreCase)
                 ?"image/png":Uri.StartsWith("data:image/jpeg;",StringComparison.OrdinalIgnoreCase)||Uri.EndsWith(".jpeg",StringComparison.OrdinalIgnoreCase)||
                 Uri.EndsWith(".jpg",StringComparison.OrdinalIgnoreCase)?"image/jpeg":null;
-            if(Mime==null){throw new InvalidDataException("埋め込み対象の画像は PNG または JPEG にしてください。 "+Uri);}
+            if(Mime==null){throw new InvalidDataException(T("埋め込み対象の画像は PNG または JPEG にしてください。 ","Embedded images must be PNG or JPEG. ","Las imágenes incrustadas deben ser PNG o JPEG. ","要嵌入的图像必须是 PNG 或 JPEG。 ","포함할 이미지는 PNG 또는 JPEG여야 합니다. ")+Uri);}
             var Bytes=ReadResource(PathName,Uri);
             Item["bufferView"]=Views.Count;
             Item["mimeType"]=Mime;
@@ -76,29 +77,29 @@ internal sealed class AssetGltf(JsonObject Model,byte[] Binary){
         if(UriText.StartsWith("data:",StringComparison.OrdinalIgnoreCase)){
             var Comma=UriText.IndexOf(',');
             if(Comma<0||!UriText.AsSpan(0,Comma).EndsWith(";base64",StringComparison.OrdinalIgnoreCase)||UriText.Length-Comma>(long)MaxSize*4/3+5){
-                throw new InvalidDataException("対応していないデータ URI です。");
+                throw new InvalidDataException(T("対応していないデータ URI です。","Unsupported data URI.","URI de datos no compatible.","不支持的数据 URI。","지원하지 않는 데이터 URI입니다."));
             }
             return Convert.FromBase64String(UriText[(Comma+1)..]);
         }
         var Relative=Uri.UnescapeDataString(UriText).Replace('\\','/');
         if(Relative.Contains(':')||Relative.Contains('?')||Relative.Contains('#')||
             Relative.Split('/').Any(Part=>Part is "" or "." or "..")){
-            throw new InvalidDataException("アセットと同じフォルダー以下の相対参照が必要です。 "+UriText);
+            throw new InvalidDataException(T("アセットと同じフォルダー以下の相対参照が必要です。 ","A relative reference within the asset's folder is required. ","Se necesita una referencia relativa dentro de la carpeta del recurso. ","必须是素材所在文件夹内的相对引用。 ","에셋 폴더 안의 상대 참조가 필요합니다. ")+UriText);
         }
         var Current=Path.GetDirectoryName(PathName)!;
         foreach(var Part in Relative.Split('/')){
             Current=Path.Combine(Current,Part);
-            if(!Path.Exists(Current)){throw new FileNotFoundException("外部参照が見つかりません。 "+UriText);}
-            if((File.GetAttributes(Current)&FileAttributes.ReparsePoint)!=0){throw new IOException("外部参照にリンクは使用できません。");}
+            if(!Path.Exists(Current)){throw new FileNotFoundException(T("外部参照が見つかりません。 ","External reference not found. ","No se encuentra la referencia externa. ","找不到外部引用。 ","외부 참조를 찾을 수 없습니다. ")+UriText);}
+            if((File.GetAttributes(Current)&FileAttributes.ReparsePoint)!=0){throw new IOException(T("外部参照にリンクは使用できません。","External references cannot be links.","Las referencias externas no pueden ser enlaces.","外部引用不能使用链接。","외부 참조에는 링크를 사용할 수 없습니다."));}
         }
-        if(new FileInfo(Current).Length>MaxSize){throw new InvalidDataException("外部リソースが 256 MiB を超えています。");}
+        if(new FileInfo(Current).Length>MaxSize){throw new InvalidDataException(T("外部リソースが 256 MiB を超えています。","The external resource exceeds 256 MiB.","El recurso externo supera 256 MiB.","外部资源超过 256 MiB。","외부 리소스가 256 MiB를 넘습니다."));}
         return File.ReadAllBytes(Current);
     }
 
     private static int Append(MemoryStream Output,ReadOnlySpan<byte> Bytes){
         while(Output.Position%4!=0){Output.WriteByte(0);}
         var Offset=checked((int)Output.Position);
-        if((long)Offset+Bytes.Length>MaxSize){throw new InvalidDataException("結合データが 256 MiB を超えています。");}
+        if((long)Offset+Bytes.Length>MaxSize){throw new InvalidDataException(T("結合データが 256 MiB を超えています。","The combined data exceeds 256 MiB.","Los datos combinados superan 256 MiB.","合并后的数据超过 256 MiB。","결합한 데이터가 256 MiB를 넘습니다."));}
         Output.Write(Bytes);
         return Offset;
     }
@@ -198,7 +199,7 @@ internal sealed class AssetGltf(JsonObject Model,byte[] Binary){
             }
             Single["meshes"]=new JsonArray(Meshes[MeshIndex]!.DeepClone());
             if(WrittenBytes+Binary.Length>1024L*1024*1024){
-                throw new InvalidDataException("子メッシュの生成データが 1 GiB を超えます。元ファイルを分割してください。");
+                throw new InvalidDataException(T("子メッシュの生成データが 1 GiB を超えます。元ファイルを分割してください。","The generated child mesh data exceeds 1 GiB. Split the source file.","Los datos de submallas generados superan 1 GiB. Divide el archivo de origen.","生成的子网格数据超过 1 GiB。请拆分源文件。","생성되는 하위 메시 데이터가 1 GiB를 넘습니다. 원본 파일을 나누세요."));
             }
             var FileName=Id+".glb";
             var PathName=Prefix+"/"+FileName;
@@ -227,7 +228,7 @@ internal sealed class AssetGltf(JsonObject Model,byte[] Binary){
     }
 
     internal void WriteMaterialVariant(string Output,int Index){
-        if(Index<0||Index>=ArrayOf(Model,"materials").Count){throw new InvalidDataException("マテリアルが見つかりません。");}
+        if(Index<0||Index>=ArrayOf(Model,"materials").Count){throw new InvalidDataException(T("マテリアルが見つかりません。","Material not found.","No se encuentra el material.","找不到材质。","머티리얼을 찾을 수 없습니다."));}
         foreach(var Mesh in ArrayOf(Model,"meshes").OfType<JsonObject>()){
             foreach(var Primitive in ArrayOf(Mesh,"primitives").OfType<JsonObject>()){Primitive["material"]=Index;}
         }

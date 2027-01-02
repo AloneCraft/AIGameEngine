@@ -1,23 +1,26 @@
+using static AIGameEngine.Contracts.UiText;
 namespace AIGameEngine.Studio;
 
 /// <summary>コンテンツブラウザで見分ける種類。<paramref name="Color"/> は、タイルの下の線の色。</summary>
-internal sealed record ContentType(string Name,string Icon,string Color){
-    internal static readonly ContentType Folder=new("フォルダー","folder","#D9A441");
-    internal static readonly ContentType Level=new("レベル","level","#E8873A");
-    internal static readonly ContentType Blueprint=new("ブループリント","blueprint","#3F7EF2");
-    internal static readonly ContentType Code=new("C# クラス","cs","#4FB3D9");
-    internal static readonly ContentType Mesh=new("スタティックメッシュ","mesh","#2FC7C7");
-    internal static readonly ContentType Texture=new("テクスチャ","texture","#D6474D");
-    internal static readonly ContentType Material=new("マテリアル","material","#52C456");
-    internal static readonly ContentType Animation=new("アニメーション","film","#4F9A57");
-    internal static readonly ContentType Sound=new("サウンド","sound","#7C6CF2");
-    internal static readonly ContentType Screen=new("ゲーム画面","widget","#3C6FD6");
-    internal static readonly ContentType Font=new("フォント","text","#C9B24A");
-    internal static readonly ContentType Placement=new("置き方","layers","#7FBF7F");
-    internal static readonly ContentType Hair=new("髪","motion","#B98A6A");
-    internal static readonly ContentType Data=new("データ","json","#5F8FA8");
-    internal static readonly ContentType Document=new("文書","file","#A7A1B8");
-    internal static readonly ContentType Other=new("その他","file","#6E6880");
+internal sealed record ContentType(Func<string>Label,string Icon,string Color){
+    /// <summary>今の表示言語の呼び名。</summary>
+    internal string Name=>this.Label();
+    internal static readonly ContentType Folder=new(()=>T("フォルダー","Folder","Carpeta","文件夹","폴더"),"folder","#D9A441");
+    internal static readonly ContentType Level=new(()=>T("レベル","Level","Nivel","关卡","레벨"),"level","#E8873A");
+    internal static readonly ContentType Blueprint=new(()=>T("ブループリント","Blueprint","Blueprint","蓝图","블루프린트"),"blueprint","#3F7EF2");
+    internal static readonly ContentType Code=new(()=>T("C# クラス","C# class","Clase C#","C# 类","C# 클래스"),"cs","#4FB3D9");
+    internal static readonly ContentType Mesh=new(()=>T("スタティックメッシュ","Static mesh","Malla estática","静态网格","스태틱 메시"),"mesh","#2FC7C7");
+    internal static readonly ContentType Texture=new(()=>T("テクスチャ","Texture","Textura","纹理","텍스처"),"texture","#D6474D");
+    internal static readonly ContentType Material=new(()=>T("マテリアル","Material","Material","材质","머티리얼"),"material","#52C456");
+    internal static readonly ContentType Animation=new(()=>T("アニメーション","Animation","Animación","动画","애니메이션"),"film","#4F9A57");
+    internal static readonly ContentType Sound=new(()=>T("サウンド","Sound","Sonido","声音","사운드"),"sound","#7C6CF2");
+    internal static readonly ContentType Screen=new(()=>T("ゲーム画面","Game screen","Pantalla del juego","游戏画面","게임 화면"),"widget","#3C6FD6");
+    internal static readonly ContentType Font=new(()=>T("フォント","Font","Fuente","字体","글꼴"),"text","#C9B24A");
+    internal static readonly ContentType Placement=new(()=>T("置き方","Placement","Disposición","摆放","배치 방식"),"layers","#7FBF7F");
+    internal static readonly ContentType Hair=new(()=>T("髪","Hair","Pelo","头发","머리카락"),"motion","#B98A6A");
+    internal static readonly ContentType Data=new(()=>T("データ","Data","Datos","数据","데이터"),"json","#5F8FA8");
+    internal static readonly ContentType Document=new(()=>T("文書","Document","Documento","文档","문서"),"file","#A7A1B8");
+    internal static readonly ContentType Other=new(()=>T("その他","Other","Otros","其他","기타"),"file","#6E6880");
     /// <summary>絞り込みの一覧に出す順番。</summary>
     internal static readonly ContentType[] All=[Level,Blueprint,Code,Mesh,Texture,Material,Animation,Sound,Screen,Font,Placement,Hair,Data,Document,Other];
 
@@ -57,7 +60,7 @@ internal sealed class ContentLibrary{
         internal readonly List<ContentItem> Files=[];
         internal int Count;
     }
-    private readonly Dictionary<string,Folder> Folders=new(StringComparer.OrdinalIgnoreCase){[Root]=new("すべて"),[Game]=new("コンテンツ")};
+    private readonly Dictionary<string,Folder> Folders=new(StringComparer.OrdinalIgnoreCase){[Root]=new(T("すべて","All","Todo","全部","전체")),[Game]=new(T("コンテンツ","Content","Contenido","内容","콘텐츠"))};
 
     /// <param name="Files">ゲームのフォルダーからの相対パス。</param>
     /// <param name="Sources">取り込んだ元ファイルの番号と名前、その中身。</param>
@@ -69,7 +72,7 @@ internal sealed class ContentLibrary{
         }
         foreach(var (Id,Name,Items) in Sources){
             var Place=Imported+"/"+Id;
-            this.Open(Imported,"取り込んだアセット");
+            this.Open(Imported,T("取り込んだアセット","Imported assets","Recursos importados","导入的资产","가져온 에셋"));
             this.Open(Place,Name);
             foreach(var Item in Items){this.Add(Item with{Path=Place+"/"+Item.Path});}
         }

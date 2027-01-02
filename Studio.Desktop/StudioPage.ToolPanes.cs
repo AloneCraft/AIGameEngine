@@ -1,5 +1,6 @@
 using AIGameEngine.Authoring;
 using Microsoft.UI.Xaml.Input;
+using static AIGameEngine.Contracts.UiText;
 
 namespace AIGameEngine.Studio;
 
@@ -9,20 +10,20 @@ public sealed partial class StudioPage{
     /// <param name="Id">道具の番号の、点より前の部分。窓の配置の保存にも使うので、後から変えない。</param>
     /// <param name="First">前に開いていた窓を、次の起動で戻すときに見せる道具。</param>
     private sealed record ToolKind(string Id,string Title,string Icon,string First);
-    private static readonly ToolKind[] ToolKinds=[
-        new("geo","3D 造形","brush","geo.sculpt"),new("pixel","ドット絵・背景の絵","palette","pixel.brush"),new("mat","材質","layers","mat.layer-add"),
-        new("world","地形・建築","floor","world.sculpt"),new("rig","骨・動き・見た目","rig","rig.autorig"),new("audio","音","sound","audio.piano-roll"),
-        new("vfx","効果","spark","vfx.particles"),new("feel","手触り","target","feel.director"),new("lookdev","空と天候","sky","lookdev.director"),
-        new("ui","画面と言葉","panel","ui.hud"),new("capture","演技・会話","video","capture.performance"),new("nextgen","遊びと品質","flow","nextgen.quest"),
-        new("release","公開とバランス","export","release.package"),new("style","世界観","palette","style.director"),new("optimize","最適化・依存","cube","optimize.report"),
-        new("history","履歴","clock","history.multiverse"),new("external","外部生成","ai","external.generate"),
+    private static ToolKind[] ToolKinds=>[
+        new("geo",T("3D 造形","3D sculpt","Escultura 3D","3D 造型","3D 조형"),"brush","geo.sculpt"),new("pixel",T("ドット絵・背景の絵","Pixel & background art","Pixel art y fondos","像素画·背景图","도트·배경 그림"),"palette","pixel.brush"),new("mat",T("材質","Material","Material","材质","재질"),"layers","mat.layer-add"),
+        new("world",T("地形・建築","Terrain & building","Terreno y arquitectura","地形·建筑","지형·건축"),"floor","world.sculpt"),new("rig",T("骨・動き・見た目","Rig, motion & looks","Huesos, movimiento, aspecto","骨骼·动作·外观","뼈·움직임·외형"),"rig","rig.autorig"),new("audio",T("音","Sound","Sonido","声音","소리"),"sound","audio.piano-roll"),
+        new("vfx",T("効果","Effects","Efectos","特效","효과"),"spark","vfx.particles"),new("feel",T("手触り","Game feel","Sensación","手感","손맛"),"target","feel.director"),new("lookdev",T("空と天候","Sky & weather","Cielo y clima","天空与天气","하늘과 날씨"),"sky","lookdev.director"),
+        new("ui",T("画面と言葉","UI & text","Pantallas y textos","界面与文字","화면과 글"),"panel","ui.hud"),new("capture",T("演技・会話","Acting & dialogue","Actuación y diálogo","表演·对话","연기·대화"),"video","capture.performance"),new("nextgen",T("遊びと品質","Gameplay & quality","Juego y calidad","玩法与品质","놀이와 품질"),"flow","nextgen.quest"),
+        new("release",T("公開とバランス","Release & balance","Publicación y balance","发布与平衡","공개와 밸런스"),"export","release.package"),new("style",T("世界観","World style","Estilo del mundo","世界观","세계관"),"palette","style.director"),new("optimize",T("最適化・依存","Optimize & deps","Optimizar y dependencias","优化·依赖","최적화·의존"),"cube","optimize.report"),
+        new("history",T("履歴","History","Historial","历史","기록"),"clock","history.multiverse"),new("external",T("外部生成","External gen","Generación externa","外部生成","외부 생성"),"ai","external.generate"),
     ];
     private readonly Dictionary<string,ContentControl> ToolHosts=new(StringComparer.Ordinal);
 
     private static bool IsToolPane(string Pane)=>Pane.StartsWith(ToolPrefix,StringComparison.Ordinal);
     private static string ToolPaneOf(string ToolId){
         var Id=ToolId.Split('.')[0];
-        return ToolPrefix+(ToolKinds.Any(Kind=>Kind.Id==Id)?Id:throw new ArgumentException($"「{ToolId}」という道具はありません。"));
+        return ToolPrefix+(ToolKinds.Any(Kind=>Kind.Id==Id)?Id:throw new ArgumentException(T($"「{ToolId}」という道具はありません。",$"There is no tool \"{ToolId}\".",$"No existe la herramienta «{ToolId}».",$"没有名为“{ToolId}”的工具。",$"\"{ToolId}\"라는 도구가 없습니다.")));
     }
 
     private void AddToolPanes(){
@@ -45,7 +46,7 @@ public sealed partial class StudioPage{
         var Host=this.ToolHosts[Pane];
         if(Host.Content is not (null or TextBlock)){return;}
         if(this.Game==null){
-            Host.Content=Ui.Text("ゲームを開くと使えます。",Quiet:true);
+            Host.Content=Ui.Text(T("ゲームを開くと使えます。","Open a game to use this.","Abre un juego para usarlo.","打开游戏后即可使用。","게임을 열면 사용할 수 있습니다."),Quiet:true);
             return;
         }
         this.PutTool(Pane,ToolKinds.Single(Kind=>ToolPrefix+Kind.Id==Pane).First);

@@ -1,0 +1,18 @@
+[
+  {
+    "id": "spanish-shows-english",
+    "breaks": "スペイン語を選んでも英語が出る",
+    "file": "src/CodeAnalysis/Contracts/UiText.cs",
+    "find": "case UiLanguage.Spanish:return Spanish;",
+    "replace": "case UiLanguage.Spanish:return English;",
+    "caughtBy": ["text"]
+  },
+  {
+    "id": "unknown-code",
+    "breaks": "知らない言語名が設定にあると英語になる",
+    "file": "src/CodeAnalysis/Contracts/UiText.cs",
+    "find": "Math.Max(0,Array.IndexOf(Codes,Code))",
+    "replace": "Math.Max(1,Array.IndexOf(Codes,Code))",
+    "caughtBy": ["text"]
+  }
+]

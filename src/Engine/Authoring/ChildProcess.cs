@@ -1,5 +1,6 @@
 using System.ComponentModel;
 using System.Diagnostics;
+using static AIGameEngine.Contracts.UiText;
 
 namespace AIGameEngine.Authoring;
 
@@ -15,7 +16,7 @@ public static class ChildProcess{
     /// 起動の途中に中止の合図が来たら、合図を出したスレッドは起動が済むのを待って止める。別々に行うと、登録の前に Studio が終わって子プロセスが残る。
     /// </summary>
     public static Process Start(ProcessStartInfo Info,CancellationToken Token,out CancellationTokenRegistration Stopping)=>
-        Start(()=>Process.Start(Info)??throw new IOException(Info.FileName+" を起動できません。"),Token,out Stopping);
+        Start(()=>Process.Start(Info)??throw new IOException(T($"{Info.FileName} を起動できません。",$"Cannot start {Info.FileName}.",$"No se puede iniciar {Info.FileName}.",$"无法启动 {Info.FileName}。",$"{Info.FileName}을(를) 실행할 수 없습니다.")),Token,out Stopping);
     /// <param name="Launch">起動して返す。試験で、起動の途中に中止を届けるために分けてある。</param>
     internal static Process Start(Func<Process> Launch,CancellationToken Token,out CancellationTokenRegistration Stopping){
         var Gate=new Lock();

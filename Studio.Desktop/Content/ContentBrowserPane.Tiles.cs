@@ -3,6 +3,7 @@ using Microsoft.UI.Xaml.Media;
 using Microsoft.UI.Xaml.Media.Imaging;
 using SkiaSharp;
 using Windows.System;
+using static AIGameEngine.Contracts.UiText;
 
 namespace AIGameEngine.Studio;
 
@@ -63,15 +64,15 @@ public sealed partial class ContentBrowserPane{
         }
         this.Items=Found;
         this.Chosen.IntersectWith(Found.Select(static Item=>Item.Path));
-        Ui.SetLabel(this.Filter,this.Types.Count==0?"フィルター":$"フィルター（{this.Types.Count}）");
+        Ui.SetLabel(this.Filter,this.Types.Count==0?T("フィルター","Filter","Filtro","筛选","필터"):T($"フィルター（{this.Types.Count}）",$"Filter ({this.Types.Count})",$"Filtro ({this.Types.Count})",$"筛选（{this.Types.Count}）",$"필터 ({this.Types.Count})"));
         this.Empty.Visibility=Found.Length==0?Visibility.Visible:Visibility.Collapsed;
-        this.Empty.Text=this.Query.Length>0||this.Types.Count>0?"条件に合う物はありません。":
-            "ここには何もありません。.blend / .fbx / .glb / .gltf をドロップすると取り込めます。";
+        this.Empty.Text=this.Query.Length>0||this.Types.Count>0?T("条件に合う物はありません。","Nothing matches.","No hay coincidencias.","没有符合条件的内容。","조건에 맞는 항목이 없습니다."):
+            T("ここには何もありません。.blend / .fbx / .glb / .gltf をドロップすると取り込めます。","Nothing here. Drop a .blend / .fbx / .glb / .gltf to import it.","No hay nada aquí. Suelta un .blend / .fbx / .glb / .gltf para importarlo.","这里还没有内容。拖入 .blend / .fbx / .glb / .gltf 即可导入。","아직 아무것도 없습니다. .blend / .fbx / .glb / .gltf를 끌어다 놓으면 가져옵니다.");
         this.Scroll.ChangeView(null,0,null,disableAnimation:true);
         this.ShowCount();
         this.Realize(Again:true);
     }
-    private void ShowCount()=>this.Count.Text=this.Chosen.Count==0?$"{this.Items.Length} アイテム":$"{this.Items.Length} アイテム（{this.Chosen.Count} 選択）";
+    private void ShowCount()=>this.Count.Text=this.Chosen.Count==0?T($"{this.Items.Length} アイテム",$"{this.Items.Length} items",$"{this.Items.Length} elementos",$"{this.Items.Length} 项",$"{this.Items.Length}개 항목"):T($"{this.Items.Length} アイテム（{this.Chosen.Count} 選択）",$"{this.Items.Length} items ({this.Chosen.Count} selected)",$"{this.Items.Length} elementos ({this.Chosen.Count} seleccionados)",$"{this.Items.Length} 项（已选 {this.Chosen.Count}）",$"{this.Items.Length}개 항목 ({this.Chosen.Count}개 선택)");
 
     /// <param name="Again">並びか大きさが変わったので、今あるタイルを作り直す。</param>
     private void Realize(bool Again=false){
@@ -120,7 +121,7 @@ public sealed partial class ContentBrowserPane{
         Look.Children.Add(Texts);
         var Tile=new Button{Style=Ui.Style("UiBare"),Width=Width,Height=this.TileHeight,Content=Look,Tag=Item,CanDrag=!Item.IsFolder,Background=this.TileColor(Item)};
         AutomationProperties.SetName(Tile,Item.Type.Name+" "+Item.Name);
-        ToolTipService.SetToolTip(Tile,Item.IsFolder?$"{Item.Name}\n{Item.Count} 個のファイル":$"{Item.Name}\n{Item.Type.Name}\n{ContentLibrary.FileOf(Item.Path)??Item.Path}");
+        ToolTipService.SetToolTip(Tile,Item.IsFolder?T($"{Item.Name}\n{Item.Count} 個のファイル",$"{Item.Name}\n{Item.Count} files",$"{Item.Name}\n{Item.Count} archivos",$"{Item.Name}\n{Item.Count} 个文件",$"{Item.Name}\n파일 {Item.Count}개"):$"{Item.Name}\n{Item.Type.Name}\n{ContentLibrary.FileOf(Item.Path)??Item.Path}");
         Tile.Click+=(_,_)=>this.ClickTile(Item,Index);
         Tile.RightTapped+=(_,Args)=>{
             Args.Handled=true;

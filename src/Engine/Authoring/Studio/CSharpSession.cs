@@ -4,6 +4,7 @@ using System.Text;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using AIGameEngine.Authoring;
+using static AIGameEngine.Contracts.UiText;
 
 namespace AIGameEngine.Studio;
 
@@ -32,7 +33,7 @@ internal sealed class CSharpSession:IDisposable{
         this.Root=Root;
         this.Trace=Trace;
         var Dll=Path.Combine(AppContext.BaseDirectory,"language-server","CSharpLanguageServer.dll");
-        if(!File.Exists(Dll)){throw new FileNotFoundException("C# 言語サーバーが見つかりません。Studio.Desktop を復元してビルドしてください。",Dll);}
+        if(!File.Exists(Dll)){throw new FileNotFoundException(T("C# 言語サーバーが見つかりません。Studio.Desktop を復元してビルドしてください。","The C# language server was not found. Restore and build Studio.Desktop.","No se encontró el servidor de C#. Restaure y compile Studio.Desktop.","找不到 C# 语言服务器。请还原并构建 Studio.Desktop。","C# 언어 서버를 찾을 수 없습니다. Studio.Desktop을 복원해 빌드하세요."),Dll);}
         var Info=new ProcessStartInfo("dotnet"){WorkingDirectory=Root,UseShellExecute=false,CreateNoWindow=true,
             RedirectStandardInput=true,RedirectStandardOutput=true,RedirectStandardError=true};
         Info.ArgumentList.Add(Dll);
@@ -42,7 +43,7 @@ internal sealed class CSharpSession:IDisposable{
         // 解析部品の DLL をつかんだままにしてビルドを止めないように、コピーを読み込ませる。
         Info.Environment["CustomAfterMicrosoftCommonTargets"]=Path.Combine(Path.GetDirectoryName(Dll)!,"ShadowAnalyzers.targets");
         Info.Environment["CgeShadowAnalyzerDirectory"]=ShadowAnalyzerDirectory();
-        this.Server=Process.Start(Info)??throw new IOException("C# 言語サーバーを開始できません。");
+        this.Server=Process.Start(Info)??throw new IOException(T("C# 言語サーバーを開始できません。","Cannot start the C# language server.","No se puede iniciar el servidor de C#.","无法启动 C# 语言服务器。","C# 언어 서버를 시작할 수 없습니다."));
         this.Server.ErrorDataReceived+=(_,E)=>{if(E.Data!=null){Debug.WriteLine(E.Data);Trace?.Invoke(E.Data);}};
         this.Server.BeginErrorReadLine();
         this.Input=this.Server.StandardInput.BaseStream;
@@ -63,12 +64,12 @@ internal sealed class CSharpSession:IDisposable{
             var Project=Path.Combine(this.Root,Path.GetFileName(this.Root)+".csproj");
             var Config=new ProcessStartInfo("dotnet"){WorkingDirectory=this.Root,UseShellExecute=false,CreateNoWindow=true,RedirectStandardOutput=true,RedirectStandardError=true};
             foreach(var Arg in new[]{"restore",Project,"-p:EnableWindowsTargeting=true","--verbosity","quiet"}){Config.ArgumentList.Add(Arg);}
-            using var Restore=Process.Start(Config)??throw new IOException("コード解析に必要な参照を復元できません。");
+            using var Restore=Process.Start(Config)??throw new IOException(T("コード解析に必要な参照を復元できません。","Cannot restore the references needed for code analysis.","No se pueden restaurar las referencias para el análisis.","无法还原代码分析所需的引用。","코드 분석에 필요한 참조를 복원할 수 없습니다."));
             using var Stopping=Restore.KillWith(this.Lifetime.Token);
             var Log=Restore.StandardOutput.ReadToEndAsync();var Errors=Restore.StandardError.ReadToEndAsync();
             try{await Restore.WaitForExitAsync(this.Lifetime.Token).ConfigureAwait(false);}
             finally{if(!Restore.HasExited){Restore.Kill(true);await Restore.WaitForExitAsync().ConfigureAwait(false);}}
-            if(Restore.ExitCode!=0){throw new IOException("参照の復元に失敗しました。 "+await Log+await Errors);}
+            if(Restore.ExitCode!=0){throw new IOException(T("参照の復元に失敗しました。 ","Restoring references failed. ","Falló la restauración de referencias. ","还原引用失败。","참조 복원에 실패했습니다. ")+await Log+await Errors);}
         }
         var Folder=new LspWorkspaceFolder(UriOf(this.Root),Path.GetFileName(this.Root));
         var Capabilities=new LspClientCapabilities(
@@ -133,13 +134,13 @@ internal sealed class CSharpSession:IDisposable{
                 var Length=-1;
                 while(true){
                     var Byte=this.Output.ReadByte();
-                    if(Byte<0){throw new EndOfStreamException("C# 言語サーバーが終了しました。");}
+                    if(Byte<0){throw new EndOfStreamException(T("C# 言語サーバーが終了しました。","The C# language server exited.","El servidor de C# se cerró.","C# 语言服务器已退出。","C# 언어 서버가 종료되었습니다."));}
                     if(Byte!='\n'){if(Byte!='\r'){Line.Append((char)Byte);}if(Line.Length>4096){throw new InvalidDataException();}continue;}
                     if(Line.Length==0){break;}
                     var Header=Line.ToString();Line.Clear();
                     if(Header.StartsWith("Content-Length:",StringComparison.OrdinalIgnoreCase)){Length=int.Parse(Header.AsSpan(15).Trim());}
                 }
-                if(Length is <0 or >64*1024*1024){throw new InvalidDataException("無効な LSP メッセージ長です。");}
+                if(Length is <0 or >64*1024*1024){throw new InvalidDataException(T("無効な LSP メッセージ長です。","Invalid LSP message length.","Longitud de mensaje LSP no válida.","无效的 LSP 消息长度。","잘못된 LSP 메시지 길이입니다."));}
                 var Bytes=new byte[Length];
                 this.Output.ReadExactly(Bytes);
                 using var Packet=JsonDocument.Parse(Bytes);
@@ -183,15 +184,15 @@ internal sealed class CSharpSession:IDisposable{
     }
     internal static int Offset(string Text,JsonElement Position){
         var Line=Position.GetProperty("line").GetInt32();var Column=Position.GetProperty("character").GetInt32();int Start=0;
-        if(Line<0||Column<0){throw new InvalidDataException("無効な編集位置です。");}
+        if(Line<0||Column<0){throw new InvalidDataException(T("無効な編集位置です。","Invalid edit position.","Posición de edición no válida.","无效的编辑位置。","잘못된 편집 위치입니다."));}
         for(var I=0;I<Line;I++){
             var End=Text.IndexOfAny(['\r','\n'],Start);
-            if(End<0){throw new InvalidDataException("行の範囲外です。");}
+            if(End<0){throw new InvalidDataException(T("行の範囲外です。","Line out of range.","Línea fuera de rango.","行超出范围。","행이 범위를 벗어났습니다."));}
             Start=End+1;
             if(Text[End]=='\r'&&Start<Text.Length&&Text[Start]=='\n'){Start++;}
         }
         var Limit=Text.IndexOfAny(['\r','\n'],Start);
-        if(Column>(Limit<0?Text.Length:Limit)-Start){throw new InvalidDataException("列の範囲外です。");}
+        if(Column>(Limit<0?Text.Length:Limit)-Start){throw new InvalidDataException(T("列の範囲外です。","Column out of range.","Columna fuera de rango.","列超出范围。","열이 범위를 벗어났습니다."));}
         return Start+Column;
     }
     internal static string Edit(string Text,IEnumerable<JsonElement> Changes){
@@ -201,7 +202,7 @@ internal sealed class CSharpSession:IDisposable{
         }).OrderByDescending(e=>e.Start).ThenByDescending(e=>e.End);
         var Updated=new StringBuilder(Text);var Limit=Text.Length;
         foreach(var E in Edits){
-            if(E.End>Limit||E.End<E.Start){throw new IOException("編集範囲が重なっています。");}
+            if(E.End>Limit||E.End<E.Start){throw new IOException(T("編集範囲が重なっています。","The edit ranges overlap.","Los rangos de edición se superponen.","编辑范围重叠。","편집 범위가 겹칩니다."));}
             Updated.Remove(E.Start,E.End-E.Start).Insert(E.Start,E.Value);Limit=E.Start;
         }
         return Updated.ToString();

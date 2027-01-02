@@ -1,3 +1,5 @@
+using static AIGameEngine.Contracts.UiText;
+
 namespace AIGameEngine.Authoring.Dcc;
 
 /// <param name="Changed">書き換えた、作った、消したファイル。</param>
@@ -14,11 +16,12 @@ internal sealed record DccRestoreResult(
         var Made=this.Changed.Count(static Change=>Change.Before==null);
         var Removed=this.Changed.Count(static Change=>Change.After==null);
         var Parts=new List<string>();
-        if(Made>0){Parts.Add($"{Made} 個を作り直し");}
-        if(Removed>0){Parts.Add($"{Removed} 個を消し");}
-        if(this.Changed.Count-Made-Removed is >0 and var Written){Parts.Add($"{Written} 個を書き戻し");}
-        var Text=Parts.Count==0?"変えたファイルはありません":"ファイル "+string.Join("、",Parts)+"ました";
-        if(this.Kept.Count>0){Text+=$"。{this.Kept.Count} 個は残しました（{this.Kept[0].Path}: {this.Kept[0].Note}）";}
+        if(Made>0){Parts.Add(T($"{Made} 個を作り直し",$"{Made} recreated",$"{Made} recreados",$"重新创建 {Made} 个",$"{Made}개 다시 만듦"));}
+        if(Removed>0){Parts.Add(T($"{Removed} 個を消し",$"{Removed} deleted",$"{Removed} borrados",$"删除 {Removed} 个",$"{Removed}개 삭제"));}
+        if(this.Changed.Count-Made-Removed is >0 and var Written){Parts.Add(T($"{Written} 個を書き戻し",$"{Written} written back",$"{Written} reescritos",$"写回 {Written} 个",$"{Written}개 다시 씀"));}
+        var Joined=string.Join(T("、",", ",", ","、",", "),Parts);
+        var Text=Parts.Count==0?T("変えたファイルはありません","No files changed","No se cambió ningún archivo","没有更改任何文件","바꾼 파일이 없습니다"):T($"ファイル {Joined}ました",$"Files: {Joined}",$"Archivos: {Joined}",$"文件：{Joined}",$"파일: {Joined}");
+        if(this.Kept.Count>0){Text+=T($"。{this.Kept.Count} 個は残しました（{this.Kept[0].Path}: {this.Kept[0].Note}）",$". Kept {this.Kept.Count} items ({this.Kept[0].Path}: {this.Kept[0].Note})",$". Se conservaron {this.Kept.Count} ({this.Kept[0].Path}: {this.Kept[0].Note})",$"。保留了 {this.Kept.Count} 个（{this.Kept[0].Path}: {this.Kept[0].Note}）",$". {this.Kept.Count}개는 남겼습니다({this.Kept[0].Path}: {this.Kept[0].Note})");}
         return Text;
     }
 }
@@ -57,7 +60,7 @@ internal sealed partial class DccHistory{
     internal DccRestorePlan Force(DccRestorePlan Plan){
         var Edits=Plan.Items.Where(static Item=>Item.HandEdit.Has&&Item.HandEdit.Before!=Item.Current).ToArray();
         foreach(var Edit in Edits){
-            if(Edit.Current!=null&&!this.Store.Has(Edit.Current)){throw new InvalidOperationException($"「{Edit.Path}」は大きすぎて控えを取れないため、戻しません。別の場所へ写してから、もう一度戻してください。");}
+            if(Edit.Current!=null&&!this.Store.Has(Edit.Current)){throw new InvalidOperationException(T($"「{Edit.Path}」は大きすぎて控えを取れないため、戻しません。別の場所へ写してから、もう一度戻してください。",$"“{Edit.Path}” is too large to back up, so it is not restored. Copy it elsewhere and restore again.",$"“{Edit.Path}” es demasiado grande para copiarlo, así que no se restaura. Cópialo a otro sitio y vuelve a restaurar.",$"“{Edit.Path}”过大无法备份，因此不还原。请复制到别处后再次还原。",$"'{Edit.Path}'은(는) 너무 커서 백업할 수 없으므로 되돌리지 않습니다. 다른 곳에 복사한 뒤 다시 되돌리세요."));}
         }
         if(Edits.Length>0){this.Add("手で直した物の控え","Author",static _=>{},Edits.Select(static Edit=>new DccFileChange(Edit.Path,Edit.HandEdit.Before,Edit.Current)));}
         return Plan.MakeForced();
@@ -78,7 +81,7 @@ internal sealed partial class DccHistory{
                     var FullPath=this.FullPath(Item.Path);
                     RequireNoLinks(this.GameDirectory,Item.Path);
                     if(IsScene(Item.Path)&&Open?.SceneText(Item.Path) is {} Shown){
-                        if(Item.Target==null){throw new InvalidOperationException($"「{Item.Path}」は開いているため、消せません。別のシーンを開いてから戻してください。何も変えていません。");}
+                        if(Item.Target==null){throw new InvalidOperationException(T($"「{Item.Path}」は開いているため、消せません。別のシーンを開いてから戻してください。何も変えていません。",$"“{Item.Path}” is open, so it cannot be deleted. Open another scene, then restore. Nothing was changed.",$"“{Item.Path}” está abierto y no se puede borrar. Abre otra escena y restaura. No se cambió nada.",$"“{Item.Path}”处于打开状态，无法删除。请打开其他场景后再还原。未做任何更改。",$"'{Item.Path}'은(는) 열려 있어 삭제할 수 없습니다. 다른 씬을 연 뒤 되돌리세요. 아무것도 바꾸지 않았습니다."));}
                         if(Item.Current==null||this.Store.ReadText(Item.Current)!=Shown){throw Moved(Item.Path);}
                         OnScreen.Add((Item.Path,Shown,this.Store.ReadText(Item.Target)??throw Lost(Item.Path)));
                         continue;
@@ -111,7 +114,7 @@ internal sealed partial class DccHistory{
                 foreach(var (Scene,Before,After) in OnScreen){Open!.ShowScene(Scene,Before,After);}
             }catch(Exception Error)when(!Contracts.ExceptionGuard.IsFatal(Error)){
                 var Failed=this.PutBack(Done);
-                if(Failed.Count>0){throw new IOException($"{Error.Message} 元へ戻せなかった物があります: {string.Join("、",Failed)}",Error);}
+                if(Failed.Count>0){throw new IOException(T($"{Error.Message} 元へ戻せなかった物があります: {string.Join(T("、",", ",", ","、",", "),Failed)}",$"{Error.Message} Some items could not be restored: {string.Join(T("、",", ",", ","、",", "),Failed)}",$"{Error.Message} Algunos elementos no se pudieron restaurar: {string.Join(T("、",", ",", ","、",", "),Failed)}",$"{Error.Message} 有些内容未能还原：{string.Join(T("、",", ",", ","、",", "),Failed)}",$"{Error.Message} 되돌리지 못한 것이 있습니다: {string.Join(T("、",", ",", ","、",", "),Failed)}"),Error);}
                 throw;
             }finally{
                 foreach(var (_,_,Temporary) in Staged){
@@ -136,8 +139,8 @@ internal sealed partial class DccHistory{
         return new(NodeId,Plan.State,Changed,[..Plan.Kept],Scenes);
     }
 
-    private static IOException Moved(string Path_)=>new($"「{Path_}」が、調べた後に変わりました。もう一度戻してください。何も変えていません。");
-    private static IOException Lost(string Path_)=>new($"「{Path_}」の控えが見つかりません。何も変えていません。");
+    private static IOException Moved(string Path_)=>new(T($"「{Path_}」が、調べた後に変わりました。もう一度戻してください。何も変えていません。",$"“{Path_}” changed after inspection. Restore again. Nothing was changed.",$"“{Path_}” cambió tras el análisis. Restaura de nuevo. No se cambió nada.",$"“{Path_}”在检查后发生了变化。请再次还原。未做任何更改。",$"'{Path_}'이(가) 조사한 뒤에 바뀌었습니다. 다시 되돌리세요. 아무것도 바꾸지 않았습니다."));
+    private static IOException Lost(string Path_)=>new(T($"「{Path_}」の控えが見つかりません。何も変えていません。",$"The backup of “{Path_}” was not found. Nothing was changed.",$"No se encontró la copia de “{Path_}”. No se cambió nada.",$"找不到“{Path_}”的备份。未做任何更改。",$"'{Path_}'의 백업을 찾을 수 없습니다. 아무것도 바꾸지 않았습니다."));
 
     private List<string> PutBack(IReadOnlyList<DccRestoreItem> Done){
         var Failed=new List<string>();
@@ -171,7 +174,7 @@ internal sealed partial class DccHistory{
         var Current=GameDirectory;
         foreach(var Part in RelativePath.Split('/')){
             Current=Path.Combine(Current,Part);
-            if(new FileInfo(Current).LinkTarget!=null){throw new IOException($"「{RelativePath}」はリンク先にあるため、書き換えません。");}
+            if(new FileInfo(Current).LinkTarget!=null){throw new IOException(T($"「{RelativePath}」はリンク先にあるため、書き換えません。",$"“{RelativePath}” is behind a link, so it is not rewritten.",$"“{RelativePath}” está tras un vínculo, así que no se reescribe.",$"“{RelativePath}”位于链接目标处，因此不改写。",$"'{RelativePath}'은(는) 링크 대상에 있어 고치지 않습니다."));}
         }
     }
 

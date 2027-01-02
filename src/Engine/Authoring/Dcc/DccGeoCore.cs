@@ -1,5 +1,6 @@
 using System.Numerics;
 using System.Security.Cryptography;
+using AIGameEngine.Contracts;
 
 namespace AIGameEngine.Authoring.Dcc;
 
@@ -341,7 +342,7 @@ public static class DccCurveTube{
         }
         ControlPoints=WithoutRepeats(ControlPoints,Radius*0.05f);
         if(ControlPoints.Count<2){
-            throw new InvalidOperationException("カーブの点がすべて同じ場所にあります。離れた点を 2 つ以上置いてください。");
+            throw new InvalidOperationException(UiText.T("カーブの点がすべて同じ場所にあります。離れた点を 2 つ以上置いてください。","All curve points are at the same place. Place at least two separate points.","Todos los puntos de la curva están en el mismo lugar. Coloca al menos dos puntos separados.","曲线的点全部位于同一位置。请放置至少 2 个分开的点。","커브의 점이 모두 같은 위치에 있습니다. 떨어진 점을 2개 이상 놓으세요."));
         }
         var Positions=new List<Vector3>();
         var Normals=new List<Vector3>();

@@ -1,4 +1,5 @@
 using System.Text.Json;
+using static AIGameEngine.Contracts.UiText;
 
 namespace AIGameEngine.Authoring.Dcc;
 
@@ -75,9 +76,9 @@ public static class DccAdaptiveAudioEngine{
     /// <summary>元の曲の小節ごとの音から、合う低音と高音を作る。</summary>
     public static DccAdaptiveLayers RenderLayers(DccAdaptiveAudioRecipe Recipe,DccMusicMap? Song=null,int SampleRate=DccAudioSynthEngine.DefaultSampleRate){
         ArgumentNullException.ThrowIfNull(Recipe);
-        if(Recipe.Bpm is <20 or >400){throw new InvalidOperationException("曲の速さは 20～400 にしてください。");}
+        if(Recipe.Bpm is <20 or >400){throw new InvalidOperationException(T("曲の速さは 20～400 にしてください。","Tempo must be 20–400.","El tempo debe estar entre 20 y 400.","曲速请设为 20～400。","곡 빠르기는 20～400으로 하세요."));}
         var Map=Song??Accompaniment(Recipe);
-        if(Map.Notes.Count==0){throw new InvalidOperationException($"元の曲「{Map.Title}」に音符がありません。");}
+        if(Map.Notes.Count==0){throw new InvalidOperationException(T($"元の曲「{Map.Title}」に音符がありません。",$"The source song “{Map.Title}” has no notes.",$"La canción de origen «{Map.Title}» no tiene notas.",$"原曲“{Map.Title}”中没有音符。",$"원곡 ‘{Map.Title}’에 음표가 없습니다."));}
         var Bars=DccMusicRenderer.BarCount(Map);
         var PerBar=DccMusicRenderer.SixteenthsPerBar(Map);
         var Base=DccMusicRenderer.NewLoop(Recipe.Bpm,Bars*PerBar,SampleRate);
@@ -141,7 +142,8 @@ public static class DccAdaptiveAudioEngine{
         var Ear=DccMusicRenderer.Inspect(Out,Layers.SampleRate);
         if(!Whole){Out=Out[..Math.Max(1,(int)(Seconds*Layers.SampleRate))];}
         var Count=LayerCount(Recipe.State);
-        var Summary=$"{Layers.BarCount} 小節 / {Recipe.Bpm} BPM / 重なり {Count} / 聞こえる大きさ {Gain*100:0}% / 音の検査:{(Ear.Passed?"合格":"要調整")} ({Ear.EstimatedLoudnessLufs:0.0} LUFS)";
+        var Verdict=Ear.Passed?T("合格","passed","correcto","合格","합격"):T("要調整","needs adjustment","requiere ajuste","需调整","조정 필요");
+        var Summary=T($"{Layers.BarCount} 小節 / {Recipe.Bpm} BPM / 重なり {Count} / 聞こえる大きさ {Gain*100:0}% / 音の検査:{Verdict} ({Ear.EstimatedLoudnessLufs:0.0} LUFS)",$"{Layers.BarCount} bars / {Recipe.Bpm} BPM / {Count} layers / loudness {Gain*100:0}% / audio check: {Verdict} ({Ear.EstimatedLoudnessLufs:0.0} LUFS)",$"{Layers.BarCount} compases / {Recipe.Bpm} BPM / {Count} capas / volumen {Gain*100:0}% / prueba de audio: {Verdict} ({Ear.EstimatedLoudnessLufs:0.0} LUFS)",$"{Layers.BarCount} 小节 / {Recipe.Bpm} BPM / 叠加 {Count} / 响度 {Gain*100:0}% / 声音检查:{Verdict} ({Ear.EstimatedLoudnessLufs:0.0} LUFS)",$"{Layers.BarCount}마디 / {Recipe.Bpm} BPM / 겹침 {Count} / 들리는 크기 {Gain*100:0}% / 소리 검사: {Verdict} ({Ear.EstimatedLoudnessLufs:0.0} LUFS)");
         return new DccAdaptiveAudioRenderResult(Out,Layers.SampleRate,Count,Gain,Ear,Summary);
     }
 

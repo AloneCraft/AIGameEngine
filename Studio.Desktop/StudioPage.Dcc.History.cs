@@ -1,5 +1,6 @@
 using AIGameEngine.Authoring;
 using AIGameEngine.Authoring.Dcc;
+using static AIGameEngine.Contracts.UiText;
 
 namespace AIGameEngine.Studio;
 
@@ -34,7 +35,7 @@ public sealed partial class StudioPage:IDccOpenDocuments{
     private void ShowDccHistoryNotice(){
         if(this.SharedDccHistory?.TakeNotice() is not {} Notice){return;}
         this.Status.Text=Notice;
-        this.History.Text+=$"履歴　{Notice}\n\n";
+        this.History.Text+=T($"履歴　{Notice}\n\n",$"History　{Notice}\n\n",$"Historial　{Notice}\n\n",$"历史　{Notice}\n\n",$"기록　{Notice}\n\n");
     }
 
     private DccProjectState CaptureStudioDccState(){
@@ -103,25 +104,25 @@ public sealed partial class StudioPage:IDccOpenDocuments{
         var Edited=Plan.Items.Where(static Item=>Item.HandEdit.Has).ToArray();
         var Panel=new StackPanel{Spacing=UiScale.Gap,MaxWidth=UiScale.Size(420)};
         var Popup=Ui.Flyout(Panel);
-        Panel.Children.Add(Ui.Text($"記録の後に、手で直した物が {Edited.Length} 個あります。"));
+        Panel.Children.Add(Ui.Text(T($"記録の後に、手で直した物が {Edited.Length} 個あります。",$"{Edited.Length} items were edited by hand after this record.",$"Hay {Edited.Length} elementos editados a mano después de este registro.",$"记录之后有 {Edited.Length} 个手动修改过的内容。",$"기록 이후 직접 고친 항목이 {Edited.Length}개 있습니다.")));
         foreach(var Item in Edited.Take(8)){Panel.Children.Add(Ui.Text(Item.Path+(Item.Note.Length>0?"\n"+Item.Note:""),Quiet:true));}
-        if(Edited.Length>8){Panel.Children.Add(Ui.Text($"ほか {Edited.Length-8} 個",Quiet:true));}
+        if(Edited.Length>8){Panel.Children.Add(Ui.Text(T($"ほか {Edited.Length-8} 個",$"{Edited.Length-8} more",$"{Edited.Length-8} más",$"其他 {Edited.Length-8} 个",$"그 외 {Edited.Length-8}개"),Quiet:true));}
         void Choice(string Icon,string Label,Action Work)=>Panel.Children.Add(Ui.Button(Icon,Label,()=>{
             Popup.Hide();
             DccRecipeBar.Attempt(Text=>this.Status.Text=Text,Work);
         }));
-        Choice("check","手で直した物は残し、ほかを戻す",()=>this.RunDccRestore(Plan,What));
-        Choice("undo","控えを履歴に取ってから、全部戻す",()=>{
+        Choice("check",T("手で直した物は残し、ほかを戻す","Keep hand edits, restore the rest","Conservar lo editado a mano y restaurar el resto","保留手动修改，还原其余","직접 고친 것은 두고 나머지 되돌리기"),()=>this.RunDccRestore(Plan,What));
+        Choice("undo",T("控えを履歴に取ってから、全部戻す","Back up to history, then restore all","Guardar copia en el historial y restaurar todo","先将副本存入历史，再全部还原","사본을 기록에 남기고 모두 되돌리기"),()=>{
             this.RequireStoppedForHistory();
             this.RunDccRestore(this.OpenDccHistory().Force(Plan),What);
         });
-        Choice("close","やめる",()=>this.Status.Text="戻していません。");
+        Choice("close",T("やめる","Cancel","Cancelar","取消","취소"),()=>this.Status.Text=T("戻していません。","Not restored.","No se restauró.","未还原。","되돌리지 않았습니다."));
         Popup.ShowAt(Anchor);
     }
 
     /// <summary>「実行」の間はシーンの変更が後で巻き戻るので、ファイルと食い違わないよう、先に止めてもらう。</summary>
     private void RequireStoppedForHistory(){
-        if(this.PlayModeActive){throw new InvalidOperationException("「実行」を止めてから、履歴を戻してください。");}
+        if(this.PlayModeActive){throw new InvalidOperationException(T("「実行」を止めてから、履歴を戻してください。","Stop “Play” before restoring history.","Detén “Ejecutar” antes de restaurar el historial.","请先停止“运行”，再还原历史。","‘실행’을 멈춘 뒤 기록을 되돌리세요."));}
     }
 
     /// <summary>案のとおりにファイルとシーンと演出を戻し、画面に出し直す。</summary>
@@ -138,8 +139,8 @@ public sealed partial class StudioPage:IDccOpenDocuments{
         if(!DccHistory.SameEntries(Before.Sections.GetValueOrDefault("Lookdev"),Plan.State.Sections.GetValueOrDefault("Lookdev"))){this.RestoreLookdev(Plan.State);}
         this.HistoryWorkspace?.RefreshFromHost();
         var Parts=Result.Describe();
-        if(Timeline!=null){Parts+="。演出も戻しました";}
-        var Text=$"{What} → 「{History.Tree.Nodes[Result.NodeId].Label}」の状態へ復元しました。{Parts}";
+        if(Timeline!=null){Parts+=T("。演出も戻しました",". Sequences were restored too",". También se restauraron las secuencias","。演出也已还原",". 연출도 되돌렸습니다");}
+        var Text=T($"{What} → 「{History.Tree.Nodes[Result.NodeId].Label}」の状態へ復元しました。{Parts}",$"{What} → Restored to “{History.Tree.Nodes[Result.NodeId].Label}”.{Parts}",$"{What} → Restaurado a “{History.Tree.Nodes[Result.NodeId].Label}”.{Parts}",$"{What} → 已还原到“{History.Tree.Nodes[Result.NodeId].Label}”的状态。{Parts}",$"{What} → ‘{History.Tree.Nodes[Result.NodeId].Label}’ 상태로 복원했습니다.{Parts}");
         this.Status.Text=Text;
         this.ShowDccHistoryNotice();
         return Text;
@@ -149,7 +150,7 @@ public sealed partial class StudioPage:IDccOpenDocuments{
     private DccTimelineDocument? TimelineToRestore(DccHistory History,DccProjectState Before,DccProjectState After){
         if(After.Sections.GetValueOrDefault("Timeline")?.GetValueOrDefault(DccHistory.StoredTextKey) is not {} Stamp){return null;}
         if(Before.Sections.GetValueOrDefault("Timeline")?.GetValueOrDefault(DccHistory.StoredTextKey)==Stamp){return null;}
-        if(History.Store.ReadText(Stamp) is not {} Json){throw new InvalidDataException("演出の控えが見つかりません。何も変えていません。");}
+        if(History.Store.ReadText(Stamp) is not {} Json){throw new InvalidDataException(T("演出の控えが見つかりません。何も変えていません。","Sequence backup not found. Nothing changed.","No se encontró la copia de la secuencia. No se cambió nada.","找不到演出副本，未做任何更改。","연출 사본을 찾을 수 없습니다. 아무것도 바꾸지 않았습니다."));}
         if(Json==this.Timeline.ToJson()){return null;}
         return DccTimelineDocument.ReadJson(Json);
     }
@@ -182,7 +183,7 @@ public sealed partial class StudioPage:IDccOpenDocuments{
         try{
             if(History.Store.ReadText(Now) is {} Json&&Json!=this.Timeline.ToJson()){this.ShowTimelineState(DccTimelineDocument.ReadJson(Json));}
         }catch(Exception Error)when(Error is InvalidDataException or System.Text.Json.JsonException or IOException){
-            this.Status.Text="前の演出を読み戻せませんでした。"+Error.Message;
+            this.Status.Text=T("前の演出を読み戻せませんでした。","Could not reload the previous sequence. ","No se pudo releer la secuencia anterior. ","无法读回之前的演出。","이전 연출을 다시 읽지 못했습니다. ")+Error.Message;
         }
     }
 
@@ -191,7 +192,7 @@ public sealed partial class StudioPage:IDccOpenDocuments{
         this.RefreshFilesIfOpen();
         foreach(var (PathName,Before,After) in Result.Scenes){
             // 前に開いて編集したシーンなら、そのシーンの「元に戻す」にも入れる。
-            if(this.SceneHistories.ContainsKey(PathName)){this.RecordSceneHistory(PathName,"undo","道具の履歴から戻した",PathName,Before,After,null);}
+            if(this.SceneHistories.ContainsKey(PathName)){this.RecordSceneHistory(PathName,"undo",T("道具の履歴から戻した","Restored from tool history","Restaurado desde el historial de herramientas","从工具历史还原","도구 기록에서 되돌림"),PathName,Before,After,null);}
         }
         if(this.Current is {} Doc&&Result.Changed.FirstOrDefault(Change=>Change.Path==Doc.Path) is {} Shown&&!IsScenePath(Doc.Path)){
             this.Display(Shown.After==null?null:this.Workspace.Read(this.Game!,Doc.Path));
@@ -211,7 +212,7 @@ public sealed partial class StudioPage:IDccOpenDocuments{
         if(Made.Count==0){return null;}
         this.RefreshFilesIfOpen();
         this.HistoryWorkspace?.RefreshFromHost();
-        return $"消えていた素材 {Made.Count} 個も戻しました";
+        return T($"消えていた素材 {Made.Count} 個も戻しました",$"Also restored {Made.Count} deleted assets",$"También se recuperaron {Made.Count} recursos borrados",$"同时还原了 {Made.Count} 个已删除的素材",$"삭제됐던 소재 {Made.Count}개도 되돌렸습니다");
     }
 
     string? IDccOpenDocuments.SceneText(string PathName){
@@ -231,7 +232,7 @@ public sealed partial class StudioPage:IDccOpenDocuments{
         this.ShowUnsaved();
         this.SetViewportMode(true);
         if(Chosen!=null&&this.FindNode(Chosen)!=null){this.SelectNode(Chosen);}
-        this.RecordSceneHistory(Saved.Path,"undo","道具の履歴から戻した",Saved.Path,Before,After,this.ActiveNodeId,Chosen);
+        this.RecordSceneHistory(Saved.Path,"undo",T("道具の履歴から戻した","Restored from tool history","Restaurado desde el historial de herramientas","从工具历史还原","도구 기록에서 되돌림"),Saved.Path,Before,After,this.ActiveNodeId,Chosen);
         this.SyncSceneDiffToGame(Before,After);
     }
 }

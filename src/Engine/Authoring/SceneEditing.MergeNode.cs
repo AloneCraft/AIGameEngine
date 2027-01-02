@@ -1,4 +1,5 @@
 using System.Text.Json.Nodes;
+using static AIGameEngine.Contracts.UiText;
 
 namespace AIGameEngine.Authoring;
 
@@ -16,7 +17,7 @@ public static partial class SceneEditing{
         var Owner=Scene["root"]!.AsObject();
         if(OwnerId!=null){
             Owner=Walk(Owner).Select(static Entry=>Entry.Node).FirstOrDefault(Node=>(string?)Node["id"]==OwnerId)
-                ??throw new InvalidOperationException("置く先の物が、シーンに見つかりません。");
+                ??throw new InvalidOperationException(T("置く先の物が、シーンに見つかりません。","The object to place under was not found in the scene.","No se encontró en la escena el objeto de destino.","场景中找不到放置目标对象。","놓을 대상이 씬에 없습니다."));
         }
         var Node=Merge(ChildrenOf(Owner),Made);
         if(WithdrawnTypes!=null&&Node["components"] is JsonArray Components){

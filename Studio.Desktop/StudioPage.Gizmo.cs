@@ -7,6 +7,7 @@ using Microsoft.UI.Xaml.Input;
 using Windows.Foundation;
 using DrawingPoint=System.Drawing.Point;
 using DrawingSize=System.Drawing.Size;
+using static AIGameEngine.Contracts.UiText;
 
 namespace AIGameEngine.Studio;
 
@@ -29,7 +30,7 @@ public sealed partial class StudioPage{
         this.RestartCue();
         foreach(var Tool in new[]{this.MoveTool,this.RotateTool,this.ScaleTool}){
             Tool.IsChecked=(string)Tool.Tag==Mode;
-            if(Tool.IsChecked==true){this.Status.Text=Ui.GetLabel(Tool)+" · 軸をドラッグ";}
+            if(Tool.IsChecked==true){this.Status.Text=Ui.GetLabel(Tool)+T(" · 軸をドラッグ"," · drag an axis"," · arrastra un eje"," · 拖动轴"," · 축을 드래그");}
         }
         this.DrawGizmo();
     }
@@ -125,10 +126,10 @@ public sealed partial class StudioPage{
                     +$"{SceneGizmoOverlay.Names[P.A]}:{(Gizmo.Turned*180/MathF.PI).ToString("+0.0;-0.0;0.0",CultureInfo.InvariantCulture)}° "
                     +$"{SceneGizmoOverlay.Names[P.B]}:{(Gizmo.Turned2*180/MathF.PI).ToString("+0.0;-0.0;0.0",CultureInfo.InvariantCulture)}°";
             }
-            return $"{Gizmo.SelectionName} · {Axis} の軸で "+(Gizmo.Turned*180/MathF.PI).ToString("+0.0;-0.0;0.0",CultureInfo.InvariantCulture)+"°";
+            return T($"{Gizmo.SelectionName} · {Axis} の軸で ",$"{Gizmo.SelectionName} · on {Axis} axis: ",$"{Gizmo.SelectionName} · eje {Axis}: ",$"{Gizmo.SelectionName} · 沿 {Axis} 轴 ",$"{Gizmo.SelectionName} · {Axis}축으로 ")+(Gizmo.Turned*180/MathF.PI).ToString("+0.0;-0.0;0.0",CultureInfo.InvariantCulture)+"°";
         }
-        var Kind=Gizmo.Mode=="Scale"?"拡縮":"位置";
-        if(Gizmo.Active==6&&Gizmo.Mode=="Scale"){return $"{Gizmo.SelectionName} · {Kind} 全方向 {Value.GetProperty("R")}";}
+        var Kind=Gizmo.Mode=="Scale"?T("拡縮","Scale","Escala","缩放","크기"):T("位置","Position","Posición","位置","위치");
+        if(Gizmo.Active==6&&Gizmo.Mode=="Scale"){return T($"{Gizmo.SelectionName} · {Kind} 全方向 {Value.GetProperty("R")}",$"{Gizmo.SelectionName} · {Kind} all directions {Value.GetProperty("R")}",$"{Gizmo.SelectionName} · {Kind} en todo {Value.GetProperty("R")}",$"{Gizmo.SelectionName} · {Kind} 全方向 {Value.GetProperty("R")}",$"{Gizmo.SelectionName} · {Kind} 전체 방향 {Value.GetProperty("R")}");}
         if(Gizmo.Active is >=3 and <=5){
             var P=SceneGizmo.Planes[Gizmo.Active-3];
             var Na=SceneGizmoOverlay.Names[P.A];
@@ -198,13 +199,13 @@ public sealed partial class StudioPage{
             var Current=Gizmo.Edit();
             var Detail=Current is {} Preview?DescribeEdit(Gizmo,Preview.Value):"";
             var (Icon,Verb)=Gizmo.Mode switch{
-                "Rotation"=>("rotate","回転"),
-                "Scale"=>("scale","拡縮"),
-                _=>("move","移動"),
+                "Rotation"=>("rotate",T("回転","Rotate","Rotar","旋转","회전")),
+                "Scale"=>("scale",T("拡縮","Scale","Escalar","缩放","크기")),
+                _=>("move",T("移動","Move","Mover","移动","이동")),
             };
             Gizmo.Cancel();
             if(Current is not {} Edit){return;}
-            Held=this.FinishTransform(Edit.Id,Edit.Member,Edit.Value,Icon,$"{Gizmo.SelectionName} を{Verb}",Detail);
+            Held=this.FinishTransform(Edit.Id,Edit.Member,Edit.Value,Icon,T($"{Gizmo.SelectionName} を{Verb}",$"{Verb} {Gizmo.SelectionName}",$"{Verb} {Gizmo.SelectionName}",$"{Verb} {Gizmo.SelectionName}",$"{Gizmo.SelectionName} {Verb}"),Detail);
         });
         // 新しい形を読み込むときは、届くまで動かした見た目を保つ。値が変わらなかったときは元へ戻す。
         if(!Held&&this.ViewportDocument==Before){this.NavigationPreview.Preview(null);}

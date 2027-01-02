@@ -1,3 +1,4 @@
+using static AIGameEngine.Contracts.UiText;
 namespace AIGameEngine.Entities;
 
 /// <summary>
@@ -21,8 +22,8 @@ namespace AIGameEngine.Entities;
 public sealed class Node{
     public Node(){
         throw new NotSupportedException(
-            "Scene DSLはコンパイル時にのみ解釈されます。Nodeを実行時に構築することはできません。"
-            +"Sceneを生成するにはWorld.InstantiateScene<TScene>()を使用してください。");
+            T("Scene DSLはコンパイル時にのみ解釈されます。Nodeを実行時に構築することはできません。","The Scene DSL is interpreted only at compile time. A Node cannot be constructed at run time. ","El DSL de escenas solo se interpreta al compilar. No se puede construir un Node en ejecución. ","场景 DSL 只在编译时解释。运行时无法构造 Node。","Scene DSL은 컴파일할 때만 해석됩니다. 실행 중에는 Node를 만들 수 없습니다. ")
+            +T("Sceneを生成するにはWorld.InstantiateScene<TScene>()を使用してください。","Use World.InstantiateScene<TScene>() to create a scene.","Para crear una escena usa World.InstantiateScene<TScene>().","要生成场景，请使用 World.InstantiateScene<TScene>()。","Scene을 생성하려면 World.InstantiateScene<TScene>()을 사용하세요."));
     }
 
     /// <summary>ノード名。コンパイル時定数の文字列に限る(SCENE105)。一意性は保証しない。</summary>

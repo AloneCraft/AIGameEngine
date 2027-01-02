@@ -1,5 +1,6 @@
 using System.Text.Json;
 using System.Text.Json.Nodes;
+using static AIGameEngine.Contracts.UiText;
 
 namespace AIGameEngine.Authoring.Dcc;
 
@@ -50,7 +51,7 @@ internal static class DccSceneMerge{
         private JsonObject MergeObject(JsonObject Base,JsonObject Current,JsonObject Wanted,string Name){
             var Result=new JsonObject();
             foreach(var Key in Current.Select(static Item=>Item.Key).Concat(Wanted.Select(static Item=>Item.Key)).Concat(Base.Select(static Item=>Item.Key)).Distinct(StringComparer.Ordinal)){
-                var Merged=this.Merge(Of(Base,Key),Of(Current,Key),Of(Wanted,Key),Key is "components" or "children" or "root"?Name:Name+" の "+Key);
+                var Merged=this.Merge(Of(Base,Key),Of(Current,Key),Of(Wanted,Key),Key is "components" or "children" or "root"?Name:Name+T(" の "," の "," de "," 的 ","의 ")+Key);
                 if(Merged.Has){Result[Key]=Merged.Value?.DeepClone();}
             }
             return Result;
@@ -108,7 +109,7 @@ internal static class DccSceneMerge{
         try{
             if(JsonNode.Parse(Base) is not JsonObject BaseScene||JsonNode.Parse(Current) is not JsonObject CurrentScene||JsonNode.Parse(Wanted) is not JsonObject WantedScene){return null;}
             var Pass_=new Pass(Rule);
-            var Merged=Pass_.Merge(new(true,BaseScene),new(true,CurrentScene),new(true,WantedScene),"シーン");
+            var Merged=Pass_.Merge(new(true,BaseScene),new(true,CurrentScene),new(true,WantedScene),T("シーン","Scene","Escena","场景","씬"));
             var Conflicts=Pass_.Conflicts.Distinct(StringComparer.Ordinal).ToArray();
             if(JsonNode.DeepEquals(Merged.Value,CurrentScene)){return new(Current,Conflicts);}
             return new(SceneEditing.Format((JsonObject)Merged.Value!.DeepClone()),Conflicts);

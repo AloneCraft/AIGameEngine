@@ -5,6 +5,7 @@ using Microsoft.UI.Xaml.Input;
 using Microsoft.UI.Xaml.Media;
 using Microsoft.UI.Xaml.Shapes;
 using Windows.Foundation;
+using static AIGameEngine.Contracts.UiText;
 
 namespace AIGameEngine.Studio;
 
@@ -13,18 +14,18 @@ namespace AIGameEngine.Studio;
 /// 揺れと傾きと状態の動きは含まないので、絵の形とずれることがある。
 /// </summary>
 internal sealed partial class UiLookPane{
-    private readonly ComboBox Shapes=new(){MinWidth=200,PlaceholderText="点を直す形"};
+    private readonly ComboBox Shapes=new(){MinWidth=200,PlaceholderText=T("点を直す形","Shape to edit points","Forma a editar","要编辑点的形状","점을 고칠 도형")};
     private readonly Polygon Outline=new(){StrokeThickness=2,IsHitTestVisible=false};
     private readonly List<FrameworkElement> Handles=[];
     private readonly Dictionary<string,object[]> ShapePaths=new(StringComparer.Ordinal);
 
     private void InitializePoints(){
-        AutomationProperties.SetName(this.Shapes,"点を直す形");
+        AutomationProperties.SetName(this.Shapes,T("点を直す形","Shape to edit points","Forma a editar","要编辑点的形状","점을 고칠 도형"));
         this.Outline.Stroke=Ui.Brush("UiViolet");
         this.Overlay.Children.Add(this.Outline);
         this.Shapes.SelectionChanged+=(_,_)=>{
             if(this.Filling){return;}
-            if(this.Shapes.SelectedItem is not null&&this.ChosenPart() is null){this.Say("点を直すには、先に左の絵で部品を押してください。");}
+            if(this.Shapes.SelectedItem is not null&&this.ChosenPart() is null){this.Say(T("点を直すには、先に左の絵で部品を押してください。","To edit points, first click a part in the picture on the left.","Para editar puntos, pulsa antes una pieza en la imagen de la izquierda.","要编辑点，请先点击左侧画面中的部件。","점을 고치려면 먼저 왼쪽 그림에서 부품을 누르세요."));}
             this.ShowHandles();
         };
     }
@@ -36,10 +37,10 @@ internal sealed partial class UiLookPane{
         this.Shapes.Items.Clear();
         this.ShapePaths.Clear();
         if(Target!=Named&&this.Editing?.Document.Find("rules",Target) is {} Rule){
-            if(Rule.Find("points") is not null){this.ShapePaths["この部品の形"]=["rules",Target,"points"];}
+            if(Rule.Find("points") is not null){this.ShapePaths[T("この部品の形","This part's shape","Forma de esta pieza","此部件的形状","이 부품의 모양")]=["rules",Target,"points"];}
             if(Rule.Find("decor") is {} Decors){
                 foreach(var Decor in Decors.Members){
-                    if(Decor.Value.Find("points") is not null){this.ShapePaths["飾り "+Decor.Name]=["rules",Target,"decor",Decor.Name,"points"];}
+                    if(Decor.Value.Find("points") is not null){this.ShapePaths[T("飾り ","Decoration ","Adorno ","装饰 ","장식 ")+Decor.Name]=["rules",Target,"decor",Decor.Name,"points"];}
                 }
             }
         }
@@ -93,7 +94,7 @@ internal sealed partial class UiLookPane{
             var Next=Points[(Index+1)%Points.Count];
             var Middle=new Point((Points[Index].X+Next.X)/2,(Points[Index].Y+Next.Y)/2);
             var Insert=Index+1;
-            var Add=this.Knob(Screen(Middle),8,"UiSub","辺 "+Index+" に点を足す");
+            var Add=this.Knob(Screen(Middle),8,"UiSub",T("辺 ","Edge ","Lado ","边 ","변 ")+Index+T(" に点を足す"," · add point"," · añadir punto"," · 添加点"," · 점 추가"));
             Add.PointerPressed+=(_,Args)=>{
                 Args.Handled=true;
                 this.InsertPoint(Insert,Middle.X,Middle.Y);
@@ -101,7 +102,7 @@ internal sealed partial class UiLookPane{
         }
         for(var Index=0;Index<Points.Count;Index++){
             var Number=Index;
-            var Handle=this.Knob(Screen(Points[Index]),14,"UiViolet","点 "+Index);
+            var Handle=this.Knob(Screen(Points[Index]),14,"UiViolet",T("点 ","Point ","Punto ","点 ","점 ")+Index);
             this.PointKnobs.Add(Handle);
             var Dragging=false;
             Point Moved=default;

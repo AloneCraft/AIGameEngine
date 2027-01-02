@@ -1,6 +1,7 @@
 using System.Numerics;
 using AIGameEngine.Navigation;
 using AIGameEngine.Navigation.Cook;
+using static AIGameEngine.Contracts.UiText;
 
 namespace AIGameEngine.Authoring.Dcc;
 
@@ -38,18 +39,18 @@ public static class DccLevelFlowAnalyzer{
     private static DccLevelFlowReport Analyze(DccLevelFlowRecipe Recipe,DccSceneSolids Scene,bool IsSample){
         ArgumentNullException.ThrowIfNull(Recipe);
         ArgumentNullException.ThrowIfNull(Scene);
-        if(Recipe.WalkerRadiusMeters<=0f||Recipe.WalkerHeightMeters<=0f||Recipe.DetailMeters<=0f||Recipe.AroundMeters<=0f){throw new InvalidOperationException("歩く人の大きさ、調べる広さと細かさは、0 より大きくしてください。");}
-        var Start=Recipe.StartIn(Scene)??throw new InvalidOperationException("歩き始める物を、シーンから選んでください。");
+        if(Recipe.WalkerRadiusMeters<=0f||Recipe.WalkerHeightMeters<=0f||Recipe.DetailMeters<=0f||Recipe.AroundMeters<=0f){throw new InvalidOperationException(T("歩く人の大きさ、調べる広さと細かさは、0 より大きくしてください。","The walker size, search area, and detail must be greater than 0.","El tamaño del caminante, el área y el detalle deben ser mayores que 0.","行走者大小、调查范围和精细度必须大于 0。","걷는 사람의 크기, 조사 범위, 세밀도는 0보다 커야 합니다."));}
+        var Start=Recipe.StartIn(Scene)??throw new InvalidOperationException(T("歩き始める物を、シーンから選んでください。","Choose the object to start walking from in the scene.","Elige en la escena el objeto desde el que empezar a caminar.","请从场景中选择开始行走的物体。","씬에서 걷기 시작할 물체를 선택하세요."));
         var Goal=Recipe.GoalIn(Scene);
-        if(Goal==null&&(Recipe.GoalId.Length>0||Recipe.GoalName.Length>0)){throw new InvalidOperationException($"終点の「{Recipe.GoalName}」が、シーンにありません。");}
-        if(Scene.Bounds() is not {} Whole){throw new InvalidOperationException("シーンに、歩ける当たりがありません。床や地形に StaticMeshCollider か Collider を付けてください。"+string.Join("。",Scene.Unread.Take(3)));}
+        if(Goal==null&&(Recipe.GoalId.Length>0||Recipe.GoalName.Length>0)){throw new InvalidOperationException(T($"終点の「{Recipe.GoalName}」が、シーンにありません。",$"The goal “{Recipe.GoalName}” is not in the scene.",$"El destino “{Recipe.GoalName}” no está en la escena.",$"场景中没有终点“{Recipe.GoalName}”。",$"종점 '{Recipe.GoalName}'이(가) 씬에 없습니다."));}
+        if(Scene.Bounds() is not {} Whole){throw new InvalidOperationException(T("シーンに、歩ける当たりがありません。床や地形に StaticMeshCollider か Collider を付けてください。","The scene has no walkable collision. Add StaticMeshCollider or Collider to floors and terrain.","La escena no tiene colisiones transitables. Añade StaticMeshCollider o Collider al suelo y al terreno.","场景中没有可行走的碰撞体。请给地板或地形添加 StaticMeshCollider 或 Collider。","씬에 걸을 수 있는 충돌이 없습니다. 바닥이나 지형에 StaticMeshCollider 또는 Collider를 붙이세요.")+string.Join(T("。",". ",". ","。",". "),Scene.Unread.Take(3)));}
 
         var Notes=new List<string>(Scene.Unread);
         var Around=new Vector3(Recipe.AroundMeters);
         var Low=Vector3.Max(Whole.Low,Vector3.Min(Start.Place,(Goal??Start).Place)-Around);
         var High=Vector3.Min(Whole.High,Vector3.Max(Start.Place,(Goal??Start).Place)+Around);
-        if(Low.X>=High.X||Low.Z>=High.Z){throw new InvalidOperationException($"「{Start.Name}」のまわり {Recipe.AroundMeters:0}m に、床がありません。");}
-        if(Low.X>Whole.Low.X||Low.Z>Whole.Low.Z||High.X<Whole.High.X||High.Z<Whole.High.Z){Notes.Add($"始点と終点のまわり {Recipe.AroundMeters:0}m だけを調べました");}
+        if(Low.X>=High.X||Low.Z>=High.Z){throw new InvalidOperationException(T($"「{Start.Name}」のまわり {Recipe.AroundMeters:0}m に、床がありません。",$"There is no floor within {Recipe.AroundMeters:0}m of “{Start.Name}”.",$"No hay suelo a menos de {Recipe.AroundMeters:0} m de “{Start.Name}”.",$"“{Start.Name}”周围 {Recipe.AroundMeters:0}m 内没有地板。",$"'{Start.Name}' 주위 {Recipe.AroundMeters:0}m에 바닥이 없습니다."));}
+        if(Low.X>Whole.Low.X||Low.Z>Whole.Low.Z||High.X<Whole.High.X||High.Z<Whole.High.Z){Notes.Add(T($"始点と終点のまわり {Recipe.AroundMeters:0}m だけを調べました",$"Only {Recipe.AroundMeters:0}m around the start and goal was inspected",$"Solo se analizaron {Recipe.AroundMeters:0} m alrededor del inicio y el destino",$"仅调查了起点和终点周围 {Recipe.AroundMeters:0}m",$"시작점과 종점 주위 {Recipe.AroundMeters:0}m만 조사했습니다"));}
         (Low.Y,High.Y)=(Whole.Low.Y-0.5f,Whole.High.Y+Recipe.WalkerHeightMeters+0.5f);
         var Detail=Recipe.DetailMeters;
         var Least=MathF.Sqrt((High.X-Low.X)*(High.Z-Low.Z)/MostCells);
@@ -57,11 +58,11 @@ public static class DccLevelFlowAnalyzer{
         Detail=Recipe.WalkerRadiusMeters/MathF.Ceiling(Recipe.WalkerRadiusMeters/Detail-0.001f);
         if(Detail<Least){
             Detail=Least;
-            Notes.Add($"広いため、{Detail:0.00}m ごとに粗く調べました。細い通り道は見落とすことがあります");
+            Notes.Add(T($"広いため、{Detail:0.00}m ごとに粗く調べました。細い通り道は見落とすことがあります",$"The area is large, so it was inspected coarsely at {Detail:0.00}m steps. Narrow paths may be missed",$"El área es grande y se analizó a pasos de {Detail:0.00} m. Puede que se omitan pasos estrechos",$"范围较大，按 {Detail:0.00}m 粗略调查。可能漏掉狭窄通道",$"넓어서 {Detail:0.00}m 간격으로 대략 조사했습니다. 좁은 길은 놓칠 수 있습니다"));
         }
         var Mesh=Build(Recipe,Scene,Low,High,Detail);
         var Floor=new Floors(Mesh);
-        var From=Floor.Near(Start.Place,NearMeters+Scene.HalfWidth(Start))??throw new InvalidOperationException($"「{Start.Name}」の近くに、歩ける床がありません。");
+        var From=Floor.Near(Start.Place,NearMeters+Scene.HalfWidth(Start))??throw new InvalidOperationException(T($"「{Start.Name}」の近くに、歩ける床がありません。",$"There is no walkable floor near “{Start.Name}”.",$"No hay suelo transitable cerca de “{Start.Name}”.",$"“{Start.Name}”附近没有可行走的地板。",$"'{Start.Name}' 근처에 걸을 수 있는 바닥이 없습니다."));
         var Groups=Floor.Groups();
         var Home=Groups[From.Polygon];
         var Reached=0f;
@@ -90,7 +91,7 @@ public static class DccLevelFlowAnalyzer{
         if(Goal!=null){
             Answer=DccFlowAnswer.NotReached;
             var To=Floor.Near(Goal.Place,NearMeters+Scene.HalfWidth(Goal));
-            if(To==null){Notes.Add($"終点「{Goal.Name}」の近くに、歩ける床がありません");}
+            if(To==null){Notes.Add(T($"終点「{Goal.Name}」の近くに、歩ける床がありません",$"There is no walkable floor near the goal “{Goal.Name}”",$"No hay suelo transitable cerca del destino “{Goal.Name}”",$"终点“{Goal.Name}”附近没有可行走的地板",$"종점 '{Goal.Name}' 근처에 걸을 수 있는 바닥이 없습니다"));}
             if(Mesh.TryFindRoute(Logic(From.Place),Logic(To?.Place??Goal.Place),out var Found)){
                 Route.Add(From.Place);
                 foreach(var Point in Found.Points){Route.Add(Plain(Point));}
@@ -101,15 +102,15 @@ public static class DccLevelFlowAnalyzer{
                 Narrows=Floor.Narrow(Route,Recipe.NarrowMeters,Recipe.WalkerRadiusMeters,Recipe.WalkerStepMeters);
             }
         }
-        if(Answer==DccFlowAnswer.NotReached){Notes.Add($"幅 {2f*(MathF.Ceiling(Recipe.WalkerRadiusMeters/Detail-0.001f)+1f)*Detail:0.0}m より狭い通り道は、実際には通れても、通れないと出ることがあります");}
+        if(Answer==DccFlowAnswer.NotReached){Notes.Add(T($"幅 {2f*(MathF.Ceiling(Recipe.WalkerRadiusMeters/Detail-0.001f)+1f)*Detail:0.0}m より狭い通り道は、実際には通れても、通れないと出ることがあります",$"Paths narrower than {2f*(MathF.Ceiling(Recipe.WalkerRadiusMeters/Detail-0.001f)+1f)*Detail:0.0}m may be reported as impassable even if passable",$"Los pasos de menos de {2f*(MathF.Ceiling(Recipe.WalkerRadiusMeters/Detail-0.001f)+1f)*Detail:0.0} m pueden figurar como intransitables aunque se pueda pasar",$"窄于 {2f*(MathF.Ceiling(Recipe.WalkerRadiusMeters/Detail-0.001f)+1f)*Detail:0.0}m 的通道即使实际可通行，也可能显示为无法通过",$"폭 {2f*(MathF.Ceiling(Recipe.WalkerRadiusMeters/Detail-0.001f)+1f)*Detail:0.0}m보다 좁은 길은 실제로 지날 수 있어도 못 지나는 것으로 나올 수 있습니다"));}
         var Result=Answer switch{
-            DccFlowAnswer.Reached=>$"「{Goal!.Name}」へ歩いて着けます。道のり {Length:0.0}m",
-            DccFlowAnswer.NotReached=>$"「{Goal!.Name}」へは歩いて着けません",
-            _=>"終点を選んでいないので、道のりは調べていません"
+            DccFlowAnswer.Reached=>T($"「{Goal!.Name}」へ歩いて着けます。道のり {Length:0.0}m",$"“{Goal!.Name}” is reachable on foot. Distance {Length:0.0}m",$"Se puede llegar a pie a “{Goal!.Name}”. Recorrido {Length:0.0} m",$"可以步行到达“{Goal!.Name}”。路程 {Length:0.0}m",$"'{Goal!.Name}'까지 걸어서 갈 수 있습니다. 거리 {Length:0.0}m"),
+            DccFlowAnswer.NotReached=>T($"「{Goal!.Name}」へは歩いて着けません",$"“{Goal!.Name}” is not reachable on foot",$"No se puede llegar a pie a “{Goal!.Name}”",$"无法步行到达“{Goal!.Name}”",$"'{Goal!.Name}'까지 걸어서 갈 수 없습니다"),
+            _=>T("終点を選んでいないので、道のりは調べていません","No goal selected, so distance was not checked","No hay destino elegido, así que no se midió el recorrido","未选择终点，因此未调查路程","종점을 선택하지 않아 거리는 조사하지 않았습니다")
         };
         var Title="";
-        if(IsSample){Title="【見本の迷路】";}
-        var Summary=$"{Title}「{Start.Name}」から{Result}。狭い所 {Narrows.Count} か所（幅 {Recipe.NarrowMeters:0.0}m 未満）、行けない場所 {Islands.Count(static Island=>!Island.IsRaised)} か所、高くて登れない所 {Islands.Count(static Island=>Island.IsRaised)} か所、歩ける広さ {Reached:0}m²";
+        if(IsSample){Title=T("【見本の迷路】","[Sample maze] ","[Laberinto de muestra] ","【示例迷宫】","[견본 미로] ");}
+        var Summary=T($"{Title}「{Start.Name}」から{Result}。狭い所 {Narrows.Count} か所（幅 {Recipe.NarrowMeters:0.0}m 未満）、行けない場所 {Islands.Count(static Island=>!Island.IsRaised)} か所、高くて登れない所 {Islands.Count(static Island=>Island.IsRaised)} か所、歩ける広さ {Reached:0}m²",$"{Title}From “{Start.Name}”: {Result}. {Narrows.Count} narrow spots (width under {Recipe.NarrowMeters:0.0}m), {Islands.Count(static Island=>!Island.IsRaised)} unreachable places, {Islands.Count(static Island=>Island.IsRaised)} places too high to climb, walkable area {Reached:0}m²",$"{Title}Desde “{Start.Name}”: {Result}. {Narrows.Count} estrechamientos (ancho menor de {Recipe.NarrowMeters:0.0} m), {Islands.Count(static Island=>!Island.IsRaised)} lugares inaccesibles, {Islands.Count(static Island=>Island.IsRaised)} lugares demasiado altos, superficie transitable {Reached:0} m²",$"{Title}从“{Start.Name}”：{Result}。狭窄处 {Narrows.Count} 处（宽度小于 {Recipe.NarrowMeters:0.0}m），无法到达处 {Islands.Count(static Island=>!Island.IsRaised)} 处，过高无法攀登处 {Islands.Count(static Island=>Island.IsRaised)} 处，可行走面积 {Reached:0}m²",$"{Title}'{Start.Name}'에서: {Result}. 좁은 곳 {Narrows.Count}곳(폭 {Recipe.NarrowMeters:0.0}m 미만), 갈 수 없는 곳 {Islands.Count(static Island=>!Island.IsRaised)}곳, 높아서 못 오르는 곳 {Islands.Count(static Island=>Island.IsRaised)}곳, 걸을 수 있는 넓이 {Reached:0}m²");
         return new(IsSample,Answer,Length,Route,Narrows,Islands,[..Enumerable.Range(0,Mesh.Polygons.Count).Select(Index=>Floor.Square(Index,Groups[Index]==Home) with{IsRaised=Raised.Contains(Groups[Index])})],
             From.Place,Goal?.Place,Reached,Detail,Notes,Summary);
     }
@@ -125,9 +126,9 @@ public static class DccLevelFlowAnalyzer{
         }
         var Settings=new NavMeshSettings(Scalar(Recipe.WalkerRadiusMeters),Scalar(Recipe.WalkerHeightMeters),Scalar(Recipe.WalkerStepMeters),Scalar(Math.Clamp(Recipe.WalkerSlopeDegrees,0f,89f)),Scalar(Detail),NavigationDefaults.CellHeight);
         if(!NavMeshBuilder.TryBuild(Settings,Logic(Low),Logic(High),Triangles,out var Mesh,out var Error)||Mesh==null){
-            throw new InvalidOperationException("歩ける面を作れませんでした。高さの差が大きすぎないか、調べる広さを確かめてください。（"+Error+"）");
+            throw new InvalidOperationException(T("歩ける面を作れませんでした。高さの差が大きすぎないか、調べる広さを確かめてください。（","Could not build a walkable surface. Check that height differences are not too large, and the search area. (","No se pudo crear una superficie transitable. Comprueba que los desniveles no sean demasiado grandes y el área analizada. (","无法生成可行走面。请确认高低差是否过大，并检查调查范围。（","걸을 수 있는 면을 만들지 못했습니다. 높이 차가 너무 크지 않은지, 조사 범위를 확인하세요. (")+Error+T("）",")",")","）",")"));
         }
-        if(Mesh.Polygons.Count==0){throw new InvalidOperationException("歩ける床がありません。歩く人の大きさと坂の角度を確かめてください。");}
+        if(Mesh.Polygons.Count==0){throw new InvalidOperationException(T("歩ける床がありません。歩く人の大きさと坂の角度を確かめてください。","There is no walkable floor. Check the walker size and slope angle.","No hay suelo transitable. Comprueba el tamaño del caminante y el ángulo de pendiente.","没有可行走的地板。请确认行走者大小和坡度角。","걸을 수 있는 바닥이 없습니다. 걷는 사람의 크기와 경사 각도를 확인하세요."));}
         return Mesh;
     }
 

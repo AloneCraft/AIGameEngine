@@ -1,6 +1,7 @@
 using System.Numerics;
 using System.Text;
 using System.Text.Json;
+using static AIGameEngine.Contracts.UiText;
 
 namespace AIGameEngine.Authoring.Dcc;
 
@@ -62,7 +63,7 @@ public sealed class DccBossPatternRecipe{
     public static DccBossPatternRecipe ReadJson(string Json){
         ArgumentNullException.ThrowIfNull(Json);
         var Recipe=JsonSerializer.Deserialize(Json,DccRecipeJsonContext.Default.DccBossPatternRecipe);
-        if(Recipe?.Phases is not {Count:>0}||Recipe.Phases.Any(static Phase=>Phase.Actions==null)){throw new InvalidDataException("ボスの編集データではありません。");}
+        if(Recipe?.Phases is not {Count:>0}||Recipe.Phases.Any(static Phase=>Phase.Actions==null)){throw new InvalidDataException(T("ボスの編集データではありません。","This is not boss edit data.","No son datos de edición de un jefe.","不是首领的编辑数据。","보스 편집 데이터가 아닙니다."));}
         return Recipe;
     }
 
@@ -91,7 +92,7 @@ public sealed class DccBossPatternRecipe{
             };
         }
         if(Key is not("dragon_knight" or "dragon" or "")){
-            throw new ArgumentException($"ボスの見本「{Preset}」はありません。dragon_knight か bullet_witch を指定してください。",nameof(Preset));
+            throw new ArgumentException(T($"ボスの見本「{Preset}」はありません。dragon_knight か bullet_witch を指定してください。",$"There is no boss sample “{Preset}”. Specify dragon_knight or bullet_witch.",$"No existe la muestra de jefe “{Preset}”. Indica dragon_knight o bullet_witch.",$"没有首领示例“{Preset}”。请指定 dragon_knight 或 bullet_witch。",$"보스 견본 '{Preset}'은(는) 없습니다. dragon_knight 또는 bullet_witch를 지정하세요."),nameof(Preset));
         }
         return new DccBossPatternRecipe{
             Name=string.IsNullOrWhiteSpace(Name)?"DragonKnightBoss":Name,

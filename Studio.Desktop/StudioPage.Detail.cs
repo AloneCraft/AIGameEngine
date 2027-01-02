@@ -7,6 +7,7 @@ using Microsoft.UI.Xaml.Controls.Primitives;
 using Microsoft.UI.Xaml.Input;
 using Microsoft.UI.Xaml.Media;
 using Windows.System;
+using static AIGameEngine.Contracts.UiText;
 
 namespace AIGameEngine.Studio;
 
@@ -70,7 +71,7 @@ public sealed partial class StudioPage{
         this.ComponentCards.Children.Add(Card);
         var Head=new DetailLine{Key=Name,Root=Card,Cells=[new(()=>SectionHead(Card))],Section=Card,IsPart=true};
         this.Lines.Add(Head);
-        if(this.Catalog!=null&&Declared==null){Body.Children.Add(Notice("C# に "+Name+" がありません。保存した値は残しています。"));}
+        if(this.Catalog!=null&&Declared==null){Body.Children.Add(Notice(T("C# に ","C# has no ","En C# no existe ","C# 中没有 ","C#에 ")+Name+T(" がありません。保存した値は残しています。"," . The saved value is kept."," . Se conserva el valor guardado.","。保存的值仍保留。","이(가) 없습니다. 저장한 값은 남겨 둡니다.")));}
         var Covered=this.AddComponentForm(Body,Type,Members,Node,Head);
         if(Declared!=null){
             foreach(var Member in Declared.Members.Where(Member=>!Covered.Contains(Member.Name)&&!HiddenTypes.Contains(Member.Type.Name))){
@@ -84,9 +85,9 @@ public sealed partial class StudioPage{
                 this.AddMember(Body,Type,Name,new FieldMember(Pair.Key,ComponentCatalog.Infer(Pair.Value),null,null),Members,Head);
             }
         }
-        if(Body.Children.Count==0){Body.Children.Add(Ui.Text("設定項目なし",Quiet:true));}
+        if(Body.Children.Count==0){Body.Children.Add(Ui.Text(T("設定項目なし","No settings","Sin ajustes","无设置项","설정 항목 없음"),Quiet:true));}
         if(this.ComponentSource(Type) is {} Source){
-            this.AddAction(Body,Name+"/source",Ui.Button("cs",Path.GetFileName(Source)+" を開く",()=>this.OpenFile(Source)),Head);
+            this.AddAction(Body,Name+"/source",Ui.Button("cs",T($"{Path.GetFileName(Source)} を開く",$"Open {Path.GetFileName(Source)}",$"Abrir {Path.GetFileName(Source)}",$"打开 {Path.GetFileName(Source)}",$"{Path.GetFileName(Source)} 열기"),()=>this.OpenFile(Source)),Head);
         }
     }
 
@@ -110,12 +111,12 @@ public sealed partial class StudioPage{
 
     /// <summary>C# から消えた値。勝手には消さず、選んでもらう。</summary>
     private void AddLostMember(StackPanel Body,string Type,string Name,JsonNode? Original,DetailLine Parent){
-        var Row=Notice(Name+" は C# にありません。保存した値は残しています。");
+        var Row=Notice(Name+T(" は C# にありません。保存した値は残しています。"," is not in C#. The saved value is kept."," no está en C#. Se conserva el valor guardado."," 不在 C# 中。保存的值仍保留。","은(는) C#에 없습니다. 저장한 값은 남겨 둡니다."));
         var Removed=false;
         this.Fields.Add(new(()=>Removed?new SceneMemberEdit(Type,Name,Original,null,Remove:true):null,()=>Removed=false));
         Body.Children.Add(Row);
         Button? Remove=null;
-        Remove=Ui.Button("close",Name+" を消す",()=>{
+        Remove=Ui.Button("close",T($"{Name} を消す",$"Remove {Name}",$"Quitar {Name}",$"删除 {Name}",$"{Name} 지우기"),()=>{
             Removed=true;
             Row.Visibility=Visibility.Collapsed;
             Remove!.Visibility=Visibility.Collapsed;
@@ -292,7 +293,7 @@ public sealed partial class StudioPage{
             Cells.Add(new(()=>Box));
             Tools.AddCell(Box);
         }else{
-            Tools.AddCell(Ui.Text("この種類の値は、コードで編集します",Quiet:true));
+            Tools.AddCell(Ui.Text(T("この種類の値は、コードで編集します","Edit this kind of value in code","Este tipo de valor se edita en el código","此类值请在代码中编辑","이 종류의 값은 코드에서 편집합니다"),Quiet:true));
         }
         void Restore(){
             if(!IsMoved()||this.Catalog==null){return;}
@@ -300,7 +301,7 @@ public sealed partial class StudioPage{
             Refresh();
             Touched();
         }
-        Reset=Ui.IconButton("reload",Name+" を既定値に戻す",()=>{
+        Reset=Ui.IconButton("reload",T($"{Name} を既定値に戻す",$"Reset {Name} to default",$"Restablecer {Name}",$"将 {Name} 恢复默认值",$"{Name}을(를) 기본값으로"),()=>{
             Restore();
             Cells.FirstOrDefault()?.Target()?.Focus(FocusState.Programmatic);
         });
@@ -310,7 +311,7 @@ public sealed partial class StudioPage{
         Grid.SetColumn(Reset,Label.ColumnDefinitions.Count-1);
         Label.Children.Add(Reset);
         // 既定値と同じ値も場面に書けるようにする。書けば、C# の既定値が変わっても値が保たれ、数の丸めも欄の表示どおりになる。
-        Pin=Ui.IconButton("pin",Name+" を場面に書く",()=>{
+        Pin=Ui.IconButton("pin",T($"{Name} を場面に書く",$"Write {Name} to scene",$"Escribir {Name} en la escena",$"将 {Name} 写入场景",$"{Name}을(를) 씬에 쓰기"),()=>{
             if(Value.IsWritten||Value.Read(At) is not {} Shown){return;}
             Value.Write(Shown.DeepClone(),At);
             Touched();
@@ -366,15 +367,15 @@ public sealed partial class StudioPage{
                 this.FlushInspector();
                 if(this.ActiveNodeId is {} Id){this.ShowNode(Id);}
             }
-            var Grow=Ui.Button("plus",Member.Name+" に追加",()=>Change(List=>List.Add(List.Count>0?List[^1]?.DeepClone():NewItem(Type.Item))));
-            var Shrink=Ui.Button("minus",Member.Name+" の末尾を削除",()=>Change(List=>{if(List.Count>0){List.RemoveAt(List.Count-1);}}));
+            var Grow=Ui.Button("plus",T($"{Member.Name} に追加",$"Add to {Member.Name}",$"Añadir a {Member.Name}",$"添加到 {Member.Name}",$"{Member.Name}에 추가"),()=>Change(List=>List.Add(List.Count>0?List[^1]?.DeepClone():NewItem(Type.Item))));
+            var Shrink=Ui.Button("minus",T($"{Member.Name} の末尾を削除",$"Remove last from {Member.Name}",$"Quitar el último de {Member.Name}",$"删除 {Member.Name} 末项",$"{Member.Name}의 끝 삭제"),()=>Change(List=>{if(List.Count>0){List.RemoveAt(List.Count-1);}}));
             this.AddAction(Inner,Key+"/add",Grow,Head);
             this.AddAction(Inner,Key+"/remove",Shrink,Head);
         }
         foreach(var Item in Members.Where(Item=>!HiddenTypes.Contains(Item.Type.Name))){
             this.AddField(Inner,Value,Item,At.Append(Item.Name.Trim('[',']')).ToArray(),Key+"/"+Item.Name,Head,Depth+1);
         }
-        if(Inner.Children.Count==0){Inner.Children.Add(Ui.Text("値はありません",Quiet:true));}
+        if(Inner.Children.Count==0){Inner.Children.Add(Ui.Text(T("値はありません","No values","Sin valores","没有值","값 없음"),Quiet:true));}
     }
 
     /// <summary>色見本。押すと色を選べる。値を画面へ反映する処理を返す。</summary>
@@ -396,8 +397,8 @@ public sealed partial class StudioPage{
             return Windows.UI.Color.FromArgb(255,Encode(Light[0]/Peak),Encode(Light[1]/Peak),Encode(Light[2]/Peak));
         }
         var Swatch=new Button{Width=UiScale.Size(20),VerticalAlignment=VerticalAlignment.Stretch};
-        AutomationProperties.SetName(Swatch,Name+" の色を選ぶ");
-        ToolTipService.SetToolTip(Swatch,"色を選ぶ");
+        AutomationProperties.SetName(Swatch,T($"{Name} の色を選ぶ",$"Choose color of {Name}",$"Elegir color de {Name}",$"选择 {Name} 的颜色",$"{Name} 색 선택"));
+        ToolTipService.SetToolTip(Swatch,T("色を選ぶ","Choose color","Elegir color","选择颜色","색 선택"));
         void Sync()=>Swatch.Content=new Border{Background=new SolidColorBrush(Shown()),Height=UiScale.Line,Width=UiScale.Size(18)};
         Sync();
         Swatch.Click+=(_,_)=>{
@@ -422,11 +423,11 @@ public sealed partial class StudioPage{
         var Text=(Type.Name+" "+Member.Name).Trim();
         if(Member.Summary is {} Summary){Text+="\n"+Summary;}
         if(Default==null){return Text;}
-        return Text+"\n既定値 "+Plain(Default);
+        return Text+T("\n既定値 ","\nDefault ","\nPredeterminado ","\n默认值 ","\n기본값 ")+Plain(Default);
         static string Plain(JsonNode Value)=>Value switch{
-            JsonObject Object=>string.Join("　",Object.Select(Pair=>Pair.Key+" "+(Pair.Value==null?"なし":Plain(Pair.Value)))),
-            JsonArray List=>List.Count+" 件",
-            _ when Value.GetValueKind()==JsonValueKind.String=>(string)Value! is {Length:>0} Text?Text:"（空）",
+            JsonObject Object=>string.Join(T("　",", ",", ","，",", "),Object.Select(Pair=>Pair.Key+" "+(Pair.Value==null?T("なし","none","ninguno","无","없음"):Plain(Pair.Value)))),
+            JsonArray List=>List.Count+T(" 件"," items"," elementos"," 项","건"),
+            _ when Value.GetValueKind()==JsonValueKind.String=>(string)Value! is {Length:>0} Text?Text:T("（空）","(empty)","(vacío)","（空）","(비어 있음)"),
             _=>Value.ToJsonString(),
         };
     }
@@ -575,7 +576,7 @@ public sealed partial class StudioPage{
                 if(Typing){return false;}
                 if(Line.Section is {} Section){
                     if(Key==VirtualKey.Enter){Section.IsExpanded=!Section.IsExpanded;}
-                    else{this.Status.Text="部品と値の名前は C# で決まります。物の名前は一覧で F2 を押して変えます。";}
+                    else{this.Status.Text=T("部品と値の名前は C# で決まります。物の名前は一覧で F2 を押して変えます。","Component and value names are set in C#. To rename an object, press F2 in the list.","Los nombres de componentes y valores se definen en C#. Para renombrar un objeto, pulsa F2 en la lista.","部件和值的名称由 C# 决定。对象名称请在列表中按 F2 修改。","부품과 값의 이름은 C#에서 정합니다. 개체 이름은 목록에서 F2를 눌러 바꿉니다.");}
                 }else if(Edit!=null){Edit.Begin();}
                 else if(Target is ComboBox Choice){Choice.IsDropDownOpen=true;}
                 else if(Target is CheckBox Check){Check.IsChecked=Check.IsChecked!=true;}

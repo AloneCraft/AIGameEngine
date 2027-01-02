@@ -8,6 +8,7 @@ using Microsoft.UI.Xaml.Controls.Primitives;
 using Microsoft.UI.Xaml.Media.Imaging;
 using SkiaSharp;
 using Windows.System;
+using static AIGameEngine.Contracts.UiText;
 
 namespace AIGameEngine.Studio;
 
@@ -30,7 +31,7 @@ public sealed partial class StudioPage{
             this.ClosesAfterAnswer=true;
             // AI が返事を待っていると、いつまでも閉じない。
             this.AiStop?.Cancel();
-            this.Status.Text="閉じます。";
+            this.Status.Text=T("閉じます。","Closing.","Cerrando.","正在关闭。","닫습니다.");
             return;
         }
         this.CloseOutside();
@@ -78,7 +79,7 @@ public sealed partial class StudioPage{
             }
             this.Answering--;
             Done.SetResult(Reply);
-        })){Done.SetResult((false,"Studio は終了処理中です。"));}
+        })){Done.SetResult((false,T("Studio は終了処理中です。","Studio is shutting down.","Studio se está cerrando.","Studio 正在退出。","Studio가 종료 중입니다.")));}
         return Done.Task;
     }
 
@@ -90,8 +91,8 @@ public sealed partial class StudioPage{
             case ["list","--all"]:return Describe(this.ControlItems(true));
             case ["commands"]:return string.Join('\n',this.FindEntries().Where(static Entry=>Entry.Note=="操作").Select(static Entry=>Entry.Label));
             case ["run",var Label]:{
-                if(this.WaitingAsk is not null){throw new InvalidOperationException("先に、保存していない変更をどうするかを選んでください。"+this.MapAskText.Text);}
-                var Entry=this.FindEntries().FirstOrDefault(Item=>Item.Note=="操作"&&Item.Label==Label)??throw new ArgumentException($"操作「{Label}」はありません。commands で一覧を見られます。");
+                if(this.WaitingAsk is not null){throw new InvalidOperationException(T("先に、保存していない変更をどうするかを選んでください。","First choose what to do with the unsaved changes. ","Primero elige qué hacer con los cambios sin guardar. ","请先选择如何处理未保存的更改。","먼저 저장하지 않은 변경을 어떻게 할지 선택하세요. ")+this.MapAskText.Text);}
+                var Entry=this.FindEntries().FirstOrDefault(Item=>Item.Note=="操作"&&Item.Label==Label)??throw new ArgumentException(T($"操作「{Label}」はありません。commands で一覧を見られます。",$"There is no action \"{Label}\". Use commands to list them.",$"No existe la acción \"{Label}\". Usa commands para ver la lista.",$"没有操作“{Label}”。可用 commands 查看列表。",$"\"{Label}\" 작업이 없습니다. commands로 목록을 볼 수 있습니다."));
                 Entry.RequireUsable();
                 this.CloseSheets();
                 Entry.Run();
@@ -113,25 +114,25 @@ public sealed partial class StudioPage{
             }
             case ["key",var Key,..var Rest]:{
                 var Map=this.OpenMap();
-                if(!Map.ControlKey(Enum.Parse<VirtualKey>(Key,true),Rest.Contains("--ctrl"))){throw new ArgumentException("この道具では、そのキーは使いません: "+Key);}
+                if(!Map.ControlKey(Enum.Parse<VirtualKey>(Key,true),Rest.Contains("--ctrl"))){throw new ArgumentException(T("この道具では、そのキーは使いません: ","This tool does not use that key: ","Esta herramienta no usa esa tecla: ","此工具不使用该按键：","이 도구는 그 키를 쓰지 않습니다: ")+Key);}
                 return Map.Report;
             }
             case ["status"]:return this.ControlStatus();
             case ["size",var Width,var Height]:{
-                (this.HostWindow??throw new InvalidOperationException("窓がありません。")).AppWindow.Resize(new(int.Parse(Width),int.Parse(Height)));
+                (this.HostWindow??throw new InvalidOperationException(T("窓がありません。","There is no window.","No hay ventana.","没有窗口。","창이 없습니다."))).AppWindow.Resize(new(int.Parse(Width),int.Parse(Height)));
                 return Width+"x"+Height;
             }
             case ["shot",var Path]:return await this.Shot(Path);
             case ["games"]:return string.Join('\n',this.Workspace.Games());
             case ["open-game",var Name]:{
-                if(!this.SwitchGame(Name)){throw new InvalidOperationException($"ゲーム「{Name}」を開けません: {this.Status.Text}");}
+                if(!this.SwitchGame(Name)){throw new InvalidOperationException(T($"ゲーム「{Name}」を開けません: {this.Status.Text}",$"Cannot open game \"{Name}\": {this.Status.Text}",$"No se puede abrir el juego \"{Name}\": {this.Status.Text}",$"无法打开游戏“{Name}”：{this.Status.Text}",$"\"{Name}\" 게임을 열 수 없습니다: {this.Status.Text}"));}
                 return this.ControlStatus();
             }
             case ["files"]:return string.Join('\n',this.LibraryFiles);
             case ["files",var Query]:return string.Join('\n',this.LibraryFiles.Where(F=>F.Contains(Query,StringComparison.OrdinalIgnoreCase)));
             case ["open-file",var PathName]:{
-                if(this.Game is not {} Game){throw new InvalidOperationException("ゲームを開いてください。");}
-                if(!this.LibraryFiles.Contains(PathName,StringComparer.Ordinal)){throw new ArgumentException($"ファイル「{PathName}」が見つかりません。");}
+                if(this.Game is not {} Game){throw new InvalidOperationException(T("ゲームを開いてください。","Open a game.","Abre un juego.","请打开游戏。","게임을 여세요."));}
+                if(!this.LibraryFiles.Contains(PathName,StringComparer.Ordinal)){throw new ArgumentException(T($"ファイル「{PathName}」が見つかりません。",$"File \"{PathName}\" not found.",$"No se encuentra el archivo \"{PathName}\".",$"找不到文件“{PathName}”。",$"\"{PathName}\" 파일을 찾을 수 없습니다."));}
                 this.SavePending();
                 this.Display(this.Workspace.Read(Game,PathName));
                 this.SetViewportMode(IsScenePath(PathName));
@@ -148,18 +149,18 @@ public sealed partial class StudioPage{
             case ["focus"]:return this.FocusSelectedNode()?"focused":"none";
             case ["nodes"]:return string.Join('\n',this.NodeRows.Select(Row=>$"{Row.Entry.Id}\t{Row.Entry.Name}\t{Row.Entry.Parent??""}\t{Row.Icon}"));
             case ["select-node",var Id]:{
-                var Row=this.FindNode(Id)??throw new ArgumentException($"ノード ID「{Id}」がありません。");
+                var Row=this.FindNode(Id)??throw new ArgumentException(T($"ノード ID「{Id}」がありません。",$"There is no node ID \"{Id}\".",$"No existe el ID de nodo \"{Id}\".",$"没有节点 ID“{Id}”。",$"노드 ID \"{Id}\"이(가) 없습니다."));
                 this.Nodes.SelectedItem=Row.Row;
                 return $"{Row.Entry.Id}\t{Row.Entry.Name}\t{this.EntityTitle.Text}";
             }
             case ["prompt",..var Parts] when Parts.Length>0:{
-                if(this.Game is null){throw new InvalidOperationException("ゲームを開いてください。");}
-                if(this.Reviewing){throw new InvalidOperationException("先にレビュー待ちの変更を ai-apply / ai-reject で処理してください。");}
+                if(this.Game is null){throw new InvalidOperationException(T("ゲームを開いてください。","Open a game.","Abre un juego.","请打开游戏。","게임을 여세요."));}
+                if(this.Reviewing){throw new InvalidOperationException(T("先にレビュー待ちの変更を ai-apply / ai-reject で処理してください。","First handle the pending review with ai-apply / ai-reject.","Primero resuelve la revisión pendiente con ai-apply / ai-reject.","请先用 ai-apply / ai-reject 处理待审核的更改。","먼저 검토 대기 중인 변경을 ai-apply / ai-reject로 처리하세요."));}
                 this.ShowPane(ChatPane);
                 this.Prompt.Text=string.Join(' ',Parts);
-                if(this.AiRunning){throw new InvalidOperationException("前の依頼がまだ終わっていません。");}
+                if(this.AiRunning){throw new InvalidOperationException(T("前の依頼がまだ終わっていません。","The previous request has not finished.","La petición anterior aún no ha terminado.","上一个请求尚未完成。","이전 요청이 아직 끝나지 않았습니다."));}
                 this.SendPrompt(this.SendPromptButton,new RoutedEventArgs());
-                return "AI への送信を開始しました。ai-state で進捗を確認できます。";
+                return T("AI への送信を開始しました。ai-state で進捗を確認できます。","Sending to the AI. Check progress with ai-state.","Enviando a la IA. Consulta el progreso con ai-state.","已开始发送给 AI。可用 ai-state 查看进度。","AI로 전송을 시작했습니다. ai-state로 진행 상황을 확인할 수 있습니다.");
             }
             case ["ai-state"]:{
                 var Tail=this.History.Text.Length>2000?this.History.Text[^2000..]:this.History.Text;
@@ -175,21 +176,21 @@ public sealed partial class StudioPage{
                 });
             }
             case ["ai-apply"]:{
-                if(this.ReviewDecision is not {} Decision){throw new InvalidOperationException("レビュー待ちの変更はありません。");}
+                if(this.ReviewDecision is not {} Decision){throw new InvalidOperationException(T("レビュー待ちの変更はありません。","There are no changes awaiting review.","No hay cambios pendientes de revisión.","没有待审核的更改。","검토 대기 중인 변경이 없습니다."));}
                 Decision.TrySetResult(true);
-                return "承認しました。";
+                return T("承認しました。","Approved.","Aprobado.","已批准。","승인했습니다.");
             }
             case ["ai-reject"]:{
-                if(this.ReviewDecision is not {} Decision){throw new InvalidOperationException("レビュー待ちの変更はありません。");}
+                if(this.ReviewDecision is not {} Decision){throw new InvalidOperationException(T("レビュー待ちの変更はありません。","There are no changes awaiting review.","No hay cambios pendientes de revisión.","没有待审核的更改。","검토 대기 중인 변경이 없습니다."));}
                 Decision.TrySetResult(false);
-                return "却下しました。";
+                return T("却下しました。","Rejected.","Rechazado.","已拒绝。","거부했습니다.");
             }
             case ["stop",..var Rest]:{
-                if(this.MapEditor is {HasUnsaved:true}&&!Rest.Contains("--discard")){throw new InvalidOperationException("地図に保存していない変更があります。保存するか、--discard を付けてください。");}
-                if(this.LookPane.HasUnsaved&&!Rest.Contains("--discard")){throw new InvalidOperationException("画面の見た目に保存していない変更があります。保存するか、--discard を付けてください。");}
-                return "閉じます。";
+                if(this.MapEditor is {HasUnsaved:true}&&!Rest.Contains("--discard")){throw new InvalidOperationException(T("地図に保存していない変更があります。保存するか、--discard を付けてください。","The map has unsaved changes. Save them or add --discard.","El mapa tiene cambios sin guardar. Guárdalos o añade --discard.","地图有未保存的更改。请保存，或加上 --discard。","지도에 저장하지 않은 변경이 있습니다. 저장하거나 --discard를 붙이세요."));}
+                if(this.LookPane.HasUnsaved&&!Rest.Contains("--discard")){throw new InvalidOperationException(T("画面の見た目に保存していない変更があります。保存するか、--discard を付けてください。","The UI look has unsaved changes. Save them or add --discard.","La apariencia de pantalla tiene cambios sin guardar. Guárdalos o añade --discard.","界面外观有未保存的更改。请保存，或加上 --discard。","화면 모양에 저장하지 않은 변경이 있습니다. 저장하거나 --discard를 붙이세요."));}
+                return T("閉じます。","Closing.","Cerrando.","正在关闭。","닫습니다.");
             }
-            default:throw new ArgumentException("使えない命令です: "+string.Join(' ',Args));
+            default:throw new ArgumentException(T("使えない命令です: ","Unknown command: ","Comando no válido: ","无法使用的命令：","사용할 수 없는 명령입니다: ")+string.Join(' ',Args));
         }
         static string Describe(IEnumerable<ControlItem> Items)=>string.Join('\n',Items.Select(static(Item,Index)=>$"#{Index}\t{Item.Kind}\t{Item.Name}\t{Item.Value}"));
     }
@@ -221,7 +222,7 @@ public sealed partial class StudioPage{
         });
     }
 
-    private MapPane OpenMap()=>this.PaneShown(MapTabPane)&&this.MapEditor is {} Map?Map:throw new InvalidOperationException("地図エディタを開いてください（run 地図を編集）。");
+    private MapPane OpenMap()=>this.PaneShown(MapTabPane)&&this.MapEditor is {} Map?Map:throw new InvalidOperationException(T("地図エディタを開いてください（run 地図を編集）。","Open the map editor (run Edit map).","Abre el editor de mapas (run Editar mapa).","请打开地图编辑器（run 编辑地图）。","지도 편집기를 여세요(run 지도 편집)."));
 
     /// <summary>利用者が触れる部品。確認や「探す」を出している間は、その中だけ。外へ出した窓の中も含む。</summary>
     private List<ControlItem> ControlItems(bool WithText){
@@ -291,7 +292,7 @@ public sealed partial class StudioPage{
     private FrameworkElement FindControl(string Target,Func<ControlItem,bool> Fits){
         var Items=this.ControlItems(false);
         if(Target.StartsWith('#')&&int.TryParse(Target.AsSpan(1),out var Number)){
-            return Number>=0&&Number<Items.Count?Items[Number].Element:throw new ArgumentException("その番号の部品はありません。");
+            return Number>=0&&Number<Items.Count?Items[Number].Element:throw new ArgumentException(T("その番号の部品はありません。","There is no element with that number.","No hay ningún elemento con ese número.","没有该编号的控件。","그 번호의 요소가 없습니다."));
         }
         var Matches=Items.Where(Item=>Item.Name==Target&&Fits(Item)).ToArray();
         if(Matches.Length>1&&this.LatestPane is {} Latest&&this.PaneShown(Latest)){
@@ -301,13 +302,13 @@ public sealed partial class StudioPage{
         }
         return Matches.Length switch{
             1=>Matches[0].Element,
-            0=>throw new ArgumentException($"「{Target}」という部品はありません。list で一覧を見られます。"),
-            _=>throw new ArgumentException($"「{Target}」は {Matches.Length} 個あります。list の番号（#）で指定してください。"),
+            0=>throw new ArgumentException(T($"「{Target}」という部品はありません。list で一覧を見られます。",$"There is no element \"{Target}\". Use list to see them.",$"No hay ningún elemento \"{Target}\". Usa list para ver la lista.",$"没有控件“{Target}”。可用 list 查看列表。",$"\"{Target}\" 요소가 없습니다. list로 목록을 볼 수 있습니다.")),
+            _=>throw new ArgumentException(T($"「{Target}」は {Matches.Length} 個あります。list の番号（#）で指定してください。",$"There are {Matches.Length} elements named \"{Target}\". Specify one by its list number (#).",$"Hay {Matches.Length} elementos \"{Target}\". Indica el número (#) de list.",$"“{Target}”有 {Matches.Length} 个。请用 list 的编号（#）指定。",$"\"{Target}\"이(가) {Matches.Length}개 있습니다. list의 번호(#)로 지정하세요.")),
         };
     }
 
     private void Activate(FrameworkElement Element){
-        if(Element is Control{IsEnabled:false}){throw new InvalidOperationException("その部品は、今は使えません。");}
+        if(Element is Control{IsEnabled:false}){throw new InvalidOperationException(T("その部品は、今は使えません。","That element is disabled now.","Ese elemento no está disponible ahora.","该控件当前不可用。","그 요소는 지금 사용할 수 없습니다."));}
         switch(Element){
             case ButtonBase Button:
                 //自動化の Toggle は Click を起こさないので、押したときと同じ処理を呼ぶ。
@@ -317,10 +318,10 @@ public sealed partial class StudioPage{
             case ListViewItem Row:
                 DependencyObject? Parent=Row;
                 while(Parent is not null and not ListView){Parent=VisualTreeHelper.GetParent(Parent);}
-                var List=Parent as ListView??throw new InvalidOperationException("一覧が見つかりません。");
+                var List=Parent as ListView??throw new InvalidOperationException(T("一覧が見つかりません。","List not found.","No se encuentra la lista.","找不到列表。","목록을 찾을 수 없습니다."));
                 List.SelectedItem=List.ItemFromContainer(Row);
                 return;
-            default:throw new InvalidOperationException("その部品は押せません。set を使ってください。");
+            default:throw new InvalidOperationException(T("その部品は押せません。set を使ってください。","That element cannot be pressed. Use set.","Ese elemento no se puede pulsar. Usa set.","该控件无法点击。请使用 set。","그 요소는 누를 수 없습니다. set을 사용하세요."));
         }
     }
 
@@ -333,11 +334,11 @@ public sealed partial class StudioPage{
                 return;
             case NumberBox Box:Box.Value=double.Parse(Value,System.Globalization.CultureInfo.InvariantCulture);return;
             case ComboBox Box:
-                var Item=Box.Items.FirstOrDefault(One=>One as string==Value)??throw new ArgumentException($"選べるのは: {string.Join("、",Box.Items.OfType<string>())}");
+                var Item=Box.Items.FirstOrDefault(One=>One as string==Value)??throw new ArgumentException(T($"選べるのは: {string.Join("、",Box.Items.OfType<string>())}",$"Choices: {string.Join(", ",Box.Items.OfType<string>())}",$"Opciones: {string.Join(", ",Box.Items.OfType<string>())}",$"可选项：{string.Join("、",Box.Items.OfType<string>())}",$"선택 가능: {string.Join(", ",Box.Items.OfType<string>())}"));
                 Box.SelectedItem=Item;
                 return;
             case ToggleButton Box:Box.IsChecked=bool.Parse(Value);return;
-            default:throw new InvalidOperationException("その部品には値を入れられません。");
+            default:throw new InvalidOperationException(T("その部品には値を入れられません。","Cannot set a value on that element.","No se puede poner un valor en ese elemento.","无法向该控件输入值。","그 요소에는 값을 넣을 수 없습니다."));
         }
     }
 

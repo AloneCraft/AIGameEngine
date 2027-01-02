@@ -1,5 +1,6 @@
 using System.Text;
 using System.Text.RegularExpressions;
+using static AIGameEngine.Contracts.UiText;
 
 namespace AIGameEngine.Authoring.Dcc;
 
@@ -49,7 +50,7 @@ internal static partial class DccAiRequestParser{
             case "undoai":return new(DccAiCommandKind.UndoAi,"history","");
         }
         if(DccAiFeature.BySlash(Parts[0]) is not {} Feature){
-            return Problem(DccAiCommandKind.Help,$"「/dcc {Parts[0]}」はありません。使える機能: {string.Join("、",DccAiFeature.All.Select(static Entry=>Entry.Slash[0]))}。詳しくは /dcc help と書いてください。");
+            return Problem(DccAiCommandKind.Help,T($"「/dcc {Parts[0]}」はありません。使える機能: {string.Join("、",DccAiFeature.All.Select(static Entry=>Entry.Slash[0]))}。詳しくは /dcc help と書いてください。",$"There is no “/dcc {Parts[0]}”. Available features: {string.Join(", ",DccAiFeature.All.Select(static Entry=>Entry.Slash[0]))}. Type /dcc help for details.",$"No existe «/dcc {Parts[0]}». Funciones disponibles: {string.Join(", ",DccAiFeature.All.Select(static Entry=>Entry.Slash[0]))}. Escribe /dcc help para más detalles.",$"没有“/dcc {Parts[0]}”。可用功能: {string.Join("、",DccAiFeature.All.Select(static Entry=>Entry.Slash[0]))}。详情请输入 /dcc help。",$"‘/dcc {Parts[0]}’은(는) 없습니다. 사용할 수 있는 기능: {string.Join(", ",DccAiFeature.All.Select(static Entry=>Entry.Slash[0]))}. 자세한 내용은 /dcc help를 입력하세요."));
         }
         string? Name=null;
         var Variant=SlashDefault(Parts[0].ToLowerInvariant(),Feature);
@@ -61,18 +62,18 @@ internal static partial class DccAiRequestParser{
             if(Equal>0){
                 var (Key,Value)=(Part[..Equal].ToLowerInvariant(),Unquote(Part[(Equal+1)..]));
                 if(Key=="place"&&Feature.CanPlace){
-                    if(Value.ToLowerInvariant() is not("yes" or "no" or "true" or "false")){return Problem(Feature.Kind,$"place は yes か no で指定してください。指定された値: {Value}");}
+                    if(Value.ToLowerInvariant() is not("yes" or "no" or "true" or "false")){return Problem(Feature.Kind,T($"place は yes か no で指定してください。指定された値: {Value}",$"Specify yes or no for place. Given: {Value}",$"Indica yes o no en place. Valor indicado: {Value}",$"place 请指定 yes 或 no。指定的值: {Value}",$"place는 yes 또는 no로 지정하세요. 지정한 값: {Value}"));}
                     Place=Value.ToLowerInvariant() is "yes" or "true";
                     continue;
                 }
-                if(!Feature.Options.Contains(Key)){return Problem(Feature.Kind,$"「{Key}=」は、{Feature.Label}では使えません。{Feature.Help()}");}
+                if(!Feature.Options.Contains(Key)){return Problem(Feature.Kind,T($"「{Key}=」は、{Feature.Label}では使えません。{Feature.Help()}",$"“{Key}=” cannot be used with {Feature.Label}. {Feature.Help()}",$"«{Key}=» no se puede usar en {Feature.Label}. {Feature.Help()}",$"“{Key}=”不能用于{Feature.Label}。{Feature.Help()}",$"‘{Key}=’은(는) {Feature.Label}에서 쓸 수 없습니다. {Feature.Help()}"));}
                 Options[Key]=Value;
             }else if(HexColor().IsMatch(Part)&&Feature.Options.Contains("color")){Options["color"]=Part;}
             else if(Bpm().Match(Part) is {Success:true} Speed&&Speed.Length==Part.Length&&Feature.Options.Contains("bpm")){Options["bpm"]=Speed.Groups[1].Value;}
             else if(Name==null){Name=Unquote(Part);}
             else if(!HasVariant&&Feature.VariantOf(Unquote(Part)) is {} Known){(Variant,HasVariant)=(Known,true);}
             else if(!HasVariant&&Feature.Options.Contains("goal")){(Variant,HasVariant)=(Unquote(Part),true);}
-            else if(!Feature.ReadsRequest){return Problem(Feature.Kind,$"「{Part}」は分かりません。{Feature.Help()}");}
+            else if(!Feature.ReadsRequest){return Problem(Feature.Kind,T($"「{Part}」は分かりません。{Feature.Help()}",$"“{Part}” is not understood. {Feature.Help()}",$"No se entiende «{Part}». {Feature.Help()}",$"无法识别“{Part}”。{Feature.Help()}",$"‘{Part}’을(를) 알 수 없습니다. {Feature.Help()}"));}
         }
         if(Options.Remove("goal",out var Goal)){Variant=Goal;}
         return new(Feature.Kind,Name??SlashName(Feature,Variant),Variant,Place,Options.GetValueOrDefault("color"),Options);

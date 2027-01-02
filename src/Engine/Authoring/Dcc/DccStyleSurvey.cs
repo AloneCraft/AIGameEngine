@@ -1,6 +1,7 @@
 using System.Numerics;
 using System.Text.Json;
 using AIGameEngine.Runtime.Windows;
+using static AIGameEngine.Contracts.UiText;
 
 namespace AIGameEngine.Authoring.Dcc;
 
@@ -19,8 +20,8 @@ public sealed record DccStyleSurveyReport(string GuideName,IReadOnlyList<DccStyl
 
     public string Summary{
         get{
-            if(this.Items.Count==0){return "調べる絵、材質、モデル、音がゲームにありません。未測定です。";}
-            return $"基準「{this.GuideName}」で {this.Items.Count} 個を調べました。範囲の中 {this.Count(DccStyleState.InRange)}、外れ {this.Count(DccStyleState.OutOfRange)}、未測定 {this.Count(DccStyleState.NotMeasured)}。";
+            if(this.Items.Count==0){return T("調べる絵、材質、モデル、音がゲームにありません。未測定です。","The game has no pictures, materials, models or sounds to check. Not measured.","El juego no tiene imágenes, materiales, modelos ni sonidos que revisar. Sin medir.","游戏中没有可检查的图片、材质、模型或声音。未测量。","게임에 확인할 그림, 재질, 모델, 소리가 없습니다. 측정하지 않았습니다.");}
+            return T($"基準「{this.GuideName}」で {this.Items.Count} 個を調べました。範囲の中 {this.Count(DccStyleState.InRange)}、外れ {this.Count(DccStyleState.OutOfRange)}、未測定 {this.Count(DccStyleState.NotMeasured)}。",$"Checked {this.Items.Count} items against the guide “{this.GuideName}”. In range {this.Count(DccStyleState.InRange)}, out of range {this.Count(DccStyleState.OutOfRange)}, not measured {this.Count(DccStyleState.NotMeasured)}.",$"{this.Items.Count} elementos revisados con la guía «{this.GuideName}». Dentro {this.Count(DccStyleState.InRange)}, fuera {this.Count(DccStyleState.OutOfRange)}, sin medir {this.Count(DccStyleState.NotMeasured)}.",$"按基准“{this.GuideName}”检查了 {this.Items.Count} 个。范围内 {this.Count(DccStyleState.InRange)}，超出 {this.Count(DccStyleState.OutOfRange)}，未测量 {this.Count(DccStyleState.NotMeasured)}。",$"기준 ‘{this.GuideName}’(으)로 {this.Items.Count}개를 확인했습니다. 범위 안 {this.Count(DccStyleState.InRange)}, 벗어남 {this.Count(DccStyleState.OutOfRange)}, 미측정 {this.Count(DccStyleState.NotMeasured)}.");
         }
     }
 }
@@ -59,13 +60,13 @@ public static class DccStyleSurvey{
             if(Notes.Count>0){return new(Item,Kind,State,Metrics,Notes);}
             return new(Item,Kind,DccStyleState.InRange,Metrics,[]);
         }catch(Exception Error)when(!global::AIGameEngine.Contracts.ExceptionGuard.IsFatal(Error)){
-            return new(Item,Kind,DccStyleState.NotMeasured,Empty,["読めませんでした。"+Error.Message]);
+            return new(Item,Kind,DccStyleState.NotMeasured,Empty,[T("読めませんでした。","Could not be read.","No se pudo leer.","无法读取。","읽을 수 없습니다.")+Error.Message]);
         }
     }
 
     private static (DccAssetStyleMetrics,string?) MeasurePicture(string GameDirectory,string Item){
         var Metrics=new DccAssetStyleMetrics(Item,DccDomain.Material);
-        if(DccPicture.Load(Path.Combine(GameDirectory,Item)).Tone() is not {} Tone){return (Metrics,"全部が透明です。");}
+        if(DccPicture.Load(Path.Combine(GameDirectory,Item)).Tone() is not {} Tone){return (Metrics,T("全部が透明です。","It is fully transparent.","Es totalmente transparente.","全部是透明的。","전부 투명합니다."));}
         return (Metrics with{Saturation=Tone.Saturation,Luminance=Tone.Luminance},null);
     }
 
@@ -76,13 +77,13 @@ public static class DccStyleSurvey{
         }
         var Metrics=new DccAssetStyleMetrics(Item,DccDomain.Material);
         if(Look.OutlineWidth>0f){Metrics=Metrics with{OutlineWidthMm=Look.OutlineWidth*1000.0};}
-        if(!string.IsNullOrEmpty(Look.Program)){return (Metrics,"表面の色を計算で決める材質なので、色は測れません。");}
+        if(!string.IsNullOrEmpty(Look.Program)){return (Metrics,T("表面の色を計算で決める材質なので、色は測れません。","The surface color of this material is computed, so the color cannot be measured.","El color de este material se calcula, así que no se puede medir.","此材质的表面颜色由计算决定，无法测量颜色。","표면 색을 계산으로 정하는 재질이라 색을 측정할 수 없습니다."));}
         var Color=new Vector3(Look.ColorR,Look.ColorG,Look.ColorB);
         var Tone=DccPicture.ToneOf(DccColor.FromLinear(Color));
         if(!string.IsNullOrEmpty(Look.ColorMap)){
             var Full=Path.Combine(GameDirectory,Look.ColorMap);
-            if(!File.Exists(Full)){return (Metrics,$"色の絵「{Look.ColorMap}」を読めないため、色は測れません。");}
-            if(DccPicture.Load(Full).Tone(Color) is not {} Mixed){return (Metrics,"色の絵の全部が透明です。");}
+            if(!File.Exists(Full)){return (Metrics,T($"色の絵「{Look.ColorMap}」を読めないため、色は測れません。",$"The color picture “{Look.ColorMap}” cannot be read, so the color cannot be measured.",$"No se puede leer la imagen de color «{Look.ColorMap}», así que no se mide el color.",$"无法读取颜色图“{Look.ColorMap}”，因此无法测量颜色。",$"색 그림 ‘{Look.ColorMap}’을(를) 읽을 수 없어 색을 측정할 수 없습니다."));}
+            if(DccPicture.Load(Full).Tone(Color) is not {} Mixed){return (Metrics,T("色の絵の全部が透明です。","The color picture is fully transparent.","La imagen de color es totalmente transparente.","颜色图全部是透明的。","색 그림이 전부 투명합니다."));}
             Tone=Mixed;
         }
         return (Metrics with{Saturation=Tone.Saturation,Luminance=Tone.Luminance},null);
@@ -104,15 +105,15 @@ public static class DccStyleSurvey{
             (Saturation,Luminance,Total)=(Saturation+Shown.Saturation*Area,Luminance+Shown.Luminance*Area,Total+Area);
         }
         var Metrics=new DccAssetStyleMetrics(Item,DccDomain.Geometry3D);
-        if(!(Total>0.0)){return (Metrics,"色を測れる面がありません。");}
+        if(!(Total>0.0)){return (Metrics,T("色を測れる面がありません。","There is no surface whose color can be measured.","No hay superficies cuyo color se pueda medir.","没有可测量颜色的面。","색을 측정할 수 있는 면이 없습니다."));}
         return (Metrics with{Saturation=Saturation/Total,Luminance=Luminance/Total},null);
     }
 
     private static (DccAssetStyleMetrics,string?) MeasureSound(string GameDirectory,string Item){
         var Metrics=new DccAssetStyleMetrics(Item,DccDomain.Audio);
-        if(!Item.EndsWith(".wav",StringComparison.OrdinalIgnoreCase)){return (Metrics,"音の大きさを測れるのは WAV だけです。");}
+        if(!Item.EndsWith(".wav",StringComparison.OrdinalIgnoreCase)){return (Metrics,T("音の大きさを測れるのは WAV だけです。","Loudness can be measured only for WAV.","El volumen solo se puede medir en WAV.","只有 WAV 能测量音量。","음량은 WAV만 측정할 수 있습니다."));}
         var (Channels,SampleRate)=DccTimelineAudio.ReadWav(Path.Combine(GameDirectory,Item));
-        if(DccLoudness.Measure(Channels,SampleRate).Lufs is not {} Lufs){return (Metrics,"無音です。");}
+        if(DccLoudness.Measure(Channels,SampleRate).Lufs is not {} Lufs){return (Metrics,T("無音です。","It is silent.","Está en silencio.","无声。","무음입니다."));}
         return (Metrics with{LoudnessLufs=Lufs},null);
     }
 }

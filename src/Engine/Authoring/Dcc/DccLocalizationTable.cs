@@ -3,6 +3,7 @@ using System.Text.Encodings.Web;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using AIGameEngine.Ui;
+using static AIGameEngine.Contracts.UiText;
 
 namespace AIGameEngine.Authoring.Dcc;
 
@@ -40,7 +41,7 @@ public static partial class DccLocalizationEngine{
     /// <summary>ゲームの表だけから、編集データを作る。</summary>
     public static DccLocalizationRecipe FromTable(string Name,string Json){
         var Languages=TextTable.Parse(Encoding.UTF8.GetBytes(Json)).Languages;
-        if(Languages.Count==0){throw new InvalidOperationException("表に言語が 1 つもありません。");}
+        if(Languages.Count==0){throw new InvalidOperationException(T("表に言語が 1 つもありません。","The table has no languages.","La tabla no tiene ningún idioma.","表格中一种语言也没有。","표에 언어가 하나도 없습니다."));}
         var Recipe=new DccLocalizationRecipe{Name=Name,DefaultLocale=Languages[0],SupportedLocales=[]};
         ImportTable(Recipe,Json);
         return Recipe;

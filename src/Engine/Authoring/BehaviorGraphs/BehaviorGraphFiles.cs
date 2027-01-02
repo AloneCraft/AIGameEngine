@@ -1,5 +1,6 @@
 using System.Text;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
+using static AIGameEngine.Contracts.UiText;
 
 namespace AIGameEngine.Authoring;
 
@@ -30,11 +31,11 @@ public static class BehaviorGraphFiles{
         }finally{File.Delete(Temporary);}
     }
     private static string LayoutPath(GameWorkspace Workspace,string Game,string Source){
-        if(!Source.EndsWith(".cs",StringComparison.OrdinalIgnoreCase)){throw new ArgumentException("C# のファイルを指定してください。");}
+        if(!Source.EndsWith(".cs",StringComparison.OrdinalIgnoreCase)){throw new ArgumentException(T("C# のファイルを指定してください。","Specify a C# file.","Indica un archivo C#.","请指定 C# 文件。","C# 파일을 지정하세요."));}
         // ゲームの外や、リンクの先を指していないかは、C# のファイルを読む時の決まりで調べる。
         Workspace.Read(Game,Source);
         var Target=Path.Combine(Workspace.GameDirectory(Game),BehaviorGraphLayout.PathFor(Source));
-        if(new FileInfo(Target).LinkTarget!=null){throw new IOException("リンク先の編集はできません。");}
+        if(new FileInfo(Target).LinkTarget!=null){throw new IOException(T("リンク先の編集はできません。","Linked files cannot be edited.","No se pueden editar archivos enlazados.","不能编辑链接目标。","링크 대상은 편집할 수 없습니다."));}
         return Target;
     }
     /// <summary>行動の部品とグラフの名前を集める。同じ名前が 2 つあれば、名前空間を付ける。</summary>

@@ -1,4 +1,5 @@
 using System.Numerics;
+using AIGameEngine.Contracts;
 
 namespace AIGameEngine.Authoring.Dcc;
 
@@ -40,7 +41,7 @@ public static class DccPerformanceTimeline{
             Document.Sounds.Add(new(){Name=Name,StartTick=Placement.StartTick,WavPath=Performance.VoiceWavPath});
             Applied.Add(Name);
         }
-        if(Applied.Count==0){throw new InvalidOperationException("入れる物がありません。入れたい項目を選んでください。");}
+        if(Applied.Count==0){throw new InvalidOperationException(UiText.T("入れる物がありません。入れたい項目を選んでください。","There is nothing to insert. Select the items you want.","No hay nada que insertar. Selecciona los elementos que quieras.","没有要放入的内容。请选择要放入的项目。","넣을 것이 없습니다. 넣을 항목을 선택하세요."));}
         var End=Placement.StartTick+Math.Max(Performance.FacialFrames.Max(static Frame=>Frame.Tick),Performance.PoseFrames.Select(static Frame=>Frame.Tick).DefaultIfEmpty().Max());
         Document.Sequence.LengthTicks=Math.Max(Document.Sequence.LengthTicks,End);
         return Applied;
@@ -51,7 +52,7 @@ public static class DccPerformanceTimeline{
     private static Dictionary<string,List<DccScalarKey>> Build(DccCapturedPerformance Performance,DccPerformancePlacement Placement){
         ArgumentNullException.ThrowIfNull(Performance);
         ArgumentNullException.ThrowIfNull(Placement);
-        if(string.IsNullOrWhiteSpace(Placement.Target)){throw new InvalidOperationException("動かす物を選んでください。");}
+        if(string.IsNullOrWhiteSpace(Placement.Target)){throw new InvalidOperationException(UiText.T("動かす物を選んでください。","Choose the object to animate.","Elige el objeto que quieres animar.","请选择要驱动的物体。","움직일 물체를 선택하세요."));}
         var Result=new Dictionary<string,List<DccScalarKey>>(StringComparer.Ordinal);
         void Add<T>(string Path,IReadOnlyList<T> Frames,Func<T,long> Tick,Func<T,float> Value,double Tolerance)=>
             Result.Add(Placement.Target+Path,Simplify([..Frames.Select(Frame=>new DccScalarKey(Placement.StartTick+Tick(Frame),Math.Round(Value(Frame),4)))],Tolerance));

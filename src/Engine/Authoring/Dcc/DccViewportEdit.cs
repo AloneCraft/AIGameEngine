@@ -1,4 +1,5 @@
 using System.Numerics;
+using static AIGameEngine.Contracts.UiText;
 
 namespace AIGameEngine.Authoring.Dcc;
 
@@ -234,10 +235,10 @@ public sealed class DccViewportEditSession{
     /// <summary>保存した粘土かカーブを開き、その種類の編集に切り替える。</summary>
     public void Open(DccShapeRecipe Recipe){
         ArgumentNullException.ThrowIfNull(Recipe);
-        if(Recipe.Kind==DccShapeKind.Parts){throw new InvalidOperationException("パーツを合体した形は、造形の「パーツ合体・くり抜き」で開いてください。");}
+        if(Recipe.Kind==DccShapeKind.Parts){throw new InvalidOperationException(T("パーツを合体した形は、造形の「パーツ合体・くり抜き」で開いてください。","Open a merged-part shape with “Merge and cut parts” in sculpting.","Abra las formas de piezas unidas con «Unir y recortar piezas» en modelado.","零件合并形状请用造型中的“零件合并与挖空”打开。","파츠를 합친 형태는 조형의 ‘파츠 합치기·파내기’에서 여세요."));}
         this.AnchorOrigin=Recipe.Anchor;
         if(Recipe.Kind==DccShapeKind.Curve){
-            if(Recipe.CurvePoints.Count<2){throw new InvalidDataException("カーブの点が足りません。");}
+            if(Recipe.CurvePoints.Count<2){throw new InvalidDataException(T("カーブの点が足りません。","The curve does not have enough points.","La curva no tiene suficientes puntos.","曲线点数不足。","곡선의 점이 부족합니다."));}
             this.SetMode(DccViewportEditMode.Curve3D);
             this.CurvePoints.Clear();
             this.CurvePoints.AddRange(Recipe.CurvePoints);
@@ -272,10 +273,10 @@ public sealed class DccViewportEditSession{
     public DccMeshData BuildCurrentMesh()=>this.ToShape("Current").BuildMesh();
 
     public string BuildSummary()=>this.Mode switch{
-        DccViewportEditMode.Sculpt=>$"粘土 · 跡 {this.Strokes.Count} / {MaxStrokes} · {(this.SculptSubtract?"削る":"盛る")} · 太さ {this.SculptRadius:0.00} m · 強さ {this.SculptStrength:0.00}",
-        DccViewportEditMode.Curve3D=>$"カーブ · 点 {this.CurvePoints.Count} · 太さ {this.CurveRadius:0.00} m（点をドラッグで動かす。何もない所を押すと点を足す）",
-        DccViewportEditMode.BoneRig=>$"骨 · 選択 {this.ActiveBoneName??"なし"} · 動かした骨 {this.BoneOffsets.Count} · 足を床に付ける {(this.GroundFeet?"オン":"オフ")}",
-        _=>"直接編集を終えています",
+        DccViewportEditMode.Sculpt=>T($"粘土 · 跡 {this.Strokes.Count} / {MaxStrokes} · {(this.SculptSubtract?T("削る","Carve","Quitar","削减","깎기"):T("盛る","Add","Añadir","堆叠","쌓기"))} · 太さ {this.SculptRadius:0.00} m · 強さ {this.SculptStrength:0.00}",$"Clay · strokes {this.Strokes.Count} / {MaxStrokes} · {(this.SculptSubtract?T("削る","Carve","Quitar","削减","깎기"):T("盛る","Add","Añadir","堆叠","쌓기"))} · width {this.SculptRadius:0.00} m · strength {this.SculptStrength:0.00}",$"Arcilla · trazos {this.Strokes.Count} / {MaxStrokes} · {(this.SculptSubtract?T("削る","Carve","Quitar","削减","깎기"):T("盛る","Add","Añadir","堆叠","쌓기"))} · grosor {this.SculptRadius:0.00} m · fuerza {this.SculptStrength:0.00}",$"黏土 · 笔迹 {this.Strokes.Count} / {MaxStrokes} · {(this.SculptSubtract?T("削る","Carve","Quitar","削减","깎기"):T("盛る","Add","Añadir","堆叠","쌓기"))} · 粗细 {this.SculptRadius:0.00} m · 强度 {this.SculptStrength:0.00}",$"점토 · 자국 {this.Strokes.Count} / {MaxStrokes} · {(this.SculptSubtract?T("削る","Carve","Quitar","削减","깎기"):T("盛る","Add","Añadir","堆叠","쌓기"))} · 굵기 {this.SculptRadius:0.00} m · 세기 {this.SculptStrength:0.00}"),
+        DccViewportEditMode.Curve3D=>T($"カーブ · 点 {this.CurvePoints.Count} · 太さ {this.CurveRadius:0.00} m（点をドラッグで動かす。何もない所を押すと点を足す）",$"Curve · points {this.CurvePoints.Count} · width {this.CurveRadius:0.00} m (drag a point to move it; click empty space to add one)",$"Curva · puntos {this.CurvePoints.Count} · grosor {this.CurveRadius:0.00} m (arrastre un punto para moverlo; pulse en vacío para añadir)",$"曲线 · 点 {this.CurvePoints.Count} · 粗细 {this.CurveRadius:0.00} m（拖动点移动；点击空白处添加点）",$"곡선 · 점 {this.CurvePoints.Count} · 굵기 {this.CurveRadius:0.00} m(점을 끌어 옮기고, 빈 곳을 누르면 점 추가)"),
+        DccViewportEditMode.BoneRig=>T($"骨 · 選択 {this.ActiveBoneName??T("なし","None","Ninguno","无","없음")} · 動かした骨 {this.BoneOffsets.Count} · 足を床に付ける {(this.GroundFeet?T("オン","On","Sí","开","켬"):T("オフ","Off","No","关","끔"))}",$"Bones · selected {this.ActiveBoneName??T("なし","None","Ninguno","无","없음")} · moved bones {this.BoneOffsets.Count} · feet on floor {(this.GroundFeet?T("オン","On","Sí","开","켬"):T("オフ","Off","No","关","끔"))}",$"Huesos · elegido {this.ActiveBoneName??T("なし","None","Ninguno","无","없음")} · huesos movidos {this.BoneOffsets.Count} · pies en el suelo {(this.GroundFeet?T("オン","On","Sí","开","켬"):T("オフ","Off","No","关","끔"))}",$"骨骼 · 选中 {this.ActiveBoneName??T("なし","None","Ninguno","无","없음")} · 移动过的骨骼 {this.BoneOffsets.Count} · 脚贴地 {(this.GroundFeet?T("オン","On","Sí","开","켬"):T("オフ","Off","No","关","끔"))}",$"뼈 · 선택 {this.ActiveBoneName??T("なし","None","Ninguno","无","없음")} · 움직인 뼈 {this.BoneOffsets.Count} · 발을 바닥에 붙임 {(this.GroundFeet?T("オン","On","Sí","开","켬"):T("オフ","Off","No","关","끔"))}"),
+        _=>T("直接編集を終えています","Direct editing has ended","La edición directa ha terminado","直接编辑已结束","직접 편집을 끝냈습니다"),
     };
 
     private DccShapeRecipe SculptRecipe()=>new(){

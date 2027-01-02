@@ -1,6 +1,7 @@
 using System.Numerics;
 using System.Text.Json.Nodes;
 using AIGameEngine.Studio;
+using static AIGameEngine.Contracts.UiText;
 
 namespace AIGameEngine.Authoring.Dcc;
 
@@ -10,7 +11,7 @@ public static class DccBossScene{
 
     private const float Radius=0.5f;
     private const float Half=1.2f;
-    public const string NoGround="立てる地面が見つからないため、原点の近くに置きました。床の上へ動かしてください";
+    public static string NoGround=>T("立てる地面が見つからないため、原点の近くに置きました。床の上へ動かしてください","No standable ground was found, so it was placed near the origin. Move it onto a floor","No se encontró suelo; se colocó cerca del origen. Muévalo sobre un suelo","找不到可站立的地面，已放在原点附近。请移到地板上","설 수 있는 지면이 없어 원점 근처에 놓았습니다. 바닥 위로 옮기세요");
 
     /// <summary>同じボスが既に置いてあれば増やさず、人が変えた見た目と設定も残す。初めて置くときは、始まりの場所の近くの、平らで空いた地面に置く。</summary>
     /// <param name="Note">気を付けること。なければ空。</param>

@@ -1,4 +1,5 @@
 using System.Text;
+using static AIGameEngine.Contracts.UiText;
 
 namespace AIGameEngine.Authoring.Dcc;
 
@@ -15,16 +16,16 @@ public static partial class DccAssetBridge{
         var Served=DccUiHudEngine.PathsOf(Recipe,UiFolder(GameDirectory));
         var Files=new DccUiHudFiles(GameDirectory,EngineRoot);
         var Made=DccUiHudEngine.Compile(Recipe,Files,Served);
-        if(Made.Errors.Count>0){throw new InvalidOperationException("この画面はゲームで使えないため、保存していません。"+string.Join(" ",Made.Errors));}
+        if(Made.Errors.Count>0){throw new InvalidOperationException(T("この画面はゲームで使えないため、保存していません。","This screen cannot be used in the game, so it was not saved. ","Esta pantalla no se puede usar en el juego, así que no se guardó. ","此界面无法在游戏中使用，因此未保存。","이 화면은 게임에서 쓸 수 없어 저장하지 않았습니다. ")+string.Join(" ",Made.Errors));}
         foreach(var Event in DccUiHudSource.Events(Recipe)){
             if(OtherCaseOf(Path.Combine(GameDirectory,DccUiHudSource.EventPath(Event))) is {} Other){
-                throw new InvalidOperationException($"合図「{Event}」は、ほかの画面の合図「{Other}」と、大文字と小文字だけが違います。「{Other}」と書くか、別の名前にしてください。");
+                throw new InvalidOperationException(T($"合図「{Event}」は、ほかの画面の合図「{Other}」と、大文字と小文字だけが違います。「{Other}」と書くか、別の名前にしてください。",$"The signal “{Event}” differs from another screen’s signal “{Other}” only in letter case. Write “{Other}” or use a different name.",$"La señal “{Event}” solo se diferencia en mayúsculas de la señal “{Other}” de otra pantalla. Escribe “{Other}” o usa otro nombre.",$"信号“{Event}”与其他界面的信号“{Other}”只有大小写不同。请写成“{Other}”，或换一个名称。",$"신호 '{Event}'은(는) 다른 화면의 신호 '{Other}'과(와) 대소문자만 다릅니다. '{Other}'(으)로 쓰거나 다른 이름을 사용하세요."));
             }
         }
         DccGeneratedSource.RequireNotEdited(GameDirectory,DccUiHudSource.ValuesPath(Recipe));
         var RecipePath=$"{Served.Folder}/{Served.Stem}{DccUiHudRecipe.Suffix}";
         if(!DiscardOutsideEdits&&IsUiEditedOutside(GameDirectory,RecipePath,Served)){
-            throw new DccOutsideEditException($"「{Served.Screen}」か、その見た目は、この道具の外で直されています。保存すると、その直しが消えます。別の名前で保存するか、消してよければ、そう選んでください。");
+            throw new DccOutsideEditException(T($"「{Served.Screen}」か、その見た目は、この道具の外で直されています。保存すると、その直しが消えます。別の名前で保存するか、消してよければ、そう選んでください。",$"“{Served.Screen}” or its look was edited outside this tool. Saving would lose those edits. Save with a different name, or choose to discard them.",$"“{Served.Screen}” o su apariencia se modificó fuera de esta herramienta. Al guardar se perderían esos cambios. Guarda con otro nombre o elige descartarlos.",$"“{Served.Screen}”或其外观已在此工具之外修改。保存会丢失这些修改。请用其他名称保存，或在可以丢弃时选择丢弃。",$"'{Served.Screen}' 또는 그 모양이 이 도구 밖에서 수정되었습니다. 저장하면 그 수정이 사라집니다. 다른 이름으로 저장하거나, 지워도 되면 그렇게 선택하세요."));
         }
 
         string Full(string Relative)=>Path.Combine(GameDirectory,Relative);

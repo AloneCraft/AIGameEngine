@@ -3,6 +3,7 @@ using System.Text.Json;
 using AIGameEngine.Authoring;
 using AIGameEngine.Contracts;
 using Microsoft.UI.Xaml.Controls.Primitives;
+using static AIGameEngine.Contracts.UiText;
 
 namespace AIGameEngine.Studio;
 
@@ -97,7 +98,7 @@ public sealed partial class StudioPage{
         }
         this.LightViewButton.Click+=(_,_)=>this.ChooseView(false);
         this.GameViewButton.Click+=(_,_)=>this.ChooseView(true);
-        this.ShowViewNotice(OperatingSystem.IsWindows()?"":"ゲームと同じ表示は、Windows 版の Studio で使えます。",InScene:false);
+        this.ShowViewNotice(OperatingSystem.IsWindows()?"":T("ゲームと同じ表示は、Windows 版の Studio で使えます。","The in-game view is available in the Windows version of Studio.","La vista igual al juego está disponible en Studio para Windows.","与游戏一致的画面可在 Windows 版 Studio 中使用。","게임과 같은 화면은 Windows판 Studio에서 쓸 수 있습니다."),InScene:false);
         this.ShowViewChoice();
     }
     private void SaveView(Action Save){
@@ -145,7 +146,7 @@ public sealed partial class StudioPage{
         this.ShowViewState();
         this.NavigationPreview.Invalidate();
     }
-    private const string PreparingNotice="ゲームと同じ表示を準備しています…";
+    private static string PreparingNotice=>T("ゲームと同じ表示を準備しています…","Preparing the in-game view…","Preparando la vista del juego…","正在准备与游戏一致的画面…","게임과 같은 화면을 준비 중…");
     /// <summary>今の状態から、左上の知らせと、ゲームの絵を出すかどうかを決める。</summary>
     private void ShowViewState(){
         if(!OperatingSystem.IsWindows()){return;}
@@ -171,18 +172,18 @@ public sealed partial class StudioPage{
     }
     private string ViewNotice(bool Differs,bool Hidden,bool Settled){
         if(this.LiveBuilding){return this.CurrentBuildNotice();}
-        if(this.ViewFailure is {} Failure){return "ゲームと同じ表示にできないため、軽い表示にしています。"+Failure;}
+        if(this.ViewFailure is {} Failure){return T("ゲームと同じ表示にできないため、軽い表示にしています。","Can't show the in-game view, so using the light view. ","No se puede mostrar la vista del juego; se usa la vista ligera. ","无法显示与游戏一致的画面，改用简易显示。","게임과 같은 화면을 만들 수 없어 가벼운 화면으로 표시합니다. ")+Failure;}
         if(this.ViewTarget==null||this.ViewportDocument==null){return "";}
         if(this.LightViewReason() is {Length:>0} Light){return Light;}
         if(this.RunningView is not {} View){return PreparingNotice;}
-        var Shown="前の版を表示しています。";
-        if(Hidden){Shown="軽い表示にしています。";}
-        if(this.MatchProblem is {} Reason){return "新しい版を作れないため、"+Shown+Reason;}
-        if(this.BuildFailed){return "ビルドに失敗したため、"+Shown+"理由はログにあります。";}
-        if(this.SwapFailure is {} Problem){return "新しい版を始められないため、"+Shown+Problem;}
-        if(Hidden&&Settled){return "作り直しても物の構成がゲームと合わないため、軽い表示にしています。";}
-        if(Differs){return "物の構成を合わせています…";}
-        if(this.ViewSwapping&&this.ViewSlow){return "新しい版を読み込んでいます…";}
+        var Shown=T("前の版を表示しています。","Showing the previous version. ","Se muestra la versión anterior. ","正在显示旧版本。","이전 버전을 표시합니다. ");
+        if(Hidden){Shown=T("軽い表示にしています。","Using the light view. ","Se usa la vista ligera. ","改用简易显示。","가벼운 화면으로 표시합니다. ");}
+        if(this.MatchProblem is {} Reason){return T("新しい版を作れないため、","Can't create the new version. ","No se puede crear la versión nueva. ","无法创建新版本。","새 버전을 만들 수 없습니다. ")+Shown+Reason;}
+        if(this.BuildFailed){return T("ビルドに失敗したため、","The build failed. ","Falló la compilación. ","构建失败。","빌드에 실패했습니다. ")+Shown+T("理由はログにあります。","See the log.","Vea el registro.","原因见日志。","이유는 로그에 있습니다.");}
+        if(this.SwapFailure is {} Problem){return T("新しい版を始められないため、","Can't start the new version. ","No se puede iniciar la versión nueva. ","无法启动新版本。","새 버전을 시작할 수 없습니다. ")+Shown+Problem;}
+        if(Hidden&&Settled){return T("作り直しても物の構成がゲームと合わないため、軽い表示にしています。","Even after rebuilding, objects don't match the game, so using the light view.","Tras recompilar los objetos no coinciden con el juego; se usa la vista ligera.","重建后物体构成仍与游戏不符，改用简易显示。","다시 만들어도 물체 구성이 게임과 맞지 않아 가벼운 화면으로 표시합니다.");}
+        if(Differs){return T("物の構成を合わせています…","Matching objects…","Ajustando los objetos…","正在匹配物体构成…","물체 구성을 맞추는 중…");}
+        if(this.ViewSwapping&&this.ViewSlow){return T("新しい版を読み込んでいます…","Loading the new version…","Cargando la versión nueva…","正在读取新版本…","새 버전을 읽는 중…");}
         if(View.Pictures==0){return PreparingNotice;}
         return "";
     }
@@ -411,7 +412,7 @@ public sealed partial class StudioPage{
             this.CloseView();
             this.ShowViewState();
         }else if(Message.Contains("build it with this engine version",StringComparison.Ordinal)){
-            this.FailGameView("ゲームの SDK が古いためです。左上のメニューの「SDK を更新」を選んでください。",Again:false);
+            this.FailGameView(T("ゲームの SDK が古いためです。左上のメニューの「SDK を更新」を選んでください。","The game's SDK is old. Choose “Update SDK” from the top-left menu.","El SDK del juego es antiguo. Elija «Actualizar SDK» en el menú superior izquierdo.","游戏的 SDK 过旧。请在左上菜单选择“更新 SDK”。","게임의 SDK가 오래되었습니다. 왼쪽 위 메뉴에서 ‘SDK 업데이트’를 선택하세요."),Again:false);
         }else{this.FailGameView(Message);}
     }
     /// <param name="Again">シーンを直したら、もう一度試す。</param>

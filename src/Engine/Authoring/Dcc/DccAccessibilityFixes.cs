@@ -3,6 +3,7 @@ using System.Numerics;
 using System.Text;
 using System.Text.Json;
 using AIGameEngine.Ui;
+using static AIGameEngine.Contracts.UiText;
 
 namespace AIGameEngine.Authoring.Dcc;
 
@@ -42,7 +43,7 @@ public static partial class DccAccessibilityAuditor{
                 if(After.Count(DccAccessibilityState.Failed)<Report.Count(DccAccessibilityState.Failed)&&After.Count(DccAccessibilityState.Unmeasured)<=Report.Count(DccAccessibilityState.Unmeasured)){
                     Draft.Keep();
                     Report=After;
-                    Changes.Add($"「{Next.Part}」{Text}（{Next.File}）");
+                    Changes.Add(T($"「{Next.Part}」{Text}（{Next.File}）",$"“{Next.Part}”{Text} ({Next.File})",$"«{Next.Part}»{Text} ({Next.File})",$"“{Next.Part}”{Text}（{Next.File}）",$"‘{Next.Part}’{Text} ({Next.File})"));
                     break;
                 }
                 Draft.Undo();
@@ -95,10 +96,10 @@ public static partial class DccAccessibilityAuditor{
         internal IEnumerable<(Way Way,string Text)> Ways(DccAccessibilityFinding Finding){
             var Issue=Finding.Issue!;
             var (Value,Text,Paths)=Issue.Kind switch{
-                DccAccessibilityIssueKind.Contrast=>(ReadableColor(Issue.Color,Issue.Behind!,Issue.Needed) is {} Color?JsonSerializer.Serialize(HexOf(Color)):"","の字の色を変える",new[]{"color","label.color","value.color","help.color","shortcut.color","access.color"}),
-                DccAccessibilityIssueKind.TextSize=>(this.Sized(SmallestText),"の字を大きくする",["size","label.size","value.size","help.size","shortcut.size","access.size"]),
-                DccAccessibilityIssueKind.PressSize=>(this.Sized(DccUiHudEngine.SmallestPress),"の押す場所を大きくする",["height","width"]),
-                _=>("","の残りが少ないときの色を変える",["bar.fill"])
+                DccAccessibilityIssueKind.Contrast=>(ReadableColor(Issue.Color,Issue.Behind!,Issue.Needed) is {} Color?JsonSerializer.Serialize(HexOf(Color)):"",T("の字の色を変える",": change the text color",": cambiar el color del texto","的文字颜色改变","의 글자색 바꾸기"),new[]{"color","label.color","value.color","help.color","shortcut.color","access.color"}),
+                DccAccessibilityIssueKind.TextSize=>(this.Sized(SmallestText),T("の字を大きくする",": enlarge the text",": agrandar el texto","的文字放大","의 글자 키우기"),["size","label.size","value.size","help.size","shortcut.size","access.size"]),
+                DccAccessibilityIssueKind.PressSize=>(this.Sized(DccUiHudEngine.SmallestPress),T("の押す場所を大きくする",": enlarge the press area",": agrandar la zona de pulsación","的点击区域放大","의 누르는 영역 키우기"),["height","width"]),
+                _=>("",T("の残りが少ないときの色を変える",": change the low-remaining color",": cambiar el color de nivel bajo","的剩余量低时颜色改变","의 잔량이 적을 때 색 바꾸기"),["bar.fill"])
             };
             if(Issue.Kind==DccAccessibilityIssueKind.LowGauge){
                 // 青、橙、黄、白、赤紫のうち、ふだんの色と一番見分けやすい色を使う。
@@ -190,7 +191,7 @@ public static partial class DccAccessibilityAuditor{
                 return;
             }
             DccFileLog.BeforeWrite(Path.Combine(this.GameDirectory,this.Look));
-            if(!this.Editor!.Document.Save()){throw new InvalidOperationException($"「{this.Look}」が、調べた後に別の所で変わりました。もう一度調べてください。");}
+            if(!this.Editor!.Document.Save()){throw new InvalidOperationException(T($"「{this.Look}」が、調べた後に別の所で変わりました。もう一度調べてください。",$"“{this.Look}” was changed elsewhere after the check. Check again.",$"«{this.Look}» se cambió en otro sitio después de la revisión. Vuelve a revisar.",$"“{this.Look}”在检查后被别处修改。请重新检查。",$"‘{this.Look}’이(가) 확인 뒤에 다른 곳에서 바뀌었습니다. 다시 확인하세요."));}
         }
     }
 }

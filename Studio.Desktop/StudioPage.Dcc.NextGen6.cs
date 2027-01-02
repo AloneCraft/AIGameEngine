@@ -3,6 +3,7 @@ using AIGameEngine.Authoring.Dcc;
 using Microsoft.UI.Xaml.Automation;
 using Microsoft.UI.Xaml.Controls.Primitives;
 using SkiaSharp;
+using static AIGameEngine.Contracts.UiText;
 
 namespace AIGameEngine.Studio;
 
@@ -44,12 +45,12 @@ internal sealed partial class DccNextGenSuitePane:UserControl{
         this.A11yPane=A11yPane;
 
         var Meta=new (string Icon,string Label)[]{
-            ("flow","クエスト"),
-            ("target","ボス"),
-            ("floor","動線"),
-            ("video","カメラワーク"),
-            ("spark","植物"),
-            ("eye","アクセシビリティ")
+            ("flow",T("クエスト","Quest","Misión","任务","퀘스트")),
+            ("target",T("ボス","Boss","Jefe","首领","보스")),
+            ("floor",T("動線","Flow","Flujo","动线","동선")),
+            ("video",T("カメラワーク","Camera work","Cámara","运镜","카메라워크")),
+            ("spark",T("植物","Plants","Plantas","植物","식물")),
+            ("eye",T("アクセシビリティ","Accessibility","Accesibilidad","无障碍","접근성"))
         };
 
         var TopBar=new StackPanel{Orientation=Orientation.Horizontal,Spacing=UiScale.Gap};
@@ -63,7 +64,7 @@ internal sealed partial class DccNextGenSuitePane:UserControl{
             this.Tabs[I]=Btn;
             TopBar.Children.Add(Btn);
         }
-        TopBar.Children.Add(Ui.PrimaryButton("save","Assets保存",this.SaveCurrent));
+        TopBar.Children.Add(Ui.PrimaryButton("save",T("Assets保存","Save to Assets","Guardar en Assets","保存到 Assets","Assets 저장"),this.SaveCurrent));
 
         var Body=new Grid{ColumnSpacing=UiScale.Gap};
         Body.ColumnDefinitions.Add(new(){Width=new GridLength(1,GridUnitType.Star)});
@@ -110,7 +111,7 @@ internal sealed partial class DccNextGenSuitePane:UserControl{
             case 3: this.SaveCameraRecipe(); return;
             case 4: this.SaveFoliageRecipe(Place:false); return;
             default:
-                this.SummaryText.Text="見やすさの検査に、保存する物はありません。「直し方の案を見る」から直すと、ゲームのファイルに書きます。";
+                this.SummaryText.Text=T("見やすさの検査に、保存する物はありません。「直し方の案を見る」から直すと、ゲームのファイルに書きます。","The accessibility check has nothing to save. Fixing via “See suggested fixes” writes to the game files.","La revisión de accesibilidad no tiene nada que guardar. Al corregir desde las propuestas se escribe en los archivos del juego.","无障碍检查没有要保存的内容。通过“查看修改方案”修改时会写入游戏文件。","보기 편함 검사에는 저장할 것이 없습니다. “고치는 안 보기”에서 고치면 게임 파일에 씁니다.");
                 return;
         }
     }
@@ -123,7 +124,7 @@ internal sealed partial class DccNextGenSuitePane:UserControl{
             case 2: this.BuildFlowUi(); break;
             case 3: this.BuildCameraUi(); break;
             case 4: this.BuildFoliageUi(); break;
-            default: this.SummaryText.Text="ゲームの実際の画面と操作を調べます。"; break;
+            default: this.SummaryText.Text=T("ゲームの実際の画面と操作を調べます。","Examines the game's actual screens and controls.","Revisa las pantallas y controles reales del juego.","检查游戏的实际画面和操作。","게임의 실제 화면과 조작을 조사합니다."); break;
         }
         this.RenderActive();
     }

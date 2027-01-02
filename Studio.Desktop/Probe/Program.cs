@@ -146,6 +146,14 @@ internal static class Program{
                 .UseHeadless(Host=>Host.WithSize(1700,950)).Build().Run();
             return Environment.ExitCode;
         }
+        // 同じ演出を 2 か所に置き、役の相手を替える。--sequencer-cast=<結果を書くファイル>
+        const string SequencerCastOption="--sequencer-cast=";
+        if(Args.FirstOrDefault(Arg=>Arg.StartsWith(SequencerCastOption,StringComparison.Ordinal)) is {} SequencerCast){
+            SequencerCastProbe.Prepare(Options.Games);
+            UnoPlatformHostBuilder.Create().App(()=>new SequencerCastProbe(Options,Output,SequencerCast[SequencerCastOption.Length..]))
+                .UseHeadless(Host=>Host.WithSize(1700,950)).Build().Run();
+            return Environment.ExitCode;
+        }
         // 「ゲームと同じ表示」を確かめる。シーンを一時的に書き換えてビルドするので、試験用のゲームを渡す。最後に元へ戻す。
         // 表示の試験（--studio-game-view=）、その中のドラッグだけの短い試験（--studio-game-drag=）、時間のかかるビルドの試験（--studio-game-build=）、その中の「実行」だけの短い試験（--studio-game-run=）、ブラウザーでの「実行」の試験（--studio-browser-run=）を分ける。同じゲームで同時には動かさない。
         const string ViewOption="--studio-game-view=",DragOption="--studio-game-drag=",ViewBuildOption="--studio-game-build=",RunOption="--studio-game-run=",BrowserOption="--studio-browser-run=";
@@ -204,6 +212,13 @@ internal static class Program{
                 UnoPlatformHostBuilder.Create().App(()=>new OutsideWindowProbe(Options,Output,Native:false))
                     .UseHeadless(Host=>Host.WithSize(1280,800)).Build().Run();
             }
+            return Environment.ExitCode;
+        }
+        // 表示言語を切り替えて画面を撮る。
+        if(Args.Contains("--studio-language")){
+            UiConsistencyExploratoryProbe.Prepare(Options.Games);
+            UnoPlatformHostBuilder.Create().App(()=>new LanguageMenuProbe(Options,Output))
+                .UseHeadless(Host=>Host.WithSize(1280,800)).Build().Run();
             return Environment.ExitCode;
         }
         // 窓の並びを選ぶ、戻す、名前を付けて残す。

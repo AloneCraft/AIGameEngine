@@ -1,6 +1,7 @@
 using System.Diagnostics;
 using System.Globalization;
 using Windows.Foundation;
+using static AIGameEngine.Contracts.UiText;
 
 namespace AIGameEngine.Studio;
 
@@ -36,7 +37,7 @@ internal static class UiPreviewRunner{
         if(Built!=EngineRoot||!File.Exists(Tool)){
             var Build=await Run("dotnet",EngineRoot,["build","tools/UiPreview/UiPreview.csproj","-nodeReuse:false","--nologo"],[],Token);
             var Errors=Build.Where(static Line=>Line.Contains("error ",StringComparison.Ordinal)).Take(5).ToArray();
-            if(Errors.Length>0||!File.Exists(Tool)){return new("",[],["絵を撮る道具を作れませんでした。",..Errors]);}
+            if(Errors.Length>0||!File.Exists(Tool)){return new("",[],[T("絵を撮る道具を作れませんでした。","Could not build the capture tool.","No se pudo crear la herramienta de captura.","无法生成截图工具。","촬영 도구를 만들지 못했습니다."),..Errors]);}
             Built=EngineRoot;
         }
         Directory.CreateDirectory(Folder);
@@ -84,7 +85,7 @@ internal static class UiPreviewRunner{
             if(Played.Count>0){return new(Played[^1],Parts,Messages){Frames=Played};}
         }
         if(!File.Exists(Picture)){
-            Messages.Add("絵を撮れませんでした。"+Lines.FirstOrDefault(static Line=>Line.Contains("Exception",StringComparison.Ordinal)));
+            Messages.Add(T("絵を撮れませんでした。","Could not capture. ","No se pudo capturar. ","无法截图。","촬영하지 못했습니다. ")+Lines.FirstOrDefault(static Line=>Line.Contains("Exception",StringComparison.Ordinal)));
             return new("",Parts,Messages);
         }
         return new(Picture,Parts,Messages);
@@ -96,7 +97,7 @@ internal static class UiPreviewRunner{
             StandardOutputEncoding=System.Text.Encoding.UTF8,StandardErrorEncoding=System.Text.Encoding.UTF8,
         };
         foreach(var (Name,Value) in Environment){Start.Environment[Name]=Value;}
-        using var Child=Process.Start(Start)??throw new InvalidOperationException(Program+" を起動できません。");
+        using var Child=Process.Start(Start)??throw new InvalidOperationException(Program+T(" を起動できません。","Cannot start {0}.","No se puede iniciar {0}.","无法启动 {0}。","{0}을(를) 실행할 수 없습니다."));
         var Out=Child.StandardOutput.ReadToEndAsync(Token);
         var Errors=Child.StandardError.ReadToEndAsync(Token);
         using var Limit=CancellationTokenSource.CreateLinkedTokenSource(Token);

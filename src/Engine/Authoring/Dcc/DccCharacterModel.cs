@@ -2,6 +2,7 @@ using System.Numerics;
 using AIGameEngine.Import.Gltf;
 using SharpGLTF.Schema2;
 using SharpGLTF.Validation;
+using static AIGameEngine.Contracts.UiText;
 
 namespace AIGameEngine.Authoring.Dcc;
 
@@ -78,13 +79,13 @@ public sealed class DccCharacterModel{
             Context.Validation=ValidationMode.Skip;
             return Context.ReadSchema2("model.glb");
         }catch(Exception Failure)when(!global::AIGameEngine.Contracts.ExceptionGuard.IsFatal(Failure)){
-            throw new InvalidDataException("モデルを読めません: "+Failure.Message,Failure);
+            throw new InvalidDataException(T("モデルを読めません: ","Cannot read the model: ","No se puede leer el modelo: ","无法读取模型：","모델을 읽을 수 없습니다: ")+Failure.Message,Failure);
         }
     }
 
     /// <summary>形のある節を、場面の中の置き方と一緒に並べる。</summary>
     internal static IEnumerable<Node> MeshNodes(ModelRoot Root){
-        var Scene=Root.DefaultScene??throw new InvalidDataException("モデルに、表示する場面がありません。");
+        var Scene=Root.DefaultScene??throw new InvalidDataException(T("モデルに、表示する場面がありません。","The model has no scene to display.","El modelo no tiene ninguna escena que mostrar.","模型中没有要显示的场景。","모델에 표시할 장면이 없습니다."));
         return Node.Flatten(Scene).Where(static Node=>Node.Mesh!=null);
     }
 
@@ -92,7 +93,7 @@ public sealed class DccCharacterModel{
         var Root=ReadRoot(Bytes,Folder);
         var Nodes=MeshNodes(Root).ToArray();
         var Skins=Nodes.Select(static Node=>Node.Skin).Where(static Skin=>Skin!=null).Distinct().ToArray();
-        if(Skins.Length>1){throw new InvalidDataException("骨組みが 2 つ以上あります。1 体だけの GLB を選んでください。");}
+        if(Skins.Length>1){throw new InvalidDataException(T("骨組みが 2 つ以上あります。1 体だけの GLB を選んでください。","There are two or more skeletons. Choose a GLB with a single figure.","Hay dos o más esqueletos. Elige un GLB con una sola figura.","骨架有两个以上。请选择只含一个角色的 GLB。","뼈대가 2개 이상입니다. 한 몸만 있는 GLB를 선택하세요."));}
         var (Skeleton,Places)=Skins.Length==1?ReadSkeleton(Skins[0]!):(null,[]);
         var Parts=new List<DccCharacterPart>();
         foreach(var Node in Nodes){
@@ -118,7 +119,7 @@ public sealed class DccCharacterModel{
                 });
             }
         }
-        if(Parts.Count==0){throw new InvalidDataException("モデルに、三角形の形がありません。");}
+        if(Parts.Count==0){throw new InvalidDataException(T("モデルに、三角形の形がありません。","The model has no triangle geometry.","El modelo no tiene geometría de triángulos.","模型中没有三角形形状。","모델에 삼각형 형태가 없습니다."));}
         var Shown=Parts.SelectMany(static Part=>Part.Positions);
         if(Skeleton!=null){
             var Palette=Skeleton.Palette(Skeleton.RestModel());
@@ -166,7 +167,7 @@ public sealed class DccCharacterModel{
     private static (int[] Joints,float[] Weights) ReadWeights(MeshPrimitive Primitive,int Count,int[] Places){
         var Joints=Primitive.GetVertexAccessor("JOINTS_0")?.AsVector4Array();
         var Weights=Primitive.GetVertexAccessor("WEIGHTS_0")?.AsVector4Array();
-        if(Joints==null||Weights==null){throw new InvalidDataException("骨付きの形に、骨の重みがありません。");}
+        if(Joints==null||Weights==null){throw new InvalidDataException(T("骨付きの形に、骨の重みがありません。","The skinned shape has no bone weights.","La forma con huesos no tiene pesos de huesos.","带骨骼的形状没有骨骼权重。","뼈가 있는 형태에 뼈 가중치가 없습니다."));}
         var Result=(Joints:new int[Count*4],Weights:new float[Count*4]);
         for(var Vertex=0;Vertex<Count;Vertex++){
             for(var Slot=0;Slot<4;Slot++){
@@ -194,7 +195,7 @@ public sealed class DccCharacterModel{
             var Joint=Joints[Order[Place]];
             Result.Names[Place]=Joint.Name??$"joint{Order[Place]}";
             Result.Parents[Place]=Joint.VisualParent is {} Parent&&Numbers.TryGetValue(Parent,out var Number)?Places[Number]:-1;
-            if(!Matrix4x4.Decompose(Joint.LocalMatrix,out var Scale,out var Rotation,out var Translation)){throw new InvalidDataException("骨「"+Joint.Name+"」の置き方を読めません。");}
+            if(!Matrix4x4.Decompose(Joint.LocalMatrix,out var Scale,out var Rotation,out var Translation)){throw new InvalidDataException(T("骨「","Cannot read the placement of bone “","No se puede leer la colocación del hueso “","无法读取骨骼“","뼈 '")+Joint.Name+T("」の置き方を読めません。","”.","”.","”的放置方式。","'의 배치를 읽을 수 없습니다."));}
             Result.Translations[Place]=GltfAxisConversion.ConvertVector(Translation);
             Result.Rotations[Place]=GltfAxisConversion.ConvertRotation(Rotation);
             Result.Scales[Place]=Scale;

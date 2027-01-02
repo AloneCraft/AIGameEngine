@@ -3,6 +3,7 @@ using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
 using System.Text.RegularExpressions;
+using static AIGameEngine.Contracts.UiText;
 
 namespace AIGameEngine.Authoring.Dcc;
 
@@ -31,10 +32,10 @@ public static class DccAssetTrash{
     public static DccTrashBatch MoveUnused(string GameDirectory,IReadOnlyList<string> RelativePaths){
         ArgumentException.ThrowIfNullOrWhiteSpace(GameDirectory);
         ArgumentNullException.ThrowIfNull(RelativePaths);
-        if(RelativePaths.Count==0){throw new InvalidOperationException("移す素材を選んでください。");}
+        if(RelativePaths.Count==0){throw new InvalidOperationException(T("移す素材を選んでください。","Select the assets to move.","Selecciona los recursos que quieres mover.","请选择要移动的资源。","옮길 에셋을 선택하세요."));}
         var Unused=new HashSet<string>(DccAssetDependencyAnalyzer.Scan(GameDirectory).UnusedAssets,StringComparer.OrdinalIgnoreCase);
         foreach(var Path_ in RelativePaths){
-            if(!Unused.Contains(Path_)){throw new InvalidOperationException($"「{Path_}」は未使用ではありません。調べ直してください。何も移していません。");}
+            if(!Unused.Contains(Path_)){throw new InvalidOperationException(T($"「{Path_}」は未使用ではありません。調べ直してください。何も移していません。",$"“{Path_}” is not unused. Inspect again. Nothing was moved.",$"“{Path_}” no está sin usar. Vuelve a analizar. No se movió nada.",$"“{Path_}”并非未使用。请重新检查。未移动任何内容。",$"'{Path_}'은(는) 미사용이 아닙니다. 다시 조사하세요. 아무것도 옮기지 않았습니다."));}
         }
         // 付属のファイルは、元の素材と離さない
         var Files=RelativePaths.Concat(Unused.Where(Item=>DccAssetDependencyAnalyzer.OwnerOf(Item) is {} Owner&&RelativePaths.Contains(Owner,StringComparer.OrdinalIgnoreCase)))
@@ -101,13 +102,13 @@ public static class DccAssetTrash{
         }
         // 前の版は、日時で分けず、記録も残さなかった
         var Old=Directory.Exists(Path.Combine(Root,"Assets"))?Directory.EnumerateFiles(Path.Combine(Root,"Assets"),"*",SearchOption.AllDirectories).Select(Item=>new DccTrashFile(Path.GetRelativePath(Root,Item).Replace('\\','/'))).ToArray():[];
-        if(Old.Length>0){Result.Add(new("","","前の版が移した素材（記録なし）",Old));}
+        if(Old.Length>0){Result.Add(new("","",T("前の版が移した素材（記録なし）","Assets moved by an earlier version (no record)","Recursos movidos por una versión anterior (sin registro)","旧版本移动的资源（无记录）","이전 버전이 옮긴 에셋(기록 없음)"),Old));}
         return Result;
     }
 
     /// <summary>退避した物を、元の場所へ戻す。</summary>
     public static DccTrashRestoreResult Restore(string GameDirectory,string BatchId){
-        var Batch=List(GameDirectory).FirstOrDefault(Item=>Item.Id==BatchId)??throw new InvalidOperationException("その退避は見つかりません。");
+        var Batch=List(GameDirectory).FirstOrDefault(Item=>Item.Id==BatchId)??throw new InvalidOperationException(T("その退避は見つかりません。","That stashed batch was not found.","No se encontró ese lote apartado.","找不到该暂存项。","해당 보관 항목을 찾을 수 없습니다."));
         var Folder=Path.Combine(GameDirectory,FolderName,BatchId);
         var Restored=new List<string>();
         var Kept=new List<string>();
@@ -115,12 +116,12 @@ public static class DccAssetTrash{
             var (From,To)=(Path.Combine(Folder,Item.Path),Path.Combine(GameDirectory,Item.Path));
             if(Item.After.Length>0&&File.Exists(To)){
                 if(Stamp(File.ReadAllBytes(To))!=Item.After){
-                    Kept.Add(Item.Path+"：直した後に、また書き換えてある");
+                    Kept.Add(Item.Path+T("：直した後に、また書き換えてある",": changed again after it was fixed",": se volvió a modificar después de corregirlo","：修复后又被改写",": 고친 뒤에 다시 수정됨"));
                     continue;
                 }
                 File.Move(From,To,overwrite:true);
             }else if(File.Exists(To)){
-                Kept.Add(Item.Path+"：元の場所に、別のファイルがある");
+                Kept.Add(Item.Path+T("：元の場所に、別のファイルがある",": another file is at the original location",": hay otro archivo en la ubicación original","：原位置有其他文件",": 원래 위치에 다른 파일이 있음"));
                 continue;
             }else{
                 Directory.CreateDirectory(Path.GetDirectoryName(To)!);
@@ -129,8 +130,8 @@ public static class DccAssetTrash{
             Restored.Add(Item.Path);
         }
         if(Kept.Count==0){RemoveEmpty(Folder,IsOld:BatchId.Length==0);}
-        var Summary=$"{Restored.Count} 個を元へ戻しました。";
-        if(Kept.Count>0){Summary+=$"{Kept.Count} 個は退避に残しました（{Kept[0]}）。";}
+        var Summary=T($"{Restored.Count} 個を元へ戻しました。",$"Restored {Restored.Count} items.",$"Se restauraron {Restored.Count} elementos.",$"已还原 {Restored.Count} 个。",$"{Restored.Count}개를 되돌렸습니다.");
+        if(Kept.Count>0){Summary+=T($"{Kept.Count} 個は退避に残しました（{Kept[0]}）。",$"{Kept.Count} items remain stashed ({Kept[0]}).",$"{Kept.Count} elementos siguen apartados ({Kept[0]}).",$"{Kept.Count} 个仍保留在暂存中（{Kept[0]}）。",$"{Kept.Count}개는 보관에 남겼습니다({Kept[0]}).");}
         return new(Restored,Kept,Summary);
     }
 

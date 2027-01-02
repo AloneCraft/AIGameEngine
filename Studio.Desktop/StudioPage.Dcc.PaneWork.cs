@@ -1,4 +1,5 @@
 using Microsoft.UI.Xaml.Controls.Primitives;
+using static AIGameEngine.Contracts.UiText;
 
 namespace AIGameEngine.Studio;
 
@@ -58,8 +59,8 @@ internal static class DccPicker{
     private const int MostShown=60;
 
     internal static void Show(FrameworkElement Anchor,string Label,string Icon,IReadOnlyList<(string Text,string Note,string Value)> Items,Action<string> Notify,Action<string> Choose){
-        var Search=new TextBox{PlaceholderText="絞る文字",MinWidth=UiScale.Size(300)};
-        Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(Search,Label+"を絞る文字");
+        var Search=new TextBox{PlaceholderText=T("絞る文字","Filter text","Filtrar","筛选文字","거를 글자"),MinWidth=UiScale.Size(300)};
+        Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(Search,T(Label+"を絞る文字","Filter "+Label,"Filtrar "+Label,"筛选"+Label,Label+" 거를 글자"));
         var Rows=new StackPanel{Spacing=UiScale.Gap};
         var Panel=new StackPanel{Spacing=UiScale.Gap};
         Panel.Children.Add(Ui.Text(Label,Quiet:true));
@@ -78,8 +79,8 @@ internal static class DccPicker{
                 if(Item.Note.Length>0){ToolTipService.SetToolTip(Made,Item.Note);}
                 Rows.Children.Add(Made);
             }
-            if(Found.Length>MostShown){Rows.Children.Add(DccPaneParts.Note($"ほかに {Found.Length-MostShown} 個あります。文字を打って絞ってください。"));}
-            if(Found.Length==0){Rows.Children.Add(DccPaneParts.Note("当てはまる物がありません。"));}
+            if(Found.Length>MostShown){Rows.Children.Add(DccPaneParts.Note(T($"ほかに {Found.Length-MostShown} 個あります。文字を打って絞ってください。",$"{Found.Length-MostShown} more. Type to filter.",$"{Found.Length-MostShown} más. Escriba para filtrar.",$"还有 {Found.Length-MostShown} 个。请输入文字筛选。",$"{Found.Length-MostShown}개 더 있습니다. 글자를 쳐서 좁히세요.")));}
+            if(Found.Length==0){Rows.Children.Add(DccPaneParts.Note(T("当てはまる物がありません。","Nothing matches.","No hay coincidencias.","没有符合的项目。","해당하는 것이 없습니다.")));}
         }
         Search.TextChanged+=(_,_)=>Fill();
         Fill();

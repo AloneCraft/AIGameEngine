@@ -2,6 +2,7 @@ using System.Text;
 using System.Text.RegularExpressions;
 using System.Xml;
 using System.Xml.Linq;
+using static AIGameEngine.Contracts.UiText;
 
 namespace AIGameEngine.Authoring.Dcc;
 
@@ -86,7 +87,7 @@ public static partial class DccAssetBridge{
             if(string.Equals(Path.GetFullPath(Other),Own,StringComparison.OrdinalIgnoreCase)){continue;}
             var Taken=DeclaredType.Matches(File.ReadAllText(Other)).Select(static Match=>Match.Groups[1].Value).FirstOrDefault(Types.Contains);
             if(Taken==null){continue;}
-            throw new InvalidOperationException($"「{Path.GetFileName(Other)}」が同じ型 {Taken} を使っています。別の名前で保存してください。");
+            throw new InvalidOperationException(T($"「{Path.GetFileName(Other)}」が同じ型 {Taken} を使っています。別の名前で保存してください。",$"“{Path.GetFileName(Other)}” uses the same type {Taken}. Save with a different name.",$"“{Path.GetFileName(Other)}” usa el mismo tipo {Taken}. Guarda con otro nombre.",$"“{Path.GetFileName(Other)}”使用了相同的类型 {Taken}。请用其他名称保存。",$"'{Path.GetFileName(Other)}'이(가) 같은 타입 {Taken}을(를) 사용합니다. 다른 이름으로 저장하세요."));
         }
     }
 
@@ -96,7 +97,7 @@ public static partial class DccAssetBridge{
         if(!File.Exists(Project)){return;}
         XDocument Xml;
         try{Xml=XDocument.Load(Project,LoadOptions.PreserveWhitespace);}
-        catch(XmlException Error){throw new InvalidOperationException($"「{Path.GetFileName(Project)}」を読めないため、{Plugin} を使えるようにできません。{Error.Message}",Error);}
+        catch(XmlException Error){throw new InvalidOperationException(T($"「{Path.GetFileName(Project)}」を読めないため、{Plugin} を使えるようにできません。{Error.Message}",$"Cannot read “{Path.GetFileName(Project)}”, so {Plugin} cannot be enabled. {Error.Message}",$"No se puede leer “{Path.GetFileName(Project)}”, así que no se puede habilitar {Plugin}. {Error.Message}",$"无法读取“{Path.GetFileName(Project)}”，因此不能启用 {Plugin}。{Error.Message}",$"'{Path.GetFileName(Project)}'을(를) 읽을 수 없어 {Plugin}을(를) 사용할 수 있게 하지 못합니다. {Error.Message}"),Error);}
         var Named=Xml.Descendants().FirstOrDefault(static Node=>Node.Name.LocalName=="CgePlugins"&&Node.Attribute("Condition")==null&&Node.Parent?.Attribute("Condition")==null);
         if(Named!=null){
             var Names=Named.Value.Split(';',StringSplitOptions.RemoveEmptyEntries|StringSplitOptions.TrimEntries);
@@ -104,7 +105,7 @@ public static partial class DccAssetBridge{
             Named.Value=string.Join(';',Names.Append(Plugin));
         }else{
             var Group=Xml.Descendants().FirstOrDefault(static Node=>Node.Name.LocalName=="PropertyGroup"&&Node.Attribute("Condition")==null)
-                ??throw new InvalidOperationException($"「{Path.GetFileName(Project)}」に設定を足す場所がないため、{Plugin} を使えるようにできません。");
+                ??throw new InvalidOperationException(T($"「{Path.GetFileName(Project)}」に設定を足す場所がないため、{Plugin} を使えるようにできません。",$"“{Path.GetFileName(Project)}” has no place to add settings, so {Plugin} cannot be enabled.",$"“{Path.GetFileName(Project)}” no tiene dónde añadir ajustes, así que no se puede habilitar {Plugin}.",$"“{Path.GetFileName(Project)}”中没有可添加设置的位置，因此不能启用 {Plugin}。",$"'{Path.GetFileName(Project)}'에 설정을 추가할 곳이 없어 {Plugin}을(를) 사용할 수 있게 하지 못합니다."));
             Group.AddFirst(new XText("\n    "),new XElement(Group.Name.Namespace+"CgePlugins",Plugin));
         }
         using var Writer=XmlWriter.Create(Project,new XmlWriterSettings{OmitXmlDeclaration=Xml.Declaration==null,Encoding=new UTF8Encoding(false),NewLineHandling=NewLineHandling.None});

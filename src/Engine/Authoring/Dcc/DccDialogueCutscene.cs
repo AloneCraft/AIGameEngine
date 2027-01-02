@@ -1,4 +1,5 @@
 using System.Text.Json;
+using static AIGameEngine.Contracts.UiText;
 
 namespace AIGameEngine.Authoring.Dcc;
 
@@ -33,7 +34,7 @@ public sealed class DccDialogueScript{
     public static DccDialogueScript ReadJson(string Json){
         var Script=JsonSerializer.Deserialize(Json,DccRecipeJsonContext.Default.DccDialogueScript);
         if(Script is null||string.IsNullOrWhiteSpace(Script.Title)){
-            throw new InvalidDataException("会話の台本の編集データではありません。");
+            throw new InvalidDataException(T("会話の台本の編集データではありません。","This is not conversation script edit data.","No son datos de edición de un guion de conversación.","不是对话台本的编辑数据。","대화 대본 편집 데이터가 아닙니다."));
         }
         return Script;
     }
@@ -55,7 +56,7 @@ public sealed class DccDialogueScript{
                 new DccDialogueLine{Speaker="賢者",TextJa="頼もしいな。では、旅立ちの準備をしよう。",TextEn="Reassuring. Then let us prepare to depart.",Emotion=DccDialogueEmotion.Joy,DurationSeconds=1.6f,VoicePitchHz=190f}
             ]
         },
-        _=>throw new ArgumentException($"会話の見本「{Preset}」はありません。hero_sage か boss_confront を指定してください。",nameof(Preset))
+        _=>throw new ArgumentException(T($"会話の見本「{Preset}」はありません。hero_sage か boss_confront を指定してください。",$"There is no conversation sample “{Preset}”. Specify hero_sage or boss_confront.",$"No existe la muestra de conversación “{Preset}”. Indica hero_sage o boss_confront.",$"没有对话示例“{Preset}”。请指定 hero_sage 或 boss_confront。",$"대화 견본 '{Preset}'은(는) 없습니다. hero_sage 또는 boss_confront를 지정하세요."),nameof(Preset))
     };
 }
 

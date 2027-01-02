@@ -1,3 +1,5 @@
+using static AIGameEngine.Contracts.UiText;
+
 namespace AIGameEngine.Authoring.Dcc;
 
 public sealed record DccRenderedMusic(float[] MonoPcm,int SampleRate,int BarCount,DccAiEarReport Report){
@@ -24,7 +26,7 @@ public static class DccMusicRenderer{
 
     public static DccRenderedMusic Render(DccMusicMap Map,int SampleRate=DccAudioSynthEngine.DefaultSampleRate){
         ArgumentNullException.ThrowIfNull(Map);
-        if(Map.Notes.Count==0){throw new InvalidOperationException("音符がありません。ピアノロールに音符を置いてください。");}
+        if(Map.Notes.Count==0){throw new InvalidOperationException(T("音符がありません。ピアノロールに音符を置いてください。","There are no notes. Place notes in the piano roll.","No hay notas. Coloca notas en el piano roll.","没有音符。请在钢琴卷帘中放置音符。","음표가 없습니다. 피아노 롤에 음표를 놓으세요."));}
         var Bars=BarCount(Map);
         var Instrument=new DccInstrument(Map.Wave,0.006f,0.14f,0.5f,0.16f,Map.BrightnessHz);
         var Mix=NewLoop(Map.Bpm,Bars*SixteenthsPerBar(Map),SampleRate);

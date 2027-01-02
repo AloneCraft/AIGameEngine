@@ -7,6 +7,7 @@ using Microsoft.UI.Xaml.Shapes;
 using Windows.Foundation;
 using Windows.System;
 using Windows.UI.Core;
+using static AIGameEngine.Contracts.UiText;
 
 namespace AIGameEngine.Studio;
 
@@ -14,7 +15,7 @@ namespace AIGameEngine.Studio;
 /// 行動のグラフを、カードと線で見せて編集する。C# の読み書きの決まりは <see cref="BehaviorGraphEditing"/> が持つので、ここは見せ方と入力だけ。
 /// </summary>
 internal sealed partial class BehaviorGraphPane:UserControl{
-    private const string Loose="（つながない）";
+    private static string Loose=>T("（つながない）","(not connected)","(sin conectar)","（不连接）","(연결 안 함)");
     private const double Margin_=40,DragStart=4;
     private const int Grid_=10;
     private static readonly Dictionary<string,string> Icons=new(){
@@ -38,7 +39,7 @@ internal sealed partial class BehaviorGraphPane:UserControl{
     private sealed class Card(string Node):ContentControl{
         internal readonly string Node=Node;
         internal readonly Border Frame=new(){BorderThickness=new Thickness(1),Padding=new Thickness(1)};
-        internal readonly TextBlock Running=new(){Text="実行中",Foreground=Ui.Brush("UiWarn"),Visibility=Visibility.Collapsed};
+        internal readonly TextBlock Running=new(){Text=T("実行中","Running","En curso","运行中","실행 중"),Foreground=Ui.Brush("UiWarn"),Visibility=Visibility.Collapsed};
         internal string Label="";
         internal Ellipse? Port;
     }
@@ -75,14 +76,14 @@ internal sealed partial class BehaviorGraphPane:UserControl{
     internal Func<BehaviorTypeNames> FindTypes=static()=>new([],[]);
 
     internal BehaviorGraphPane(){
-        AutomationProperties.SetName(this.Graphs,"編集するグラフ");
-        AutomationProperties.SetName(this.Entities,"動きを見る物");
-        AutomationProperties.SetName(this.Board,"行動のグラフ");
-        ToolTipService.SetToolTip(this.Entities,"動きを見る物");
-        AutomationProperties.SetName(this.Message,"グラフの知らせ");
+        AutomationProperties.SetName(this.Graphs,T("編集するグラフ","Graph to edit","Grafo a editar","要编辑的图","편집할 그래프"));
+        AutomationProperties.SetName(this.Entities,T("動きを見る物","Object to watch","Objeto observado","观察对象","동작을 볼 물체"));
+        AutomationProperties.SetName(this.Board,T("行動のグラフ","Behavior graph","Grafo de comportamiento","行为图","행동 그래프"));
+        ToolTipService.SetToolTip(this.Entities,T("動きを見る物","Object to watch","Objeto observado","观察对象","동작을 볼 물체"));
+        AutomationProperties.SetName(this.Message,T("グラフの知らせ","Graph message","Aviso del grafo","图的提示","그래프 알림"));
         AutomationProperties.SetLiveSetting(this.Message,Microsoft.UI.Xaml.Automation.Peers.AutomationLiveSetting.Polite);
-        this.UndoButton=Ui.IconButton("undo","元に戻す（Ctrl+Z）",()=>this.Run(static Editing=>Editing.Undo()));
-        this.RedoButton=Ui.IconButton("redo","やり直す（Ctrl+Y）",()=>this.Run(static Editing=>Editing.Redo()));
+        this.UndoButton=Ui.IconButton("undo",T("元に戻す（Ctrl+Z）","Undo (Ctrl+Z)","Deshacer (Ctrl+Z)","撤销（Ctrl+Z）","실행 취소(Ctrl+Z)"),()=>this.Run(static Editing=>Editing.Undo()));
+        this.RedoButton=Ui.IconButton("redo",T("やり直す（Ctrl+Y）","Redo (Ctrl+Y)","Rehacer (Ctrl+Y)","重做（Ctrl+Y）","다시 실행(Ctrl+Y)"),()=>this.Run(static Editing=>Editing.Redo()));
 
         // 12 個のノード種類をカテゴリ別のフラットメニューに集約し、2 段目パレットをなくしてキャンバスを広げる。
         var Menu=new StackPanel{Spacing=UiScale.Gap,MinWidth=UiScale.Size(220)};
@@ -96,18 +97,18 @@ internal sealed partial class BehaviorGraphPane:UserControl{
                     this.Add(Shape);
                 });
                 Item.Style=Ui.Style("UiMenuItem");
-                AutomationProperties.SetName(Item,"足す "+Shape.Label);
-                ToolTipService.SetToolTip(Item,$"{Shape.Label}（{Shape.Word}）を足す。選んだノードの下につなぐ");
+                AutomationProperties.SetName(Item,T("足す ","Add ","Añadir ","添加 ","추가: ")+Shape.Label);
+                ToolTipService.SetToolTip(Item,T($"{Shape.Label}（{Shape.Word}）を足す。選んだノードの下につなぐ",$"Add {Shape.Label} ({Shape.Word}) under the selected node",$"Añadir {Shape.Label} ({Shape.Word}) bajo el nodo seleccionado",$"添加{Shape.Label}（{Shape.Word}），连接到所选节点下",$"{Shape.Label}({Shape.Word}) 추가. 선택한 노드 아래에 연결"));
                 Menu.Children.Add(Item);
             }
         }
-        AddCategory("制御","Sequence","Selector","Parallel");
-        AddCategory("条件・装飾","Condition","Repeat","Invert","Cooldown","Timeout");
-        AddCategory("行動・値","Do","Wait","Set","Graph");
+        AddCategory(T("制御","Control","Control","控制","제어"),"Sequence","Selector","Parallel");
+        AddCategory(T("条件・装飾","Conditions / decorators","Condiciones / decoradores","条件·装饰","조건·장식"),"Condition","Repeat","Invert","Cooldown","Timeout");
+        AddCategory(T("行動・値","Actions / values","Acciones / valores","行动·值","행동·값"),"Do","Wait","Set","Graph");
 
-        this.AddNodeButton=Ui.PrimaryButton("plus","ノードを足す");
-        AutomationProperties.SetName(this.AddNodeButton,"ノードを足す");
-        ToolTipService.SetToolTip(this.AddNodeButton,"選んだノードの下に新しいノードを追加");
+        this.AddNodeButton=Ui.PrimaryButton("plus",T("ノードを足す","Add node","Añadir nodo","添加节点","노드 추가"));
+        AutomationProperties.SetName(this.AddNodeButton,T("ノードを足す","Add node","Añadir nodo","添加节点","노드 추가"));
+        ToolTipService.SetToolTip(this.AddNodeButton,T("選んだノードの下に新しいノードを追加","Add a new node under the selected node","Añadir un nodo bajo el seleccionado","在所选节点下添加新节点","선택한 노드 아래에 새 노드 추가"));
         this.AddNodeButton.Click+=(_,_)=>this.AddNodeFlyout.ShowAt(this.AddNodeButton);
 
         var Top=new Grid{ColumnSpacing=UiScale.Gap,Background=Ui.Brush("UiPanel"),Padding=new Thickness(1)};
@@ -202,7 +203,7 @@ internal sealed partial class BehaviorGraphPane:UserControl{
             if(First is null){
                 this.Asking=Shape;
                 this.ShowSide();
-                this.Say($"「{Shape.Label}」に要る値を、右の欄に書いてください。");
+                this.Say(T($"「{Shape.Label}」に要る値を、右の欄に書いてください。",$"Enter the values “{Shape.Label}” needs in the right panel.",$"Escriba a la derecha los valores que necesita «{Shape.Label}».",$"请在右侧栏填写“{Shape.Label}”所需的值。",$"‘{Shape.Label}’에 필요한 값을 오른쪽 칸에 입력하세요."));
                 return;
             }
             Values[Value.Key]=First;
@@ -288,7 +289,7 @@ internal sealed partial class BehaviorGraphPane:UserControl{
         (this.Board.Width,this.Board.Height)=(Right+Margin_,Bottom+Margin_);
     }
     private static string Summary(BehaviorNodeView Node){
-        if(Node.Shape is not {} Shape){return "読めない書き方";}
+        if(Node.Shape is not {} Shape){return T("読めない書き方","Unreadable syntax","Sintaxis ilegible","无法读取的写法","읽을 수 없는 문법");}
         string Value(string Key)=>Node.Values.GetValueOrDefault(Key,"");
         return Shape.Label+Shape.Word switch{
             "Set"=>$" {Value(BehaviorNodeShape.TargetKey)}={Value("Value")}",
@@ -298,7 +299,9 @@ internal sealed partial class BehaviorGraphPane:UserControl{
     private Card MakeCard(BehaviorNodeView Node){
         var Item=new Card(Node.Name){IsTabStop=true,Width=CardWidth,Height=CardHeight,HorizontalContentAlignment=HorizontalAlignment.Stretch,VerticalContentAlignment=VerticalAlignment.Stretch};
         var When=Node.Values.GetValueOrDefault(BehaviorNodeShape.WhenKey,"");
-        Item.Label=$"ノード {Node.Name} {Summary(Node)}{(When.Length>0?" 条件 "+When:"")}{string.Concat(Node.Problems.Select(static Problem=>(Problem.IsWarning?" 注意: ":" 間違い: ")+Problem.Text))}";
+        var Condition=When.Length>0?T(" 条件 "," Condition "," Condición "," 条件 "," 조건 ")+When:"";
+        var Problems=string.Concat(Node.Problems.Select(static Problem=>(Problem.IsWarning?T(" 注意: "," Warning: "," Aviso: "," 注意: "," 주의: "):T(" 間違い: "," Error: "," Error: "," 错误: "," 오류: "))+Problem.Text));
+        Item.Label=T($"ノード {Node.Name} {Summary(Node)}{Condition}{Problems}",$"Node {Node.Name} {Summary(Node)}{Condition}{Problems}",$"Nodo {Node.Name} {Summary(Node)}{Condition}{Problems}",$"节点 {Node.Name} {Summary(Node)}{Condition}{Problems}",$"노드 {Node.Name} {Summary(Node)}{Condition}{Problems}");
         AutomationProperties.SetName(Item,Item.Label);
         var Rows=new Grid();
         for(var Row=0;Row<3;Row++){Rows.RowDefinitions.Add(new(){Height=new(1,GridUnitType.Star)});}
@@ -315,7 +318,7 @@ internal sealed partial class BehaviorGraphPane:UserControl{
         Rows.Children.Add(InRow(Line(Summary(Node),Quiet:true),1));
         var Foot=new Grid{ColumnSpacing=UiScale.Gap};
         foreach(var Width in new[]{new GridLength(1,GridUnitType.Star),GridLength.Auto}){Foot.ColumnDefinitions.Add(new(){Width=Width});}
-        if(When.Length>0){Foot.Children.Add(Line("条件 "+When,Quiet:true));}
+        if(When.Length>0){Foot.Children.Add(Line(T("条件 ","Condition ","Condición ","条件 ","조건 ")+When,Quiet:true));}
         Foot.Children.Add(In(Item.Running,1));
         Rows.Children.Add(InRow(Foot,2));
         Item.Frame.Child=Rows;
@@ -323,7 +326,7 @@ internal sealed partial class BehaviorGraphPane:UserControl{
         Layer.Children.Add(Item.Frame);
         if(Node.Shape?.Children is BehaviorChildren.One or BehaviorChildren.Many){
             Item.Port=new(){Width=12,Height=12,Fill=Ui.Brush("UiVioletSoft"),HorizontalAlignment=HorizontalAlignment.Center,VerticalAlignment=VerticalAlignment.Bottom,Margin=new(0,0,0,-6)};
-            ToolTipService.SetToolTip(Item.Port,"ここから、子にするノードへ引く");
+            ToolTipService.SetToolTip(Item.Port,T("ここから、子にするノードへ引く","Drag from here to a node to make it a child","Arrastre desde aquí a un nodo para hacerlo hijo","从此处拖到节点使其成为子节点","여기서 끌어 자식으로 할 노드에 연결"));
             Layer.Children.Add(Item.Port);
         }
         Item.Content=Layer;
@@ -398,15 +401,15 @@ internal sealed partial class BehaviorGraphPane:UserControl{
         if(Graph.Find(this.Selected??"") is not {} Node){
             this.Head("flow",Graph.Name);
             this.ShowProblems(Graph.Problems);
-            foreach(var Part in Graph.Parts){this.Side.Children.Add(Ui.Line("cs",$"{Part.Name}：{Part.Type}",Part.Writes?"読み書き":"読む"));}
-            this.Side.Children.Add(Ui.Text("ノードを選ぶと、値を変えられます。下の丸から別のノードへ引くと、つながります。",Quiet:true));
+            foreach(var Part in Graph.Parts){this.Side.Children.Add(Ui.Line("cs",T($"{Part.Name}：{Part.Type}",$"{Part.Name}: {Part.Type}",$"{Part.Name}: {Part.Type}",$"{Part.Name}：{Part.Type}",$"{Part.Name}: {Part.Type}"),Part.Writes?T("読み書き","Read/write","Lee y escribe","读写","읽기/쓰기"):T("読む","Read","Lee","读","읽기")));}
+            this.Side.Children.Add(Ui.Text(T("ノードを選ぶと、値を変えられます。下の丸から別のノードへ引くと、つながります。","Select a node to change its values. Drag from the bottom circle to another node to connect.","Seleccione un nodo para cambiar valores. Arrastre del círculo inferior a otro nodo para conectar.","选择节点可修改值。从下方圆点拖到其他节点即可连接。","노드를 선택하면 값을 바꿀 수 있습니다. 아래 원에서 다른 노드로 끌면 연결됩니다."),Quiet:true));
             return;
         }
-        this.Head(Icons.GetValueOrDefault(Node.Word,"error"),Node.Shape is {} Known?$"{Known.Label}（{Known.Word}）":"読めない書き方");
+        this.Head(Icons.GetValueOrDefault(Node.Word,"error"),Node.Shape is {} Known?T($"{Known.Label}（{Known.Word}）",$"{Known.Label} ({Known.Word})",$"{Known.Label} ({Known.Word})",$"{Known.Label}（{Known.Word}）",$"{Known.Label}({Known.Word})"):T("読めない書き方","Unreadable syntax","Sintaxis ilegible","无法读取的写法","읽을 수 없는 문법"));
         this.ShowProblems(Node.Problems);
         var IsRoot=Node.Name==BehaviorGraphView.RootName;
         if(!IsRoot){
-            this.Text("名前","Name",Node.Name,"",New=>{
+            this.Text(T("名前","Name","Nombre","名称","이름"),"Name",Node.Name,"",New=>{
                 if(this.Run(Editing=>Editing.Rename(Graph.FullName,Node.Name,New))){this.Select(New);}
             });
             this.ShowParent(Graph,Node);
@@ -418,9 +421,9 @@ internal sealed partial class BehaviorGraphPane:UserControl{
                 this.Value(Value,Node.Values.GetValueOrDefault(Value.Key,""),New=>this.Run(Editing=>Editing.SetValue(Graph.FullName,Node.Name,Value.Key,New)));
             }
         }
-        if(Node.FormerNames.Count>0){this.Side.Children.Add(Ui.Text("前の名前："+string.Join("、",Node.FormerNames),Quiet:true));}
-        this.Side.Children.Add(Named(Ui.Button("code",$"コードを見る（{Node.Line} 行目）",()=>this.CodeWanted?.Invoke(Node)),"Code"));
-        if(!IsRoot){this.Side.Children.Add(Named(Ui.Button("trash","消す",this.DeleteSelected),"Delete"));}
+        if(Node.FormerNames.Count>0){this.Side.Children.Add(Ui.Text(T("前の名前：","Former names: ","Nombres anteriores: ","曾用名：","이전 이름: ")+string.Join(T("、",", ",", ","、",", "),Node.FormerNames),Quiet:true));}
+        this.Side.Children.Add(Named(Ui.Button("code",T($"コードを見る（{Node.Line} 行目）",$"View code (line {Node.Line})",$"Ver código (línea {Node.Line})",$"查看代码（第 {Node.Line} 行）",$"코드 보기({Node.Line}행)"),()=>this.CodeWanted?.Invoke(Node)),"Code"));
+        if(!IsRoot){this.Side.Children.Add(Named(Ui.Button("trash",T("消す","Delete","Borrar","删除","삭제"),this.DeleteSelected),"Delete"));}
     }
     private static T Named<T>(T Item,string Key) where T:FrameworkElement{
         Item.Tag=Key;
@@ -445,13 +448,13 @@ internal sealed partial class BehaviorGraphPane:UserControl{
         var Parent=Graph.ParentOf(Node.Name);
         var Below=Family(Graph,Node.Name);
         var Choices=Graph.Nodes.Where(Item=>Item.Shape?.Children is BehaviorChildren.One or BehaviorChildren.Many&&!Below.Contains(Item.Name)).Select(static Item=>Item.Name).Prepend(Loose).ToArray();
-        this.Choose("親","Parent",Choices,Parent?.Name??Loose,New=>this.Run(Editing=>{
+        this.Choose(T("親","Parent","Padre","父节点","부모"),"Parent",Choices,Parent?.Name??Loose,New=>this.Run(Editing=>{
             if(New==Loose){Editing.Disconnect(Graph.FullName,Node.Name);}else{Editing.Connect(Graph.FullName,New,Node.Name);}
         }));
         if(Parent is null||Parent.Children.Count<2){return;}
         var Index=Parent.Children.ToList().IndexOf(Node.Name);
         var Row=new Grid{ColumnSpacing=UiScale.Gap};
-        foreach(var (Icon,Label,To) in new[]{("back","先に行う",Index-1),("forward","後に行う",Index+1)}){
+        foreach(var (Icon,Label,To) in new[]{("back",T("先に行う","Run earlier","Antes","提前执行","먼저 실행"),Index-1),("forward",T("後に行う","Run later","Después","延后执行","나중에 실행"),Index+1)}){
             var Button=Named(Ui.Button(Icon,Label,()=>this.Run(Editing=>Editing.MoveChild(Graph.FullName,Node.Name,To))),Label);
             Button.IsEnabled=To>=0&&To<Parent.Children.Count;
             Grid.SetColumn(Button,Row.ColumnDefinitions.Count);
@@ -479,7 +482,7 @@ internal sealed partial class BehaviorGraphPane:UserControl{
             this.Choose(Shape.Label,Shape.Key,Types.Contains(Now)||Now.Length==0?[..Types]:[Now,..Types],Now,Write);
             return;
         }
-        this.Text(Shape.Label,Shape.Key,Now,Shape.Default switch{null=>"必ず書く",""=>"なし",{} Default=>"既定 "+Default},Write);
+        this.Text(Shape.Label,Shape.Key,Now,Shape.Default switch{null=>T("必ず書く","Required","Obligatorio","必填","필수"),""=>T("なし","None","Ninguno","无","없음"),{} Default=>T("既定 ","Default ","Por defecto ","默认 ","기본 ")+Default},Write);
     }
     private void Text(string Label,string Key,string Now,string Hint,Action<string> Write){
         var Box=Named(new TextBox{Text=Now,PlaceholderText=Hint,AcceptsReturn=false,IsSpellCheckEnabled=false},Key);
@@ -514,16 +517,16 @@ internal sealed partial class BehaviorGraphPane:UserControl{
     }
     /// <summary>足す前に、要る値を尋ねる。</summary>
     private void ShowAsking(BehaviorNodeShape Shape){
-        this.Head(Icons[Shape.Word],Shape.Label+"を足す");
+        this.Head(Icons[Shape.Word],Shape.Label+T("を足す","Add {0}","Añadir {0}","添加{0}","{0} 추가"));
         var Values=Shape.Values.Where(static Item=>Item.Default is null).ToDictionary(static Item=>Item.Key,static Item=>FirstValues.GetValueOrDefault(Item.Key,""));
         foreach(var Value in Shape.Values.Where(static Item=>Item.Default is null)){this.Value(Value,Values[Value.Key],New=>Values[Value.Key]=New);}
-        if(Shape.Word=="Do"){this.Side.Children.Add(Ui.Text("行動の部品は、IBehaviorAction を付けた struct です。まだ無ければ、先に C# で作ってください。",Quiet:true));}
-        var Add=Named(Ui.Button("plus","足す",()=>{
+        if(Shape.Word=="Do"){this.Side.Children.Add(Ui.Text(T("行動の部品は、IBehaviorAction を付けた struct です。まだ無ければ、先に C# で作ってください。","An action component is a struct with IBehaviorAction. If you don't have one yet, write it in C# first.","Un componente de acción es un struct con IBehaviorAction. Si no existe, créelo antes en C#.","行动组件是带 IBehaviorAction 的 struct。如果还没有，请先用 C# 编写。","행동 부품은 IBehaviorAction을 붙인 struct입니다. 없으면 먼저 C#으로 만드세요."),Quiet:true));}
+        var Add=Named(Ui.Button("plus",T("足す","Add","Añadir","添加","추가"),()=>{
             this.Commit();
             this.Add(Shape,Values);
         }),"Add");
         this.Side.Children.Add(Add);
-        this.Side.Children.Add(Named(Ui.Button("close","やめる",()=>{
+        this.Side.Children.Add(Named(Ui.Button("close",T("やめる","Cancel","Cancelar","取消","취소"),()=>{
             this.Asking=null;
             this.Say("");
             this.ShowSide();

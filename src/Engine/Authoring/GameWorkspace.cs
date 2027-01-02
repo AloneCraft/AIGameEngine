@@ -2,6 +2,7 @@ using System.Text.Json;
 using System.Text.RegularExpressions;
 using System.Xml.Linq;
 using AIGameEngine.ProjectTemplates;
+using static AIGameEngine.Contracts.UiText;
 
 namespace AIGameEngine.Authoring;
 
@@ -40,7 +41,7 @@ public sealed partial class GameWorkspace{
             this.AssetRoot=Path.GetFullPath(AssetRoot);
         }
         if(!File.Exists(Path.Combine(this.EngineRoot,"AIGameEngine.slnx"))){
-            throw new DirectoryNotFoundException("AIGameEngine.slnx のあるエンジンフォルダーを指定してください。");
+            throw new DirectoryNotFoundException(T("AIGameEngine.slnx のあるエンジンフォルダーを指定してください。","Specify the engine folder that contains AIGameEngine.slnx.","Indique la carpeta del motor que contiene AIGameEngine.slnx.","请指定包含 AIGameEngine.slnx 的引擎文件夹。","AIGameEngine.slnx가 있는 엔진 폴더를 지정하세요."));
         }
         Directory.CreateDirectory(this.GamesRoot);
     }
@@ -83,20 +84,20 @@ public sealed partial class GameWorkspace{
         if(string.IsNullOrWhiteSpace(Name)||Name.Trim()!=Name||Name.Length>80
             ||Name.Any(Ch=>!char.IsLetterOrDigit(Ch)&&Ch!=' '&&Ch!='-'&&Ch!='_')
             ||ReservedDeviceNamePattern().IsMatch(Name)){
-            throw new ArgumentException("ゲーム名には文字、数字、空白、ハイフン、下線を使用してください。");
+            throw new ArgumentException(T("ゲーム名には文字、数字、空白、ハイフン、下線を使用してください。","Use letters, digits, spaces, hyphens and underscores in the game name.","Use letras, dígitos, espacios, guiones y guiones bajos en el nombre del juego.","游戏名称请使用文字、数字、空格、连字符和下划线。","게임 이름에는 문자, 숫자, 공백, 하이픈, 밑줄을 사용하세요."));
         }
         var Dir=Path.Combine(this.GamesRoot,Name);
         if(!Directory.Exists(Dir)){
             var Demo=Path.Combine(this.DemosRoot,Name);
             if(File.Exists(Path.Combine(Demo,"game.json"))&&ReadManifest(Demo).Template==DemoTemplate){Dir=Demo;}
         }
-        if(Directory.Exists(Dir)&&!PathIsOrdinary(Dir)){throw new IOException("ゲームのルートは通常のフォルダーにしてください。");}
+        if(Directory.Exists(Dir)&&!PathIsOrdinary(Dir)){throw new IOException(T("ゲームのルートは通常のフォルダーにしてください。","The game root must be a normal folder.","La raíz del juego debe ser una carpeta normal.","游戏根目录必须是普通文件夹。","게임 루트는 일반 폴더여야 합니다."));}
         return Dir;
     }
     public GameInfo Create(string Name,string Template){
-        if(!this.Templates.Contains(Template)){throw new ArgumentException("未知のテンプレートです。");}
+        if(!this.Templates.Contains(Template)){throw new ArgumentException(T("未知のテンプレートです。","Unknown template.","Plantilla desconocida.","未知模板。","알 수 없는 템플릿입니다."));}
         var Destination=this.GameDirectory(Name);
-        if(Directory.Exists(Destination)||File.Exists(Destination)){throw new IOException("同名のゲームが存在します。");}
+        if(Directory.Exists(Destination)||File.Exists(Destination)){throw new IOException(T("同名のゲームが存在します。","A game with the same name exists.","Ya existe un juego con ese nombre.","已存在同名游戏。","같은 이름의 게임이 있습니다."));}
         var Stage=Directory.CreateDirectory(Path.Combine(this.GamesRoot,".creating-"+Guid.NewGuid().ToString("N"))).FullName;
         try{
             GameProjectGenerator.Generate(Path.Combine(this.EngineRoot,"Templates",Template),Stage,Name,Template);
@@ -120,7 +121,7 @@ public sealed partial class GameWorkspace{
     }
     /// <returns>書き換える前の設定ファイルを控えたフォルダー（ゲームの <c>.cge</c> の中）。</returns>
     public string UseEngineSource(string Name){
-        if(this.IsDemo(Name)){throw new InvalidOperationException("デモは、もともとエンジンのソースを直接使っています。");}
+        if(this.IsDemo(Name)){throw new InvalidOperationException(T("デモは、もともとエンジンのソースを直接使っています。","The demo already uses the engine source directly.","La demo ya usa directamente el código del motor.","演示本来就直接使用引擎源代码。","데모는 원래 엔진 소스를 직접 사용합니다."));}
         var Dir=this.Open(Name);
         var Cache=Directory.CreateDirectory(Path.Combine(Dir,".cge"));
         using var BuildLease=WorkspaceLock.AcquireBuildLock(Path.Combine(Cache.FullName,"build.lock"));
@@ -137,12 +138,12 @@ public sealed partial class GameWorkspace{
         return Backup;
     }
     public void BindAssets(string Name){
-        if(this.IsDemo(Name)){throw new InvalidOperationException("デモはテンプレートの素材を使いません。");}
+        if(this.IsDemo(Name)){throw new InvalidOperationException(T("デモはテンプレートの素材を使いません。","The demo does not use template assets.","La demo no usa recursos de plantilla.","演示不使用模板素材。","데모는 템플릿 소재를 사용하지 않습니다."));}
         var Dir=this.Open(Name);
         var Template=this.TemplateOf(Dir);
-        if(Template==OwnAssetsTemplate){throw new InvalidOperationException("このゲームは素材を自分で持つので、素材の接続は要りません。ゲームの Assets フォルダーに入れた素材を、そのまま使います。");}
-        if(this.AssetRoot==null){throw new InvalidOperationException("素材フォルダーが指定されていません。テンプレートの素材を入れたフォルダーを指定してください（コマンドでは --assets）。");}
-        if(!Directory.Exists(this.AssetRoot)){throw new DirectoryNotFoundException($"素材フォルダー「{this.AssetRoot}」はありません。");}
+        if(Template==OwnAssetsTemplate){throw new InvalidOperationException(T("このゲームは素材を自分で持つので、素材の接続は要りません。ゲームの Assets フォルダーに入れた素材を、そのまま使います。","This game owns its assets, so connecting assets is unnecessary. Assets in the game's Assets folder are used as they are.","Este juego tiene sus propios recursos; no hace falta conectarlos. Se usan los de la carpeta Assets del juego.","此游戏自带素材，无需连接素材。游戏 Assets 文件夹中的素材会直接使用。","이 게임은 소재를 직접 가지므로 소재 연결이 필요 없습니다. 게임의 Assets 폴더 소재를 그대로 사용합니다."));}
+        if(this.AssetRoot==null){throw new InvalidOperationException(T("素材フォルダーが指定されていません。テンプレートの素材を入れたフォルダーを指定してください（コマンドでは --assets）。","No asset folder specified. Specify the folder with the template assets (--assets in commands).","No se indicó la carpeta de recursos. Indique la carpeta con los recursos de la plantilla (--assets en comandos).","未指定素材文件夹。请指定放有模板素材的文件夹（命令中用 --assets）。","소재 폴더를 지정하지 않았습니다. 템플릿 소재가 있는 폴더를 지정하세요(명령에서는 --assets)."));}
+        if(!Directory.Exists(this.AssetRoot)){throw new DirectoryNotFoundException(T($"素材フォルダー「{this.AssetRoot}」はありません。",$"Asset folder “{this.AssetRoot}” does not exist.",$"No existe la carpeta de recursos «{this.AssetRoot}».",$"素材文件夹“{this.AssetRoot}”不存在。",$"소재 폴더 ‘{this.AssetRoot}’이(가) 없습니다."));}
         var Source=Path.Combine(this.AssetRoot,Template);
         if(!Directory.Exists(Path.Combine(Source,"Assets"))){throw new DirectoryNotFoundException(this.MissingAssets(Template));}
         TemplateAssets.Configure(Dir,this.EngineRoot,Source);
@@ -151,20 +152,20 @@ public sealed partial class GameWorkspace{
     internal bool HasOwnAssets(string Name)=>!this.IsDemo(Name)&&this.TemplateOf(this.Open(Name))==OwnAssetsTemplate;
     private string MissingAssets(string Template){
         var Root=Path.TrimEndingDirectorySeparator(this.AssetRoot!);
-        var Reason=$"素材フォルダー「{Root}」に、このゲーム（{Template}）の素材がありません。{Path.Combine(Template,"Assets")} を入れたフォルダーを指定してください。";
+        var Reason=T($"素材フォルダー「{Root}」に、このゲーム（{Template}）の素材がありません。{Path.Combine(Template,"Assets")} を入れたフォルダーを指定してください。",$"Asset folder “{Root}” has no assets for this game ({Template}). Specify the folder containing {Path.Combine(Template,"Assets")}.",$"La carpeta de recursos «{Root}» no tiene los de este juego ({Template}). Indique la carpeta que contenga {Path.Combine(Template,"Assets")}.",$"素材文件夹“{Root}”中没有此游戏（{Template}）的素材。请指定包含 {Path.Combine(Template,"Assets")} 的文件夹。",$"소재 폴더 ‘{Root}’에 이 게임({Template})의 소재가 없습니다. {Path.Combine(Template,"Assets")}이(가) 있는 폴더를 지정하세요.");
         if(string.Equals(Path.GetFileName(Root),Template,StringComparison.OrdinalIgnoreCase)&&Directory.Exists(Path.Combine(Root,"Assets"))){
-            return Reason+$"指定したのは {Template} のフォルダーです。1 つ上のフォルダーを指定してください。";
+            return Reason+T($"指定したのは {Template} のフォルダーです。1 つ上のフォルダーを指定してください。",$" You specified the folder for {Template}. Specify the folder one level up.",$" Ha indicado la carpeta de {Template}. Indique la carpeta superior.",$" 指定的是 {Template} 的文件夹。请指定上一级文件夹。",$" 지정한 것은 {Template} 폴더입니다. 한 단계 위 폴더를 지정하세요.");
         }
-        return Reason+$"素材フォルダーは、テンプレート（{string.Join("、",GameProjectGenerator.TemplateNames)}）ごとのフォルダーを並べた場所です。";
+        return Reason+T($"素材フォルダーは、テンプレート（{string.Join("、",GameProjectGenerator.TemplateNames)}）ごとのフォルダーを並べた場所です。",$" The asset folder is a place holding one folder per template ({string.Join("、",GameProjectGenerator.TemplateNames)}).",$" La carpeta de recursos reúne una carpeta por plantilla ({string.Join("、",GameProjectGenerator.TemplateNames)}).",$" 素材文件夹是按模板（{string.Join("、",GameProjectGenerator.TemplateNames)}）分别放置文件夹的位置。",$" 소재 폴더는 템플릿({string.Join("、",GameProjectGenerator.TemplateNames)})별 폴더를 모아 둔 곳입니다.");
     }
     public GameInfo ImportArchive(Stream Archive,CancellationToken Token=default,IProgress<int>? Progress=null){
         var Stage=Path.GetFullPath(Path.Combine(this.GamesRoot,".importing-"+Guid.NewGuid().ToString("N")));
-        if(Path.GetDirectoryName(Stage)!=Path.TrimEndingDirectorySeparator(this.GamesRoot)){throw new IOException("展開先を作成できません。");}
+        if(Path.GetDirectoryName(Stage)!=Path.TrimEndingDirectorySeparator(this.GamesRoot)){throw new IOException(T("展開先を作成できません。","Cannot create the destination.","No se puede crear el destino.","无法创建解压位置。","압축 해제 위치를 만들 수 없습니다."));}
         Directory.CreateDirectory(Stage);
         try{
             var Name=GameArchive.Extract(Archive,Stage,Token,Progress);
             var Destination=this.GameDirectory(Name);
-            if(Directory.Exists(Destination)||File.Exists(Destination)){throw new IOException("同名のゲームが存在します。");}
+            if(Directory.Exists(Destination)||File.Exists(Destination)){throw new IOException(T("同名のゲームが存在します。","A game with the same name exists.","Ya existe un juego con ese nombre.","已存在同名游戏。","같은 이름의 게임이 있습니다."));}
             var Template=this.TemplateOf(Stage);
             string? Source=null;
             if(this.AssetRoot!=null&&Directory.Exists(Path.Combine(this.AssetRoot,Template,"Assets"))){
@@ -218,7 +219,7 @@ public sealed partial class GameWorkspace{
     }
     private string Open(string Name){
         var Dir=this.GameDirectory(Name);
-        if(!File.Exists(Path.Combine(Dir,"game.json"))){throw new IOException("ゲームが見つかりません。");}
+        if(!File.Exists(Path.Combine(Dir,"game.json"))){throw new IOException(T("ゲームが見つかりません。","The game was not found.","No se encontró el juego.","找不到游戏。","게임을 찾을 수 없습니다."));}
         return Dir;
     }
     /// <summary>デモと、素材を自分で持つゲーム（template が <see cref="OwnAssetsTemplate"/>）は、テンプレートの素材が要らない。</summary>
@@ -228,7 +229,7 @@ public sealed partial class GameWorkspace{
         if(Name==DemoTemplate&&this.IsDemoDirectory(Dir)){return Name;}
         if(Name==OwnAssetsTemplate){return Name;}
         if(GameProjectGenerator.TemplateNames.Contains(Name)){return Name!;}
-        throw new IOException($"ゲーム「{Path.GetFileName(Dir)}」の game.json の template「{Name}」は使えません。Demo は tests の下のデモ専用です。素材を自分で持つゲームは Own にしてください。");
+        throw new IOException(T($"ゲーム「{Path.GetFileName(Dir)}」の game.json の template「{Name}」は使えません。Demo は tests の下のデモ専用です。素材を自分で持つゲームは Own にしてください。",$"Template “{Name}” in game.json of game “{Path.GetFileName(Dir)}” cannot be used. Demo is only for demos under tests. Games with their own assets should use Own.",$"No se puede usar la plantilla «{Name}» en game.json del juego «{Path.GetFileName(Dir)}». Demo es solo para las demos de tests. Los juegos con recursos propios usan Own.",$"游戏“{Path.GetFileName(Dir)}”的 game.json 中的 template“{Name}”无法使用。Demo 仅用于 tests 下的演示。自带素材的游戏请使用 Own。",$"게임 ‘{Path.GetFileName(Dir)}’의 game.json의 template ‘{Name}’은(는) 쓸 수 없습니다. Demo는 tests 아래 데모 전용입니다. 소재를 직접 가지는 게임은 Own으로 하세요."));
     }
     private static bool PathIsOrdinary(string Value)=>(File.GetAttributes(Value)&FileAttributes.ReparsePoint)==0;
 }

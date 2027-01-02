@@ -23,6 +23,12 @@
       "changedFiles": [
         "Studio.Desktop/Probe/SequencerProbe.cs"
       ]
+    },
+    {
+      "utc": "2027-01-02T03:11:44Z",
+      "mode": "existing",
+      "reason": "名前付けの経路が増えたので、両方の経路を壊す壊し方に替えた。検査は変えていない",
+      "changedFiles": []
     }
   ]
 }

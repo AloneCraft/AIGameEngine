@@ -3,6 +3,7 @@ using System.Numerics;
 using AIGameEngine.Editor;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Media;
+using static AIGameEngine.Contracts.UiText;
 
 namespace AIGameEngine.Studio;
 
@@ -254,17 +255,17 @@ internal static class SceneGizmoOverlay{
         if(Gizmo==null){return;}
 
         if(Gizmo.ViewSpace&&Gizmo.Mode=="Position"){
-            if(Gizmo.Active is <0 or 7){PutAt(0,"視点右",Gizmo.Origin+Gizmo.Shift+Gizmo.ViewRight*Gizmo.Length*1.16f,UiScale.Text,Gizmo.Active==7||Gizmo.Hover==7?Held:AxisColors[0]);}
-            if(Gizmo.Active is <0 or 8){PutAt(1,"視点上",Gizmo.Origin+Gizmo.Shift+Gizmo.ViewUp*Gizmo.Length*1.16f,UiScale.Text,Gizmo.Active==8||Gizmo.Hover==8?Held:AxisColors[1]);}
-            if(Gizmo.Active==6||Gizmo.Active<0&&Gizmo.Hover==6){PutAt(3,"視点平面",Gizmo.Origin+Gizmo.Shift+Gizmo.ViewUp*Gizmo.Length*-.18f,UiScale.Text,Held);}
+            if(Gizmo.Active is <0 or 7){PutAt(0,T("視点右","View right","Vista der.","视图右","시점 오른쪽"),Gizmo.Origin+Gizmo.Shift+Gizmo.ViewRight*Gizmo.Length*1.16f,UiScale.Text,Gizmo.Active==7||Gizmo.Hover==7?Held:AxisColors[0]);}
+            if(Gizmo.Active is <0 or 8){PutAt(1,T("視点上","View up","Vista arriba","视图上","시점 위"),Gizmo.Origin+Gizmo.Shift+Gizmo.ViewUp*Gizmo.Length*1.16f,UiScale.Text,Gizmo.Active==8||Gizmo.Hover==8?Held:AxisColors[1]);}
+            if(Gizmo.Active==6||Gizmo.Active<0&&Gizmo.Hover==6){PutAt(3,T("視点平面","View plane","Plano de vista","视图平面","시점 평면"),Gizmo.Origin+Gizmo.Shift+Gizmo.ViewUp*Gizmo.Length*-.18f,UiScale.Text,Held);}
             return;
         }
         if(Gizmo.ViewSpace&&Gizmo.Mode=="Rotation"){
             if(Gizmo.Active==9){
                 var Deg=(Gizmo.Turned*180/MathF.PI).ToString("+0.0;-0.0;0.0",CultureInfo.InvariantCulture)+"°";
-                PutAt(0,"視点奥行 "+Deg,Gizmo.OnRing(9,Gizmo.TurnFrom+Gizmo.Turned,1.38f),UiScale.Title,Held);
+                PutAt(0,T("視点奥行 ","View depth ","Profundidad ","视图深度 ","시점 깊이 ")+Deg,Gizmo.OnRing(9,Gizmo.TurnFrom+Gizmo.Turned,1.38f),UiScale.Title,Held);
             }else{
-                PutAt(0,"視点奥行",Gizmo.OnRing(9,MathF.PI*.25f,1.16f),UiScale.Text,Gizmo.Hover==9?Held:0xFFFFFF);
+                PutAt(0,T("視点奥行","View depth","Profundidad","视图深度","시점 깊이"),Gizmo.OnRing(9,MathF.PI*.25f,1.16f),UiScale.Text,Gizmo.Hover==9?Held:0xFFFFFF);
             }
             return;
         }
@@ -296,7 +297,7 @@ internal static class SceneGizmoOverlay{
                 return;
             }
             if(Gizmo.Active==6){
-                PutAt(0,"全方向",Gizmo.Origin+Gizmo.Shift+Gizmo.Direction(1)*Gizmo.Length*-.22f,UiScale.Text,Held);
+                PutAt(0,T("全方向","All axes","Todos los ejes","全方向","전방향"),Gizmo.Origin+Gizmo.Shift+Gizmo.Direction(1)*Gizmo.Length*-.22f,UiScale.Text,Held);
                 return;
             }
             if(Gizmo.Active is >=3 and <=5){
@@ -317,7 +318,7 @@ internal static class SceneGizmoOverlay{
                 :Gizmo.Origin+(Gizmo.Direction(P.A)+Gizmo.Direction(P.B))*((SceneGizmo.PlaneMin+SceneGizmo.PlaneMax)*.5f*Gizmo.Length);
             PutAt(Gizmo.Hover,SceneGizmo.AxisNames[Gizmo.Hover],At,UiScale.Text,Held);
         }else if(Gizmo.Mode=="Scale"&&Gizmo.Hover==6){
-            PutAt(3,"全方向",Gizmo.Origin-Gizmo.ViewUp*Gizmo.Length*.2f,UiScale.Text,Held);
+            PutAt(3,T("全方向","All axes","Todos los ejes","全方向","전방향"),Gizmo.Origin-Gizmo.ViewUp*Gizmo.Length*.2f,UiScale.Text,Held);
         }
 
         void PutAt(int Slot,string Text,Vector3 World,double Size,uint Rgb){

@@ -1,5 +1,6 @@
 using Microsoft.UI.Xaml.Input;
 using SkiaSharp;
+using static AIGameEngine.Contracts.UiText;
 
 namespace AIGameEngine.Studio;
 
@@ -94,7 +95,7 @@ internal sealed partial class DccNextGenSuitePane{
 
     /// <summary>今の編集が保存されていなければ、確かめてから見本に替える。</summary>
     private void Swap(FrameworkElement Anchor,bool IsEdited,Action Work){
-        if(IsEdited){DccAsk.Show(Anchor,"今の編集は保存していません。見本に替えると消えます。","見本に替える",this.SayCamera,Work);}
+        if(IsEdited){DccAsk.Show(Anchor,T("今の編集は保存していません。見本に替えると消えます。","Current edits are unsaved and will be lost if you use the sample.","La edición actual no está guardada y se perderá al usar el ejemplo.","当前编辑尚未保存，替换为示例后会丢失。","지금 편집은 저장하지 않았습니다. 예제로 바꾸면 사라집니다."),T("見本に替える","Use sample","Usar ejemplo","替换为示例","예제로 바꾸기"),this.SayCamera,Work);}
         else{DccRecipeBar.Attempt(this.SayCamera,Work);}
     }
 

@@ -4,6 +4,7 @@ using Microsoft.UI.Xaml.Input;
 using Microsoft.UI.Xaml.Media;
 using Windows.Foundation;
 using Windows.Graphics;
+using static AIGameEngine.Contracts.UiText;
 
 namespace AIGameEngine.Studio;
 
@@ -24,7 +25,7 @@ public sealed partial class StudioPage{
         (this.DisplayMenuButton,this.DisplayMenu),(this.ToolMenuButton,this.ToolMenu),(this.HelpMenuButton,this.HelpMenu)];
     private StackPanel[] Menus=>[..this.BarMenus.Select(Bar=>Bar.Menu),..this.ButtonMenus.Select(Item=>Item.Menu)];
     /// <summary>道具の列などのボタンから開くメニュー。</summary>
-    private (Button Opener,StackPanel Menu)[] ButtonMenus=>[(this.TargetButton,this.TargetMenu),(this.SceneAddButton,this.SceneAddMenu),(this.SceneMoreButton,this.SceneMoreMenu),(this.CodeMenuButton,this.CodeMenu),
+    private (Button Opener,StackPanel Menu)[] ButtonMenus=>[(this.LanguageButton,this.LanguageMenu),(this.TargetButton,this.TargetMenu),(this.SceneAddButton,this.SceneAddMenu),(this.SceneMoreButton,this.SceneMoreMenu),(this.CodeMenuButton,this.CodeMenu),
         (this.CameraButton,this.CameraMenu),(this.SpeedButton,this.SpeedMenu),(this.ShadingButton,this.ShadingMenu),(this.ShowButton,this.ShowMenuPanel),
         (this.ScalabilityButton,this.ScalabilityMenu),(this.ViewMoreButton,this.ViewMenu),(this.LayoutButton,this.LayoutMenu)];
 
@@ -51,12 +52,20 @@ public sealed partial class StudioPage{
             this.XamlRoot!.Changed+=(_,_)=>this.UpdateWindowAreas();
             this.ShowWindowState();
         };
-        Window.Activated+=(_,Args)=>{
-            var Shown=Args.WindowActivationState==WindowActivationState.Deactivated?.55:1;
-            foreach(var Part in new FrameworkElement[]{this.AppMark,this.MenuBar,this.GameButton,this.WindowButtons}){Part.Opacity=Shown;}
-        };
+        Window.Activated+=this.DimTitle;
         this.CloseWindowButton.PointerEntered+=(_,_)=>this.CloseWindowButton.Background=CloseHover;
         this.CloseWindowButton.PointerExited+=(_,_)=>this.CloseWindowButton.Background=Ui.Brush("UiVoid");
+    }
+
+    private void DimTitle(object Sender,WindowActivatedEventArgs Args){
+        var Shown=Args.WindowActivationState==WindowActivationState.Deactivated?.55:1;
+        foreach(var Part in new FrameworkElement[]{this.AppMark,this.MenuBar,this.LanguageButton,this.GameButton,this.WindowButtons}){Part.Opacity=Shown;}
+    }
+    /// <summary>画面を作り直す前に、古い画面を窓から外す。</summary>
+    internal void DetachWindow(){
+        if(this.OwnWindow is {} Window){Window.Activated-=this.DimTitle;}
+        this.OwnWindow=null;
+        this.HostWindow=null;
     }
 
     private void ApplyTitleScale(){
@@ -92,7 +101,7 @@ public sealed partial class StudioPage{
     private bool Maximized=>this.WindowPresenter?.State==OverlappedPresenterState.Maximized;
     private void ShowWindowState(){
         Ui.SetIcon(this.MaximizeWindowButton,this.Maximized?"restore":"maximize");
-        var Name=this.Maximized?"元の大きさに戻す":"最大化";
+        var Name=this.Maximized?T("元の大きさに戻す","Restore size","Restaurar tamaño","还原大小","원래 크기로"):T("最大化","Maximize","Maximizar","最大化","최대화");
         Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(this.MaximizeWindowButton,Name);
         ToolTipService.SetToolTip(this.MaximizeWindowButton,Name);
         this.UpdateWindowAreas();

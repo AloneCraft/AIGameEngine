@@ -1,4 +1,5 @@
 using AIGameEngine.Authoring.Dcc;
+using static AIGameEngine.Contracts.UiText;
 
 namespace AIGameEngine.Studio;
 
@@ -21,8 +22,8 @@ public sealed partial class StudioPage{
         var Copy=DccVfxRecipe.ReadJson(Recipe.ToJson());
         this.TimelineVfxRecipes[Copy.Name]=Copy;
         var CueName=this.AddTimelineCue("VFX:"+Copy.Name,Copy.AudioMaterialTag);
-        this.TimelineSummary.Text=$"効果の合図を追加しました · {CueName} @ {this.TimelineTick} tick（動画に、この効果の音が入ります）";
-        this.Status.Text=$"タイムラインへ効果の合図を追加しました · {CueName}";
+        this.TimelineSummary.Text=T($"効果の合図を追加しました · {CueName} @ {this.TimelineTick} tick（動画に、この効果の音が入ります）",$"Effect cue added · {CueName} @ {this.TimelineTick} tick (the video includes this effect's sound)",$"Señal de efecto añadida · {CueName} @ {this.TimelineTick} tick (el vídeo incluye su sonido)",$"已添加特效提示 · {CueName} @ {this.TimelineTick} tick（视频中包含该特效声音）",$"효과 신호를 추가했습니다 · {CueName} @ {this.TimelineTick} tick(동영상에 이 효과 소리가 들어갑니다)");
+        this.Status.Text=T($"タイムラインへ効果の合図を追加しました · {CueName}",$"Effect cue added to timeline · {CueName}",$"Señal de efecto en la línea de tiempo · {CueName}",$"已向时间轴添加特效提示 · {CueName}",$"타임라인에 효과 신호를 추가했습니다 · {CueName}");
     }
     private string AddTimelineCue(string CueName,string Payload){
         DccTimelineEdits.AddNotify(this.TimelineSequence,new DccMotionNotify(this.TimelineTick,CueName,Payload));
@@ -47,8 +48,8 @@ public sealed partial class StudioPage{
         this.TimelineSelection=null;
         this.TimelineEdited("天候のキーを登録");
         this.RecordDccHistory("Lookdev",$"ルックデブキー登録: {Settings.Name}@{this.TimelineTick}t","Author",DccLookdevDirector.ToHistoryParameters(Settings));
-        this.TimelineSummary.Text=$"天候をタイムラインへ登録しました · {Settings.Name} @ {this.TimelineTick}t（太陽・時刻・霧・露出。雲・にじみ・雨は入りません）";
-        this.Status.Text=$"ルックデブキーを登録しました · {Settings.Name}";
+        this.TimelineSummary.Text=T($"天候をタイムラインへ登録しました · {Settings.Name} @ {this.TimelineTick}t（太陽・時刻・霧・露出。雲・にじみ・雨は入りません）",$"Weather added to timeline · {Settings.Name} @ {this.TimelineTick}t (sun, time, fog, exposure; clouds, bloom and rain excluded)",$"Clima añadido a la línea de tiempo · {Settings.Name} @ {this.TimelineTick}t (sol, hora, niebla, exposición; sin nubes, halo ni lluvia)",$"已将天气登记到时间轴 · {Settings.Name} @ {this.TimelineTick}t（太阳、时间、雾、曝光；不含云、泛光、雨）",$"날씨를 타임라인에 등록했습니다 · {Settings.Name} @ {this.TimelineTick}t(태양·시각·안개·노출. 구름·번짐·비는 제외)");
+        this.Status.Text=T($"ルックデブキーを登録しました · {Settings.Name}",$"Lookdev key added · {Settings.Name}",$"Clave de lookdev registrada · {Settings.Name}",$"已登记外观开发关键帧 · {Settings.Name}",$"룩뎁 키를 등록했습니다 · {Settings.Name}");
     }
 
     private void BranchLookdevPresetsToMultiverse(IReadOnlyList<DccLookdevSettings> Presets){
@@ -60,7 +61,7 @@ public sealed partial class StudioPage{
             Tree.SwitchTo(Anchor);
             this.RecordDccHistory("Lookdev",$"ルックデブ案: {Preset.Name}","Author",DccLookdevDirector.ToHistoryParameters(Preset));
         }
-        this.Status.Text=$"ルックデブ {Presets.Count} 案を履歴の枝に入れました。履歴の画面で切り替えると、天候も替わります。";
+        this.Status.Text=T($"ルックデブ {Presets.Count} 案を履歴の枝に入れました。履歴の画面で切り替えると、天候も替わります。",$"{Presets.Count} lookdev options added to history branches. Switching in the history screen also changes the weather.",$"{Presets.Count} opciones de lookdev añadidas a ramas del historial. Al cambiar en el historial cambia también el clima.",$"已将 {Presets.Count} 个外观方案放入历史分支。在历史画面切换时天气也会改变。",$"룩뎁 {Presets.Count}안을 기록 가지에 넣었습니다. 기록 화면에서 전환하면 날씨도 바뀝니다.");
     }
 
     private (DccSavedAssetResult Saved,bool Placed) SaveLookdevToAssets(DccLookdevSettings Settings){
@@ -98,7 +99,7 @@ public sealed partial class StudioPage{
         DccAssetBridge.SaveGameFeelAsset(this.CurrentGameDirectory(),Recipe,Pcm,SampleRate);
         var Copy=DccGameFeelRecipe.ReadJson(Recipe.ToJson());
         var CueName=this.AddTimelineCue("GameFeel:"+Copy.Name,Copy.AudioMaterialTag);
-        this.TimelineSummary.Text=$"手触りの合図を追加しました · {CueName} @ {this.TimelineTick}t（止め {Copy.HitstopFrames} コマ / 揺れ {Copy.ShakeAmplitudeMeters:0.00} m。再生と動画に出ます）";
-        this.Status.Text=$"タイムラインへゲームフィールを登録しました · {CueName}";
+        this.TimelineSummary.Text=T($"手触りの合図を追加しました · {CueName} @ {this.TimelineTick}t（止め {Copy.HitstopFrames} コマ / 揺れ {Copy.ShakeAmplitudeMeters:0.00} m。再生と動画に出ます）",$"Game feel cue added · {CueName} @ {this.TimelineTick}t (hit stop {Copy.HitstopFrames} frames / shake {Copy.ShakeAmplitudeMeters:0.00} m; shown in playback and video)",$"Señal de sensación añadida · {CueName} @ {this.TimelineTick}t (pausa {Copy.HitstopFrames} fotogramas / sacudida {Copy.ShakeAmplitudeMeters:0.00} m; visible al reproducir y en vídeo)",$"已添加手感提示 · {CueName} @ {this.TimelineTick}t（顿帧 {Copy.HitstopFrames} 帧 / 震动 {Copy.ShakeAmplitudeMeters:0.00} m，播放和视频中生效）",$"손맛 신호를 추가했습니다 · {CueName} @ {this.TimelineTick}t(정지 {Copy.HitstopFrames}프레임 / 흔들림 {Copy.ShakeAmplitudeMeters:0.00} m. 재생과 동영상에 나타남)");
+        this.Status.Text=T($"タイムラインへゲームフィールを登録しました · {CueName}",$"Game feel added to timeline · {CueName}",$"Sensación de juego añadida · {CueName}",$"已向时间轴登记手感 · {CueName}",$"타임라인에 게임 필을 등록했습니다 · {CueName}");
     }
 }

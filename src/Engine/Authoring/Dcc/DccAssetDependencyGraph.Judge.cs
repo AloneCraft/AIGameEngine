@@ -1,6 +1,7 @@
 using System.Text;
 using System.Text.RegularExpressions;
 using AIGameEngine.SceneAnalysis;
+using static AIGameEngine.Contracts.UiText;
 
 namespace AIGameEngine.Authoring.Dcc;
 
@@ -108,7 +109,7 @@ public static partial class DccAssetDependencyAnalyzer{
             foreach(var Line in Words.Loose){this.ReadWord(Source,Line.Replace('\\','/'),Words.IsEditing,CanMiss:false);}
             foreach(var Member in Words.Members){this.ReadMember(Source,Member);}
             foreach(Match Found in FileName().Matches(Words.Raw)){
-                foreach(var Item in this.ByName[Found.Value]){this.Doubt(Source,Item,"の中に、ファイルの名前がある");}
+                foreach(var Item in this.ByName[Found.Value]){this.Doubt(Source,Item,T("の中に、ファイルの名前がある","contains a file name","contiene el nombre del archivo","中包含文件名","안에 파일 이름이 있음"));}
             }
         }
 
@@ -134,10 +135,10 @@ public static partial class DccAssetDependencyAnalyzer{
             }
             if(IsEditing){return;}
             var Name=Word.TrimEnd('/');
-            foreach(var Item in this.ByName[Path.GetFileName(Name)]){this.Doubt(Source,Item,"の中に、ファイルの名前がある");}
-            foreach(var Item in this.ByStem[Name]){this.Doubt(Source,Item,"の中に、同じ名前がある");}
+            foreach(var Item in this.ByName[Path.GetFileName(Name)]){this.Doubt(Source,Item,T("の中に、ファイルの名前がある","contains a file name","contiene el nombre del archivo","中包含文件名","안에 파일 이름이 있음"));}
+            foreach(var Item in this.ByStem[Name]){this.Doubt(Source,Item,T("の中に、同じ名前がある","contains the same name","contiene el mismo nombre","中包含相同的名称","안에 같은 이름이 있음"));}
             if(this.ByFolder.TryGetValue(Name,out var Inside)){
-                foreach(var Item in Inside){this.Doubt(Source,Item,"が、このフォルダーの名前を使っている");}
+                foreach(var Item in Inside){this.Doubt(Source,Item,T("が、このフォルダーの名前を使っている","uses the name of this folder","usa el nombre de esta carpeta","使用了此文件夹的名称","이(가) 이 폴더의 이름을 사용함"));}
             }
         }
 
@@ -178,11 +179,11 @@ public static partial class DccAssetDependencyAnalyzer{
                 return;
             }
             if(this.ByFolder.TryGetValue(Rest.TrimEnd('/'),out var Inside)){
-                foreach(var Item in Inside){this.Doubt(Source,Item,"が、このフォルダーを指している");}
+                foreach(var Item in Inside){this.Doubt(Source,Item,T("が、このフォルダーを指している","points to this folder","apunta a esta carpeta","指向此文件夹","이(가) 이 폴더를 가리킴"));}
                 return;
             }
             foreach(var Item in this.Paths){
-                if(Rest.Length>7&&Item.StartsWith(Rest,StringComparison.OrdinalIgnoreCase)){this.Doubt(Source,Item,"が、この名前の前半を使っている");}
+                if(Rest.Length>7&&Item.StartsWith(Rest,StringComparison.OrdinalIgnoreCase)){this.Doubt(Source,Item,T("が、この名前の前半を使っている","uses the first half of this name","usa la primera parte de este nombre","使用了此名称的前半部分","이(가) 이 이름의 앞부분을 사용함"));}
             }
         }
 
@@ -195,7 +196,7 @@ public static partial class DccAssetDependencyAnalyzer{
             }
             var Test=new Regex(Pattern.ToString(),RegexOptions.IgnoreCase|RegexOptions.NonBacktracking);
             foreach(var Item in Items){
-                if(Test.IsMatch(Name(Item))){this.Doubt(Source,Item,"が組み立てる名前に当てはまる");}
+                if(Test.IsMatch(Name(Item))){this.Doubt(Source,Item,T("が組み立てる名前に当てはまる","builds names that match this","construye nombres que coinciden","组合出的名称与之匹配","이(가) 조합하는 이름에 해당함"));}
             }
         }
 
@@ -220,12 +221,12 @@ public static partial class DccAssetDependencyAnalyzer{
                     return;
                 }
                 if(this.ByMemberFolder.TryGetValue(Name,out var Inside)){
-                    foreach(var Item in Inside){this.Doubt(Source,Item,"が、このフォルダーの素材の一覧を使っている");}
+                    foreach(var Item in Inside){this.Doubt(Source,Item,T("が、このフォルダーの素材の一覧を使っている","uses the asset list of this folder","usa la lista de recursos de esta carpeta","使用了此文件夹的资源列表","이(가) 이 폴더의 에셋 목록을 사용함"));}
                     return;
                 }
             }
             if(Names.Length==1){
-                foreach(var Item in this.Paths){this.Doubt(Source,Item,"が、素材の一覧をまとめて使っている");}
+                foreach(var Item in this.Paths){this.Doubt(Source,Item,T("が、素材の一覧をまとめて使っている","uses the whole asset list","usa la lista completa de recursos","整体使用资源列表","이(가) 에셋 목록을 통째로 사용함"));}
             }
         }
 
@@ -247,15 +248,15 @@ public static partial class DccAssetDependencyAnalyzer{
             if(!this.Edges.TryAdd((Source,Target),new(Source,Target,false))){return;}
             var Same=this.ByName[Path.GetFileName(Target)].ToArray();
             var Problem="";
-            if(Same.Length==0){Problem="同じ名前の素材が、ほかの場所にもありません。";}
-            else if(Same.Length>1){Problem=$"同じ名前の素材が {Same.Length} 個あり、どれか決められません。";}
-            else if(Source.EndsWith(".cs",StringComparison.OrdinalIgnoreCase)){Problem="C# は自動で書き換えません。自分で直してください。";}
+            if(Same.Length==0){Problem=T("同じ名前の素材が、ほかの場所にもありません。","No asset with the same name exists elsewhere.","No hay ningún recurso con el mismo nombre en otro lugar.","其他位置也没有同名资源。","같은 이름의 에셋이 다른 곳에도 없습니다.");}
+            else if(Same.Length>1){Problem=T($"同じ名前の素材が {Same.Length} 個あり、どれか決められません。",$"There are {Same.Length} assets with the same name, so one cannot be chosen.",$"Hay {Same.Length} recursos con el mismo nombre y no se puede decidir cuál es.",$"有 {Same.Length} 个同名资源，无法确定是哪一个。",$"같은 이름의 에셋이 {Same.Length}개 있어 어느 것인지 정할 수 없습니다.");}
+            else if(Source.EndsWith(".cs",StringComparison.OrdinalIgnoreCase)){Problem=T("C# は自動で書き換えません。自分で直してください。","C# is not rewritten automatically. Fix it yourself.","C# no se reescribe automáticamente. Corrígelo tú.","不会自动改写 C#。请自行修改。","C#은 자동으로 고쳐 쓰지 않습니다. 직접 수정하세요.");}
             this.Broken[(Source,Target)]=new(Source,Target,Same.Length==1?Same[0]:null,Problem);
         }
 
         internal DccAssetDependencyReport Finish(){
             if(this.RootTaker!=null&&this.Lister!=null){
-                foreach(var Item in this.Paths){this.Doubt(this.Lister,Item,"が、素材のフォルダーの中身を並べて使っているかもしれない");}
+                foreach(var Item in this.Paths){this.Doubt(this.Lister,Item,T("が、素材のフォルダーの中身を並べて使っているかもしれない","may list and use the contents of the asset folder","puede listar y usar el contenido de la carpeta de recursos","可能在遍历使用资源文件夹的内容","이(가) 에셋 폴더의 내용을 나열해 쓸 수 있음"));}
             }
             var Uses=new Dictionary<string,DccAssetUseEntry>(StringComparer.OrdinalIgnoreCase);
             foreach(var Item in this.Paths){Uses[Item]=this.Judge(Item);}
@@ -263,26 +264,26 @@ public static partial class DccAssetDependencyAnalyzer{
                 var Owner=OwnerOf(Item);
                 if(Owner==null){continue;}
                 // 付属のファイルは、元の素材と同じ扱いにする
-                if(Uses.TryGetValue(Owner,out var Above)){Uses[Item]=new(Item,Above.Use,$"{Path.GetFileName(Owner)} の付属");}
-                else{Uses[Item]=new(Item,DccAssetUse.Unknown,"元の素材が見つからない付属のファイル");}
+                if(Uses.TryGetValue(Owner,out var Above)){Uses[Item]=new(Item,Above.Use,T($"{Path.GetFileName(Owner)} の付属",$"Attached to {Path.GetFileName(Owner)}",$"Adjunto de {Path.GetFileName(Owner)}",$"{Path.GetFileName(Owner)} 的附属文件",$"{Path.GetFileName(Owner)}의 부속"));}
+                else{Uses[Item]=new(Item,DccAssetUse.Unknown,T("元の素材が見つからない付属のファイル","Attached file whose source asset is missing","Archivo adjunto sin su recurso original","找不到原资源的附属文件","원본 에셋을 찾을 수 없는 부속 파일"));}
             }
             var Assets=this.Paths.Select(Item=>Uses[Item]).ToArray();
             int Count(DccAssetUse Use)=>Assets.Count(Item=>Item.Use==Use);
-            var Summary=$"素材 {Assets.Length} 個：使用中 {Count(DccAssetUse.Used)}、編集用の元データ {Count(DccAssetUse.EditingSource)}、不明 {Count(DccAssetUse.Unknown)}、未使用 {Count(DccAssetUse.Unused)}。参照切れ {this.Broken.Count} 件。";
-            if(this.Unread.Count>0){Summary+=$"読めないファイルが {this.Unread.Count} 個あるため、未使用とは決めません。";}
+            var Summary=T($"素材 {Assets.Length} 個：使用中 {Count(DccAssetUse.Used)}、編集用の元データ {Count(DccAssetUse.EditingSource)}、不明 {Count(DccAssetUse.Unknown)}、未使用 {Count(DccAssetUse.Unused)}。参照切れ {this.Broken.Count} 件。",$"{Assets.Length} assets: {Count(DccAssetUse.Used)} used, {Count(DccAssetUse.EditingSource)} editing sources, {Count(DccAssetUse.Unknown)} unknown, {Count(DccAssetUse.Unused)} unused. {this.Broken.Count} broken references.",$"{Assets.Length} recursos: {Count(DccAssetUse.Used)} en uso, {Count(DccAssetUse.EditingSource)} fuentes de edición, {Count(DccAssetUse.Unknown)} desconocidos, {Count(DccAssetUse.Unused)} sin usar. {this.Broken.Count} referencias rotas.",$"资源 {Assets.Length} 个：使用中 {Count(DccAssetUse.Used)}、编辑用原始数据 {Count(DccAssetUse.EditingSource)}、不明 {Count(DccAssetUse.Unknown)}、未使用 {Count(DccAssetUse.Unused)}。引用缺失 {this.Broken.Count} 处。",$"에셋 {Assets.Length}개: 사용 중 {Count(DccAssetUse.Used)}, 편집용 원본 {Count(DccAssetUse.EditingSource)}, 불명 {Count(DccAssetUse.Unknown)}, 미사용 {Count(DccAssetUse.Unused)}. 끊어진 참조 {this.Broken.Count}건.");
+            if(this.Unread.Count>0){Summary+=T($"読めないファイルが {this.Unread.Count} 個あるため、未使用とは決めません。",$" {this.Unread.Count} files cannot be read, so nothing is declared unused.",$" Hay {this.Unread.Count} archivos ilegibles, así que no se da nada por no usado.",$"有 {this.Unread.Count} 个文件无法读取，因此不判定为未使用。",$"읽을 수 없는 파일이 {this.Unread.Count}개 있어 미사용으로 판정하지 않습니다.");}
             return new(Assets.Length,this.Edges.Count,[..this.Edges.Values],[..this.Broken.Values],Assets,this.Unread,Summary);
         }
 
         private DccAssetUseEntry Judge(string Item){
-            if(this.Certain.TryGetValue(Item,out var Source)){return new(Item,DccAssetUse.Used,Source+" が使っている");}
-            if(this.Editing.Contains(Item)||IsEditingSource(Item)){return new(Item,DccAssetUse.EditingSource,"道具で続きを編集するための元データ");}
+            if(this.Certain.TryGetValue(Item,out var Source)){return new(Item,DccAssetUse.Used,Source+T(" が使っている"," uses it"," lo usa"," 正在使用"," 에서 사용 중"));}
+            if(this.Editing.Contains(Item)||IsEditingSource(Item)){return new(Item,DccAssetUse.EditingSource,T("道具で続きを編集するための元データ","Source data for continuing edits in a tool","Datos originales para seguir editando con una herramienta","用于在工具中继续编辑的原始数据","도구에서 이어서 편집하기 위한 원본 데이터"));}
             if(this.Doubtful.TryGetValue(Item,out var Why)){return new(Item,DccAssetUse.Unknown,Why);}
-            if(!Judged.Any(Suffix=>Item.EndsWith(Suffix,StringComparison.OrdinalIgnoreCase))){return new(Item,DccAssetUse.Unknown,"使い道を決められない形式");}
+            if(!Judged.Any(Suffix=>Item.EndsWith(Suffix,StringComparison.OrdinalIgnoreCase))){return new(Item,DccAssetUse.Unknown,T("使い道を決められない形式","A format whose use cannot be determined","Un formato cuyo uso no se puede determinar","无法判断用途的格式","용도를 정할 수 없는 형식"));}
             var Folder=Item[..Item.LastIndexOf('/')];
             var Partner=this.ByStem[Path.GetFileName(Item).Split('.')[0]].FirstOrDefault(Other=>Other!=Item&&Other[..Other.LastIndexOf('/')].Equals(Folder,StringComparison.OrdinalIgnoreCase)&&this.Certain.ContainsKey(Other));
-            if(Partner!=null){return new(Item,DccAssetUse.Unknown,$"使用中の {Path.GetFileName(Partner)} と組で使うかもしれない");}
-            if(this.Unread.Count>0){return new(Item,DccAssetUse.Unknown,this.Unread[0]+" を読めないので、決められない");}
-            return new(Item,DccAssetUse.Unused,"場面、C#、ほかの素材のどこからも指されていない");
+            if(Partner!=null){return new(Item,DccAssetUse.Unknown,T($"使用中の {Path.GetFileName(Partner)} と組で使うかもしれない",$"May be used together with {Path.GetFileName(Partner)}, which is in use",$"Puede usarse junto con {Path.GetFileName(Partner)}, que está en uso",$"可能与使用中的 {Path.GetFileName(Partner)} 成组使用",$"사용 중인 {Path.GetFileName(Partner)}과(와) 함께 쓸 수 있음"));}
+            if(this.Unread.Count>0){return new(Item,DccAssetUse.Unknown,this.Unread[0]+T(" を読めないので、決められない"," cannot be read, so this cannot be determined"," no se puede leer, así que no se puede decidir"," 无法读取，因此无法判断","을(를) 읽을 수 없어 정할 수 없음"));}
+            return new(Item,DccAssetUse.Unused,T("場面、C#、ほかの素材のどこからも指されていない","Not referenced by any scene, C#, or other asset","Ninguna escena, código C# ni otro recurso lo referencia","场景、C#、其他资源均未引用","씬, C#, 다른 에셋 어디에서도 참조되지 않음"));
         }
     }
 

@@ -1,6 +1,7 @@
 using System.ComponentModel;
 using System.Diagnostics;
 using System.Runtime.InteropServices;
+using static AIGameEngine.Contracts.UiText;
 
 namespace AIGameEngine.Studio;
 
@@ -26,11 +27,11 @@ internal static class StudioAudio{
         if(OperatingSystem.IsWindows()){
             // 非同期、ファイル名、既定の音なし。くり返すときは 0x8 を足す。
             IsPreviewing=PlaySound(PathName,0,0x20001|2|(Loop?0x8u:0u));
-            if(!IsPreviewing){throw new InvalidOperationException("音を鳴らせませんでした。PC の音の出力先を確かめてください。");}
+            if(!IsPreviewing){throw new InvalidOperationException(T("音を鳴らせませんでした。PC の音の出力先を確かめてください。","Could not play sound. Check the PC's audio output.","No se pudo reproducir. Revisa la salida de audio del PC.","无法播放声音。请检查电脑的音频输出设备。","소리를 재생하지 못했습니다. PC의 소리 출력 장치를 확인하세요."));}
             return;
         }
         Player??=FindPlayer();
-        if(Player.Length==0){throw new InvalidOperationException("音を鳴らすプログラム（paplay か aplay）が見つかりません。");}
+        if(Player.Length==0){throw new InvalidOperationException(T("音を鳴らすプログラム（paplay か aplay）が見つかりません。","No audio player (paplay or aplay) found.","No se encontró un reproductor (paplay o aplay).","找不到播放声音的程序（paplay 或 aplay）。","소리를 재생할 프로그램(paplay 또는 aplay)을 찾을 수 없습니다."));}
         var Info=new ProcessStartInfo(Player){UseShellExecute=false,CreateNoWindow=true};
         Info.ArgumentList.Add(PathName);
         PreviewPlayer=Process.Start(Info);

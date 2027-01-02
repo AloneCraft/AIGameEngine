@@ -1,4 +1,5 @@
 using System.Security.Cryptography;
+using static AIGameEngine.Contracts.UiText;
 
 namespace AIGameEngine.Authoring;
 
@@ -73,7 +74,7 @@ public sealed partial class GameChangeReview{
             var Target=Path.Combine(Root,Asset.Path);
             var Now=File.Exists(Target)?StampOf(Target):null;
             if(Now!=this.AssetStamps.GetValueOrDefault(Asset.Path)){
-                throw new IOException("AI が作業している間に、元の素材が変わりました。何も取り込んでいません。 "+Asset.Path);
+                throw new IOException(T("AI が作業している間に、元の素材が変わりました。何も取り込んでいません。 ","The original assets changed while the AI was working. Nothing was imported. ","Los recursos originales cambiaron mientras la IA trabajaba. No se importó nada. ","AI 工作期间原素材发生了变化。未导入任何内容。","AI가 작업하는 동안 원본 소재가 바뀌었습니다. 아무것도 가져오지 않았습니다. ")+Asset.Path);
             }
         }
         var Done=new List<(string Target,string? Backup)>();

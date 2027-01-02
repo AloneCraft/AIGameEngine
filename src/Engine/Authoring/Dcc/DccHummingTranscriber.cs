@@ -1,3 +1,5 @@
+using static AIGameEngine.Contracts.UiText;
+
 namespace AIGameEngine.Authoring.Dcc;
 
 /// <summary>鼻歌の録音から、音の高さと長さを聞き取って楽譜にする。録音とその場所は、楽譜に残さない。</summary>
@@ -13,7 +15,7 @@ public static partial class DccHummingTranscriber{
             throw new ArgumentOutOfRangeException(nameof(SampleRate));
         }
         var Notes=ToNotes(SplitNotes(TrackPitch(Downsample(MonoPcm,SampleRate,out var Rate),Rate)),Bpm);
-        if(Notes.Count==0){throw new InvalidOperationException("音の高さを聞き取れませんでした。静かな場所で、はっきり歌った録音を使ってください。");}
+        if(Notes.Count==0){throw new InvalidOperationException(T("音の高さを聞き取れませんでした。静かな場所で、はっきり歌った録音を使ってください。","Could not detect any pitches. Use a recording sung clearly in a quiet place.","No se detectaron tonos. Usa una grabación cantada con claridad en un lugar silencioso.","无法识别音高。请使用在安静处清晰演唱的录音。","음높이를 알아듣지 못했습니다. 조용한 곳에서 또렷이 부른 녹음을 사용하세요."));}
         var Map=new DccMusicMap{
             Title=$"HummedTheme_{Notes[0].MidiNote}",
             Bpm=Bpm,

@@ -1,3 +1,5 @@
+using static AIGameEngine.Contracts.UiText;
+
 namespace AIGameEngine.Authoring.Dcc;
 
 /// <summary>ドット絵の編集。変更の前の状態を覚え、元に戻す・やり直すができる。</summary>
@@ -79,7 +81,7 @@ public sealed class DccPixelSession{
 
     /// <summary>今のコマの次に足す。<paramref name="Copy"/> なら今のコマを写す。</summary>
     public void AddFrame(bool Copy){
-        if(this.Recipe.Frames.Count>=DccPixelRecipe.MaxFrames){throw new InvalidOperationException($"コマは {DccPixelRecipe.MaxFrames} 枚までです。");}
+        if(this.Recipe.Frames.Count>=DccPixelRecipe.MaxFrames){throw new InvalidOperationException(T($"コマは {DccPixelRecipe.MaxFrames} 枚までです。",$"At most {DccPixelRecipe.MaxFrames} frames.",$"Como máximo {DccPixelRecipe.MaxFrames} fotogramas.",$"帧最多 {DccPixelRecipe.MaxFrames} 个。",$"프레임은 {DccPixelRecipe.MaxFrames}개까지입니다."));}
         this.Change(()=>{
             var Next=new byte[this.Recipe.Width*this.Recipe.Height];
             if(Copy){this.Recipe.Frames[this.ActiveFrame].CopyTo(Next,0);}
@@ -89,7 +91,7 @@ public sealed class DccPixelSession{
     }
 
     public void RemoveFrame(){
-        if(this.Recipe.Frames.Count<=1){throw new InvalidOperationException("最後の 1 コマは消せません。");}
+        if(this.Recipe.Frames.Count<=1){throw new InvalidOperationException(T("最後の 1 コマは消せません。","The last frame cannot be deleted.","No se puede borrar el último fotograma.","无法删除最后 1 帧。","마지막 프레임은 삭제할 수 없습니다."));}
         this.Change(()=>{
             this.Recipe.Frames.RemoveAt(this.ActiveFrame);
             this.SelectFrame(this.ActiveFrame);
@@ -98,7 +100,7 @@ public sealed class DccPixelSession{
 
     /// <summary>色の表を 1 色変える。その色で塗った点は、すべて新しい色になる。</summary>
     public void SetColor(byte Index,DccRgba8 Color){
-        if(Index==0){throw new InvalidOperationException("0 番は透明なので、色を変えられません。");}
+        if(Index==0){throw new InvalidOperationException(T("0 番は透明なので、色を変えられません。","Color 0 is transparent and cannot be changed.","El color 0 es transparente y no se puede cambiar.","0 号是透明色，无法更改。","0번은 투명이라 색을 바꿀 수 없습니다."));}
         this.RequireColor(Index);
         this.Change(()=>this.Recipe.Palette[Index]=Color);
     }
@@ -110,17 +112,17 @@ public sealed class DccPixelSession{
     }
 
     public void AddColor(DccRgba8 Color){
-        if(this.Recipe.Palette.Count>=256){throw new InvalidOperationException("色は 255 色までです。");}
+        if(this.Recipe.Palette.Count>=256){throw new InvalidOperationException(T("色は 255 色までです。","At most 255 colors.","Como máximo 255 colores.","颜色最多 255 种。","색은 255색까지입니다."));}
         this.Change(()=>this.Recipe.Palette.Add(Color));
     }
 
     /// <summary>画像を読み込んで、今の絵と取り替える。半分より薄い点は透明にし、色が多すぎれば近い色をまとめる。</summary>
     /// <param name="Columns">画像に横へ並んでいるコマの数。</param>
     public void Import(int Width,int Height,ReadOnlySpan<byte> Rgba,int Columns=1){
-        if(Columns is <1 or >DccPixelRecipe.MaxFrames||Width%Columns!=0){throw new InvalidOperationException($"画像の幅 {Width} を、{Columns} コマに等しく分けられません。");}
+        if(Columns is <1 or >DccPixelRecipe.MaxFrames||Width%Columns!=0){throw new InvalidOperationException(T($"画像の幅 {Width} を、{Columns} コマに等しく分けられません。",$"An image width of {Width} cannot be split evenly into {Columns} frames.",$"Un ancho de imagen de {Width} no se puede dividir en {Columns} fotogramas iguales.",$"图像宽度 {Width} 无法平均分成 {Columns} 帧。",$"이미지 너비 {Width}을(를) {Columns}프레임으로 똑같이 나눌 수 없습니다."));}
         var Across=Width/Columns;
         DccPixelRecipe.RequireSize(Across,Height);
-        if(Rgba.Length!=Width*Height*4){throw new ArgumentException("画素の数が、画像の大きさと合いません。",nameof(Rgba));}
+        if(Rgba.Length!=Width*Height*4){throw new ArgumentException(T("画素の数が、画像の大きさと合いません。","The pixel count does not match the image size.","El número de píxeles no coincide con el tamaño de la imagen.","像素数与图像大小不符。","픽셀 수가 이미지 크기와 맞지 않습니다."),nameof(Rgba));}
         var (Palette,Dots)=Reduce(Rgba);
         this.Change(()=>{
             this.Recipe.Width=Across;
@@ -168,7 +170,7 @@ public sealed class DccPixelSession{
     private DccPixelLayer ActiveLayer()=>new(){Name="Frame",Width=this.Recipe.Width,Height=this.Recipe.Height,Indices=this.Recipe.Frames[this.ActiveFrame]};
 
     private void RequireColor(byte Color){
-        if(Color>=this.Recipe.Palette.Count){throw new InvalidOperationException($"{Color} 番の色はありません。");}
+        if(Color>=this.Recipe.Palette.Count){throw new InvalidOperationException(T($"{Color} 番の色はありません。",$"There is no color {Color}.",$"No existe el color {Color}.",$"没有 {Color} 号颜色。",$"{Color}번 색은 없습니다."));}
     }
 
     /// <summary>255 色に収まるまで、色の細かさを半分ずつ落とす。まとめた色は、元の色の平均にする。</summary>

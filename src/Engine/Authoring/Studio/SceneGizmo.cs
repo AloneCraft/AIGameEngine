@@ -6,6 +6,7 @@ using System.Text.Json.Nodes;
 using AIGameEngine.Authoring;
 using AIGameEngine.Contracts;
 using AIGameEngine.Studio;
+using static AIGameEngine.Contracts.UiText;
 
 namespace AIGameEngine.Editor;
 
@@ -21,7 +22,7 @@ internal sealed class SceneGizmo{
     private static readonly Vector3[] Units=[Vector3.UnitX,Vector3.UnitY,Vector3.UnitZ];
     /// <summary>2 軸平面ハンドル（3=RF, 4=FU, 5=UR）の構成軸と法線軸。</summary>
     internal static readonly (int A,int B,int Normal)[] Planes=[(0,2,1),(2,1,0),(1,0,2)];
-    internal static readonly string[] AxisNames=["R","U","F","RF","FU","UR","全方向","視点左右","視点上下","視点奥行"];
+    internal static string[] AxisNames=>["R","U","F","RF","FU","UR",T("全方向","All directions","Todas direcciones","全方向","전방향"),T("視点左右","View left/right","Vista izq./der.","视点左右","시점 좌우"),T("視点上下","View up/down","Vista arriba/abajo","视点上下","시점 상하"),T("視点奥行","View depth","Vista profundidad","视点纵深","시점 앞뒤")];
     /// <summary>2 軸平面プレートの最小・最大位置（長さに対する割合）。</summary>
     internal const float PlaneMin=.24f,PlaneMax=.46f;
     /// <summary>2 軸回転コーナーハンドルの各軸方向オフセット（長さに対する割合）。</summary>

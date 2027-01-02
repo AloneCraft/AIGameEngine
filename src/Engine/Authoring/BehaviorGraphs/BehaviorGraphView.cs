@@ -1,3 +1,4 @@
+using static AIGameEngine.Contracts.UiText;
 namespace AIGameEngine.Authoring;
 
 /// <summary>ノードにつなげる子の数。</summary>
@@ -19,25 +20,29 @@ public sealed record BehaviorNodeShape(string Word,string Label,BehaviorChildren
     public const string ActionKey="Action",StartKey="Start",GraphKey="Graph",TargetKey="Target",ConditionKey="Condition",WhenKey="When",AbortKey="Abort";
     private static readonly string[] Counts=["BehaviorCount.All","BehaviorCount.Any"];
     /// <summary>エンジンにある種類の全部。</summary>
-    public static readonly IReadOnlyList<BehaviorNodeShape> All=[
-        new("Sequence","順番",BehaviorChildren.Many),
-        new("Selector","選ぶ",BehaviorChildren.Many),
-        new("Parallel","同時",BehaviorChildren.Many,new BehaviorValueShape("Success","成功の数","BehaviorCount.All",Counts),new BehaviorValueShape("Failure","失敗の数","BehaviorCount.Any",Counts)),
-        new("Repeat","繰り返す",BehaviorChildren.One,new BehaviorValueShape("Times","回数（0 は終わらない）","0"),
-            new BehaviorValueShape("Until","この結果まで","BehaviorResult.Running","BehaviorResult.Running","BehaviorResult.Success","BehaviorResult.Failure")),
-        new("Invert","逆にする",BehaviorChildren.One),
-        new("Cooldown","間を空ける",BehaviorChildren.One,new BehaviorValueShape("Seconds","秒",null)),
-        new("Timeout","時間切れ",BehaviorChildren.One,new BehaviorValueShape("Seconds","秒",null)),
-        new("Condition","調べる",BehaviorChildren.None,new BehaviorValueShape(ConditionKey,"条件",null)),
-        new("Wait","待つ",BehaviorChildren.None,new BehaviorValueShape("Seconds","秒",null)),
-        new("Set","値を書く",BehaviorChildren.None,new BehaviorValueShape(TargetKey,"書く所",null),new BehaviorValueShape("Value","値",null)),
-        new("Do","行動",BehaviorChildren.None,new BehaviorValueShape(ActionKey,"行動の部品",null),new BehaviorValueShape(StartKey,"始める時に書く値","")),
-        new("Graph","別のグラフ",BehaviorChildren.None,new BehaviorValueShape(GraphKey,"グラフ",null)),
+    public static IReadOnlyList<BehaviorNodeShape> All=>AllByLanguage[(int)global::AIGameEngine.Contracts.UiText.Current]??=CreateAll();
+    private static readonly IReadOnlyList<BehaviorNodeShape>?[] AllByLanguage=new IReadOnlyList<BehaviorNodeShape>?[Enum.GetValues<global::AIGameEngine.Contracts.UiLanguage>().Length];
+    private static IReadOnlyList<BehaviorNodeShape> CreateAll()=>[
+        new("Sequence",T("順番","Sequence","Secuencia","顺序","순서"),BehaviorChildren.Many),
+        new("Selector",T("選ぶ","Select","Elegir","选择","선택"),BehaviorChildren.Many),
+        new("Parallel",T("同時","Parallel","Simultáneo","同时","동시"),BehaviorChildren.Many,new BehaviorValueShape("Success",T("成功の数","Success count","Número de éxitos","成功数","성공 수"),"BehaviorCount.All",Counts),new BehaviorValueShape("Failure",T("失敗の数","Failure count","Número de fallos","失败数","실패 수"),"BehaviorCount.Any",Counts)),
+        new("Repeat",T("繰り返す","Repeat","Repetir","重复","반복"),BehaviorChildren.One,new BehaviorValueShape("Times",T("回数（0 は終わらない）","Times (0 = forever)","Veces (0 = sin fin)","次数（0 为不结束）","횟수(0은 끝없음)"),"0"),
+            new BehaviorValueShape("Until",T("この結果まで","Until result","Hasta este resultado","直到此结果","이 결과까지"),"BehaviorResult.Running","BehaviorResult.Running","BehaviorResult.Success","BehaviorResult.Failure")),
+        new("Invert",T("逆にする","Invert","Invertir","取反","반전"),BehaviorChildren.One),
+        new("Cooldown",T("間を空ける","Cooldown","Pausa","间隔","간격 두기"),BehaviorChildren.One,new BehaviorValueShape("Seconds",T("秒","Seconds","Segundos","秒","초"),null)),
+        new("Timeout",T("時間切れ","Timeout","Tiempo límite","超时","시간 초과"),BehaviorChildren.One,new BehaviorValueShape("Seconds",T("秒","Seconds","Segundos","秒","초"),null)),
+        new("Condition",T("調べる","Check","Comprobar","检查","확인"),BehaviorChildren.None,new BehaviorValueShape(ConditionKey,T("条件","Condition","Condición","条件","조건"),null)),
+        new("Wait",T("待つ","Wait","Esperar","等待","대기"),BehaviorChildren.None,new BehaviorValueShape("Seconds",T("秒","Seconds","Segundos","秒","초"),null)),
+        new("Set",T("値を書く","Set value","Escribir valor","写入值","값 쓰기"),BehaviorChildren.None,new BehaviorValueShape(TargetKey,T("書く所","Target","Destino","写入位置","쓸 곳"),null),new BehaviorValueShape("Value",T("値","Value","Valor","值","값"),null)),
+        new("Do",T("行動","Action","Acción","行动","행동"),BehaviorChildren.None,new BehaviorValueShape(ActionKey,T("行動の部品","Action component","Componente de acción","行动部件","행동 부품"),null),new BehaviorValueShape(StartKey,T("始める時に書く値","Values written at start","Valores al empezar","开始时写入的值","시작할 때 쓸 값"),"")),
+        new("Graph",T("別のグラフ","Other graph","Otro grafo","其他图","다른 그래프"),BehaviorChildren.None,new BehaviorValueShape(GraphKey,T("グラフ","Graph","Grafo","图","그래프"),null)),
     ];
     /// <summary>どのノードにも付けられる条件。</summary>
-    public static readonly IReadOnlyList<BehaviorValueShape> When=[
-        new(WhenKey,"行う条件",""),
-        new(AbortKey,"変わった時","BehaviorAbort.Both","BehaviorAbort.Both","BehaviorAbort.Self","BehaviorAbort.Lower","BehaviorAbort.None"),
+    public static IReadOnlyList<BehaviorValueShape> When=>WhenByLanguage[(int)global::AIGameEngine.Contracts.UiText.Current]??=CreateWhen();
+    private static readonly IReadOnlyList<BehaviorValueShape>?[] WhenByLanguage=new IReadOnlyList<BehaviorValueShape>?[Enum.GetValues<global::AIGameEngine.Contracts.UiLanguage>().Length];
+    private static IReadOnlyList<BehaviorValueShape> CreateWhen()=>[
+        new(WhenKey,T("行う条件","Run condition","Condición de ejecución","执行条件","실행 조건"),""),
+        new(AbortKey,T("変わった時","When it changes","Cuando cambia","发生变化时","바뀌었을 때"),"BehaviorAbort.Both","BehaviorAbort.Both","BehaviorAbort.Self","BehaviorAbort.Lower","BehaviorAbort.None"),
     ];
     public static BehaviorNodeShape? Of(string Word)=>All.FirstOrDefault(Shape=>Shape.Word==Word);
 }

@@ -1,5 +1,6 @@
 using System.Text;
 using System.Text.Json;
+using static AIGameEngine.Contracts.UiText;
 
 namespace AIGameEngine.Authoring.Dcc;
 
@@ -36,7 +37,7 @@ public sealed class DccLocalizationRecipe{
     public static DccLocalizationRecipe ReadJson(string Json){
         ArgumentNullException.ThrowIfNull(Json);
         var Recipe=JsonSerializer.Deserialize(Json,DccRecipeJsonContext.Default.DccLocalizationRecipe);
-        if(Recipe is null||string.IsNullOrWhiteSpace(Recipe.Name)){throw new InvalidDataException("言葉の編集データに名前がありません。");}
+        if(Recipe is null||string.IsNullOrWhiteSpace(Recipe.Name)){throw new InvalidDataException(T("言葉の編集データに名前がありません。","The text edit data has no name.","Los datos de edición de textos no tienen nombre.","文本编辑数据没有名称。","문구 편집 데이터에 이름이 없습니다."));}
         // 読み込むと、大文字と小文字を分ける辞書になる。ゲームの読み手と同じ、分けない辞書に直す。
         foreach(var Entry in Recipe.Entries){
             Entry.Translations=new(Entry.Translations,StringComparer.OrdinalIgnoreCase);
@@ -148,7 +149,7 @@ public static partial class DccLocalizationEngine{
                 var Est=Measure(Text);
                 // 字幕は折り返して出すので、幅では調べない。
                 if(Entry.Context!=DccLocaleEntry.Subtitle){
-                    foreach(var (Device,Limit) in new[]{("PC の横長",Entry.MaxWidthPxDesktop),("スマホの縦長",Entry.MaxWidthPxMobile)}){
+                    foreach(var (Device,Limit) in new[]{(T("PC の横長","PC landscape","PC horizontal","PC 横屏","PC 가로 화면"),Entry.MaxWidthPxDesktop),(T("スマホの縦長","Phone portrait","Móvil vertical","手机竖屏","스마트폰 세로 화면"),Entry.MaxWidthPxMobile)}){
                         if(Est>Limit){Issues.Add(new(Entry.Key,Locale,Device,Est,Limit,Text,SuggestShort(Text,Limit,Measure)));}
                     }
                     continue;
@@ -159,9 +160,9 @@ public static partial class DccLocalizationEngine{
             }
         }
         var Passed=Missing==0&&Issues.Count==0;
-        var How="ゲームの字体で測定";
-        if(Width==null){How="おおよその幅";}
-        var Summary=$"言葉 {Recipe.Entries.Count} 個 × {Recipe.SupportedLocales.Count} 言語 · 文の無い所 {Missing} 件 · 枠からはみ出す文 {Issues.Count} 件（{How}）";
+        var How=T("ゲームの字体で測定","measured with the game font","medido con la fuente del juego","按游戏字体测量","게임 글꼴로 측정");
+        if(Width==null){How=T("おおよその幅","approximate width","ancho aproximado","大致宽度","대략적인 너비");}
+        var Summary=T($"言葉 {Recipe.Entries.Count} 個 × {Recipe.SupportedLocales.Count} 言語 · 文の無い所 {Missing} 件 · 枠からはみ出す文 {Issues.Count} 件（{How}）",$"{Recipe.Entries.Count} texts × {Recipe.SupportedLocales.Count} languages · {Missing} missing · {Issues.Count} texts overflow the frame ({How})",$"{Recipe.Entries.Count} textos × {Recipe.SupportedLocales.Count} idiomas · {Missing} sin texto · {Issues.Count} textos se salen del marco ({How})",$"文本 {Recipe.Entries.Count} 个 × {Recipe.SupportedLocales.Count} 种语言 · 缺失 {Missing} 处 · 超出边框 {Issues.Count} 处（{How}）",$"문구 {Recipe.Entries.Count}개 × {Recipe.SupportedLocales.Count}개 언어 · 누락 {Missing}건 · 틀을 벗어나는 문구 {Issues.Count}건({How})");
         return new DccLocalizationAuditReport(Recipe.Entries.Count,Missing,Issues,Timings,Passed,Summary);
     }
 
@@ -178,7 +179,7 @@ public static partial class DccLocalizationEngine{
     /// <summary>短くした文に替える。元の文は残し、<see cref="Restore"/> で戻せる。</summary>
     public static void Shorten(DccLocalizationRecipe Recipe,string Key,string Locale,string Text){
         var Entry=Find(Recipe,Key);
-        if(string.IsNullOrWhiteSpace(Text)){throw new InvalidOperationException("短くした文が空です。");}
+        if(string.IsNullOrWhiteSpace(Text)){throw new InvalidOperationException(T("短くした文が空です。","The shortened text is empty.","El texto abreviado está vacío.","缩短后的文本为空。","줄인 문장이 비어 있습니다."));}
         if(Entry.Translations.TryGetValue(Locale,out var Before)){Entry.Originals.TryAdd(Locale,Before);}
         Entry.Translations[Locale]=Text;
     }
@@ -190,11 +191,11 @@ public static partial class DccLocalizationEngine{
     }
 
     private static DccLocaleEntry Find(DccLocalizationRecipe Recipe,string Key)=>Recipe.Entries.FirstOrDefault(Entry=>Entry.Key==Key)
-        ??throw new InvalidOperationException($"言葉「{Key}」がありません。");
+        ??throw new InvalidOperationException(T($"言葉「{Key}」がありません。",$"There is no text “{Key}”.",$"No existe el texto “{Key}”.",$"没有文本“{Key}”。",$"문구 '{Key}'이(가) 없습니다."));
     private static string CheckedKey(DccLocalizationRecipe Recipe,string Key){
         var Name=(Key??"").Trim();
-        if(Name.Length==0){throw new InvalidOperationException("言葉の名前を入力してください。");}
-        if(Recipe.Entries.Any(Entry=>Entry.Key==Name)){throw new InvalidOperationException($"「{Name}」という名前の言葉が、もうあります。");}
+        if(Name.Length==0){throw new InvalidOperationException(T("言葉の名前を入力してください。","Enter a name for the text.","Escribe el nombre del texto.","请输入文本名称。","문구 이름을 입력하세요."));}
+        if(Recipe.Entries.Any(Entry=>Entry.Key==Name)){throw new InvalidOperationException(T($"「{Name}」という名前の言葉が、もうあります。",$"A text named “{Name}” already exists.",$"Ya existe un texto llamado “{Name}”.",$"名为“{Name}”的文本已存在。",$"'{Name}'(이)라는 이름의 문구가 이미 있습니다."));}
         return Name;
     }
     public static DccLocaleEntry Add(DccLocalizationRecipe Recipe,string Key){
@@ -211,13 +212,13 @@ public static partial class DccLocalizationEngine{
     public static void AddLocale(DccLocalizationRecipe Recipe,string Locale){
         ArgumentNullException.ThrowIfNull(Recipe);
         var Name=(Locale??"").Trim();
-        if(Name.Length==0||!Name.All(static Letter=>char.IsAsciiLetterOrDigit(Letter)||Letter=='-')){throw new InvalidOperationException("言語は ja、en、en-GB のように書いてください。");}
-        if(Recipe.SupportedLocales.Contains(Name,StringComparer.OrdinalIgnoreCase)){throw new InvalidOperationException($"言語「{Name}」は、もうあります。");}
+        if(Name.Length==0||!Name.All(static Letter=>char.IsAsciiLetterOrDigit(Letter)||Letter=='-')){throw new InvalidOperationException(T("言語は ja、en、en-GB のように書いてください。","Write languages like ja, en, en-GB.","Escribe los idiomas como ja, en, en-GB.","语言请按 ja、en、en-GB 的格式填写。","언어는 ja, en, en-GB처럼 적으세요."));}
+        if(Recipe.SupportedLocales.Contains(Name,StringComparer.OrdinalIgnoreCase)){throw new InvalidOperationException(T($"言語「{Name}」は、もうあります。",$"The language “{Name}” already exists.",$"El idioma “{Name}” ya existe.",$"语言“{Name}”已存在。",$"언어 '{Name}'은(는) 이미 있습니다."));}
         Recipe.SupportedLocales.Add(Name);
     }
     public static void RemoveLocale(DccLocalizationRecipe Recipe,string Locale){
         ArgumentNullException.ThrowIfNull(Recipe);
-        if(string.Equals(Recipe.DefaultLocale,Locale,StringComparison.OrdinalIgnoreCase)){throw new InvalidOperationException($"「{Locale}」は、文が無いときに使う言語なので消せません。先に、ほかの言語を基準にしてください。");}
+        if(string.Equals(Recipe.DefaultLocale,Locale,StringComparison.OrdinalIgnoreCase)){throw new InvalidOperationException(T($"「{Locale}」は、文が無いときに使う言語なので消せません。先に、ほかの言語を基準にしてください。",$"“{Locale}” is the fallback language for missing text, so it cannot be removed. Make another language the base first.",$"“{Locale}” es el idioma que se usa cuando falta texto y no se puede borrar. Primero haz que otro idioma sea la base.",$"“{Locale}”是缺少文本时使用的语言，无法删除。请先将其他语言设为基准。",$"'{Locale}'은(는) 문장이 없을 때 쓰는 언어라 삭제할 수 없습니다. 먼저 다른 언어를 기준으로 하세요."));}
         Recipe.SupportedLocales.RemoveAll(Name=>string.Equals(Name,Locale,StringComparison.OrdinalIgnoreCase));
         foreach(var Entry in Recipe.Entries){
             Entry.Translations.Remove(Locale);

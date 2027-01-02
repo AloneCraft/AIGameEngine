@@ -5,6 +5,7 @@ using System.Security.Cryptography;
 using AIGameEngine.Contracts;
 using AIGameEngine.Graphics.D3D12;
 using AIGameEngine.Rendering;
+using static AIGameEngine.Contracts.UiText;
 
 namespace AIGameEngine.EditorPreview.Host;
 
@@ -105,7 +106,7 @@ public sealed class RenderPreviewRenderSession:IRenderPreviewSession{
             try{
                 this.InstallScene(this.CurrentScene,null);
             }catch(global::System.Exception Recovery)when(!global::AIGameEngine.Contracts.ExceptionGuard.IsFatal(Recovery)){
-                throw new AggregateException("プレビューの切り替えと元のシーンの復元に失敗しました。",Failure,Recovery);
+                throw new AggregateException(T("プレビューの切り替えと元のシーンの復元に失敗しました。","Failed to switch the preview and to restore the original scene.","Falló el cambio de vista previa y la restauración de la escena original.","切换预览和恢复原场景失败。","미리보기 전환과 원래 장면 복원에 실패했습니다."),Failure,Recovery);
             }
             throw;
         }

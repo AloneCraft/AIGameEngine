@@ -1,6 +1,7 @@
 using AIGameEngine.Authoring;
 using Microsoft.UI.Xaml.Input;
 using Windows.System;
+using static AIGameEngine.Contracts.UiText;
 
 namespace AIGameEngine.Studio;
 
@@ -20,7 +21,7 @@ public sealed partial class StudioPage{
     private void InitializeDocks(){
         this.AddToolPanes();
         DockHost.SetPane(this.Home,HomeTabPane);
-        DockHost.SetTitle(this.Home,"ホーム");
+        DockHost.SetTitle(this.Home,T("ホーム","Home","Inicio","主页","홈"));
         DockHost.SetIcon(this.Home,"home");
         this.Docks.Park(this.Home);
         this.Docks.MakeGrabbable(this.HomeTab,HomeTabPane);
@@ -58,7 +59,7 @@ public sealed partial class StudioPage{
         this.ContentToggle.IsChecked=this.PaneShown(ContentPane);
         this.LogToggle.IsChecked=this.PaneShown(LogPane);
         this.ChatToggle.IsChecked=this.PaneShown(ChatPane);
-        Ui.SetLabel(this.PanelsButton,this.Docks.IsAlone?"元の並びに戻す":"中央だけを広げる");
+        Ui.SetLabel(this.PanelsButton,this.Docks.IsAlone?T("元の並びに戻す","Restore layout","Restaurar disposición","恢复原布局","원래 배치로"):T("中央だけを広げる","Center only","Solo el centro","仅展开中央","중앙만 펼치기"));
         this.SyncViewport();
         this.ShowViewButtons();
         foreach(var Pane in this.Docks.PaneNames.ToArray()){

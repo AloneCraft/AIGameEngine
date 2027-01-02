@@ -1,5 +1,6 @@
 using System.Collections.Concurrent;
 using System.Numerics;
+using static AIGameEngine.Contracts.UiText;
 
 namespace AIGameEngine.Authoring.Dcc;
 
@@ -111,28 +112,28 @@ public static class DccBossPatternEngine{
         var First=true;
         var Above=1f;
         foreach(var Phase in Recipe.Phases){
-            if(Phase.Actions.Count==0){Issues.Add(new(Phase.Name,"","技が 1 つもありません"));}
-            if(!First&&Phase.HpThresholdRatio>=Above){Issues.Add(new(Phase.Name,"",$"前の段階（体力 {Above*100f:0}%）より低い体力で始めないと、前の段階が出ません"));}
+            if(Phase.Actions.Count==0){Issues.Add(new(Phase.Name,"",T("技が 1 つもありません","There are no moves","No hay ningún ataque","一个招式也没有","기술이 하나도 없습니다")));}
+            if(!First&&Phase.HpThresholdRatio>=Above){Issues.Add(new(Phase.Name,"",T($"前の段階（体力 {Above*100f:0}%）より低い体力で始めないと、前の段階が出ません",$"Unless it starts at lower health than the previous phase ({Above*100f:0}%), the previous phase never appears",$"Si no empieza con menos vida que la fase anterior ({Above*100f:0} %), la fase anterior no aparecerá",$"若不以低于前一阶段（生命 {Above*100f:0}%）的生命值开始，前一阶段就不会出现",$"이전 단계(체력 {Above*100f:0}%)보다 낮은 체력에서 시작하지 않으면 이전 단계가 나오지 않습니다")));}
             First=false;
             Above=Phase.HpThresholdRatio;
             foreach(var Action in Phase.Actions){
                 var Verdict=Judge(Recipe,Phase,Action);
                 Verdicts.Add(Verdict);
                 if(!Verdict.Avoidable){
-                    var Help="予備動作を長くしても避けられません。範囲か弾の数を減らしてください";
-                    if(Verdict.NeededTelegraphSeconds is {} Needed){Help=$"{Needed:0.00} 秒要ります";}
-                    Issues.Add(new(Phase.Name,Action.Name,$"{Verdict.StartMeters:0.0}m の所から走っても避けられません。今の予備動作は {Verdict.TelegraphSeconds:0.00} 秒で、{Help}"));
+                    var Help=T("予備動作を長くしても避けられません。範囲か弾の数を減らしてください","Even a longer windup cannot make it dodgeable. Reduce the range or number of bullets","Ni alargando la preparación se puede esquivar. Reduce el alcance o el número de balas","即使延长预备动作也无法躲开。请缩小范围或减少弹数","예비 동작을 늘려도 피할 수 없습니다. 범위나 탄 수를 줄이세요");
+                    if(Verdict.NeededTelegraphSeconds is {} Needed){Help=T($"{Needed:0.00} 秒要ります",$"{Needed:0.00} s is required",$"Se necesitan {Needed:0.00} s",$"需要 {Needed:0.00} 秒",$"{Needed:0.00}초가 필요합니다");}
+                    Issues.Add(new(Phase.Name,Action.Name,T($"{Verdict.StartMeters:0.0}m の所から走っても避けられません。今の予備動作は {Verdict.TelegraphSeconds:0.00} 秒で、{Help}",$"Running from {Verdict.StartMeters:0.0}m cannot dodge it. The current windup is {Verdict.TelegraphSeconds:0.00} s. {Help}",$"No se esquiva ni corriendo desde {Verdict.StartMeters:0.0} m. La preparación actual es de {Verdict.TelegraphSeconds:0.00} s. {Help}",$"从 {Verdict.StartMeters:0.0}m 处奔跑也躲不开。当前预备动作为 {Verdict.TelegraphSeconds:0.00} 秒，{Help}",$"{Verdict.StartMeters:0.0}m 거리에서 달려도 피할 수 없습니다. 현재 예비 동작은 {Verdict.TelegraphSeconds:0.00}초입니다. {Help}")));
                 }
                 var Opening=Action.RecoverySeconds/SpeedOf(Phase);
-                if(Opening<ShortestOpening){Issues.Add(new(Phase.Name,Action.Name,$"技の後の隙が短く（{Opening:0.00} 秒）、反撃できません。{ShortestOpening:0.00} 秒はあけてください"));}
-                if(Action.NearMeters>=Action.FarMeters){Issues.Add(new(Phase.Name,Action.Name,"間合いの近い方が、遠い方以上です。この技は出ません"));}
+                if(Opening<ShortestOpening){Issues.Add(new(Phase.Name,Action.Name,T($"技の後の隙が短く（{Opening:0.00} 秒）、反撃できません。{ShortestOpening:0.00} 秒はあけてください",$"The opening after the move is too short ({Opening:0.00} s) to counterattack. Leave at least {ShortestOpening:0.00} s",$"La apertura tras el ataque es muy corta ({Opening:0.00} s) para contraatacar. Deja al menos {ShortestOpening:0.00} s",$"招式后的空当太短（{Opening:0.00} 秒），无法反击。请至少留出 {ShortestOpening:0.00} 秒",$"기술 뒤의 틈이 짧아({Opening:0.00}초) 반격할 수 없습니다. {ShortestOpening:0.00}초 이상 두세요")));}
+                if(Action.NearMeters>=Action.FarMeters){Issues.Add(new(Phase.Name,Action.Name,T("間合いの近い方が、遠い方以上です。この技は出ません","The near distance is not less than the far distance. This move never triggers","La distancia mínima no es menor que la máxima. Este ataque no se usará","间距的近端不小于远端。此招式不会出现","거리의 가까운 값이 먼 값 이상입니다. 이 기술은 나오지 않습니다")));}
             }
         }
         var IsFair=Verdicts.Count>0&&Issues.Count==0;
-        var Result="走って避けられます";
-        if(!IsFair){Result=$"直す所 {Issues.Count} 件";}
+        var Result=T("走って避けられます","Dodgeable by running","Se puede esquivar corriendo","可以通过奔跑躲开","달려서 피할 수 있습니다");
+        if(!IsFair){Result=T($"直す所 {Issues.Count} 件",$"{Issues.Count} items to fix",$"{Issues.Count} puntos que corregir",$"需修改 {Issues.Count} 处",$"수정할 곳 {Issues.Count}건");}
         return new(Recipe.Phases.Count,Verdicts.Count,Issues,Verdicts,IsFair,
-            $"ボス「{Recipe.Name}」: 段階 {Recipe.Phases.Count} / 技 {Verdicts.Count} → {Result}（反応 {Recipe.PlayerDodgeWindowSeconds:0.00} 秒、走る速さ {Recipe.PlayerSpeedMetersPerSecond:0.0}m/s。壁は見ていません）");
+            T($"ボス「{Recipe.Name}」: 段階 {Recipe.Phases.Count} / 技 {Verdicts.Count} → {Result}（反応 {Recipe.PlayerDodgeWindowSeconds:0.00} 秒、走る速さ {Recipe.PlayerSpeedMetersPerSecond:0.0}m/s。壁は見ていません）",$"Boss “{Recipe.Name}”: phases {Recipe.Phases.Count} / moves {Verdicts.Count} → {Result} (reaction {Recipe.PlayerDodgeWindowSeconds:0.00} s, run speed {Recipe.PlayerSpeedMetersPerSecond:0.0}m/s. Walls are not considered)",$"Jefe “{Recipe.Name}”: fases {Recipe.Phases.Count} / ataques {Verdicts.Count} → {Result} (reacción {Recipe.PlayerDodgeWindowSeconds:0.00} s, velocidad de carrera {Recipe.PlayerSpeedMetersPerSecond:0.0} m/s. No se consideran los muros)",$"首领“{Recipe.Name}”：阶段 {Recipe.Phases.Count} / 招式 {Verdicts.Count} → {Result}（反应 {Recipe.PlayerDodgeWindowSeconds:0.00} 秒，奔跑速度 {Recipe.PlayerSpeedMetersPerSecond:0.0}m/s。未考虑墙壁）",$"보스 '{Recipe.Name}': 단계 {Recipe.Phases.Count} / 기술 {Verdicts.Count} → {Result}(반응 {Recipe.PlayerDodgeWindowSeconds:0.00}초, 달리기 속도 {Recipe.PlayerSpeedMetersPerSecond:0.0}m/s. 벽은 고려하지 않음)"));
     }
 
     /// <summary>避けられない技の予備動作を延ばし、それでも足りなければ弾の数と範囲を減らす。短い隙も延ばす。</summary>
