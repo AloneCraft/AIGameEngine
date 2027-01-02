@@ -22,6 +22,8 @@ public sealed class BakeCommand:IDisposable{
         void Keep(string To)=>this.Put("obj/Debug/win-x64/cge-navigation.command.txt",string.Join('\n',Tool,Module,To,"each","--project",this.Root));
         Keep(Folder);
         Assert.NotNull(Now());
+        //道具は、焼き込みの仕事を --cook の後ろで受け取る。付けないと、知らない命令として止まる
+        Assert.Equal([Tool,"--cook","cook",Module,"場面.json",Folder,"--project",this.Root],Now()!.Arguments("場面.json"));
         //消すフォルダーが決まった場所でなければ使わない
         Keep(this.Root);
         Assert.Null(Now());

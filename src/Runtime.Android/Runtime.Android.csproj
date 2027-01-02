@@ -8,7 +8,8 @@
     <IsPackable>false</IsPackable>
   </PropertyGroup>
   <ItemGroup>
-    <Compile Remove="Effects/obj/**;Effects/bin/**" />
+    <!-- 効果を描く処理。Windows の試験も同じファイルを、GL の代役と一緒にコンパイルして確かめる。Android のプロジェクトは Windows から参照できないので、ファイルで分け合う。 -->
+    <Compile Include="..\..\tests\Engine.Tests\AndroidEffectsProbe\AndroidEffects.cs" Link="Effects\AndroidEffects.cs" />
     <ProjectReference Include="..\Engine/Engine.csproj" />
   </ItemGroup>
 </Project>

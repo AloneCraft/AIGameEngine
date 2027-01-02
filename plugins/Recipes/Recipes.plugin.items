@@ -31,7 +31,6 @@
       <CgeRecipeCookCli>$(CgeToolDll)</CgeRecipeCookCli>
       <CgeRecipesCookModule>$([System.IO.Path]::GetDirectoryName('$(CgeToolDll)'))\Engine.dll</CgeRecipesCookModule>
       <CgeRecipeCookArgs>--cooker Recipe</CgeRecipeCookArgs>
-      <CgeRecipeCookCommand>dotnet &quot;$(CgeRecipeCookCli)&quot; --cook</CgeRecipeCookCommand>
     </PropertyGroup>
   </Target>
 
@@ -49,10 +48,10 @@
   </Target>
 
   <Target Name="_CgeRunRecipes" DependsOnTargets="_CgeFindBakedRecipes" Condition="'@(CgeRecipe)' != '' and '$(DesignTimeBuild)' != 'true'"
-          Inputs="@(CgeRecipe);@(CgeRecipeCode);$(CgeRecipeCookCli);$(CgeRecipesCookModule)" Outputs="%(CgeRecipe.Mark)">
+          Inputs="@(CgeRecipe);@(CgeRecipeCode);$(CgeRecipeCookCli);$(CgeToolCodeDlls);$(CgeRecipesCookModule)" Outputs="%(CgeRecipe.Mark)">
     <PropertyGroup>
       <_CgeRecipeVerify Condition="'$(CgeVerifyRecipes)' == 'true'"> --verify</_CgeRecipeVerify>
-      <CgeRecipeCookCommand Condition="'$(CgeRecipeCookCommand)' == ''">dotnet &quot;$(CgeRecipeCookCli)&quot;</CgeRecipeCookCommand>
+      <CgeRecipeCookCommand Condition="'$(CgeRecipeCookCommand)' == ''">dotnet &quot;$(CgeRecipeCookCli)&quot; --cook</CgeRecipeCookCommand>
     </PropertyGroup>
     <Exec Command="$(CgeRecipeCookCommand) cook &quot;$(CgeRecipesCookModule)&quot; &quot;%(CgeRecipe.FullPath)&quot; &quot;$(MSBuildProjectDirectory)&quot; --project &quot;$(MSBuildProjectDirectory)&quot; $(CgeRecipeCookArgs)$(_CgeRecipeVerify)" />
     <MakeDir Directories="$(MSBuildProjectDirectory)\obj\cge-recipes\%(CgeRecipe.RecursiveDir)" />

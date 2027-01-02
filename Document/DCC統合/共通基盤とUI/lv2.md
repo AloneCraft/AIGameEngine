@@ -20,7 +20,7 @@
 
 1. **永続 ID で結ぶ**：レシピが生成するパーツ・面グループ・カーブ・骨・トラック・レイヤーには、名前ではなく安定した永続 ID を付ける。レシピの寸法やパラメータを後から変えても、上に乗せた人間の差分（スカルプト、塗装マスク、合図など）が切れにくいようにする。
 2. **壊れた差分の安全な扱い**：レシピ構造が大きく変わってデルタの一部が適用できなくなった場合、黙って捨てず「未適用の差分」として隔離し、元の状態へ戻すか再投影（近い面や時刻へ自動割り当て）するかを選べるようにする。
-3. **決定論的な再生成**：[`plugins/Recipes`](../../../plugins/Recipes/Cook/RecipeCooker.cs) の「同じ種（シード）から 2 回焼いて 1 バイトも違わないこと」を全 DCC レシピの共通規約にする。乱数は必ず渡された決定論的乱数のみを使う。
+3. **決定論的な再生成**：[`plugins/Recipes`](../../../src/Engine/Plugins/Recipes.Cook/RecipeCooker.cs) の「同じ種（シード）から 2 回焼いて 1 バイトも違わないこと」を全 DCC レシピの共通規約にする。乱数は必ず渡された決定論的乱数のみを使う。
 4. **完全内包 ZIP との両立**：第 1 層＋第 2 層＋変更履歴だけを ZIP に保存するため、ファイルサイズを抑えつつ、どの PC・Web ブラウザーで開いても第 3 層を自動再生成して完全に続きから編集・試遊できる（[素材管理](../../ゲームプロジェクト/素材管理/lv2.md) と整合）。
 
 ---
@@ -146,12 +146,12 @@ AI の「できたと思います」という感想だけで合格にしない�
 
 | 順番 | 機能票（仮名） | 作るもの | 主な合格条件 | わざと壊した実装（ミュータント例） |
 | --- | --- | --- | --- | --- |
-| 0-1（実装済み・合格） | [`dcc.recipe-core`](../../../features/dcc.recipe-core/feature.json) | ハイブリッド正本（[`DccRecipeCore.cs`](../../../Authoring/Dcc/DccRecipeCore.cs)）とキャッシュ・生メディア除外付き完全内包 ZIP 往復（[`GameArchive.cs`](../../../Authoring/GameArchive.cs)） | ZIP 保存→別環境でキャッシュなし展開→2 回再生成で 1 バイト一致。レシピ変更後も対応するデルタが維持され、消えた対象のデルタは隔離される（全 6 ミュータント検出済み） | 永続 ID を名前照合へ落とす／種を無視する／未適用デルタを捨てる／キャッシュや生メディアを ZIP へ混ぜる |
-| 0-2（実装済み・合格） | [`dcc.attributes`](../../../features/dcc.attributes/feature.json) | 統一属性の型定義・継承・未使用属性のビルド時除去（[`DccAttributes.cs`](../../../Authoring/Dcc/DccAttributes.cs)） | 3D・2D・音で同じ属性読み書き API が動き、未使用属性と制作専用属性がビルド成果物に残らない（全 2 ミュータント検出済み） | 型検査を飛ばす／制作専用属性の除去をスキップする |
-| 0-3（実装済み・合格） | [`dcc.graph-common`](../../../features/dcc.graph-common/feature.json) | C#↔ブロック／ノード往復基盤と再コンパイル要否判定（[`DccGraphCommon.cs`](../../../Authoring/Dcc/DccGraphCommon.cs)） | 図の変更→C# 保存→再読込で図が一致し、触っていない行が 1 文字も変わらず、リテラル変更だけなら再コンパイル 0 回（全 2 ミュータント検出済み） | 未変更行を書き換える／リテラル変更で再コンパイル要と誤判定する |
-| 0-4（実装済み・合格） | [`dcc.history-multiverse`](../../../features/dcc.history-multiverse/feature.json) | 単一 Undo／Redo・自動ブランチ・AI 一括取消・**マルチバース並列比較＆部分マージ**（[`DccHistoryMultiverse.cs`](../../../Authoring/Dcc/DccHistoryMultiverse.cs)） | 複数分野の編集が自動分岐し、案 A の照明＋案 B の形＋案 C の音を 1 つの採用案へ破綻なく合成でき、ZIP 用 JSON 保存後も全ブランチが再現する（全 2 ミュータント検出済み） | 分岐時に元の Redo 経路を消す／部分マージの選択ブランチを無視する |
-| 0-5（実装済み・合格） | [`dcc.style-director`](../../../features/dcc.style-director/feature.json) | **世界観ガイド（Style Guide レシピ）** と統一感チェッカー・1 クリック馴染ませ（[`DccStyleDirector.cs`](../../../Authoring/Dcc/DccStyleDirector.cs)） | 彩度・密度・ラウドネスを外した見本素材を確実に検出し、馴染ませ適用後に全項目が基準帯域へ収まる（全 2 ミュータント検出済み） | 外れ値検出のしきい値を無視する／馴染ませのクランプを飛ばす |
-| 0-6（実装済み・合格） | [`dcc.ui-shell`](../../../features/dcc.ui-shell/feature.json) | 最小タブ（シーン／タイムライン／グラフ・コード）・選択連動道具・F1 検索・外部生成 AI 許可ゲート（[`DccUiShell.cs`](../../../Authoring/Dcc/DccUiShell.cs)） | 選択対象に応じた道具だけを表示し、使えない操作を拒否。外部生成 AI は許可なしに実行されず来歴メタデータを記録する（全 2 ミュータント検出済み） | 対象外の道具も表示する／外部生成 AI の許可確認を回避する |
+| 0-1（実装済み・合格） | [`dcc.recipe-core`](../../../features/dcc.recipe-core/feature.json) | ハイブリッド正本（[`DccRecipeCore.cs`](../../../src/Engine/Authoring/Dcc/DccRecipeCore.cs)）とキャッシュ・生メディア除外付き完全内包 ZIP 往復（[`GameArchive.cs`](../../../src/Engine/Authoring/GameArchive.cs)） | ZIP 保存→別環境でキャッシュなし展開→2 回再生成で 1 バイト一致。レシピ変更後も対応するデルタが維持され、消えた対象のデルタは隔離される（全 6 ミュータント検出済み） | 永続 ID を名前照合へ落とす／種を無視する／未適用デルタを捨てる／キャッシュや生メディアを ZIP へ混ぜる |
+| 0-2（実装済み・合格） | [`dcc.attributes`](../../../features/dcc.attributes/feature.json) | 統一属性の型定義・継承・未使用属性のビルド時除去（[`DccAttributes.cs`](../../../src/Engine/Authoring/Dcc/DccAttributes.cs)） | 3D・2D・音で同じ属性読み書き API が動き、未使用属性と制作専用属性がビルド成果物に残らない（全 2 ミュータント検出済み） | 型検査を飛ばす／制作専用属性の除去をスキップする |
+| 0-3（実装済み・合格） | [`dcc.graph-common`](../../../features/dcc.graph-common/feature.json) | C#↔ブロック／ノード往復基盤と再コンパイル要否判定（[`DccGraphCommon.cs`](../../../src/Engine/Authoring/Dcc/DccGraphCommon.cs)） | 図の変更→C# 保存→再読込で図が一致し、触っていない行が 1 文字も変わらず、リテラル変更だけなら再コンパイル 0 回（全 2 ミュータント検出済み） | 未変更行を書き換える／リテラル変更で再コンパイル要と誤判定する |
+| 0-4（実装済み・合格） | [`dcc.history-multiverse`](../../../features/dcc.history-multiverse/feature.json) | 単一 Undo／Redo・自動ブランチ・AI 一括取消・**マルチバース並列比較＆部分マージ**（[`DccHistoryMultiverse.cs`](../../../src/Engine/Authoring/Dcc/DccHistoryMultiverse.cs)） | 複数分野の編集が自動分岐し、案 A の照明＋案 B の形＋案 C の音を 1 つの採用案へ破綻なく合成でき、ZIP 用 JSON 保存後も全ブランチが再現する（全 2 ミュータント検出済み） | 分岐時に元の Redo 経路を消す／部分マージの選択ブランチを無視する |
+| 0-5（実装済み・合格） | [`dcc.style-director`](../../../features/dcc.style-director/feature.json) | **世界観ガイド（Style Guide レシピ）** と統一感チェッカー・1 クリック馴染ませ（[`DccStyleDirector.cs`](../../../src/Engine/Authoring/Dcc/DccStyleDirector.cs)） | 彩度・密度・ラウドネスを外した見本素材を確実に検出し、馴染ませ適用後に全項目が基準帯域へ収まる（全 2 ミュータント検出済み） | 外れ値検出のしきい値を無視する／馴染ませのクランプを飛ばす |
+| 0-6（実装済み・合格） | [`dcc.ui-shell`](../../../features/dcc.ui-shell/feature.json) | 最小タブ（シーン／タイムライン／グラフ・コード）・選択連動道具・F1 検索・外部生成 AI 許可ゲート（[`DccUiShell.cs`](../../../src/Engine/Authoring/Dcc/DccUiShell.cs)） | 選択対象に応じた道具だけを表示し、使えない操作を拒否。外部生成 AI は許可なしに実行されず来歴メタデータを記録する（全 2 ミュータント検出済み） | 対象外の道具も表示する／外部生成 AI の許可確認を回避する |
 
 ---
 

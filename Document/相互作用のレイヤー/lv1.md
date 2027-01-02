@@ -23,13 +23,13 @@
 
 | 項目 | 今の状態 |
 | --- | --- |
-| 物理の型 | [`PhysicsLayer`](../../src/Physics/PhysicsComponents.cs) は 0～63 の番号 1 つ。`PhysicsLayerMask` は 64 ビットのフラグ |
+| 物理の型 | [`PhysicsLayer`](../../src/Engine/Physics/PhysicsComponents.cs) は 0～63 の番号 1 つ。`PhysicsLayerMask` は 64 ビットのフラグ |
 | 持つ場所 | `Collider`、`StaticMeshCollider`、`TileMapCollider`、`TerrainCollider`、`Ragdoll` が、別々に番号を持つ。`CollidesWith` を選べるのは `Collider` だけ |
 | 剛体どうし | 両方の `CollidesWith` に相手が入っているときだけぶつかる。**決定の「両方の合意」と同じ** |
 | キャラクターとカメラ | 自分の `CollidesWith` だけで決める。**相手の設定を見ない片側だけの判定**で、自分のレイヤーも持たない |
 | 全部を対象にする所 | 足の位置合わせ、画面で物を選ぶ処理、浮力は、`PhysicsLayerMask.All` で固定 |
 | 使用中の番号 | 人形の物理が 30 番を既定にする。Git に入っている場面で、番号を設定したものは見つからなかった |
-| 別の同じ仕組み | 空間の検索に、同じ形の [`SpatialLayer`](../../src/Entities/SpatialPartitioning.cs) と `SpatialLayerMask` がある |
+| 別の同じ仕組み | 空間の検索に、同じ形の [`SpatialLayer`](../../src/Engine/Entities/SpatialPartitioning.cs) と `SpatialLayerMask` がある |
 | 光 | 物を選ぶ仕組みは無い。物の側に「影を落とさない」印だけがある |
 | 重力 | 物ごとの倍率だけ。源は[設計中](../物理演算/重力の源/lv2.md) |
 | 風 | 共通の源は無い。布、髪、粒子、煙、雲が、それぞれ自分の風の値を持つ。剛体に効く風は無い |

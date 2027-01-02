@@ -1,36 +1,36 @@
 <Project>
   <!--
-    CGE ツール（4 プロジェクト統合後は Studio.Desktop の cge モード / パッケージ版は tools/Cge）の解決を 1 箇所へ集約する共通ターゲット。
-    ShaderGraph / Effects / SceneSchema / ModelContent / TileContent / UiContent の全ターゲットがこの定義を共有する。
+    ゲームのビルド中に使う道具（シェーダー、モデル、地形、画面、シーンから作るデータの焼き込み）の場所を、ここだけで決める。
+    入口は tools/SdkTool（Cge.dll）、中身は Engine.dll にある。リポジトリのビルドも SDK のパッケージも、同じ道具を同じ呼び方で使う。
+    Studio.Desktop を道具にすると、動いている Studio が dll をつかんでいて作り直せないので、使わない。
   -->
   <PropertyGroup>
-    <CgeToolProject Condition="'$(CgeToolProject)' == ''">$(MSBuildThisFileDirectory)..\Studio.Desktop\Studio.Desktop.csproj</CgeToolProject>
-    <CgeToolBuildProperties Condition="'$(CgeToolBuildProperties)' == ''">Configuration=$(Configuration);Platform=AnyCPU</CgeToolBuildProperties>
+    <CgeToolProject Condition="'$(CgeToolProject)' == ''">$(MSBuildThisFileDirectory)..\tools\SdkTool\SdkTool.csproj</CgeToolProject>
+    <!-- 参照として組み立てるエンジンと、できるだけ同じ条件にする。条件が違うと、MSBuild は同じエンジンを別の物として、もう一度調べる。 -->
     <CgeToolRemoveProperties Condition="'$(CgeToolRemoveProperties)' == ''">CgeGameProject;CgeDepthMapping;RuntimeIdentifier;SelfContained;PublishDir;TargetFramework;TargetFrameworks;OutputPath;BaseOutputPath;IntermediateOutputPath;BaseIntermediateOutputPath;CgeNumericMode;CgeFixedBits;CgeFractionalBits;CgeNumericProfileId</CgeToolRemoveProperties>
+    <CgeToolRemoveProperties Condition="'$(Platform)' != 'AnyCPU'">$(CgeToolRemoveProperties);Platform</CgeToolRemoveProperties>
     <CgeToolDll Condition="'$(CgeToolDll)' == '' and '$(CgeEngineMode)' == 'Package'">$(CgeEngineRoot)tools\Cge\Cge.dll</CgeToolDll>
-    <CgeToolDll Condition="'$(CgeToolDll)' == ''">$(MSBuildThisFileDirectory)..\Studio.Desktop\bin\$(Configuration)\Studio.Desktop.dll</CgeToolDll>
-    <CgeToolCommand Condition="'$(CgeToolCommand)' == '' and '$(CgeEngineMode)' == 'Package'">dotnet &quot;$(CgeToolDll)&quot;</CgeToolCommand>
-    <CgeToolCommand Condition="'$(CgeToolCommand)' == ''">dotnet &quot;$(CgeToolDll)&quot; --cge</CgeToolCommand>
+    <CgeToolDll Condition="'$(CgeToolDll)' == ''">$(MSBuildThisFileDirectory)..\tools\SdkTool\bin\$(Configuration)\net10.0\Cge.dll</CgeToolDll>
+    <CgeToolCommand Condition="'$(CgeToolCommand)' == ''">dotnet &quot;$(CgeToolDll)&quot;</CgeToolCommand>
+    <!-- シェーダーの翻訳器は、実行ファイルと同じ場所から読み込む。dotnet から動かすと見つからないので、exe を使う。 -->
+    <CgeShaderToolCommand Condition="'$(CgeShaderToolCommand)' == ''">&quot;$([System.IO.Path]::ChangeExtension('$(CgeToolDll)', '.exe'))&quot;</CgeShaderToolCommand>
     <!-- 焼き込みの中身を決めるアセンブリ。道具の入口の dll が変わらなくても、これが変われば焼き直す。 -->
     <CgeToolCodeDlls>$([System.IO.Path]::GetDirectoryName('$(CgeToolDll)'))\Engine.dll;$([System.IO.Path]::GetDirectoryName('$(CgeToolDll)'))\CodeAnalysis.dll</CgeToolCodeDlls>
   </PropertyGroup>
-  <Target Name="_CgeEnsureCgeTool" Condition="'$(CgeEngineMode)' != 'Package' and '$(DesignTimeBuild)' != 'true'">
-    <!-- 既に Studio.Desktop.dll があるときは再ビルドしない（実行中の Studio が自身の出力をロックするのを避ける）。 -->
-    <MSBuild Condition="!Exists('$(CgeToolDll)')" Projects="$(CgeToolProject)" Targets="Restore"
-             Properties="$(CgeToolBuildProperties);MSBuildRestoreSessionId=$([System.Guid]::NewGuid())"
-             RemoveProperties="$(CgeToolRemoveProperties)"
-             BuildInParallel="false" />
-    <MSBuild Condition="!Exists('$(CgeToolDll)')" Projects="$(CgeToolProject)" Targets="Build"
-             Properties="$(CgeToolBuildProperties)"
-             RemoveProperties="$(CgeToolRemoveProperties)"
-             BuildInParallel="false" />
+  <!-- 道具が前からあっても、毎回ふつうの差分ビルドに通す。エンジンが変わっていなければ、すぐ終わる。 -->
+  <Target Name="_CgeEnsureCgeTool" DependsOnTargets="_CgeRestoreCgeTool" Condition="'$(CgeEngineMode)' != 'Package' and '$(DesignTimeBuild)' != 'true'">
+    <MSBuild Projects="$(CgeToolProject)" Targets="Build" Properties="Configuration=$(Configuration)" RemoveProperties="$(CgeToolRemoveProperties)" />
   </Target>
-  <!-- DXC はアプリ本体と同じ場所から読み込むため Windows のシェーダー処理では apphost を使う。 -->
-  <Target Name="_CgeResolveShaderTool" DependsOnTargets="_CgeEnsureCgeTool">
-    <PropertyGroup>
-      <CgeShaderTool>$([System.IO.Path]::ChangeExtension('$(CgeToolDll)', '.exe'))</CgeShaderTool>
-      <CgeShaderToolCommand Condition="'$(CgeEngineMode)' == 'Package'">&quot;$(CgeShaderTool)&quot;</CgeShaderToolCommand>
-      <CgeShaderToolCommand Condition="'$(CgeEngineMode)' != 'Package'">&quot;$(CgeShaderTool)&quot; --cge</CgeShaderToolCommand>
-    </PropertyGroup>
+  <!-- 依存の復元は、依存を決めるファイルが変わったときだけ行う。毎回行うと、何も変わらないビルドが 0.5 秒ほど長くなる。 -->
+  <PropertyGroup>
+    <_CgeToolObj>$([System.IO.Path]::GetDirectoryName('$(CgeToolProject)'))\obj\</_CgeToolObj>
+    <_CgeToolDependencies>$(CgeToolProject);$(MSBuildThisFileDirectory)..\src\Engine\Engine.csproj;$(MSBuildThisFileDirectory)..\src\CodeAnalysis\CodeAnalysis.csproj;$(MSBuildThisFileDirectory)..\Directory.Packages.props;$(MSBuildThisFileDirectory)..\Directory.Build.props;$(MSBuildThisFileDirectory)..\Directory.Build.targets;$(MSBuildThisFileDirectory)..\global.json</_CgeToolDependencies>
+  </PropertyGroup>
+  <Target Name="_CgeRestoreCgeTool" Condition="'$(CgeEngineMode)' != 'Package' and '$(DesignTimeBuild)' != 'true'"
+          Inputs="$(_CgeToolDependencies)" Outputs="$(_CgeToolObj)project.assets.json;$(_CgeToolObj)restored.stamp">
+    <MSBuild Projects="$(CgeToolProject)" Targets="Restore" Properties="Configuration=$(Configuration);MSBuildRestoreSessionId=$([System.Guid]::NewGuid())" RemoveProperties="$(CgeToolRemoveProperties)" />
+    <!-- 依存が同じなら、復元は元のファイルの時刻を変えない。次に飛ばせるように、時刻をそろえる。 -->
+    <Touch Files="$(_CgeToolObj)project.assets.json" />
+    <Touch Files="$(_CgeToolObj)restored.stamp" AlwaysCreate="true" />
   </Target>
 </Project>

@@ -26,18 +26,18 @@
 
 | 項目 | 今の状態 |
 | --- | --- |
-| 流れる水 | [`WaterFlow`](../../../src/Runtime.Core/Windows/WaterFlow.cs)。底は地形と、せき止める物の高さ。1 つの範囲の中で流れ、水源から増え、開いた辺から出ていく。計算は [`WaterFlowSolver`](../../../src/Physics/WaterFlowSolver.cs)。水面、滝の帯、泡は [`WaterFlowSheet`](../../../src/Runtime.Core/Windows/WaterFlowSheet.cs)、しぶきは [`WaterFlowSpray`](../../../src/Runtime.Core/Windows/WaterFlowSpray.cs) が作る |
-| せき止める物 | [`WaterBlocks`](../../../src/Physics/WaterBlocks.cs) が、門、板、堤防、橋を、マスごとの底とすき間に直す。形の切り分けは [`WaterPieces`](../../../src/Physics/WaterPieces.cs) |
-| 物が立てる波 | [`WaterLoads`](../../../src/Physics/WaterLoads.cs) が、剛体が押しのける水と、水を引きずる力を渡す |
-| 池の水 | [`WaterSurface`](../../../src/Runtime.Core/Windows/WaterSurface.cs)。水平な四角い面に波が立つ。水は移動せず、底の形も見ない |
-| 浮く力と流す力 | [`WaterFloat`](../../../src/Physics/WaterFloat.cs) が力を求め、[`Waters`](../../../src/Runtime.Core/Windows/Waters.cs) が流れる水と池の水の両方を読む。箱、球、カプセル、凸の形、複合の形が対象 |
-| 煙と炎 | [`GasVolume`](../../../src/Runtime.Core/Windows/GasVolume.cs)。GPU の格子で空気の流れを計算する。見た目だけに使う |
-| 粒子 | [`GpuParticles`](../../../src/Runtime.Core/Windows/GpuParticles.cs)。景色ではね返るが、粒子どうしが押し合う設定は無い |
-| 押しのける形 | [`SoftCollider`](../../../src/Runtime.Core/Windows/SoftCollider.cs)。布、水面、煙の見た目だけに効く |
-| 地形の高さ | [`TerrainGround.TryFind`](../../../src/Runtime.Core/Windows/TerrainGround.cs) で調べられる。地形の当たりは**動く物の近くにしか作られない**ので、水の底を当たりから調べることはできない |
-| 保存 | [ECS の保存](../../../src/CodeAnalysis/SnapshotGraphCodecBuilder.cs)は、文字列、値の型、[固定小数点の 1 次元の並び](#固定小数点の並びの保存)に対応する。**ほかの配列は保存できず**、保存を使うゲームではビルドの誤り（SYSGEN044）になる。実行中に付く部品は、[`EcsSnapshotSaved`](../../../src/Entities/EcsSnapshotSavedAttribute.cs) の印があるものだけを保存する |
+| 流れる水 | [`WaterFlow`](../../../src/Engine/Runtime.Core/Windows/WaterFlow.cs)。底は地形と、せき止める物の高さ。1 つの範囲の中で流れ、水源から増え、開いた辺から出ていく。計算は [`WaterFlowSolver`](../../../src/Engine/Physics/WaterFlowSolver.cs)。水面、滝の帯、泡は [`WaterFlowSheet`](../../../src/Engine/Runtime.Core/Windows/WaterFlowSheet.cs)、しぶきは [`WaterFlowSpray`](../../../src/Engine/Runtime.Core/Windows/WaterFlowSpray.cs) が作る |
+| せき止める物 | [`WaterBlocks`](../../../src/Engine/Physics/WaterBlocks.cs) が、門、板、堤防、橋を、マスごとの底とすき間に直す。形の切り分けは [`WaterPieces`](../../../src/Engine/Physics/WaterPieces.cs) |
+| 物が立てる波 | [`WaterLoads`](../../../src/Engine/Physics/WaterLoads.cs) が、剛体が押しのける水と、水を引きずる力を渡す |
+| 池の水 | [`WaterSurface`](../../../src/Engine/Runtime.Core/Windows/WaterSurface.cs)。水平な四角い面に波が立つ。水は移動せず、底の形も見ない |
+| 浮く力と流す力 | [`WaterFloat`](../../../src/Engine/Physics/WaterFloat.cs) が力を求め、[`Waters`](../../../src/Engine/Runtime.Core/Windows/Waters.cs) が流れる水と池の水の両方を読む。箱、球、カプセル、凸の形、複合の形が対象 |
+| 煙と炎 | [`GasVolume`](../../../src/Engine/Runtime.Core/Windows/GasVolume.cs)。GPU の格子で空気の流れを計算する。見た目だけに使う |
+| 粒子 | [`GpuParticles`](../../../src/Engine/Runtime.Core/Windows/GpuParticles.cs)。景色ではね返るが、粒子どうしが押し合う設定は無い |
+| 押しのける形 | [`SoftCollider`](../../../src/Engine/Runtime.Core/Windows/SoftCollider.cs)。布、水面、煙の見た目だけに効く |
+| 地形の高さ | [`TerrainGround.TryFind`](../../../src/Engine/Runtime.Core/Windows/TerrainGround.cs) で調べられる。地形の当たりは**動く物の近くにしか作られない**ので、水の底を当たりから調べることはできない |
+| 保存 | [ECS の保存](../../../src/CodeAnalysis/SnapshotGraphCodecBuilder.cs)は、文字列、値の型、[固定小数点の 1 次元の並び](#固定小数点の並びの保存)に対応する。**ほかの配列は保存できず**、保存を使うゲームではビルドの誤り（SYSGEN044）になる。実行中に付く部品は、[`EcsSnapshotSaved`](../../../src/Engine/Entities/EcsSnapshotSavedAttribute.cs) の印があるものだけを保存する |
 | 状態のハッシュ | 書き出し方を作れない部品は、[値を足さずに名前だけを一覧に出す](../../../src/CodeAnalysis/GameSystemSnapshotEmitter.cs)。気づかないと、水の違いを見逃す |
-| 固定小数点の型 | 精度の設定によらない [`FixedScalar`](../../../src/Numerics/FixedScalar.cs) がある。用意された形式は `Q32_32`、`Q64_64`、`Q96_96` |
+| 固定小数点の型 | 精度の設定によらない [`FixedScalar`](../../../src/Engine/Numerics/FixedScalar.cs) がある。用意された形式は `Q32_32`、`Q64_64`、`Q96_96` |
 
 ## どの方法で解くか（採用案）
 

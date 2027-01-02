@@ -60,7 +60,7 @@ dotnet publish Studio.Desktop/Studio.Desktop.csproj -c Release -p:StudioBrowser=
 1. Windows で、エンジンのフォルダーから束を作る。`Games` の外にあるゲームは `--games PATH` を付ける。
 
    ```powershell
-   dotnet run --project tools/GameHarness -- browser-kit ゲーム名
+   dotnet Studio.Desktop/bin/Debug/Studio.Desktop.dll --game-harness browser-kit ゲーム名
    ```
 
 2. ブラウザー版 Studio の「フォルダーを取り込む」で、そのゲームのフォルダーを選ぶ。束も一緒に入る。取り込み直すと束だけが新しくなり、編集したファイルは上書きしない。
@@ -84,7 +84,7 @@ dotnet publish Studio.Desktop/Studio.Desktop.csproj -c Release -p:StudioBrowser=
 
 ### 仕組み
 
-[束](../../../tools/GameCompiler/KitFormat.cs)は、ゲームの `.cge/browser-kit` に置く `kit.json`（目次）と `kit.bin`（中身）の 2 つである。発行したページと、コンパイルの材料（参照する dll、生成器、C#、シーン、設定）を持つ。
+[束](../../../src/Engine/Authoring/CompilerCore/KitFormat.cs)は、ゲームの `.cge/browser-kit` に置く `kit.json`（目次）と `kit.bin`（中身）の 2 つである。発行したページと、コンパイルの材料（参照する dll、生成器、C#、シーン、設定）を持つ。
 
 束をゲームごとに持つのは、素材がゲームの dll に埋め込まれるためである。Studio に共通の土台を 1 つ付けても、素材のあるゲームは動かせない。素材を dll の外へ出せば、共通の土台を配れる見込みがあるが、エンジン全体の素材の読み方が変わる。
 
@@ -96,7 +96,7 @@ dotnet publish Studio.Desktop/Studio.Desktop.csproj -c Release -p:StudioBrowser=
 守ること。
 
 - ブラウザーの .NET では、`MetadataUpdater.IsSupported` を見て判断しない。違いを当てられるときも、偽を返す。当てられなければ `ApplyUpdate` が例外を出す。
-- 束の中のファイルを替えたら、`dotnet.js` の中の印（SHA-256）も替える。合わないと、ブラウザーは理由を出さずに取得を失敗させる。
+- 束の中のファイルを替えたら、`dotnet.js` の中の印（SHA-256）も替える。合わないと、ブラウザーは理由を出さずに取得を失敗させる。印は、文字の並びで探さず、JSON として読んで替える。印の中の `+` が `\u002B` と書かれることがあるためである。
 - Service Worker を使うので、Studio は HTTPS か `localhost` で配る。
 
 ### 測った値
@@ -126,6 +126,12 @@ dotnet publish Studio.Desktop/Studio.Desktop.csproj -c Release -p:StudioBrowser=
 
 ```powershell
 node tests/browser_studio_run_smoke.mjs <Studio の wwwroot> <束のあるゲーム> <ブラウザー> <記録先> <変更の JSON>
+```
+
+[`studio_play_worker_smoke.mjs`](../../../tests/studio_play_worker_smoke.mjs) は、作り直した dll を配る部分だけを、ブラウザーなしで確かめる。1 秒ほどで終わる。
+
+```powershell
+node tests/studio_play_worker_smoke.mjs
 ```
 
 確かめていないこと: Edge 以外のブラウザー、本物の GPU、TopDown 以外のゲーム、公開したサーバーからの配信、スマートフォン。

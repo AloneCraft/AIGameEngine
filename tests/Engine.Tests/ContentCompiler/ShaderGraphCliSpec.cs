@@ -52,6 +52,36 @@ public sealed class ShaderGraphCliSpec:IDisposable{
         }
     }
 
+    /// <summary>元のファイルが同じでも、取り込むファイルが変われば、できる物は変わる。取り込みの取り込みも見る。</summary>
+    [Fact,Trait("Category","Integration")]public void BuildCompute(){
+        string Put(string Name,string Text){
+            var Place=System.IO.Path.Combine(this.Folder,Name);
+            Directory.CreateDirectory(System.IO.Path.GetDirectoryName(Place)!);
+            File.WriteAllText(Place,Text);
+            return Place;
+        }
+        var Source=Put("Sum.hlsl","#include \"Common/A.hlsli\"\nRWBuffer<uint> Out:register(u0);\n[numthreads(1,1,1)]void CSMain(uint3 Id:SV_DispatchThreadID){Out[Id.x]=Value();}\n");
+        Put("Common/A.hlsli","#include \"B.hlsli\"\nuint Value(){return Base+1;}\n");
+        Put("Common/B.hlsli","static const uint Base=10;\n");
+        var Made=System.IO.Path.Combine(this.Folder,"Sum.cgeshaderartifact");
+        byte[]Build(){
+            Assert.Equal(0,ShaderGraphCli.Run(["build-compute",Source,Made]));
+            return File.ReadAllBytes(Made);
+        }
+        var First=Build();
+        {
+            //何も変わらなければ書き直さない
+            var At=File.GetLastWriteTimeUtc(Made);
+            Assert.Equal(First,Build());
+            Assert.Equal(At,File.GetLastWriteTimeUtc(Made));
+        }
+        {
+            //取り込みの先で取り込むファイルが変わった
+            Put("Common/B.hlsli","static const uint Base=20;\n");
+            Assert.NotEqual(First,Build());
+        }
+    }
+
     [Fact]public void GetComputeEntries(){
         {
             //入口の行がなければ CSMain の 1 つ

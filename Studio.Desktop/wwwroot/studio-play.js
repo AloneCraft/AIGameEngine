@@ -144,7 +144,6 @@ export async function prepare(project,notify){
         const whole=result.kind==="full"?result.parts[0]:result.parts[3];
         if(whole){
             plan.assembly=`_framework/${kit.index.Game}.dll`;
-            plan.was=await listedHash(kit,plan.assembly);
             plan.hash=mark(await crypto.subtle.digest("SHA-256",whole));
             await write(project,"game.dll",whole);
         }
@@ -158,13 +157,6 @@ function needed(path,kit){
     return watched.test(path)&&!/^(game|properties\/launchsettings)\.json$/iu.test(path)||/^(assets|plugins)\//iu.test(path)&&!/^assets\/editor\//iu.test(path);
 }
 const mark=bytes=>"sha256-"+btoa(String.fromCharCode(...new Uint8Array(bytes)));
-async function listedHash(kit,name){
-    const entry=kit.index.Pages.find(item=>item.Name==="_framework/dotnet.js");
-    const part=kit.bin.slice(entry.At,entry.At+entry.Size);
-    const text=await new Response(entry.Packed?part.stream().pipeThrough(new DecompressionStream("gzip")):part.stream()).text();
-    const list=JSON.parse(text.slice(text.indexOf("/*json-start*/")+14,text.indexOf("/*json-end*/")));
-    return list.resources.assembly.find(item=>"_framework/"+item.name===name).hash;
-}
 async function write(project,name,content){
     const folder=await (await (await projectFolder(project)).getDirectoryHandle(".cge",{create:true})).getDirectoryHandle("browser-run",{create:true});
     const stream=await (await folder.getFileHandle(name,{create:true})).createWritable();

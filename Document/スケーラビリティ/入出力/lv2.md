@@ -18,8 +18,8 @@ SSD の性能を使い切り、読み込みの間もゲームを止めない。�
 
 - [素材の読み込み](../../../src/Engine/Content/ContentAddressedStore.cs#L109) は、1 つのファイルを全部メモリに読み、全体の SHA-256 を 1 スレッドで計算する。
 - [配布用の素材を開く処理](../../../src/Engine/Content/ShippingContentPackage.cs#L88) は、起動時に全素材を 1 つずつ読んで検証する。
-- [世界のセルの読み込み](../../../src/Numerics/World/WorldCellStreaming.cs#L45) は、要求を 1 件ずつ受け付ける。同時に読むセルは標準で 4 つ、セルの中の素材は 1 つずつ読む。
-- [状態の保存](../../../src/Entities/Snapshot.cs) は、部品の値を JSON で持ち、全件をメモリに載せて書く。何を保存するかは、[状態の保存](#状態の保存事実)に示す。
+- [世界のセルの読み込み](../../../src/Engine/World/WorldCellStreaming.cs) は、要求を 1 件ずつ受け付ける。同時に読むセルは標準で 4 つ、セルの中の素材は 1 つずつ読む。
+- [状態の保存](../../../src/Engine/Entities/SnapshotValueCodec.cs) は、部品の値を JSON で持ち、全件をメモリに載せて書く。何を保存するかは、[状態の保存](#状態の保存事実)に示す。
 
 読み込みと検証を順番に行う今の方式を測定値から計算すると、毎秒約 0.57 GiB になる。素材が 100 GiB なら、起動時の検証だけで約 3 分かかる計算である。
 
@@ -37,7 +37,7 @@ SSD の性能を使い切り、読み込みの間もゲームを止めない。�
 | そのほかの `IRuntimeComponent<T>` と `[EcsSnapshotTransient]` の部品 | しない | 生き続けている Entity では今の値を残し、作り直した Entity では初めの値にする |
 | 組になる相手の無い `IRuntimeComponent` を持つ Entity（描画やインスタンスの物など） | しない | 触らない。元の物から、エンジンが作る。ただし、残らない場面に付いていれば消す |
 
-[区画に属さない時だけ保存する部品](../../../src/Entities/EcsSnapshotOutsideCellsAttribute.cs)には、`[EcsSnapshotOutsideCells]` を付ける。
+[区画に属さない時だけ保存する部品](../../../src/Engine/Entities/EcsSnapshotOutsideCellsAttribute.cs)には、`[EcsSnapshotOutsideCells]` を付ける。
 
 **部品の中の `Entity` と `SceneInstance` は、読み直した後も同じ相手を指す。** 入れ子の値と `Entity?` の中でも同じである。保存には、区画の物なら変わらない ID を、ほかの物なら保存した時の番号を書き、読み直した時に実物の番号へ直す。相手が消えている時、作っていない時、保存しない物を指す時は、無効な `Entity`（`default`）になる。`Entity?` の値なしは、値なしのまま戻る。
 
@@ -154,7 +154,7 @@ GPU だけが使うテクスチャには、DirectStorage も候補になる。�
 - 同時に読む量は、件数に加えてメモリの上限で決める。
 - **世界への追加と削除は、ゲームのスレッドがティックの境界で行う。**
 
-最後の点は、読み込みを本格的に使う前に必要になる。今の `RequestAsync` は、読み込みを待ったあとに [`TryApply`](../../../src/Numerics/World/WorldCellStreaming.cs#L141) を呼ぶ。この続きは別のスレッドで動くことがあり、ゲームの処理中に世界を書き換えるおそれがある。今は `RequestAsync` を呼ぶコードがなく、不具合としては現れていない。
+最後の点は、読み込みを本格的に使う前に必要になる。今の `RequestAsync` は、読み込みを待ったあとに [`TryApply`](../../../src/Engine/World/WorldCellStreaming.cs) を呼ぶ。この続きは別のスレッドで動くことがあり、ゲームの処理中に世界を書き換えるおそれがある。今は `RequestAsync` を呼ぶコードがなく、不具合としては現れていない。
 
 結果を毎回同じにするゲームでは、読み込みの速さで Entity が現れるティックが変わってはいけない。セルを加えるティックを先に決め、間に合わない場合の動き（待つ、または簡略版を使う）を選べるようにする。
 

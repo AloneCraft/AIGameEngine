@@ -29,7 +29,7 @@
   <Target Name="_CgeBuildUiTools" DependsOnTargets="_CgeFindUiFiles;_CgeEnsureCgeTool" Condition="'$(CgeGameProject)' == 'true' and '$(DesignTimeBuild)' != 'true' and '@(_CgeUiSource)' != ''">
     <!-- 調べ方の本体は Engine.dll にある。Cge.dll の時刻だけでは、決まりが変わったことに気付けない。 -->
     <ItemGroup>
-      <_CgeUiInput Include="@(_CgeUiFile->'%(FullPath)');$(_CgeUiList);$(CgeToolDll);$([System.IO.Path]::GetDirectoryName('$(CgeToolDll)'))\Engine.dll" />
+      <_CgeUiInput Include="@(_CgeUiFile->'%(FullPath)');$(_CgeUiList);$(CgeToolDll);$(CgeToolCodeDlls)" />
     </ItemGroup>
   </Target>
   <!-- 画面ファイルも見た目ファイルも無ければ Inputs が空になるので、この段は飛ぶ。 -->

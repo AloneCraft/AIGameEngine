@@ -52,9 +52,11 @@ internal sealed class BakeCommand{
         }
         return new(0,Said);
     }
+    /// <summary>1 つのシーンか一覧を作る命令。</summary>
+    internal string[] Arguments(string Input)=>[this.Tool,"--cook","cook",this.Module,Input,this.Folder,..this.Rest];
     private async Task<BuildResult> Cook(string Game,string Input,CancellationToken Token){
         var Info=new ProcessStartInfo("dotnet"){WorkingDirectory=Game,UseShellExecute=false,RedirectStandardOutput=true,RedirectStandardError=true,StandardOutputEncoding=Encoding.UTF8,StandardErrorEncoding=Encoding.UTF8,CreateNoWindow=true};
-        foreach(var Arg in new[]{this.Tool,"cook",this.Module,Input,this.Folder}.Concat(this.Rest)){Info.ArgumentList.Add(Arg);}
+        foreach(var Arg in this.Arguments(Input)){Info.ArgumentList.Add(Arg);}
         using var Child=ChildProcess.Start(Info,Token,out var Stopping);
         using var Registered=Stopping;
         var (Out,Error)=(Child.StandardOutput.ReadToEndAsync(CancellationToken.None),Child.StandardError.ReadToEndAsync(CancellationToken.None));

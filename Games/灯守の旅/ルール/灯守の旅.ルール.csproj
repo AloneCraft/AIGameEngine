@@ -3,6 +3,8 @@
     <TargetFramework>net10.0</TargetFramework>
     <IsPackable>false</IsPackable>
     <Optimize>true</Optimize>
+    <!-- 規則だけを持つ。世界を動かすコードは、ゲームの本体が自分の中に作る。 -->
+    <CgeGenerateEcs>false</CgeGenerateEcs>
   </PropertyGroup>
   <ItemGroup>
     <InternalsVisibleTo Include="試験" />

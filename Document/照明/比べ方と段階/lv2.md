@@ -61,9 +61,9 @@ UE5 の絵は「正しい答え」ではなく、画質と速さの目標とし�
 
 | 物 | 使い方 |
 | --- | --- |
-| [段ごとの時間](../../../src/Windows/Graphics/StagePassTimings.cs) | 環境変数 `CGE_PASS_TIMINGS` に書き出すファイルを指定する。60 フレームごとに、GPU と CPU の平均と、GPU メモリの量を足していく。`CGE_PASS_TIMINGS_FRAMES` を `1` にすると、1 フレームごとの値になる。測る間は画面更新を待たない |
+| [段ごとの時間](../../../src/Engine/Windows/Graphics/StagePassTimings.cs) | 環境変数 `CGE_PASS_TIMINGS` に書き出すファイルを指定する。60 フレームごとに、GPU と CPU の平均と、GPU メモリの量を足していく。`CGE_PASS_TIMINGS_FRAMES` を `1` にすると、1 フレームごとの値になる。測る間は画面更新を待たない |
 | 今の動きの検査 | [`lighting.baseline`](../../../features/lighting.baseline/feature.json)。検査用のゲームは [`tests/LightingProbe`](../../../tests/LightingProbe/Probe.cs)、測定は [`LightingProbe.cs`](../../../tests/Engine.Tests/EngineProbe/LightingProbe.cs) |
-| 基準の絵と、差の測定 | [`gi.reference`](../../../features/gi.reference/feature.json)。道具は [`tests/GiReference`](../../../tests/GiReference/Program.cs)。使い方は[基準の絵](基準の絵/lv3.md) |
+| 基準の絵と、差の測定 | [`gi.reference`](../../../features/gi.reference/feature.json)。道具は [`tests/Engine.Tests/GiReferenceRunner`](../../../tests/Engine.Tests/GiReferenceRunner/Program.cs)。使い方は[基準の絵](基準の絵/lv3.md) |
 | 品質の固定 | `CGE_SCALABILITY_GI` と `CGE_SCALABILITY_REFLECTIONS` に `low`、`medium`、`high`、`epic` を入れる |
 | 途中の結果の表示 | `CGE_LUMEN_VISUALIZE` に `diffuse`、`reflections`、`surfacecache` を入れる。今はカード式だけ |
 | UE5 との比べ方 | [設計案](../../../設計案.md)に、カメラと露出のそろえ方、拡散と反射を別々に切って差を測る方法がある |
@@ -86,7 +86,7 @@ UE5 の絵は「正しい答え」ではなく、画質と速さの目標とし�
 - 検査は、機材とドライバーが記録と同じときだけ、記録より遅くなった割合とメモリの増えた割合を出す。合否には使わない。
 - カメラを飛ばした 1 コマ目から、物と光の位置は合う（ずれは 0 %）。前の場所の色の名残は、2026-12-27 の版では 2 コマ目で部屋の明るさの 0.6 % で、1 コマ目から 1 % を超えない。照り返しの変更（コミット `fa89324`）より前は、2 コマ目が 2.5 %、1 % 以下が 13 コマ目だった。壁の向こうの観測点を混ぜない判定を外すと、2 コマ目が 2.2 %、9 コマ目に戻る（事実）。
   - 落ち着いた後の続く 2 コマの違い（絵の揺れ、最後の 60 コマの平均）は 0.47 % で、間接光の履歴を毎コマ捨てる版は 4.55 % になる（事実）。名残の値はほとんど変わらないので、`jump` の検査は履歴の有無を揺れで見分ける。
-  - 画面へ出す処理（`Present`）は、物の位置を渡す処理（`TransformSync`）の後に動くと[宣言している](../../../src/Runtime.Core/Windows/RuntimeSystems.cs)。この指定を外すと、順番が名前で決まり、ゲームによって画面へ出す方が先になる。
+  - 画面へ出す処理（`Present`）は、物の位置を渡す処理（`TransformSync`）の後に動くと[宣言している](../../../src/Engine/Runtime.Core/Windows/RuntimeSystems.cs)。この指定を外すと、順番が名前で決まり、ゲームによって画面へ出す方が先になる。
   - 指定を外した版では、飛んだ直後の 1 コマだけ物が前の位置で描かれ、ずれは 74 % になる。名残が 1 % 以下になるまでも 190 コマかかる（照り返しの変更より前に測った事実）。`jump` の検査は、この版を不合格にする。名残まで延びる仕組みは、確かめていない。
   - カード式の画面の履歴（拡散、反射、前のフレームの色）を毎フレーム使わない版では、2 コマ目の名残が 1.2 %、1 % 以下になるまでが 4 コマになる（照り返しの変更より前に測った事実）。
 - 不具合を直すと、`phenomena` か `jump` の検査が不合格になる。そのときは、直した後の値へ検査を固定し直す。
