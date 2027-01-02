@@ -1,0 +1,30 @@
+{
+  "mode": "existing",
+  "files": {
+    "Studio.Desktop/Probe/SequencerCastProbe.cs": "89389f2090832f30dd39a8263923cd880c0de61f74d63ca80052c7f2787154c0",
+    "features/dcc.sequencer-cast/feature.json": "cb1a768bc91668f95732bb30be19f0c0426111de36ae82ed415dc822e49c9697",
+    "tests/Engine.Tests/Authoring/DccTimelineCastSpec.cs": "254ba6e3199bda80412bdac7c98706395b632c46eae63ead43f94d094bb482de",
+    "tests/Engine.Tests/Ecs/SequenceRoleSpec.cs": "f92ae22e4ac7fafc3674c9c824f5a4b8fd02ef576e71fda37a31f7517d3f3d26"
+  },
+  "history": [
+    {
+      "utc": "2027-01-02T01:23:53Z",
+      "mode": "new",
+      "reason": "最初の固定",
+      "changedFiles": [
+        "Studio.Desktop/Probe/SequencerCastProbe.cs",
+        "features/dcc.sequencer-cast/feature.json",
+        "tests/Engine.Tests/Authoring/DccTimelineCastSpec.cs",
+        "tests/Engine.Tests/Ecs/SequenceRoleSpec.cs"
+      ]
+    },
+    {
+      "utc": "2027-01-02T02:43:35Z",
+      "mode": "existing",
+      "reason": "時間割を別の名前で保存したときに、役の相手を引き継ぐ試験を足した",
+      "changedFiles": [
+        "tests/Engine.Tests/Authoring/DccTimelineCastSpec.cs"
+      ]
+    }
+  ]
+}

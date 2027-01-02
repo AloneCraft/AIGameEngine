@@ -7,6 +7,7 @@ namespace AIGameEngine.Runtime.Behaviour;
 /// <summary>
 /// 決めた時刻に、決めた物を動かす（シーケンサー）。場面の演出、昇降機、機械の繰り返しの動きに使う。
 /// 時間割は JSON のファイル（<c>Assets/…</c>）に書き、動かす物は <see cref="SequenceTarget"/> の名前で選ぶ。固定ティックで進むので、いつ流しても同じ結果になる。
+/// 同じ時間割を何か所にも置いて、それぞれ別の物を動かすときは、子に <see cref="SequenceRole"/> を付けて相手を決める。
 /// <code>
 /// {"length":8,"tracks":[
 ///   {"node":"台","property":"position","keys":[{"t":0,"v":[0,0,0]},{"t":3,"v":[0,2,0],"ease":"smooth"}]},
@@ -27,7 +28,7 @@ public struct Sequence(){
     /// <summary>1 が元の速さ。負なら逆に流す。</summary>
     public LogicalScalar Speed=LogicalScalar.One;
 }
-/// <summary><see cref="Sequence"/> の時間割から選べるようにする名前。同じ名前の物は、いっしょに動く。</summary>
+/// <summary><see cref="Sequence"/> の時間割から選べるようにする名前。<see cref="SequenceRole"/> で相手を決めていない役では、同じ名前の物がいっしょに動く。</summary>
 [SceneComponentOrder(SceneComponentCategory.Gameplay,42)]
 public struct SequenceTarget(){
     public string Name="";
@@ -37,38 +38,32 @@ public struct SequenceRuntime:IRuntimeComponent<Sequence>{
     internal string?Loaded;
     internal LogicalScalar Shown;
     internal bool Started;
+    /// <summary>前のティックの終わりに、流れていたか。</summary>
+    internal bool Running;
+    /// <summary>このティックで、初めから流し始めたか。</summary>
+    internal bool Began;
+    /// <summary>このティックで、物に値を出すか。</summary>
+    internal bool Shows;
     /// <summary>このティックで通り過ぎた event の名前。無ければ <see langword="null"/>。</summary>
     public string[]?Events;
     /// <summary>このティックで端まで進んで止まったか。</summary>
     public bool Finished;
     public string?Error;
 }
-/// <summary>このティックに、時間割が決めた値。</summary>
-[Authoring.EngineService]
-public sealed class SequenceStage{
-    private readonly Dictionary<(string,SequenceProperty),SequenceValue>Values=[];
-    private ulong Tick=ulong.MaxValue;
-    internal void Begin(ulong Now){
-        if(this.Tick==Now){return;}
-        this.Tick=Now;
-        this.Values.Clear();
-    }
-    internal void Set(string Node,SequenceProperty Property,SequenceValue Value)=>this.Values[(Node,Property)]=Value;
-    internal bool TryGet(ulong Now,string?Node,SequenceProperty Property,out SequenceValue Value){
-        Value=default;
-        return this.Tick==Now&&this.Values.TryGetValue((Node??string.Empty,Property),out Value);
-    }
-}
 [SystemPhase(SystemPhase.FixedSimulation)]
 public struct SequenceStep:ISystem{
-    public void Update(ref Sequence Sequence,ref SequenceRuntime Runtime,SequenceStage Stage,in State State){
+    public void Update(ref Sequence Sequence,ref SequenceRuntime Runtime,in State State){
         Runtime.Events=null;
         Runtime.Finished=false;
+        Runtime.Shows=false;
+        var Ran=Runtime.Running;
+        Runtime.Running=Sequence.Playing;
         if(!string.Equals(Runtime.Loaded,Sequence.Asset,StringComparison.Ordinal)){
             Runtime.Loaded=Sequence.Asset;
             Runtime.Asset=null;
             Runtime.Error=null;
             Runtime.Started=false;
+            Ran=false;
             try{Runtime.Asset=SequenceAsset.Parse(File.ReadAllText(ContentRoot.Resolve(Sequence.Asset)));}
             catch(Exception Failure) when(Failure is InvalidDataException or IOException or ArgumentException or UnauthorizedAccessException){
                 Runtime.Error=Failure.Message;
@@ -78,6 +73,7 @@ public struct SequenceStep:ISystem{
         if(Runtime.Asset is not {} Asset){return;}
         // 止まっている間は、物をほかの System に任せる。時刻を書き換えられたときだけ、その時刻の形を出す。
         if(!Sequence.Playing&&Runtime.Started&&Runtime.Shown==Sequence.Time){return;}
+        Runtime.Began=Sequence.Playing&&!Ran&&Sequence.Time.IsZero;
         List<string>?Events=null;
         if(Sequence.Playing){
             var From=Sequence.Time;
@@ -94,7 +90,7 @@ public struct SequenceStep:ISystem{
                     Asset.Collect(Forward?LogicalScalar.Zero:Asset.Length,To,Forward,Events);
                 }else{
                     To=Forward?Asset.Length:LogicalScalar.Zero;
-                    Sequence.Playing=false;
+                    Sequence.Playing=Runtime.Running=false;
                     Runtime.Finished=true;
                 }
             }else{
@@ -105,51 +101,49 @@ public struct SequenceStep:ISystem{
         Runtime.Started=true;
         Runtime.Shown=Sequence.Time;
         if(Events is {Count:>0}){Runtime.Events=[.. Events];}
-        Stage.Begin(State.FixedTick);
-        Asset.Evaluate(Sequence.Time,Stage.Set);
+        Runtime.Shows=true;
     }
 }
 [SystemPhase(SystemPhase.FixedSimulation)]
-[RunsAfter(typeof(SequenceStep))]
+[RunsAfter(typeof(SequenceShow))]
 [RunsAfter(typeof(RootMotionStep))]
 [RunsAfter(typeof(MotionMatchingStep))]
 public struct SequenceApply:ISystem{
-    private static readonly LogicalScalar Turn=LogicalScalar.FromSingle(MathF.Tau);
-    public void Update(ref Transform Transform,in SequenceTarget Target,SequenceStage Stage,in State State){
-        if(Stage.TryGet(State.FixedTick,Target.Name,SequenceProperty.Position,out var Position)){Transform.Position=Position.Number;}
-        if(Stage.TryGet(State.FixedTick,Target.Name,SequenceProperty.Scale,out var Scale)){Transform.Scale=Scale.Number;}
-        if(Stage.TryGet(State.FixedTick,Target.Name,SequenceProperty.Rotation,out var Rotation)&&LogicalQuaternion.TryFromEulerRuf(Rotation.Number*Turn,out var Turned)){Transform.Rotation=Turned;}
+    public void Update(Entity Entity,ref Transform Transform,in SequenceTarget Target,SequenceStage Stage,in State State){
+        if(Stage.TryGet(State.FixedTick,Entity,Target.Name,SequenceProperty.Position,out var Position)){Transform.Position=Position.Number;}
+        if(Stage.TryGet(State.FixedTick,Entity,Target.Name,SequenceProperty.Scale,out var Scale)){Transform.Scale=Scale.Number;}
+        if(Stage.TryGetTurn(State.FixedTick,Entity,Target.Name,out var Turn)){Transform.Rotation=Turn;}
     }
-    public void Update(ref MeshVisibility Visibility,in SequenceTarget Target,SequenceStage Stage,in State State){
-        if(Stage.TryGet(State.FixedTick,Target.Name,SequenceProperty.Visible,out var Value)){Visibility.VisibleToCamera=Visibility.CastsShadow=!Value.Number.R.IsZero;}
+    public void Update(Entity Entity,ref MeshVisibility Visibility,in SequenceTarget Target,SequenceStage Stage,in State State){
+        if(Stage.TryGet(State.FixedTick,Entity,Target.Name,SequenceProperty.Visible,out var Value)){Visibility.VisibleToCamera=Visibility.CastsShadow=!Value.Number.R.IsZero;}
     }
-    public void Update(ref PrimitiveMaterial Material,in SequenceTarget Target,SequenceStage Stage,in State State){
-        if(Stage.TryGet(State.FixedTick,Target.Name,SequenceProperty.Color,out var Color)&&Color.Number.TryToSingle(out System.Numerics.Vector3 Base)){(Material.ColorR,Material.ColorG,Material.ColorB)=(Base.X,Base.Y,Base.Z);}
-        if(Stage.TryGet(State.FixedTick,Target.Name,SequenceProperty.Emissive,out var Glow)&&Glow.Number.TryToSingle(out System.Numerics.Vector3 Light)){(Material.EmissiveR,Material.EmissiveG,Material.EmissiveB)=(Light.X,Light.Y,Light.Z);}
+    public void Update(Entity Entity,ref PrimitiveMaterial Material,in SequenceTarget Target,SequenceStage Stage,in State State){
+        if(Stage.TryGet(State.FixedTick,Entity,Target.Name,SequenceProperty.Color,out var Color)&&Color.Number.TryToSingle(out System.Numerics.Vector3 Base)){(Material.ColorR,Material.ColorG,Material.ColorB)=(Base.X,Base.Y,Base.Z);}
+        if(Stage.TryGet(State.FixedTick,Entity,Target.Name,SequenceProperty.Emissive,out var Glow)&&Glow.Number.TryToSingle(out System.Numerics.Vector3 Light)){(Material.EmissiveR,Material.EmissiveG,Material.EmissiveB)=(Light.X,Light.Y,Light.Z);}
     }
-    public void Update(ref PointLight Light,in SequenceTarget Target,SequenceStage Stage,in State State){
-        if(TryNumber(Stage,in State,in Target,SequenceProperty.Light,out var Value)){Light.Flux=new(MathF.Max(0f,Value));}
-        if(Stage.TryGet(State.FixedTick,Target.Name,SequenceProperty.Color,out var Color)&&Color.Number.TryToSingle(out System.Numerics.Vector3 Base)){Light.Color=new(Base.X,Base.Y,Base.Z);}
+    public void Update(Entity Entity,ref PointLight Light,in SequenceTarget Target,SequenceStage Stage,in State State){
+        if(TryNumber(Stage,in State,Entity,in Target,SequenceProperty.Light,out var Value)){Light.Flux=new(MathF.Max(0f,Value));}
+        if(Stage.TryGet(State.FixedTick,Entity,Target.Name,SequenceProperty.Color,out var Color)&&Color.Number.TryToSingle(out System.Numerics.Vector3 Base)){Light.Color=new(Base.X,Base.Y,Base.Z);}
     }
-    public void Update(ref SpotLight Light,in SequenceTarget Target,SequenceStage Stage,in State State){
-        if(TryNumber(Stage,in State,in Target,SequenceProperty.Light,out var Value)){Light.Flux=new(MathF.Max(0f,Value));}
-        if(Stage.TryGet(State.FixedTick,Target.Name,SequenceProperty.Color,out var Color)&&Color.Number.TryToSingle(out System.Numerics.Vector3 Base)){Light.Color=new(Base.X,Base.Y,Base.Z);}
+    public void Update(Entity Entity,ref SpotLight Light,in SequenceTarget Target,SequenceStage Stage,in State State){
+        if(TryNumber(Stage,in State,Entity,in Target,SequenceProperty.Light,out var Value)){Light.Flux=new(MathF.Max(0f,Value));}
+        if(Stage.TryGet(State.FixedTick,Entity,Target.Name,SequenceProperty.Color,out var Color)&&Color.Number.TryToSingle(out System.Numerics.Vector3 Base)){Light.Color=new(Base.X,Base.Y,Base.Z);}
     }
-    public void Update(ref Camera Camera,in SequenceTarget Target,SequenceStage Stage,in State State){
-        if(TryNumber(Stage,in State,in Target,SequenceProperty.Fov,out var Value)&&Value is >0f and <0.5f){Camera.FovYRadians=Value*MathF.Tau;}
-        if(Stage.TryGet(State.FixedTick,string.Empty,SequenceProperty.Camera,out var Chosen)){Camera.Active=string.Equals(Chosen.Text,Target.Name,StringComparison.Ordinal);}
+    public void Update(Entity Entity,ref Camera Camera,in SequenceTarget Target,SequenceStage Stage,in State State){
+        if(TryNumber(Stage,in State,Entity,in Target,SequenceProperty.Fov,out var Value)&&Value is >0f and <0.5f){Camera.FovYRadians=Value*MathF.Tau;}
+        if(Stage.TryGetCamera(State.FixedTick,Entity,Target.Name,out var Chosen)){Camera.Active=Chosen;}
     }
-    public void Update(ref AnimationPlayer Player,in SequenceTarget Target,SequenceStage Stage,in State State){
-        if(Stage.TryGet(State.FixedTick,Target.Name,SequenceProperty.Clip,out var Clip)&&!string.Equals(Player.Clip,Clip.Text,StringComparison.Ordinal)){Player.Clip=Clip.Text!;Player.Time=0f;}
+    public void Update(Entity Entity,ref AnimationPlayer Player,in SequenceTarget Target,SequenceStage Stage,in State State){
+        if(Stage.TryGet(State.FixedTick,Entity,Target.Name,SequenceProperty.Clip,out var Clip)&&!string.Equals(Player.Clip,Clip.Text,StringComparison.Ordinal)){Player.Clip=Clip.Text!;Player.Time=0f;}
     }
-    public void Update(ref MorphWeight Morph,in SequenceTarget Target,SequenceStage Stage,in State State){
-        if(TryNumber(Stage,in State,in Target,SequenceProperty.Morph,out var Value)){Morph.Weight=Value;}
+    public void Update(Entity Entity,ref MorphWeight Morph,in SequenceTarget Target,SequenceStage Stage,in State State){
+        if(TryNumber(Stage,in State,Entity,in Target,SequenceProperty.Morph,out var Value)){Morph.Weight=Value;}
     }
-    public void Update(ref Effects.EffectClock Clock,in SequenceTarget Target,SequenceStage Stage,in State State){
-        if(Stage.TryGet(State.FixedTick,Target.Name,SequenceProperty.Effect,out var Value)){Clock.Time=Value.Number.R;}
+    public void Update(Entity Entity,ref Effects.EffectClock Clock,in SequenceTarget Target,SequenceStage Stage,in State State){
+        if(Stage.TryGet(State.FixedTick,Entity,Target.Name,SequenceProperty.Effect,out var Value)){Clock.Time=Value.Number.R;}
     }
-    private static bool TryNumber(SequenceStage Stage,in State State,in SequenceTarget Target,SequenceProperty Property,out float Value){
+    private static bool TryNumber(SequenceStage Stage,in State State,Entity Entity,in SequenceTarget Target,SequenceProperty Property,out float Value){
         Value=0f;
-        return Stage.TryGet(State.FixedTick,Target.Name,Property,out var Found)&&Found.Number.R.TryToSingle(out Value);
+        return Stage.TryGet(State.FixedTick,Entity,Target.Name,Property,out var Found)&&Found.Number.R.TryToSingle(out Value);
     }
 }

@@ -73,7 +73,7 @@ public sealed partial class StudioPage{
             this.CreateSequence();
         }
         var Scene=this.SceneForEdit();
-        var Found=DccTimelineRoles.Assign(Scene,this.Timeline,Id);
+        var Found=DccTimelineRoles.Assign(Scene,this.Timeline,Id,this.TimelinePlayerIn(Scene.Text));
         var Added=DccTimelineRoles.Add(this.Timeline,Found.Name);
         this.OpenRoles.Add(Found.Name);
         if(Found.Text!=Scene.Text){this.ShowSceneEdit(Scene,Found.Text,Id,"timeline",$"{this.NodeDisplayName(Id)} を演出に入れる",Found.Name);}
@@ -95,20 +95,21 @@ public sealed partial class StudioPage{
     private void KeyTimelineRow(string Role,string? Item)=>DccRecipeBar.Attempt(Text=>this.Status.Text=Text,()=>{
         var Text=this.RequireOpenScene();
         var Scene=this.PeekScene()??throw new InvalidOperationException("シーンを読めません。コードの間違いを直してください。");
-        var Shown=DccTimelineScene.ApplyAt(Text,this.TimelineWith(this.GatherDrafts(Scene)),this.TimelineTick).Text;
+        var Player=this.TimelinePlayerIn(Text);
+        var Shown=DccTimelineScene.ApplyAt(Text,this.TimelineWith(this.GatherDrafts(Scene),Text),this.TimelineTick,Player).Text;
         string[] Items;
         if(Item!=null){Items=[Item];}
-        else{Items=[..DccTimelineRoles.PoseItems(this.Timeline,Shown,Role).Where(Each=>DccTimelineRoles.ReadValue(Shown,Role,Each)!=null)];}
+        else{Items=[..DccTimelineRoles.PoseItems(this.Timeline,Shown,Role,Player).Where(Each=>DccTimelineRoles.ReadValue(Shown,Role,Each,Player)!=null)];}
         if(Items.Length==0){throw new InvalidOperationException($"「{Role}」には、キーにできる値がありません。シーンに物があるかを確かめてください。");}
         foreach(var Each in Items){
             if(Each==DccTimelineRoles.ClipItem){
-                this.TimelineSelection=new(TimelineItemKind.Notify,DccTimelineRoles.ClipNow(this.Timeline,Text,Role,this.TimelineTick));
+                this.TimelineSelection=new(TimelineItemKind.Notify,DccTimelineRoles.ClipNow(this.Timeline,Text,Role,this.TimelineTick,Player));
                 continue;
             }
-            var (Track,Key)=DccTimelineRoles.KeyNow(this.Timeline,Shown,Role,Each,this.TimelineTick);
+            var (Track,Key)=DccTimelineRoles.KeyNow(this.Timeline,Shown,Role,Each,this.TimelineTick,Player,Text);
             this.TimelineSelection=new(TimelineItemKind.Key,Track,Key);
             this.TimelineDrafts.Remove((Role,Each));
-            this.TimelineSettled[(Role,Each)]=DccTimelineRoles.ReadValue(Text,Role,Each);
+            this.TimelineSettled[(Role,Each)]=DccTimelineRoles.ReadValue(Text,Role,Each,Player);
         }
         this.GatherDrafts(Scene);
         var What=string.Join("、",Items.Select(DccTimelineRoles.LabelOf));
@@ -120,8 +121,10 @@ public sealed partial class StudioPage{
 
     private void RefreshTimelineRows(){
         var Scene=this.PeekScene()?.Text;
+        string? Player=null;
         try{
-            this.TimelineRows=DccTimelineRoles.Rows(this.Timeline,Scene,this.OpenRoles.Contains);
+            Player=this.TimelinePlayerIn(Scene);
+            this.TimelineRows=DccTimelineRoles.Rows(this.Timeline,Scene,this.OpenRoles.Contains,Player);
         }catch(Exception Error)when(Error is InvalidDataException or InvalidOperationException){
             // 書きかけのシーンでは、キーのある行だけを出す。
             Scene=null;
@@ -132,8 +135,8 @@ public sealed partial class StudioPage{
         this.TimelineTracks.Width=TimelineLabelWidth;
         this.TimelineTracks.Margin=new Thickness(1,1+TimelineRulerHeight+TimelineCutHeight,0,0);
         foreach(var Row in this.TimelineRows){
-            if(Row.Item.Length==0){this.TimelineTracks.Children.Add(this.RoleLine(Row,Scene));}
-            else{this.TimelineTracks.Children.Add(this.ItemLine(Row,Scene));}
+            if(Row.Item.Length==0){this.TimelineTracks.Children.Add(this.RoleLine(Row,Scene,Player));}
+            else{this.TimelineTracks.Children.Add(this.ItemLine(Row,Scene,Player));}
         }
         this.TimelineEmptyHint.Visibility=Visibility.Collapsed;
         if(this.TimelineRows.Count==0){this.TimelineEmptyHint.Visibility=Visibility.Visible;}
@@ -157,8 +160,8 @@ public sealed partial class StudioPage{
 
     private static TextBlock Label(string Text,string Color)=>new(){Text=Text,Foreground=Ui.Brush(Color),VerticalAlignment=VerticalAlignment.Center,TextTrimming=TextTrimming.CharacterEllipsis};
 
-    /// <summary>役の行。開く印、名前、まとめてキーにする ◇、外すボタン。名前を押すと、シーンの物を選ぶ。</summary>
-    private Grid RoleLine(DccTimelineRow Row,string? Scene){
+    /// <summary>役の行。開く印、名前、相手、まとめてキーにする ◇、外すボタン。名前を押すと、シーンの物を選ぶ。</summary>
+    private Grid RoleLine(DccTimelineRow Row,string? Scene,string? Player){
         var Line=TimelineLine("役 "+Row.Role,"UiCell",0);
         var (Icon,Open)=("right",this.OpenRoles.Contains(Row.Role));
         if(Open){Icon="down";}
@@ -172,14 +175,24 @@ public sealed partial class StudioPage{
         Name.FontWeight=Microsoft.UI.Text.FontWeights.SemiBold;
         ToolTipService.SetToolTip(Name,Row.Role+"（押すと、シーンの物を選ぶ）");
         Name.Tapped+=(_,_)=>{
-            if(Scene!=null&&DccTimelineRoles.NodeIdOf(Scene,Row.Role) is {} Id){this.SelectNode(Id);}
+            if(Scene!=null&&DccTimelineRoles.NodeIdOf(Scene,Row.Role,Player) is {} Id){this.SelectNode(Id);}
         };
         Put(Line,Name,1);
         var Note=Label(Row.Note,"UiSub");
-        if(Row.Note=="シーンにありません"){Note.Foreground=Ui.Brush("UiWarn");}
-        ToolTipService.SetToolTip(Note,Row.Note);
-        Note.MaxWidth=UiScale.Size(96);
-        Put(Line,Note,2);
+        if(Row.Note is "シーンにありません" or "相手が決まっていません"){Note.Foreground=Ui.Brush("UiWarn");}
+        var Hint=Row.Note;
+        if(Row.FromStart){Hint+="（始まった時の姿から動く）";}
+        ToolTipService.SetToolTip(Note,Hint);
+        Note.MaxWidth=UiScale.Size(84);
+        var Actor=new StackPanel{Orientation=Orientation.Horizontal,Spacing=UiScale.Gap};
+        Actor.Children.Add(Note);
+        if(Player!=null){
+            var Choose=Ui.IconButton("person",Row.Role+" の相手を決める");
+            Choose.Click+=(_,_)=>this.AskActor(Choose,Row);
+            Actor.Children.Add(Choose);
+            this.AcceptActor(Line,Row.Role);
+        }
+        Put(Line,Actor,2);
         var Key=Ui.IconButton("key",Row.Role+" をまとめてキーにする",()=>this.KeyTimelineRow(Row.Role,null));
         Put(Line,Key,3);
         var Remove=Ui.IconButton("close",Row.Role+" を演出から外す");
@@ -202,7 +215,7 @@ public sealed partial class StudioPage{
     }
 
     /// <summary>項目の行。名前、今の値、◇、キーを全部消すボタン。</summary>
-    private Grid ItemLine(DccTimelineRow Row,string? Scene){
+    private Grid ItemLine(DccTimelineRow Row,string? Scene,string? Player){
         var Known=Row.Role.Length>0;
         var Name=Row.Item;
         if(Known){Name=Row.Role+" "+Row.Label;}
@@ -238,8 +251,8 @@ public sealed partial class StudioPage{
         }
         var Still="";
         if(Known&&Scene!=null){
-            if(Row.Item==DccTimelineRoles.ClipItem){Still=Path.GetFileNameWithoutExtension(DccTimelineScene.ReadClip(Scene,Row.Role)??"");}
-            else if(DccTimelineRoles.ReadValue(Scene,Row.Role,Row.Item) is {} Now){Still=Numbers(Now);}
+            if(Row.Item==DccTimelineRoles.ClipItem){Still=Path.GetFileNameWithoutExtension(DccTimelineScene.ReadClip(Scene,Row.Role,Player)??"");}
+            else if(DccTimelineRoles.ReadValue(Scene,Row.Role,Row.Item,Player) is {} Now){Still=Numbers(Now);}
         }
         this.TimelineValues.Add((Row,Line,Value,Key,Still));
         return Line;

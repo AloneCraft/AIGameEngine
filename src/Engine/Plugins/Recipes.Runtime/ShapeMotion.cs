@@ -46,10 +46,10 @@ public sealed class MotionClips{
 }
 /// <summary>シーケンサーの時刻に合わせる。</summary>
 [SystemPhase(SystemPhase.FixedSimulation)]
-[RunsAfter(typeof(SequenceStep))]
+[RunsAfter(typeof(SequenceShow))]
 public struct ShapeMotionLead:ISystem{
-    public void Update(ref ShapeMotionRuntime Runtime,in SequenceTarget Target,SequenceStage Stage,in State State){
-        if(!Stage.TryGet(State.FixedTick,Target.Name,SequenceProperty.Effect,out var Value)||!Value.Number.R.TryToSingle(out var Seconds)){return;}
+    public void Update(Entity Entity,ref ShapeMotionRuntime Runtime,in SequenceTarget Target,SequenceStage Stage,in State State){
+        if(!Stage.TryGet(State.FixedTick,Entity,Target.Name,SequenceProperty.Effect,out var Value)||!Value.Number.R.TryToSingle(out var Seconds)){return;}
         Runtime.Seconds=Seconds;
         Runtime.IsLed=true;
     }

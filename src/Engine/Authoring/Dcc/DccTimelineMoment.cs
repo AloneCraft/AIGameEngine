@@ -10,12 +10,13 @@ namespace AIGameEngine.Authoring.Dcc;
 /// <param name="Feel">手触りの合図による遅れ、揺れ、光り。</param>
 public sealed record DccTimelineMoment(string SceneText,string? CameraName,(Vector3 Position,Quaternion Rotation,float FovDegrees)? Camera,IReadOnlyDictionary<string,double> Values,DccGameFeelMoment Feel){
     /// <summary>止めとゆっくりの合図があれば、その分だけ遅れた時刻の絵になる。</summary>
-    public static DccTimelineMoment At(string SceneText,DccSequenceAsset Edited,SequenceAsset Sequence,IReadOnlyList<DccGameFeelCue> Cues,long Tick){
+    /// <param name="PlayerId">役の相手を読む、置いた演出。</param>
+    public static DccTimelineMoment At(string SceneText,DccSequenceAsset Edited,SequenceAsset Sequence,IReadOnlyList<DccGameFeelCue> Cues,long Tick,string? PlayerId=null){
         ArgumentNullException.ThrowIfNull(Edited);
         var Feel=DccGameFeelTimeline.Evaluate(Cues,Tick);
-        var (Text,Name)=SceneEditing.ApplySequence(SceneText,Sequence,Feel.Tick/(double)DccTimelineDocument.TickRate);
+        var (Text,Name)=SceneEditing.ApplySequence(SceneText,Sequence,Feel.Tick/(double)DccTimelineDocument.TickRate,PlayerId);
         (Vector3,Quaternion,float)? Camera=null;
-        if(Name!=null){Camera=SceneEditing.CameraInWorld(Text,Name);}
+        if(Name!=null){Camera=SceneEditing.CameraInWorld(Text,Name,PlayerId);}
         return new(Text,Name,Camera,DccUnifiedSequencer.EvaluateAtTick(Edited,Feel.Tick).ScalarValues,Feel);
     }
 
