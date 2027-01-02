@@ -13,7 +13,7 @@ public readonly record struct SimulationTickHash(ulong Tick,string Hash);
 
 /// <summary>
 /// シミュレーションの測定（診断用）。生成されたループが、<see cref="World.Measurement"/> に入っているときだけ使う。
-/// 時間は、システム、構造変更、空間索引の区間ごとに分ける。要約値は固定ティックごとに求め、2 回の実行を <see cref="FirstDifference"/> で比べる。
+/// 時間は、システムと構造変更の区間ごとに分ける。要約値は固定ティックごとに求め、2 回の実行を <see cref="FirstDifference"/> で比べる。
 /// 要約値の計算はキャッシュの中身を変えるので、時間を測る実行とは分ける。
 /// フレームごとの細かい記録は <see cref="FrameRecorder"/> に渡す。
 /// </summary>
@@ -25,7 +25,6 @@ public sealed class SimulationMeasurement(bool MeasuresTimes,bool HashesTicks,Fr
     /// <summary>直近のフレームの記録を、終わるときに JSON で書き出すファイル。</summary>
     public const string ProfileVariable="CGE_PROFILE";
     public const string StructuralChanges="(構造変更)";
-    public const string SpatialIndex="(空間索引)";
 
     private sealed class Section(SystemPhase Phase,string Name){
         public readonly SystemPhase Phase=Phase;

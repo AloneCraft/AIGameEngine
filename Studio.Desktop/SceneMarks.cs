@@ -91,15 +91,6 @@ internal sealed class SceneMarks{
         this.Flush(Color,Rimmed);
     }
     internal void Line(Vector3 A,Vector3 B,float Width,MarkColor Color,bool Rimmed=false)=>this.Line([A,B],Width,Color,Rimmed);
-    /// <summary>太さが端で変わる線。先を 0 にすると矢じりになる。</summary>
-    internal void Taper(Vector3 A,Vector3 B,float FromWidth,float ToWidth,MarkColor Color,bool Rimmed=false){
-        if(this.Project(A) is {} P&&this.Project(B) is {} Q){
-            this.Run.Clear();
-            this.Run.Add(new(P,this.DepthOf(A),FromWidth*.5f*this.Scale));
-            this.Run.Add(new(Q,this.DepthOf(B),ToWidth*.5f*this.Scale));
-            this.Flush(Color,Rimmed);
-        }
-    }
     /// <summary>画面の画素で場所を決める線。物に隠れない。</summary>
     internal void Flat(IEnumerable<Vector2> Points,float Width,MarkColor Color,float? ToWidth=null,bool Rimmed=false){
         this.Run.Clear();

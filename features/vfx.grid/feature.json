@@ -33,7 +33,7 @@
     "src/Engine/Effects",
     "src/Engine/Runtime.Core/Portable",
     "src/Engine/Runtime.Browser",
-    "tests/Engine.Tests/AndroidEffectsProbe/AndroidEffects.cs",
+    "src/Runtime.Android/Effects/AndroidEffects.cs",
     "src/Engine/Runtime.Core/Windows/EffectSurroundings.cs",
     "src/Engine/Windows/Graphics/StageEffects.cs",
     "src/CodeAnalysis/EffectSystemEmitter.cs",

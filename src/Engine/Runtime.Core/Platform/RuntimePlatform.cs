@@ -81,8 +81,6 @@ public static class RuntimePlatformRegistry{
         ArgumentNullException.ThrowIfNull(Platform);
         Volatile.Write(ref CurrentStorage,Platform);
     }
-
-    public static void ResetToHeadless()=>Volatile.Write(ref CurrentStorage,HeadlessRuntimePlatform.Instance);
 }
 
 /// <summary>テストおよびヘッドレス環境用のサイレント音声出力。</summary>

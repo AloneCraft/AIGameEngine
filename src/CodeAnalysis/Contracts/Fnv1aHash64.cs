@@ -23,24 +23,6 @@ public static class Fnv1aHash64{
         }
     }
 
-    public static ulong AddInt32(ulong Hash,int Value)=>AddUInt32(Hash,(uint)Value);
-
-    public static ulong AddUInt32(ulong Hash,uint Value){
-        unchecked{
-            Hash^=Value;
-            return Hash*Prime;
-        }
-    }
-
-    public static ulong AddInt64(ulong Hash,long Value)=>AddUInt64(Hash,(ulong)Value);
-
-    public static ulong AddUInt64(ulong Hash,ulong Value){
-        unchecked{
-            Hash^=Value;
-            return Hash*Prime;
-        }
-    }
-
     public static ulong AddString(ulong Hash,string? Value){
         if(string.IsNullOrEmpty(Value)){return Hash;}
         for(var Index=0;Index<Value!.Length;Index++){

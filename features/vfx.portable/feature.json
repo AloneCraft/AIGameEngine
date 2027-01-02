@@ -31,7 +31,7 @@
     "src/Engine/Effects",
     "src/Engine/Runtime.Core/Portable",
     "src/Engine/Runtime.Browser",
-    "tests/Engine.Tests/AndroidEffectsProbe/AndroidEffects.cs",
+    "src/Runtime.Android/Effects/AndroidEffects.cs",
     "src/Runtime.Android/GameSurface.cs",
     "src/Engine/Runtime.Core/Windows/EffectShow.cs",
     "src/Engine/Windows/Graphics/StageEffects.cs",

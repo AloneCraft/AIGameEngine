@@ -28,19 +28,6 @@ internal static class SceneJsonReader{
         }
         return Position==Text.Length;
     }
-    /// <summary><paramref name="Position"/> の1始まりの行と列。改行には \n を数える。</summary>
-    internal static (int Line,int Column)LineAndColumn(string Text,int Position){
-        var Line=1;
-        var LineStart=0;
-        var End=Math.Min(Position,Text.Length);
-        for(var Index=0;Index<End;Index++){
-            if(Text[Index]=='\n'){
-                Line++;
-                LineStart=Index+1;
-            }
-        }
-        return (Line,End-LineStart+1);
-    }
     private const int MaximumDepth=128;
     private static SceneJsonValue ReadValue(string Text,ref int Position,int Depth){
         if(Depth>MaximumDepth){throw new SceneJsonException("The document nests deeper than 128 levels.",Position);}

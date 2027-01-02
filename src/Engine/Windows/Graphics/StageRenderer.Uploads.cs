@@ -15,8 +15,6 @@ public sealed unsafe partial class StageRenderer{
     private readonly List<PendingTextureUpload>PendingTextureUploads=[];
     /// <summary>一時の置き場の合計がこの大きさを超えたら、次のフレームを待たずに送る。</summary>
     private const ulong MaximumPendingTextureBytes=256UL<<20;
-    /// <summary>試験用: フレームを待たずに送った回数。</summary>
-    internal int EarlyTextureSendCountForTesting{get;private set;}
     /// <summary>
     /// 材質をまとめて足すと、最初のフレームまで一時の置き場がたまり続け、画像の合計と同じ大きさのメモリを使う。決めた量を超えたら、その場で送って
     /// 置き場を放す。GPU を待つのはこのときだけで、画像を少しずつ足す普段のゲームでは起きない。材質 1 つを作り終えた所で呼ぶ（途中で失敗したときに、
@@ -26,7 +24,6 @@ public sealed unsafe partial class StageRenderer{
         var Total=0UL;
         foreach(var Upload in this.PendingTextureUploads){Total+=Upload.Bytes;}
         if(Total<=MaximumPendingTextureBytes){return;}
-        this.EarlyTextureSendCountForTesting++;
         var Device=this.Device!;
         ID3D12CommandAllocator*Allocator=null;
         ID3D12GraphicsCommandList*List=null;
@@ -87,10 +84,6 @@ public sealed unsafe partial class StageRenderer{
     private readonly List<nint>RetiringWithNextFrame=[];
     /// <summary>放す資源と、放してよくなるフェンスの値。</summary>
     private readonly List<(ulong Fence,nint Resource)>RetiredResources=[];
-    /// <summary>試験用: GPU の完了を待った回数。材質を足しても増えないことを確かめる。</summary>
-    internal int GpuIdleWaitCountForTesting{get;private set;}
-    /// <summary>試験用: まだ送っていないテクスチャの数と、まだ放していない資源の数。</summary>
-    internal (int PendingUploads,int Retired)UploadRingForTesting=>(this.PendingTextureUploads.Count,this.RetiringWithNextFrame.Count+this.RetiredResources.Count);
     /// <summary>
     /// 資源を、今記録しているフレーム（記録していなければ次に記録するフレーム）が済んだら放す。そのフレームまでのどの命令が使っていてもよい。
     /// </summary>

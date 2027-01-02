@@ -23,7 +23,6 @@ public interface IRuntimePreviewBridge:IDisposable{
     void ShutdownRuntimeView();
 
     bool InitializeEditorWorld(string?SceneName);
-    Guid EditorSpatialWorldId();
     void TickEditorWorldOnChange();
     void TickEditorWorldRealtime();
     void ShutdownEditorWorld();

@@ -5,11 +5,6 @@ namespace AIGameEngine.Rendering.Pipeline;
 /// <summary>公開される測光単位と、シェーダーで扱いやすい値との変換。</summary>
 public static class PhysicalLightUnits{
     public const float Pi=MathF.PI;
-    /// <summary>指向性光の照度（lux）を RGB 放射照度に変換する。</summary>
-    public static Vector3 DirectionalIrradiance(Vector3 LinearRgb,float IlluminanceLux){
-        ValidateFiniteNonNegative(IlluminanceLux,nameof(IlluminanceLux));
-        return LinearRgb*IlluminanceLux;
-    }
     /// <summary>全方向の光束（ルーメン）を光度（カンデラ）に変換する。</summary>
     public static float PointLumensToCandela(float LuminousFluxLumens){
         ValidateFiniteNonNegative(LuminousFluxLumens,nameof(LuminousFluxLumens));
@@ -50,24 +45,6 @@ public static class PhysicalLightUnits{
         float InnerCos=MathF.Cos(FullConeAngleDegreesToHalfAngleRadians(InnerFullAngleDegrees));
         float OuterCos=MathF.Cos(FullConeAngleDegreesToHalfAngleRadians(OuterFullAngleDegrees));
         return 2f*Pi*((1f-InnerCos)+((InnerCos-OuterCos)/3f));
-    }
-    /// <summary>一様なランバート反射長方形の法線方向の光度。</summary>
-    public static float AreaNitsToNormalCandela(float LuminanceNits,float WidthMeters,float HeightMeters){
-        ValidateFiniteNonNegative(LuminanceNits,nameof(LuminanceNits));
-        ValidateFinitePositive(WidthMeters,nameof(WidthMeters));
-        ValidateFinitePositive(HeightMeters,nameof(HeightMeters));
-        return LuminanceNits*WidthMeters*HeightMeters;
-    }
-    /// <summary>
-    /// ランバート反射長方形の片面光束を、一様な半球サンプルへ分配する。長方形が放射する光束は π × L × 面積ルーメン、半球からの一様な1サンプルが放射する光束は 2π × カンデラである。そのため、各
-    /// サンプルには L × 面積 / (2 × サンプル数) カンデラを割り当てる。
-    /// </summary>
-    public static float AreaNitsToUniformHemisphereSampleCandela(
-        float LuminanceNits,float WidthMeters,float HeightMeters,int SampleCount){
-        if(SampleCount<=0){
-            throw new ArgumentOutOfRangeException(nameof(SampleCount),"The sample count must be positive.");
-        }
-        return AreaNitsToNormalCandela(LuminanceNits,WidthMeters,HeightMeters)/(2f*SampleCount);
     }
     /// <summary>シーンの EV100 を、ACES 適用前の線形露出乗数に変換する。</summary>
     public static float Ev100ToExposureScale(float Ev100){
@@ -126,11 +103,6 @@ public sealed class PhysicalLightBudgetSelection(
     public IReadOnlyList<PhysicalLightCandidate>Local{get;}=Local;
     public PhysicalLightBudgetDiagnostics Diagnostics{get;}=Diagnostics;
 }
-/// <summary>設定された64ライト上限を持つ、タイルごとの決定論的なローカルライト一覧。</summary>
-public sealed class PhysicalLightTileSelection(PhysicalLightCandidate[]Lights,int DroppedCount){
-    public IReadOnlyList<PhysicalLightCandidate>Lights{get;}=Lights;
-    public int DroppedCount{get;}=DroppedCount;
-}
 /// <summary>StructuredBuffer / Forward+ へのアップロードで使う CPU 側の選択契約。このクラスは GPU 処理を行わず、レンダラーがバッファへ書き込む前に超過を検出可能かつ決定論的にする。</summary>
 public static class PhysicalLightBudget{
     public const int MaxDirectionalLights=4;
@@ -163,15 +135,6 @@ public static class PhysicalLightBudget{
             .Select(static Candidate=>Candidate.StableSubmissionOrder)
             .DefaultIfEmpty(-1)
             .First();
-    }
-    public static PhysicalLightTileSelection SelectTile(
-        IEnumerable<PhysicalLightCandidate> LocalCandidates){
-        PhysicalLightCandidate[]All=ValidateAndMaterialize(LocalCandidates);
-        if(All.Any(static Candidate=>Candidate.Kind==PhysicalLightKind.Directional)){
-            throw new ArgumentException("Directional lights are global and cannot be submitted to a Forward+ tile.",nameof(LocalCandidates));
-        }
-        PhysicalLightCandidate[]Selected=RankDirectLighting(All,MaxLightsPerTile);
-        return new PhysicalLightTileSelection(Selected,All.Length-Selected.Length);
     }
     /// <summary>
     /// 直接光の超過分の選択は、シャドウ優先度とは意図的に独立させる。直接光では画面上の寄与が最も大きいものを残し、同順位なら安定した送信順にする。シャドウ優先度は
@@ -333,16 +296,6 @@ public sealed class PhysicalShadowAtlasPlan(
     public IReadOnlyList<ShadowAtlasAllocation>Allocations{get;}=Allocations;
     public IReadOnlyList<PhysicalLightCandidate>ShadowCastersWithoutAtlasTiles{get;}=ShadowCastersWithoutAtlasTiles;
     public ShadowAtlasDiagnostics Diagnostics{get;}=Diagnostics;
-    public bool TryGetAllocation(int StableSubmissionOrder,out ShadowAtlasAllocation Allocation){
-        foreach(ShadowAtlasAllocation Current in this.Allocations){
-            if(Current.Candidate.StableSubmissionOrder==StableSubmissionOrder){
-                Allocation=Current;
-                return true;
-            }
-        }
-        Allocation=default;
-        return false;
-    }
     public static PhysicalShadowAtlasPlan Select(
         IEnumerable<PhysicalLightCandidate> Candidates){
         PhysicalLightCandidate[]All=Candidates?.ToArray()

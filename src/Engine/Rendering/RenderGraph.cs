@@ -220,14 +220,6 @@ public sealed class RenderGraphBuilder{
         return new RenderPassHandle(Index,this.Scope);
     }
 
-    public void AddDependency(RenderPassHandle Before,RenderPassHandle After){
-        this.ThrowIfFrozen();
-        int BeforeIndex=this.ValidatePass(Before);
-        int AfterIndex=this.ValidatePass(After);
-        if(BeforeIndex==AfterIndex){throw new RenderGraphValidationException("A render pass cannot depend on itself.");}
-        this.Passes[AfterIndex].ExplicitDependencies.Add(BeforeIndex);
-    }
-
     public RenderGraph Compile(){
         this.ThrowIfFrozen();
         this.Frozen=true;

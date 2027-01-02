@@ -97,42 +97,6 @@ public struct RenderCamera{
             PitchClampMaxRadians=MaxPitchRadiansFirstPerson,
         };
     }
-    /// <summary>
-    /// 指定したワールド境界全体が、固定された高めの斜め方向から見て画面内に収まるように構図を決める軌道カメラ。採用済みのサムネイルと共有 Preview Host のカメラ基準で使用している、正確な視線方向
-    ///  (1, 0.75, 1) と距離の関係 Radius/sin(FovY/2)*1.5 を再利用する。異なる角度を持つ5つ目の「全体を表示」方式は作らない。
-    /// <see cref="RenderCamera"/> には目の位置を直接指定するコンストラクターがないため、<see cref="GetForward"/> の仕様である Forward=(
-    /// CosPitch*SinYaw, SinPitch, CosPitch*CosYaw) を逆算し、<see cref="Target"/> / <see cref="Yaw"/> /
-    /// <see cref="Pitch"/> / <see cref="Distance"/> によるこの型の軌道表現に変換する。
-    /// </summary>
-    [SceneFactory]
-    public static RenderCamera CreateBoundsFit(Vector3 BoundsMin,Vector3 BoundsMax){
-        var Target=(BoundsMin+BoundsMax)/2f;
-        var Radius=MathF.Max(Vector3.Distance(BoundsMin,BoundsMax)/2f,0.001f);
-        var FovY=MathF.PI/4f;
-        // Distance=Radius/sin(FovY/2) は、境界球を囲む視錐台が球にちょうど接する距離。
-        // 半径は AABB の対角線の半分なので、この向きだけでなく、どの向きからもボックス全体を囲む。
-        // その球が垂直視野角いっぱいにちょうど収まる。球のシルエットは外側のどこから見ても同じなので、視線方向に依存しない。
-        // *1.1f はその正確な値にわずかな安全余裕を加えるだけ。
-        // 任意の回転を想定した、採用済みサムネイル／プレビューの *1.5f / *3.0f という基準とは異なる。
-        // 固定されたデモ角度なら、接する距離に近づけても
-        // レベルのすべての角をフレーム内に保てる。
-        var Distance=Radius/MathF.Sin(FovY/2f)*1.1f;
-        var Forward=-Vector3.Normalize(new Vector3(1f,0.75f,1f));
-        return new RenderCamera{
-            Target=Target,
-            Up=Vector3.UnitY,
-            Yaw=MathF.Atan2(Forward.X,Forward.Z),
-            Pitch=MathF.Asin(Forward.Y),
-            Distance=Distance,
-            FovYRadians=FovY,
-            NearZ=0.1f,
-            FarZ=Distance+(Radius*4f),
-            ExposureEv100=0f,
-            RadialTransitionMeters=RadialDepthCurve.DefaultTransitionMeters,
-            PitchClampMinRadians=MinPitchRadians,
-            PitchClampMaxRadians=MaxPitchRadians,
-        };
-    }
     /// <summary>目からターゲットへ向かう、ピッチを含む3D前方方向。</summary>
     public readonly Vector3 GetForward(){
         // 子側のピッチ（カメラのヨーを適用する前のローカル座標）を先に適用し、その後に親側のヨーを適用する。
@@ -196,25 +160,6 @@ public struct RenderCamera{
         Vector3 Reference=MathF.Abs(Forward.Y)<0.999f?Vector3.UnitY:Vector3.UnitZ;
         Vector3 Orthogonal=Reference-(Forward*Vector3.Dot(Reference,Forward));
         return Vector3.Normalize(Orthogonal);
-    }
-    /// <summary>XZ 平面に射影した前方方向（ピッチを除く）。WASD 移動の基準。</summary>
-    public readonly Vector3 GetFlatForward(){
-        return(Vector3)Spatial<UnityCoordinateConvention>.ToXyz(this.GetFlatForwardRuf());
-    }
-    /// <summary>
-    /// XZ 平面上の右方向。Handedness を考慮する <see cref="Spatial{TConvention}.RightFromUpForward"/> から求める（ADR-0025）。
-    /// <see cref="UnityCoordinateConvention"/>（恒等変換、LeftHanded）では、従来の
-    /// <c>Cross(Vector3.UnitY, GetFlatForward())</c> による式と数学的に同一であることを示せる（
-    /// CameraTests.GetFlatRight_MatchesLegacyCrossProductFormula_AcrossYawSweep で永続的に検証）。横移動したときに操作感が正しいかは、
-    /// まだ実際に操作して確認する必要がある（ADR-0004 §6 の先例）。この変更で証明したのは式の内部一貫性までであり、左右がキーボード操作の直感と一致するかではない。
-    /// </summary>
-    public readonly Vector3 GetFlatRight(){
-        var Right=Spatial<UnityCoordinateConvention>.RightFromUpForward(RufVector.Up,this.GetFlatForwardRuf());
-        return(Vector3)Spatial<UnityCoordinateConvention>.ToXyz(Right);
-    }
-    private readonly RufVector GetFlatForwardRuf(){
-        var YawOnly=RufQuaternion.FromAxisAngle(RufVector.Up,this.Yaw);
-        return RufQuaternion.RotateVector(YawOnly,RufVector.Forward).Normalize();
     }
     public readonly Vector3 GetEyePosition(){
         return this.Target-(this.GetForward()*this.Distance);

@@ -27,7 +27,6 @@ public sealed record TilePyramidHeader(int Width,int Height,int Channels,int Til
     public int LevelWidth(int Level)=>Math.Max(1,(int)(((long)this.Width+(1L<<Level)-1)>>Level));
     public int LevelHeight(int Level)=>Math.Max(1,(int)(((long)this.Height+(1L<<Level)-1)>>Level));
     public int TilesAcross(int Level)=>(this.LevelWidth(Level)+this.TileSize-1)/this.TileSize;
-    public int TilesDown(int Level)=>(this.LevelHeight(Level)+this.TileSize-1)/this.TileSize;
 }
 /// <summary>タイル 1 枚の場所。</summary>
 public readonly record struct TileKey(int Level,int X,int Y);

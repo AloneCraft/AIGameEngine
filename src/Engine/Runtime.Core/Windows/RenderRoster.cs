@@ -104,12 +104,6 @@ internal sealed partial class RenderRoster{
         Objects=Asset.Objects;
         return true;
     }
-    internal static void RegisterSourcePresenceCheck(Func<Entity,AIGameEngine.Entities.World,bool>Predicate){
-        ArgumentNullException.ThrowIfNull(Predicate);
-        lock(SourceCheckGate){
-            if(!SourcePresenceChecks.Contains(Predicate)){SourcePresenceChecks.Add(Predicate);}
-        }
-    }
     private static bool HasRegisteredDrawnSource(Entity Source,AIGameEngine.Entities.World World){
         lock(SourceCheckGate){
             for(var Index=0;Index<SourcePresenceChecks.Count;Index++){

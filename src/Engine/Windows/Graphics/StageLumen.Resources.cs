@@ -335,58 +335,6 @@ internal sealed unsafe partial class StageLumen{
         this.Device.Device->CreateUnorderedAccessView(Resource,null,&Uav,this.CpuHandle(UavSlot));
     }
     private D3D12_CPU_DESCRIPTOR_HANDLE CpuHandle(int Slot)=>new(this.DescriptorHeap->GetCPUDescriptorHandleForHeapStart(),Slot,this.DescriptorSize);
-    // ---------------------------------------------------------------------------------------------------------------------------------------
-    // テスト専用の読み戻し（呼び出し側がキューをアイドル状態にすること）。
-    internal (Vector4[]Texels,int Width,int Height)ReadDiffuseForTesting(){
-        if(this.Diffuse==null){
-            throw new InvalidOperationException("The Lumen-like lighting has not run yet.");
-        }
-        var (Data,RowPitch,Width,Height)=GpuTextureReadback.Read(this.Device,this.Diffuse,ShaderResourceState);
-        var Result=new Vector4[Width*Height];
-        fixed(byte*Bytes=Data){
-            for(var Y=0;Y<Height;Y++){
-                new ReadOnlySpan<Vector4>(Bytes+Y*RowPitch,Width).CopyTo(Result.AsSpan(Y*Width,Width));
-            }
-        }
-        return (Result,Width,Height);
-    }
-    internal (float[]Distances,int Width,int Height)ReadSurfaceDistancesForTesting(){
-        if(this.SurfaceDistance==null){
-            throw new InvalidOperationException("The Lumen-like surface prepass has not run yet.");
-        }
-        var (Data,RowPitch,Width,Height)=GpuTextureReadback.Read(this.Device,this.SurfaceDistance,ShaderResourceState);
-        var Distances=new float[Width*Height];
-        fixed(byte*Bytes=Data){
-            for(var Y=0;Y<Height;Y++){
-                new ReadOnlySpan<float>(Bytes+Y*RowPitch,Width).CopyTo(Distances.AsSpan(Y*Width,Width));
-            }
-        }
-        return (Distances,Width,Height);
-    }
-    internal (Vector4[]Texels,int Width,int Height)ReadReflectionForTesting()=>this.ReadHalfTexture(this.Reflection);
-    /// <summary>スクリーンプローブがトレースした放射輝度。プローブ(x, y)ごとに、(8x, 8y)から8 x 8の八面体タイルを保持する。</summary>
-    internal (Vector4[]Texels,int Width,int Height)ReadProbeRadianceForTesting()=>this.ReadHalfTexture(this.ProbeRadiance);
-    internal (int X,int Y,int Texels)ProbeLayoutForTesting=>(this.ProbeCountX,this.ProbeCountY,this.Plan.Tier.ProbeTexels);
-    /// <summary>レンダラーのオブジェクト1つにあるカードのサーフェスキャッシュ放射輝度。対象テクセルの平均値と、対象テクセル数。</summary>
-    internal (Vector3 Average,int Covered)ReadCardForTesting(int ObjectIndex,int Face){
-        if((uint)ObjectIndex>=(uint)this.Objects.Length||!this.Objects[ObjectIndex].Tracked||!this.Objects[ObjectIndex].Faces[Face].Allocated){
-            return (Vector3.Zero,0);
-        }
-        var Card=this.Objects[ObjectIndex].Faces[Face];
-        var (Radiance,Width,_)=this.ReadHalfTexture(this.CardRadiance);
-        var Total=Vector3.Zero;
-        var Covered=0;
-        for(var Y=Card.Y;Y<Card.Y+Card.Height;Y++){
-            for(var X=Card.X;X<Card.X+Card.Width;X++){
-                var Texel=Radiance[Y*Width+X];
-                if(Texel.W>0.5f){
-                    Total+=new Vector3(Texel.X,Texel.Y,Texel.Z);
-                    Covered++;
-                }
-            }
-        }
-        return (Covered>0?Total/Covered:Vector3.Zero,Covered);
-    }
     private (Vector4[]Texels,int Width,int Height)ReadHalfTexture(ID3D12Resource*Texture){
         if(Texture==null){
             throw new InvalidOperationException("The Lumen-like lighting has not run yet.");

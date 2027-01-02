@@ -266,8 +266,6 @@ public sealed partial class PhysicsDomainRegistry(Func<ReferenceFrameId,bool>IsA
     public SubstepRange GetSubstepRange(ReferenceFrameId Frame)=>
         this.FrameSubsteps.TryGetValue(Frame,out var Range)?Range:new(this.Substeps,this.Substeps);
 
-    public int GetSubsteps(ReferenceFrameId Frame)=>this.GetSubstepRange(Frame).Minimum;
-
     public void BeginSynchronization(){
         this.BeginGravity();
         var Selected=this.Active;

@@ -42,6 +42,8 @@
     <Compile Remove="Recipes\見本\**\*.cs" />
     <None Include="Recipes\見本\**\*" Link="見本\%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
     <Compile Remove="Kernels\見本\**\*.cs" />
+    <!-- Android 版の効果を描く処理。Android のプロジェクトは Windows から参照できないので、同じファイルを GL の代役と一緒にコンパイルして確かめる。 -->
+    <Compile Include="..\..\src\Runtime.Android\Effects\AndroidEffects.cs" Link="AndroidGl\AndroidEffects.cs" />
     <EmbeddedResource Include="Kernels\見本\*.cs" LogicalName="%(Filename)%(Extension)" />
     <EmbeddedResource Include="Effects\見本\*.cs;..\..\src\Engine\UnrealParticles\UnrealGlow.cs;..\..\src\Engine\Effects\Effect*.cs;..\..\src\Engine\Effects\Motion.cs;..\..\src\Engine\Physics\GravityQuery.cs;..\..\src\Engine\Effects\Wind.cs;..\..\src\Engine\Effects\Scene*.cs;..\..\src\Engine\Effects\MeshSurface.cs;..\..\src\Engine\Effects\SunLight.cs;..\..\src\Engine\Plugins\Smoke.Runtime\Smoke.cs;..\..\src\Engine\Plugins\Smoke.Runtime\SmokeSource.cs;..\..\src\Engine\Plugins\Liquid.Runtime\Liquid.cs;..\..\src\Engine\Plugins\Liquid.Runtime\LiquidSource.cs;..\..\assets\Shaders\GasVolume.hlsl" LogicalName="%(Filename)%(Extension)" />
     <EmbeddedResource Include="Effects\道具\effects.html;..\..\src\Engine\Runtime.Browser\wwwroot\effects.js;..\..\src\Engine\Runtime.Browser\wwwroot\effects.wgsl" LogicalName="%(Filename)%(Extension)" />

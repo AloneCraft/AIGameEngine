@@ -49,8 +49,6 @@ internal static class GameSystemWorldEmitter{
                 var Constraints=string.Join(" ",Enumerable.Range(1,Arity).Select(static I=>$"where T{I} : struct"));
                 Lines.Add($"    public Entity CreateDeferred<{TypeParams}>(World World, {Params}) {Constraints} => throw new global::System.NotSupportedException(\"No generated archetype matches the requested components.\");");
             }
-            Lines.Add("    public void SynchronizeGlobalSpatialIndex(World World) => this.SynchronizeGlobalSpatialIndexCore(World);");
-            Lines.Add("    partial void SynchronizeGlobalSpatialIndexCore(World World);");
             Lines.Add("}");
             Lines.Add("public static partial class GeneratedWorldExtensions {");
             Lines.Add("    internal static GeneratedWorldBackend BackendOf(World World) => World.GetOrCreateBackend(static () => new GeneratedWorldBackend());");
@@ -98,8 +96,6 @@ internal static class GameSystemWorldEmitter{
         }
 
         Lines.AddRange(BuildPlaybackMoveArchetypes(Registry));
-        Lines.Add("    public void SynchronizeGlobalSpatialIndex(World World) => this.SynchronizeGlobalSpatialIndexCore(World);");
-        Lines.Add("    partial void SynchronizeGlobalSpatialIndexCore(World World);");
 
         Lines.AddRange(BuildGenericDispatchNestedType(Registry));
         Lines.AddRange(WorldPart.Build(Rows,Registry,Archetype=>[..BuildApplyMoveArchetype(Archetype,Registry),..BuildApplyCreateArchetype(Archetype,Registry)]));

@@ -7,10 +7,6 @@ public sealed record TextureOutputData(bool Srgb,TextureMipData[]Levels);
 public sealed record CompressedTextureData(bool Srgb,TextureBlockFormat Format,TextureMipData[]Levels);
 /// <summary>サイズ上限のあるエンジン所有ペイロード。Imageを読み込んでもデコードやGPUテクスチャの割り当ては行わない。</summary>
 public static class ImageArtifactCodec{
-    public static RuntimeAssetCodec<ImageData>CreateImageRuntimeCodec()=>new(Kind=>Kind==ContentArtifactKind.Image,
-        (Artifact,Cancellation)=>{Cancellation.ThrowIfCancellationRequested();return ValueTask.FromResult(ReadImage(Artifact.Payload.AsSpan()));});
-    public static RuntimeAssetCodec<TextureOutputData>CreateTextureRuntimeCodec()=>new(Kind=>Kind==ContentArtifactKind.Texture,
-        (Artifact,Cancellation)=>{Cancellation.ThrowIfCancellationRequested();return ValueTask.FromResult(ReadTexture(Artifact.Payload.AsSpan()));});
     private const int MaximumBytes=384*1024*1024;
     public static byte[]WriteImage(ImageData Image){
         ValidateSize(Image.Width,Image.Height);

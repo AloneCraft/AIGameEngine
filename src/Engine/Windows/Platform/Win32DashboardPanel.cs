@@ -63,40 +63,6 @@ public sealed class Win32DashboardPanel:IDisposable{
         _=MoveWindow(this.HandleValue,ParentWidth-this.PixelWidth,0,this.PixelWidth,this.PixelHeight,true);
         _=SetWindowPos(this.HandleValue,0,0,0,0,0,0x0001|0x0002|0x0010);
     }
-    public void SetVisible(bool Visible){
-        ObjectDisposedException.ThrowIf(this.Disposed,this);
-        this.Visible=Visible;
-        _=ShowWindow(this.HandleValue,Visible?SwShowNoActivate:SwHide);
-    }
-    public void SaveSnapshot(string PathValue){
-        ObjectDisposedException.ThrowIf(this.Disposed,this);
-        ArgumentException.ThrowIfNullOrWhiteSpace(PathValue);
-        _=GetClientRect(this.HandleValue,out var Client);
-        var Width=Math.Max(1,Client.Right);
-        var Height=Math.Max(1,Client.Bottom);
-        var WindowDc=GetDC(this.HandleValue);
-        var MemoryDc=CreateCompatibleDC(WindowDc);
-        var Info=new NativeBitmapInfo{Header=new NativeBitmapInfoHeader{Size=40,Width=Width,Height=-Height,Planes=1,BitCount=32,SizeImage=Width*Height*4}};
-        var Bitmap=CreateDIBSection(WindowDc,ref Info,0,out var Bits,0,0);
-        if(WindowDc==0||MemoryDc==0||Bitmap==0||Bits==0){throw new InvalidOperationException("Dashboard snapshot DIB allocation failed.");}
-        var Old=SelectObject(MemoryDc,Bitmap);
-        try{
-            this.Render(this.HandleValue,MemoryDc);
-            var Bytes=new byte[Info.Header.SizeImage];
-            Marshal.Copy(Bits,Bytes,0,Bytes.Length);
-            var FullPath=Path.GetFullPath(PathValue);
-            Directory.CreateDirectory(Path.GetDirectoryName(FullPath)!);
-            var Temporary=FullPath+".tmp-"+Environment.ProcessId;
-            using(var Stream=File.Create(Temporary)){
-                using var Writer=new BinaryWriter(Stream,Encoding.UTF8,true);
-                Writer.Write((byte)'B');Writer.Write((byte)'M');Writer.Write(54+Bytes.Length);Writer.Write((short)0);Writer.Write((short)0);Writer.Write(54);
-                Writer.Write(40);Writer.Write(Width);Writer.Write(-Height);Writer.Write((short)1);Writer.Write((short)32);Writer.Write(0);Writer.Write(Bytes.Length);Writer.Write(0);Writer.Write(0);Writer.Write(0);Writer.Write(0);Writer.Write(Bytes);
-            }
-            File.Move(Temporary,FullPath,true);
-        }finally{
-            _=SelectObject(MemoryDc,Old);_=DeleteObject(Bitmap);_=DeleteDC(MemoryDc);_=ReleaseDC(this.HandleValue,WindowDc);
-        }
-    }
     private void Paint(nint Hwnd){
         var PaintDc=BeginPaint(Hwnd,out var Paint);
         if(PaintDc==0){return;}

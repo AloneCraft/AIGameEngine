@@ -41,21 +41,6 @@ public static class StageLightSubmissionsExtensions{
             PhysicalLightUnits.FullConeAngleDegreesToHalfAngleRadians(InnerConeFullAngleDegrees),
             PhysicalLightUnits.FullConeAngleDegreesToHalfAngleRadians(OuterConeFullAngleDegrees),ShadowPriority,CastsShadows,ShadowBiasMeters,SourceSize,SourceAxis,Falloff);
     }
-    /// <summary>このフレームに物理単位の片面の矩形の光源（輝度 nit）を 1 つ追加する。右と上は光の向きから決める。</summary>
-    public static void AddPhysicalAreaLight(this StageLightSubmissions Lights,Vector3 Position,Vector3 LightForward,Vector3 LinearRgb,
-        float LuminanceNits,float WidthMeters,float HeightMeters,float RangeMeters,
-        bool CastsShadows,int ShadowPriority,float ShadowBiasMeters){
-        ArgumentNullException.ThrowIfNull(Lights);
-        PhysicalLightUnits.ValidateLightRange(RangeMeters);
-        _=PhysicalLightUnits.AreaNitsToNormalCandela(LuminanceNits,WidthMeters,HeightMeters);
-        ValidateShadowSettings(ShadowBiasMeters);
-        var Forward=NormalizeForward(LightForward);
-        var Reference=MathF.Abs(Vector3.Dot(Forward,Vector3.UnitY))>0.99f?Vector3.UnitX:Vector3.UnitY;
-        var Right=Vector3.Normalize(Vector3.Cross(Reference,Forward));
-        var Up=Vector3.Normalize(Vector3.Cross(Forward,Right));
-        Lights.AddAreaLight(Position,Forward,Right,Up,LinearRgb,LuminanceNits,WidthMeters,HeightMeters,RangeMeters,
-            ShadowPriority,CastsShadows,ShadowBiasMeters,PhysicalLightKind.Area);
-    }
     /// <summary>型付きの単一の方向光。</summary>
     public static void SetLight(this StageLightSubmissions Lights,in DirectionalLightSubmission Value){
         Value.Validate();

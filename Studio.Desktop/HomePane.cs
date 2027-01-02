@@ -73,8 +73,6 @@ public sealed partial class HomePane:Grid{
         this.UpdateLayout();
         (Microsoft.UI.Xaml.Input.FocusManager.FindFirstFocusableElement(this.Page) as Control)?.Focus(FocusState.Programmatic);
     }
-    /// <summary>作る画面を開く。</summary>
-    internal void ShowCreate()=>this.Turn(Section.Create);
     private void Turn(Section Next){
         this.Now=Next;
         this.Rebuild();

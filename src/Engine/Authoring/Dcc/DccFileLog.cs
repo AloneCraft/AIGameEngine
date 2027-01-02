@@ -21,9 +21,6 @@ internal sealed class DccFileLog{
     /// <summary>そのゲームのフォルダーへの書き込みを、控え始める。既に控えていれば、続きを使う。</summary>
     internal static DccFileLog For(string GameDirectory)=>Watched.GetOrAdd(Path.TrimEndingDirectorySeparator(Path.GetFullPath(GameDirectory)),static Root=>new(Root));
 
-    /// <summary>画面の外で動く道具が、そのゲームを控えているか。</summary>
-    internal static bool IsWatching(string GameDirectory)=>Watched.ContainsKey(Path.TrimEndingDirectorySeparator(Path.GetFullPath(GameDirectory)));
-
     /// <summary>ファイルを書く、移す、消す直前に呼ぶ。履歴を使っていないゲームと、履歴で戻さない場所では何もしない。</summary>
     internal static void BeforeWrite(string FullPath){
         if(Watched.IsEmpty||string.IsNullOrEmpty(FullPath)){return;}

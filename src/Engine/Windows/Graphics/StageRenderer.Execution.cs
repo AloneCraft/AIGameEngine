@@ -43,56 +43,11 @@ using static TerraFX.Interop.Windows.Windows;
 namespace AIGameEngine.Graphics.D3D12;
 
 public sealed unsafe partial class StageRenderer{
-    /// <summary>
-    /// テスト専用：次フレーム以降、メインパスの描画をGPUタイムスタンプで囲む。プレゼンテーションの待ち時間ではなく、
-    /// GPU時間を性能の証拠として計測する（M0099）。
-    /// </summary>
-    internal void EnableMainPassTimingForTesting(){
-        this.ThrowIfDisposed();
-        if(this.MainPassTimestampHeap!=null){return;}
-        D3D12_QUERY_HEAP_DESC Desc=new(){Type=D3D12_QUERY_HEAP_TYPE.D3D12_QUERY_HEAP_TYPE_TIMESTAMP,Count=FrameCount*2};
-        ID3D12QueryHeap*Heap;
-        D3D12Diagnostics.EnsureSuccess(this.Device!.Device->CreateQueryHeap(&Desc,__uuidof<ID3D12QueryHeap>(),(void**)&Heap),
-            "ID3D12Device::CreateQueryHeap","creating the main-pass timestamp heap");
-        var Readback=new StageFeedbackReadback(this.Device,FrameCount,2*sizeof(ulong),"main-pass timestamp");
-        ulong Frequency;
-        D3D12Diagnostics.EnsureSuccess(this.Device.CommandQueue->GetTimestampFrequency(&Frequency),"ID3D12CommandQueue::GetTimestampFrequency","reading the timestamp frequency");
-        this.MainPassTimestampHeap=Heap;
-        this.MainPassTimestampReadback=Readback;
-        this.MainPassTimestampFrequency=Frequency;
-    }
-
-    /// <summary>テスト専用：最後に計測したフレームのメインパス描画にかかったGPU時間（ミリ秒）。GPUの完了後に読み取る。</summary>
-    internal float ReadMainPassGpuMillisecondsForTesting(){
-        this.ThrowIfDisposed();
-        if(this.MainPassTimestampReadback==null||this.LastTimedFrameIndex==uint.MaxValue){
-            throw new InvalidOperationException("Main-pass timing is not enabled or no frame has been timed yet.");
-        }
-        this.WaitForGpuIdle();
-        Span<ulong>Stamps=stackalloc ulong[2];
-        if(!this.MainPassTimestampReadback.TryRead(this.LastTimedFrameIndex,Stamps)){return 0f;}
-        return Stamps[1]>=Stamps[0]?(Stamps[1]-Stamps[0])*1000f/this.MainPassTimestampFrequency:0f;
-    }
-
     /// <summary>テスト専用のメイン深度バッファのコピー。GPU完了後に読み取る（行優先、width x height）。</summary>
     internal float[]ReadDepthForTesting(){
         this.ThrowIfDisposed();
         this.WaitForGpuIdle();
         var (Data,RowPitch,Width,Height)=GpuTextureReadback.Read(this.Device!,this.DepthBuffer,D3D12_RESOURCE_STATE_DEPTH_WRITE);
-        var Result=new float[Width*Height];
-        fixed(byte*Bytes=Data){
-            for(var Y=0;Y<Height;Y++){
-                new ReadOnlySpan<float>(Bytes+Y*RowPitch,Width).CopyTo(Result.AsSpan(Y*Width,Width));
-            }
-        }
-        return Result;
-    }
-
-    /// <summary>テスト専用の物理レイ距離。プレビュー描画をまたいで保持する（行優先）。</summary>
-    internal float[]ReadSceneDistancesForTesting(){
-        this.ThrowIfDisposed();
-        this.WaitForGpuIdle();
-        var (Data,RowPitch,Width,Height)=GpuTextureReadback.Read(this.Device!,this.SceneDistanceBuffer,D3D12_RESOURCE_STATE_RENDER_TARGET);
         var Result=new float[Width*Height];
         fixed(byte*Bytes=Data){
             for(var Y=0;Y<Height;Y++){
@@ -333,21 +288,8 @@ public sealed unsafe partial class StageRenderer{
 
         this.CommandList->IASetPrimitiveTopology(D3D_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
 
-        if(this.MainPassTimestampHeap!=null){
-            this.CommandList->EndQuery(this.MainPassTimestampHeap,D3D12_QUERY_TYPE.D3D12_QUERY_TYPE_TIMESTAMP,this.FrameIndex*2);
-        }
         if(ShadowComparison){this.DrawShadowComparison(Recording.MainPipelineDesc);}
         else{this.DrawMainPassObjects(ref Recording);}
-        if(this.MainPassTimestampHeap!=null){
-            this.CommandList->EndQuery(this.MainPassTimestampHeap,D3D12_QUERY_TYPE.D3D12_QUERY_TYPE_TIMESTAMP,this.FrameIndex*2+1);
-            this.CommandList->ResolveQueryData(this.MainPassTimestampHeap,D3D12_QUERY_TYPE.D3D12_QUERY_TYPE_TIMESTAMP,
-                this.FrameIndex*2,2,this.MainPassTimestampReadback!.Resource,this.MainPassTimestampReadback.SlotOffset(this.FrameIndex));
-            this.MainPassTimestampReadback.MarkWritten(this.FrameIndex);
-            this.LastTimedFrameIndex=this.FrameIndex;
-        }
-        if(!ShadowComparison){
-            this.RecordHiZAfterMainPass(ref Recording);
-        }
         this.RecordVirtualShadowRequests(ref Recording);
     }
     private void RecordSkyComposite(ref FrameRecording Recording){
@@ -533,7 +475,6 @@ public sealed unsafe partial class StageRenderer{
         if(this.Device==null||this.Fence==null){
             return;
         }
-        this.GpuIdleWaitCountForTesting++;
 
         D3D12Diagnostics.EnsureSuccess(this.Device.CommandQueue->Signal(this.Fence,this.FenceValues[this.FrameIndex]),"ID3D12CommandQueue::Signal","signaling the GPU-idle fence");
         D3D12Diagnostics.EnsureSuccess(this.Fence->SetEventOnCompletion(this.FenceValues[this.FrameIndex],this.FenceEvent),"ID3D12Fence::SetEventOnCompletion","waiting for the GPU to go idle");
@@ -689,14 +630,6 @@ public sealed unsafe partial class StageRenderer{
         }
 
         this.ReleaseAllPipelineStates();
-        if(this.MainPassTimestampHeap!=null){
-            _=this.MainPassTimestampHeap->Release();
-            this.MainPassTimestampHeap=null;
-        }
-        if(this.MainPassTimestampReadback!=null){
-            this.MainPassTimestampReadback.Dispose();
-            this.MainPassTimestampReadback=null;
-        }
 
         if(this.RootSignature!=null){
             _=this.RootSignature->Release();

@@ -4,7 +4,7 @@ using AIGameEngine.Contracts;
 namespace AIGameEngine.Entities;
 
 /// <summary>
-/// 生成されたゲーム／テスト固有の Archetype ストレージ・構造変更再生・スナップショット・空間同期を
+/// 生成されたゲーム／テスト固有の Archetype ストレージ・構造変更再生・スナップショットを
 /// <see cref="World"/> クラスへ接続するためのバックエンド契約。
 /// </summary>
 [EditorBrowsable(EditorBrowsableState.Never)]
@@ -32,7 +32,6 @@ public interface IWorldBackend{
     EcsSnapshotRestoreResult RestoreSnapshot(World World,ReadOnlySpan<byte>Artifact);
     EcsSnapshotRestoreResult ApplyPendingSnapshot(World World,EcsSnapshotPending Pending);
     string ComputeStateHash(World World);
-    void SynchronizeGlobalSpatialIndex(World World);
 }
 
 internal sealed class EmptyWorldBackend:IWorldBackend{
@@ -78,5 +77,4 @@ internal sealed class EmptyWorldBackend:IWorldBackend{
         World.AddEntityLocations(Hasher);
         return Hasher.Finish();
     }
-    public void SynchronizeGlobalSpatialIndex(World World){}
 }

@@ -177,7 +177,7 @@ Fx.Size.At(Spark.Age/Spark.Life,Spark.Share)                            // Share
 | --- | --- | --- | --- |
 | Windows | HLSL | D3D12 の混ぜる表面 | `src/Windows/Graphics/StageEffects.cs` |
 | ブラウザー | WGSL | WebGPU。`effects.wgsl` | `src/Runtime.Browser/BrowserEffects.cs`、`wwwroot/effects.js` |
-| Android | GLSL ES 3.1 | GL ES 3.0 | `tests/Engine.Tests/AndroidEffectsProbe/AndroidEffects.cs`（Android 版も同じファイルをコンパイルする） |
+| Android | GLSL ES 3.1 | GL ES 3.0 | `src/Runtime.Android/Effects/AndroidEffects.cs`（Windows の試験も同じファイルをコンパイルする） |
 | 計算機能のない Android | 頂点の計算（GLSL ES 3.0） | GL ES 3.0 | 同上 |
 
 - 計算の順番は `EffectSchedule` の 1 か所だけにある。ブラウザーと Android は `PortableEffects` を共有し、命令の出し方だけが違う。

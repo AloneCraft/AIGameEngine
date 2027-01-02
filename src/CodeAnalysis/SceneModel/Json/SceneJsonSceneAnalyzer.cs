@@ -98,16 +98,6 @@ internal sealed class SceneJsonScene{
     internal SceneJsonNode?Root{get;}
     internal ImmutableArray<SceneJsonProblem>Problems{get;}
     internal bool HasErrors=>!this.Problems.IsEmpty||this.Root is null;
-    /// <summary>エディターが JSON ツリーだけから同じ情報を読み取って書き戻せるよう、パスごとに各ノードの ID を記録する。</summary>
-    internal Dictionary<NodePath,string>NodeIdsByPath(){
-        var Result=new Dictionary<NodePath,string>();
-        void Walk(SceneJsonNode Node){
-            if(Node.Id is {Length:>0}Id){Result[new NodePath(Node.Path)]=Id;}
-            foreach(var Child in Node.Children){Walk(Child);}
-        }
-        if(this.Root is not null){Walk(this.Root);}
-        return Result;
-    }
 }
 /// <summary>
 /// <see cref="Compilation"/> に照らして Scene JSON ドキュメントを読み込む（ADR-0070）。値はメンバーの宣言された C# 型に従う。JSON にタグは付けない：

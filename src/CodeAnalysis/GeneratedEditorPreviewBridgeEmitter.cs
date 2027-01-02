@@ -15,7 +15,6 @@ internal static class GeneratedEditorPreviewBridgeEmitter{
         }
         var HasEditorSystems=Registry.ValidSystems.Any(static S=>S.ExecuteInEditor&&S.Methods.Any(static M=>M.Role==GameSystemMethodRole.Dispatch));
         var HasRealtimeSystems=Registry.ValidSystems.Any(static S=>S.ExecuteInEditor&&S.RealtimeInEditor&&S.Methods.Any(static M=>M.Role==GameSystemMethodRole.Dispatch));
-        var HasSpatialIndex=SpatialWorldEmitter.ShouldEmit(Registry);
         var HasEngineHost=Registry.ValidSystems.SelectMany(static S=>S.Methods)
             .SelectMany(static M=>M.Contexts)
             .Any(static C=>C.TypeFullyQualifiedName=="global::AIGameEngine.Runtime.Windows.EngineHost");
@@ -83,11 +82,6 @@ internal static class GeneratedEditorPreviewBridgeEmitter{
             Lines.Add($"        GeneratedGameLoop.RunEditorFrame(ref PreviewState, ref PreviewSystems{HostArgument});");
         }else{
             Lines.Add("        PreviewState.World.PlaybackStructuralChanges(ref PreviewState);");
-            if(HasSpatialIndex){Lines.Add("        PreviewState.World.RefreshGlobalSpatialIndex();");}
-        }
-        if(HasSpatialIndex){
-            // M0096：render server は view world も保持し、debug overlay はこの world を表示します。
-            Lines.Add("        PreviewState.World.PreferForSpatialDebug();");
         }
         Lines.Add("        Initialized = true;");
         Lines.Add("        return true;");
@@ -100,15 +94,10 @@ internal static class GeneratedEditorPreviewBridgeEmitter{
             Lines.Add("        }");
         }
         Lines.Add("    }");
-        Lines.Add(HasSpatialIndex
-            ?"    internal static global::System.Guid EditorSpatialWorldId() => Initialized ? PreviewState.World.GlobalSpatialDebugWorldId : global::System.Guid.Empty;"
-            :"    internal static global::System.Guid EditorSpatialWorldId() => global::System.Guid.Empty;");
         Lines.Add("    internal static void TickOnChange() {");
         Lines.Add("        if (!Initialized || !PreviewState.Enabled) return;");
         if(HasEditorSystems){
             Lines.Add($"        GeneratedGameLoop.RunEditorFrame(ref PreviewState, ref PreviewSystems{HostArgument});");
-        }else{
-            if(HasSpatialIndex){Lines.Add("        PreviewState.World.RefreshGlobalSpatialIndex();");}
         }
         Lines.Add("    }");
         if(HasRealtimeSystems){
@@ -167,7 +156,6 @@ internal static class GeneratedEditorPreviewBridgeEmitter{
             Lines.Add("        public void ShutdownRuntimeView() { }");
         }
         Lines.Add("        public bool InitializeEditorWorld(string? SceneName) => GeneratedEditorPreviewBridge.Initialize(SceneName);");
-        Lines.Add("        public global::System.Guid EditorSpatialWorldId() => GeneratedEditorPreviewBridge.EditorSpatialWorldId();");
         Lines.Add("        public void TickEditorWorldOnChange() => GeneratedEditorPreviewBridge.TickOnChange();");
         Lines.Add("        public void TickEditorWorldRealtime() => GeneratedEditorPreviewBridge.TickRealtime();");
         Lines.Add("        public void ShutdownEditorWorld() => GeneratedEditorPreviewBridge.Shutdown();");

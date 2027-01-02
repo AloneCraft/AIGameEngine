@@ -82,7 +82,7 @@
   {
     "id": "android-dark-mesh",
     "breaks": "Android で、形に太陽の光が当たらない",
-    "file": "tests/Engine.Tests/AndroidEffectsProbe/AndroidEffects.cs",
+    "file": "src/Runtime.Android/Effects/AndroidEffects.cs",
     "find": "vec3 light=ambient.rgb+sun.rgb*clamp(dot(normal,towardLight.xyz),0.,1.);",
     "replace": "vec3 light=ambient.rgb;",
     "caughtBy": [

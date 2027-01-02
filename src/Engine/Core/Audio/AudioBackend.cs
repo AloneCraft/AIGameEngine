@@ -6,7 +6,7 @@ namespace AIGameEngine.Audio.Abstractions;
 /// <see cref="AIGameEngine.Spatial.Abstractions.Spatial{TConvention}"/>で扱う方法と同じである。既にバックエンドを1つだけ選択したゲームプロジェクトでは、
 /// <c>GameAudio</c>などの非ジェネリックなファサードを用意し、<c>AudioBackend&lt;ThatBackend, ...&gt;</c>へ委譲すること。
 /// そうすればアプリケーションコードで<typeparamref name="TBackend"/>／<typeparamref name="TEngine"/>／<typeparamref name="TVoice"/>を
-/// 明記せずに済む。<c>UserEcsProject/GameAudio.cs</c>を参照。
+/// 明記せずに済む。
 /// </summary>
 public static class AudioBackend<TBackend,TEngine,TVoice>
     where TBackend:struct,IAudioBackend<TEngine,TVoice>

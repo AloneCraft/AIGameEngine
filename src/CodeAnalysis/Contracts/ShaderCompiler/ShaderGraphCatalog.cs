@@ -158,9 +158,6 @@ public static class BuiltInNodeCatalog{
         Definition=null!;
         return false;
     }
-    public static IReadOnlyList<BuiltInNodeDefinition>GetDefinitions(){
-        return Definitions.Values.OrderBy(Definition=>Definition.Type,StringComparer.Ordinal).ToArray();
-    }
     public static BuiltInNodeDefinition? GetDefinition(string Type){
         if(Definitions.TryGetValue(Type,out var Definition)){
             return Definition;

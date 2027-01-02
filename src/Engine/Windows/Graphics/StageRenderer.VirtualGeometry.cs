@@ -39,8 +39,6 @@ public sealed unsafe partial class StageRenderer{
     /// 物体の向きの法線マップを持つメッシュにだけ掛ける（細かい陰影は法線マップが持つ）。既定の 16 画素は計測で決めた（M0130 の記録）。
     /// </summary>
     internal float VirtualGeometryTriangleFloorPixels{get;set;}=16f;
-    /// <summary>試験用: 法線マップの無いメッシュにも下限を掛ける（下限だけの劣化を測るため）。</summary>
-    internal bool VirtualGeometryTriangleFloorWithoutNormalMapForTesting{get;set;}
     /// <summary>これより近い距離は、この距離として画素数を求める（カメラの中に入った塊の画素数を無限大にしない）。</summary>
     private const float VirtualGeometryMinimumDistanceMeters=0.01f;
     private const uint VirtualGeometryThreadGroupSize=64;
@@ -102,8 +100,6 @@ public sealed unsafe partial class StageRenderer{
     private ID3D12CommandSignature*VirtualGeometryCommandSignature;
     private ID3D12RootSignature*VirtualGeometrySelectionRootSignature;
     private ID3D12PipelineState*VirtualGeometrySelectionPipeline;
-    /// <summary>試験用: 最後のフレームで、間接描画で描いた物体の数。</summary>
-    internal int VirtualGeometryObjectsDrawnLastFrameForTesting{get;private set;}
     /// <summary>メッシュの番号 <paramref name="MeshIndex"/> に仮想ジオメトリを置く（無ければ何もしない）。メッシュを作るときに呼ぶ。</summary>
     private void SetVirtualGeometryMesh(int MeshIndex,StageVirtualGeometryCreateInfo?Info){
         if(Info is null){return;}
@@ -203,7 +199,6 @@ public sealed unsafe partial class StageRenderer{
     /// 引数の描く数を 0 にしてから計算シェーダーを動かし、主パスが読める状態にして終わる。
     /// </summary>
     private void RecordVirtualGeometrySelection(ref FrameRecording Recording){
-        this.VirtualGeometryObjectsDrawnLastFrameForTesting=0;
         if(this.VirtualGeometryMeshes.Length==0||StagePipelines.VirtualGeometry(Recording.MainPipelineDesc) is not{}Variant||this.ResolvePipelineState(Variant)==null){
             this.ClearVirtualGeometrySelection();
             return;
@@ -303,7 +298,7 @@ public sealed unsafe partial class StageRenderer{
             Metric=VirtualGeometryMetric(this.CurrentViewProjection,this.Height).ShaderParameters,
             ClusterCount=Mesh.ClusterCount,
             ThresholdPixels=VirtualGeometryThresholdPixels,
-            TriangleFloorPixels=Mesh.ObjectNormalMap!=0||this.VirtualGeometryTriangleFloorWithoutNormalMapForTesting?this.VirtualGeometryTriangleFloorPixels:0f,
+            TriangleFloorPixels=Mesh.ObjectNormalMap!=0?this.VirtualGeometryTriangleFloorPixels:0f,
             Flags=(uint)Flags,
         };
         this.CommandList->SetComputeRoot32BitConstants(0,VirtualGeometrySelectionConstantCount,&Selection,0);
@@ -458,31 +453,6 @@ public sealed unsafe partial class StageRenderer{
         Parameters[11].Descriptor=new D3D12_ROOT_DESCRIPTOR{ShaderRegister=4};
         D3D12_ROOT_SIGNATURE_DESC Desc=new(){NumParameters=12,pParameters=Parameters};
         return D3D12RootSignatureHelper.Create(this.Device!.Device,Desc,"virtual geometry selection root signature");
-    }
-    /// <summary>試験用: 物体ごとに、最後のフレームで選んだ塊の数（仮想ジオメトリで描いていない物体は -1）。GPU の完了を待って読む。</summary>
-    internal int[]ReadVirtualGeometryClusterCountsForTesting(){
-        this.ThrowIfDisposed();
-        this.WaitForGpuIdle();
-        var Result=new int[this.ObjectCount];
-        for(var ObjectIndex=0;ObjectIndex<this.ObjectCount;ObjectIndex++){
-            if(!this.DrawsWithVirtualGeometry(ObjectIndex)){
-                Result[ObjectIndex]=-1;
-                continue;
-            }
-            var Bytes=GpuBufferReadback.Read(this.Device!,this.VirtualGeometryObjects[ObjectIndex].DrawArguments,(ulong)sizeof(D3D12_DRAW_ARGUMENTS),D3D12_RESOURCE_STATE_INDIRECT_ARGUMENT);
-            Result[ObjectIndex]=BitConverter.ToInt32(Bytes,4);
-        }
-        return Result;
-    }
-    /// <summary>試験用: 物体 <paramref name="ObjectIndex"/> で最後のフレームに選んだ塊の番号。GPU の完了を待って読む。</summary>
-    internal int[]ReadVirtualGeometryVisibleClustersForTesting(int ObjectIndex){
-        var Count=this.ReadVirtualGeometryClusterCountsForTesting()[ObjectIndex];
-        if(Count<=0){return [];}
-        var Object=this.VirtualGeometryObjects[ObjectIndex];
-        var Bytes=GpuBufferReadback.Read(this.Device!,Object.VisibleClusters,(ulong)Object.Capacity*sizeof(uint),D3D12_RESOURCE_STATE_NON_PIXEL_SHADER_RESOURCE);
-        var Result=new int[Count];
-        for(var Index=0;Index<Count;Index++){Result[Index]=BitConverter.ToInt32(Bytes,Index*4);}
-        return Result;
     }
     private void ReleaseVirtualGeometry(){
         static void Release(ref ID3D12Resource*Resource){

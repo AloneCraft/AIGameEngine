@@ -92,27 +92,6 @@ public sealed class InputServer{
         internal ulong AnsweredFrame;
         internal float Answer;
     }
-    public static string ComputeActionHash(IEnumerable<InputActionValue>Values){
-        ArgumentNullException.ThrowIfNull(Values);
-        using var Stream=new MemoryStream();
-        using(var Writer=new BinaryWriter(Stream,new UTF8Encoding(false),true)){
-            foreach(var Value in Values){
-                Writer.Write(Value.Timestamp.Ticks);
-                WriteStableId(Writer,Value.WindowId.Value);
-                WriteStableId(Writer,Value.DeviceId.Value);
-                Writer.Write(Value.Sequence);
-                WriteStableId(Writer,Value.ContextId.Value);
-                WriteStableId(Writer,Value.ActionId.Value);
-                Writer.Write((int)Value.Phase);
-                Writer.Write(BitConverter.SingleToInt32Bits(Value.RawValue.X));
-                Writer.Write(BitConverter.SingleToInt32Bits(Value.RawValue.Y));
-                Writer.Write(BitConverter.SingleToInt32Bits(Value.Value.X));
-                Writer.Write(BitConverter.SingleToInt32Bits(Value.Value.Y));
-                Writer.Write((int)Value.ReleaseReason);
-            }
-        }
-        return Convert.ToHexString(SHA256.HashData(Stream.GetBuffer().AsSpan(0,checked((int)Stream.Length))));
-    }
     /// <summary>
     /// アクションの現在値（UnrealのAction Value）。最優先の有効なコンテキストでバインドされた、すべてのバインディングの値を合計する。
     /// 各値にはデッドゾーン、スケール、モディファイアーを適用する。保持型コントロールは保持値、相対型コントロールは
@@ -251,8 +230,5 @@ public sealed class InputServer{
             InputControlKind.Axis1D or InputControlKind.RelativeAxis1D=>new InputValue(Apply(Raw.X,Binding.DeadZone,Binding.Scale),0),
             _=>InputValue.Zero,
         };
-    }
-    private static void WriteStableId(BinaryWriter Writer,StableId Value){
-        Writer.Write(Value.ToString());
     }
 }

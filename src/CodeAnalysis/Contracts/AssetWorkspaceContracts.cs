@@ -1,8 +1,6 @@
 namespace AIGameEngine.Contracts;
 public enum AssetWorkspaceKind{Scene,Model,Texture,Audio,ShaderGraph,Data,Font,Other,Image}
 public enum AssetWorkspaceState{Source,Ready,MissingMetadata,InvalidMetadata,MissingSource,ReadOnly,ImportFailed}
-[Flags]
-public enum AssetWorkspaceCapabilities{None=0,Open=1,Inspect=2,Duplicate=4,Edit=8,Organize=16,RegisterMetadata=32,ConvertLegacyMetadata=64}
 public sealed class AssetWorkspaceSource{
     public string ProjectPath{get;set;}=string.Empty;
     public string ProjectRoot{get;set;}=string.Empty;
@@ -18,12 +16,6 @@ public sealed class AssetWorkspaceItem{
     public AssetWorkspaceState State{get;set;}
     public ImageImportSettings?ImageSettings{get;set;}
     public string AssetId{get;set;}=string.Empty;
-    public AssetKey?GetKey()=>Contracts.AssetId.TryParse(this.AssetId,out var Identity)?new AssetKey(Identity,null):null;
-    public AssetWorkspaceCapabilities GetCapabilities()=>this.State==AssetWorkspaceState.MissingSource?AssetWorkspaceCapabilities.Inspect:
-        AssetWorkspaceCapabilities.Open|AssetWorkspaceCapabilities.Inspect|AssetWorkspaceCapabilities.Duplicate
-        |(this.Source.ReadOnly?AssetWorkspaceCapabilities.None:AssetWorkspaceCapabilities.Edit|AssetWorkspaceCapabilities.Organize
-            |((this.Kind==AssetWorkspaceKind.Model||ImageImportSettings.Supports(this.Source.SourcePath))&&this.State==AssetWorkspaceState.MissingMetadata?AssetWorkspaceCapabilities.RegisterMetadata:AssetWorkspaceCapabilities.None)
-            |(this.Kind==AssetWorkspaceKind.Model&&this.State==AssetWorkspaceState.InvalidMetadata?AssetWorkspaceCapabilities.ConvertLegacyMetadata:AssetWorkspaceCapabilities.None));
     public string MetadataSha256{get;set;}=string.Empty;
     public string Diagnostic{get;set;}=string.Empty;
     public long SourceLength{get;set;}

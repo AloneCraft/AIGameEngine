@@ -481,15 +481,6 @@ internal sealed record GlobalIlluminationReadback(Vector4[]Irradiance,Vector2[]D
         var Texel=Interior(Direction,StageGlobalIllumination.IrradianceTexels);
         return this.Irradiance[(Origin.IrradianceY+1+Texel.Y)*StageGlobalIllumination.IrradianceAtlasWidth+Origin.IrradianceX+1+Texel.X];
     }
-    internal Vector4 ProbeIrradianceTexel(int Probe,int X,int Y){
-        var Origin=StageGlobalIllumination.TileOrigin(Probe);
-        return this.Irradiance[(Origin.IrradianceY+1+Y)*StageGlobalIllumination.IrradianceAtlasWidth+Origin.IrradianceX+1+X];
-    }
-    internal Vector2 ProbeDistance(int Probe,Vector3 Direction){
-        var Origin=StageGlobalIllumination.TileOrigin(Probe);
-        var Texel=Interior(Direction,StageGlobalIllumination.DistanceTexels);
-        return this.Distance[(Origin.DistanceY+1+Texel.Y)*StageGlobalIllumination.DistanceAtlasWidth+Origin.DistanceX+1+Texel.X];
-    }
     private static (int X,int Y) Interior(Vector3 Direction,int Size){
         var Encoded=StageGlobalIllumination.OctahedralEncode(Vector3.Normalize(Direction));
         return (Math.Clamp((int)((Encoded.X*0.5f+0.5f)*Size),0,Size-1),Math.Clamp((int)((Encoded.Y*0.5f+0.5f)*Size),0,Size-1));

@@ -608,65 +608,6 @@ internal sealed unsafe class StageGlobalDistanceField:IDisposable{
         }
         return (Result,Resolution,this.ClipMinimum[Level]);
     }
-    /// <summary>
-    /// M0111が使う方法（TraceGlobalDistanceField）で、距離場を通る最大512本のレイをテスト用にトレースする。
-    /// 各レイについて、ヒットまでの距離（ヒットしなければレイの長さ）、歩数、ヒットの有無を返す。
-    /// 呼び出し側がレンダラーのキューをアイドル状態にしておくこと。距離場は最後に更新されたものを使う。
-    /// </summary>
-    internal Vector4[]TraceForTesting(ReadOnlySpan<(Vector3 Origin,Vector3 Direction,float Length)>Rays){
-        if(Rays.Length is 0 or>MaximumTraceRays){
-            throw new ArgumentOutOfRangeException(nameof(Rays));
-        }
-        ID3D12Resource*RayBuffer=null;
-        ID3D12Resource*ResultBuffer=null;
-        ID3D12CommandAllocator*Allocator=null;
-        ID3D12GraphicsCommandList*List=null;
-        ID3D12Fence*Fence=null;
-        HANDLE Event=HANDLE.NULL;
-        try{
-            RayBuffer=this.CreateUploadBuffer((ulong)Rays.Length*32,out var RayMapped);
-            for(var Index=0;Index<Rays.Length;Index++){
-                ((Vector4*)RayMapped)[Index*2]=new Vector4(Rays[Index].Origin,Rays[Index].Length);
-                ((Vector4*)RayMapped)[Index*2+1]=new Vector4(Rays[Index].Direction,0f);
-            }
-            RayBuffer->Unmap(0,null);
-            D3D12_HEAP_PROPERTIES Heap=new(D3D12_HEAP_TYPE_DEFAULT);
-            var ResultDesc=D3D12_RESOURCE_DESC.Buffer((ulong)Rays.Length*16,D3D12_RESOURCE_FLAG_ALLOW_UNORDERED_ACCESS);
-            D3D12Diagnostics.EnsureSuccess(this.Device.Device->CreateCommittedResource(&Heap,D3D12_HEAP_FLAG_NONE,&ResultDesc,D3D12_RESOURCE_STATE_UNORDERED_ACCESS,null,__uuidof<ID3D12Resource>(),(void**)&ResultBuffer),
-                "ID3D12Device::CreateCommittedResource","global distance field trace results");
-            D3D12Diagnostics.EnsureSuccess(this.Device.Device->CreateCommandAllocator(D3D12_COMMAND_LIST_TYPE.D3D12_COMMAND_LIST_TYPE_DIRECT,__uuidof<ID3D12CommandAllocator>(),(void**)&Allocator),"CreateCommandAllocator","global distance field trace");
-            D3D12Diagnostics.EnsureSuccess(this.Device.Device->CreateCommandList(0,D3D12_COMMAND_LIST_TYPE.D3D12_COMMAND_LIST_TYPE_DIRECT,Allocator,null,__uuidof<ID3D12GraphicsCommandList>(),(void**)&List),"CreateCommandList","global distance field trace");
-            // トレース定数は各フレームのスロット群の後（フレームインデックスFrameCount、スロット0）に置くため、実行中のフレームから読み取られない。
-            var Constants=this.WriteConstants(this.FrameCount,0,Pass:1,BrickStart:0,RayCount:(uint)Rays.Length,this.ClipmapConstants[0].Scale.X,Vector3.Zero,this.LevelCount);
-            this.Bind(List,Constants,0,UavSlot:(uint)MaximumLevels,TraceResults:ResultBuffer->GetGPUVirtualAddress(),TraceRays:RayBuffer->GetGPUVirtualAddress());
-            List->Dispatch(1,1,1);
-            D3D12Diagnostics.EnsureSuccess(List->Close(),"Close","global distance field trace");
-            ID3D12CommandList*Base=(ID3D12CommandList*)List;
-            this.Device.CommandQueue->ExecuteCommandLists(1,&Base);
-            D3D12Diagnostics.EnsureSuccess(this.Device.Device->CreateFence(0,D3D12_FENCE_FLAGS.D3D12_FENCE_FLAG_NONE,__uuidof<ID3D12Fence>(),(void**)&Fence),"CreateFence","global distance field trace");
-            Event=CreateEventW(null,FALSE,FALSE,null);
-            D3D12Diagnostics.EnsureSuccess(this.Device.CommandQueue->Signal(Fence,1),"Signal","global distance field trace");
-            if(Fence->GetCompletedValue()<1){
-                D3D12Diagnostics.EnsureSuccess(Fence->SetEventOnCompletion(1,Event),"SetEventOnCompletion","global distance field trace");
-                _=WaitForSingleObjectEx(Event,INFINITE,FALSE);
-            }
-            var Bytes=GpuBufferReadback.Read(this.Device,ResultBuffer,(ulong)Rays.Length*16,D3D12_RESOURCE_STATE_UNORDERED_ACCESS);
-            var Result=new Vector4[Rays.Length];
-            fixed(byte*Source=Bytes){
-                for(var Index=0;Index<Rays.Length;Index++){
-                    Result[Index]=((Vector4*)Source)[Index];
-                }
-            }
-            return Result;
-        }finally{
-            if(Event!=HANDLE.NULL){_=CloseHandle(Event);}
-            if(Fence!=null){_=Fence->Release();}
-            if(List!=null){_=List->Release();}
-            if(Allocator!=null){_=Allocator->Release();}
-            if(ResultBuffer!=null){_=ResultBuffer->Release();}
-            if(RayBuffer!=null){_=RayBuffer->Release();}
-        }
-    }
     private void ReleaseLevels(){
         for(var Level=0;Level<MaximumLevels;Level++){
             if(this.Levels[Level]!=null){

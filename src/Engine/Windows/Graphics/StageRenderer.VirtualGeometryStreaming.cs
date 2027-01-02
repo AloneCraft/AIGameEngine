@@ -23,8 +23,6 @@ public sealed unsafe partial class StageRenderer{
     internal long VirtualGeometryPoolBytesPerMesh{get;set;}=long.MaxValue;
     /// <summary>1 フレームで新しく置いてよいページの数。</summary>
     internal int VirtualGeometryPagesPerFrame{get;set;}=64;
-    /// <summary>試験用: 置き場を作るときに先に置くページの数の上限（根のページを含む）。既定は入る限り全部。</summary>
-    internal int VirtualGeometryPreloadPagesForTesting{get;set;}=int.MaxValue;
     /// <summary>出し入れの報告（描画器を作ってからの合計）。</summary>
     internal StreamingReport VirtualGeometryStreamingReport{get;}=new();
     /// <summary>メッシュの置き場が無ければ作り、入る限りのページを根から置く。</summary>
@@ -56,7 +54,7 @@ public sealed unsafe partial class StageRenderer{
         Mesh.FeedbackState=D3D12_RESOURCE_STATE_COMMON;
         Mesh.FeedbackReadback=new StageFeedbackReadback(this.Device!,FrameCount,(uint)FeedbackBytes,"virtual geometry feedback");
         List<int>Loads=[];
-        Mesh.Residency.Preload(Loads,this.VirtualGeometryPreloadPagesForTesting);
+        Mesh.Residency.Preload(Loads);
         WriteVirtualGeometryPages(ref Mesh,Loads);
     }
     private static (long Slots,long Blocks)RootPageSize(in VirtualGeometryMeshBuffers Mesh){
@@ -126,9 +124,4 @@ public sealed unsafe partial class StageRenderer{
     }
     /// <summary>このフレームの準備済みの印の GPU の位置。</summary>
     private ulong VirtualGeometryReadyAddress(in VirtualGeometryMeshBuffers Mesh)=>Mesh.Ready->GetGPUVirtualAddress()+(ulong)this.FrameIndex*(ulong)Mesh.GroupCount*sizeof(uint);
-    /// <summary>試験用: メッシュ <paramref name="MeshIndex"/> で置いているページの数と、ページの総数。</summary>
-    internal (int Resident,int Total)VirtualGeometryResidentPagesForTesting(int MeshIndex){
-        var Residency=this.VirtualGeometryMeshes[MeshIndex].Residency;
-        return Residency is null?(0,this.VirtualGeometryMeshes[MeshIndex].GroupCount):(Residency.ResidentPageCount,Residency.GroupCount);
-    }
 }

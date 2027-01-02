@@ -177,10 +177,6 @@ public static class TerrainCells{
         var NewJ=Math.Clamp((V*Size/Normal+Size)/2,0,Size);
         return (Target,NewI,NewJ);
     }
-    /// <summary>
-    /// 格子の点の名前（同じ点なら面をまたいでも同じ）。球は立方体の表面の整数の点、平面は (I, J, 0)。試験で、隣のマスと共有する頂点を見つけるのに使う。
-    /// </summary>
-    public static (long X,long Y,long Z)LatticePoint(TerrainSettings Settings,int Face,long I,long J)=>Settings.Shape==TerrainShape.Sphere?CubePoint(Face,I,J,Settings.LatticeSize):(I,J,0);
     /// <summary>面 <paramref name="Face"/> の格子の分数の位置 (I, J) の、立方体の表面の点（float、正規化する前）。仮想テクスチャのテクセルの向きに使う。</summary>
     public static Vector3 CubeDirection(int Face,float I,float J,long Size){
         var F=Faces[Face];

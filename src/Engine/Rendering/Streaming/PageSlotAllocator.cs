@@ -75,7 +75,6 @@ public sealed class PageSlotAllocator{
         if(!this.Slots.ContainsKey(Key)){throw new InvalidOperationException($"Page {Key} is not resident and cannot be pinned.");}
         this.Pinned.Add(Key);
     }
-    public void Unpin(ulong Key)=>this.Pinned.Remove(Key);
     /// <summary>ページを置き場から外す（使い手がもう要らないと分かったとき）。固定したページは外せない。外したら true。</summary>
     public bool Release(ulong Key){
         if(this.Pinned.Contains(Key)){throw new InvalidOperationException($"Page {Key} is pinned and cannot be released.");}

@@ -839,36 +839,4 @@ public sealed class RenderServer:IDisposable,IScreenSurface{
         Writer.Write(Texture.Height);
         Writer.Write(Texture.ContentHash.ToString());
     }
-
-    /// <summary>
-    /// インポートまたはプロシージャル生成されたメッシュの正準かつ不変な名簿項目を作る。呼び出し側でレンダラー固有のオブジェクトを作らない。ジオメトリ、マテリアル、描画 ID は、作成済みワールドと独立
-    /// プレビューが使うものと同じ Render Server 境界に登録する。
-    /// </summary>
-    public static (StageMeshCreateInfo[]Meshes,StageMaterialCreateInfo[]Materials,StageObjectCreateInfo[]Objects)BuildSingleMeshRoster(
-        IReadOnlyList<Vector3>Positions,IReadOnlyList<Vector3>Normals,
-        IReadOnlyList<Vector2>Uvs,IReadOnlyList<uint>Indices,
-        in StageMaterialCreateInfo Material){
-        ArgumentNullException.ThrowIfNull(Positions);
-        ArgumentNullException.ThrowIfNull(Normals);
-        ArgumentNullException.ThrowIfNull(Uvs);
-        ArgumentNullException.ThrowIfNull(Indices);
-        if(Positions.Count==0||Positions.Count!=Normals.Count
-            ||Positions.Count!=Uvs.Count||Indices.Count==0){
-            throw new ArgumentException(
-                "Mesh must have positions, normals, and UVs for every vertex and at least one index.",
-                nameof(Positions));
-        }
-
-        var Tangents=new Vector4[Positions.Count];
-        for(int Index=0;Index<Tangents.Length;Index++){
-            Tangents[Index]=StageMeshGeometry.ArbitraryTangentFor(Normals[Index]);
-        }
-        return(
-            [new StageMeshCreateInfo{
-                Positions=Positions,Normals=Normals,Tangents=Tangents,Uvs=Uvs,
-                Indices=Indices,
-            }],
-            [Material],
-            [new StageObjectCreateInfo{MeshIndex=0,MaterialIndex=0}]);
-    }
 }

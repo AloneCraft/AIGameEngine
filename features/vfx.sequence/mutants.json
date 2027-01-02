@@ -62,7 +62,7 @@
   {
     "id": "android-no-return",
     "breaks": "Android で、写しを戻さない",
-    "file": "tests/Engine.Tests/AndroidEffectsProbe/AndroidEffects.cs",
+    "file": "src/Runtime.Android/Effects/AndroidEffects.cs",
     "find": "public override void Return(int Slot)=>this.CopyData(this.Place.Kept[Slot],this.Place.Data);",
     "replace": "public override void Return(int Slot){ }",
     "caughtBy": [

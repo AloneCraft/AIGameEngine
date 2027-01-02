@@ -11,17 +11,6 @@ internal static class SceneJsonFixedValue{
 #if CGE_NUMERIC_ADAPTER
     [AIGameEngine.Contracts.ExternalNumericAdapter]
 #endif
-    internal static bool TryAngleFromDegrees(ITypeSymbol Type,string Text,SceneAngleUnit Unit,out string Expression){
-        Expression=string.Empty;
-        if(Unit==SceneAngleUnit.Degrees){return TryExpression(Type,Text,out Expression,out _);}
-        if(!TryProfile(Type,out var Bits,out var Fraction)||!TryRational(Text,out var Numerator,out var Denominator)){return false;}
-        var Raw=Round(Numerator*PiNumerator*(BigInteger.One<<Fraction),Denominator*PiDenominator*180);
-        return InRange(Raw,Bits)&&TryExpression(Type,FixedText(Raw,Fraction),out Expression,out _);
-    }
-
-#if CGE_NUMERIC_ADAPTER
-    [AIGameEngine.Contracts.ExternalNumericAdapter]
-#endif
     internal static bool TryAngleFromTurns(ITypeSymbol Type,string Text,SceneAngleUnit Unit,out string Expression,out string Error){
         Expression=string.Empty;Error="the angle is beyond the selected fixed range";
         // 回転数からの変換は SceneJsonFixedAngles に置き、エディターのプレビューの読み手と同じ計算にする。
@@ -46,26 +35,6 @@ internal static class SceneJsonFixedValue{
             if(Restored==Raw){Turns=DecimalText(Decimal,Digits);return true;}
         }
         return false;
-    }
-
-#if CGE_NUMERIC_ADAPTER
-    [AIGameEngine.Contracts.ExternalNumericAdapter]
-#endif
-    internal static string FormatAngleDegrees(ITypeSymbol Type,string Text,SceneAngleUnit Unit){
-        if(Unit==SceneAngleUnit.Degrees||!TryProfile(Type,out var Bits,out var Fraction)
-            ||!TryRational(Text,out var Numerator,out var Denominator)){return Text;}
-        var Raw=Round(Numerator*(BigInteger.One<<Fraction),Denominator);
-        if(!InRange(Raw,Bits)){return Text;}
-        var Pi=PiNumerator;var PiScale=PiDenominator;
-        var DegreeNumerator=Raw*180*PiScale;
-        var DegreeDenominator=(BigInteger.One<<Fraction)*Pi;
-        for(var Digits=0;Digits<=Fraction+5;Digits++){
-            var Power=BigInteger.Pow(10,Digits);
-            var Decimal=Round(DegreeNumerator*Power,DegreeDenominator);
-            var Restored=Round(Decimal*Pi*(BigInteger.One<<Fraction),Power*PiScale*180);
-            if(Restored==Raw){return DecimalText(Decimal,Digits);}
-        }
-        return Text;
     }
 
     private static bool TryProfile(ITypeSymbol Type,out int Bits,out int Fraction){

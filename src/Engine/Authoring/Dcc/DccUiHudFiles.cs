@@ -45,7 +45,6 @@ internal sealed class DccUiHudFiles:IUiAssets{
     }
     /// <summary>ファイルには書かずに、この中身だとして読ませる。</summary>
     internal void Draft(string Served,byte[] Bytes)=>this.Drafts[Served]=Bytes;
-    internal void DropDraft(string Served)=>this.Drafts.Remove(Served);
     internal byte[]? Read(string Served){
         if(this.Drafts.TryGetValue(Served,out var Draft)){return Draft;}
         if(this.Find(Served) is not {} Full){return null;}

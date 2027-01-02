@@ -14,5 +14,4 @@ public readonly record struct ImportedSpotCone{
     }
     public float InnerHalfAngleRadians{get;}
     public float OuterHalfAngleRadians{get;}
-    public SpotConeAngles ToAuthoredCone()=>new(this.InnerHalfAngleRadians*360f/LightPhotometry.Pi,this.OuterHalfAngleRadians*360f/LightPhotometry.Pi);
 }

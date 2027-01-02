@@ -328,7 +328,7 @@ public sealed unsafe partial class StageRenderer{
             return(ID3D12Resource*)Existing;
         }
         var Chain=Texture.PreparedMipChain??RenderTextureMipChain.Build(Texture,ColorSpace);
-        var LevelCount=MaterialMipLevelLimitForTesting>0?Math.Min(MaterialMipLevelLimitForTesting,Chain.Levels.Count):Chain.Levels.Count;
+        var LevelCount=Chain.Levels.Count;
         ID3D12Resource*Created=this.CreateTextureResource(Chain.Levels,LevelCount,Texture.IsRenderTarget);
         this.ResidentTextures.Add(Key,(nint)Created);
         this.OwnedMaterialTextures.Add((nint)Created);
@@ -337,11 +337,6 @@ public sealed unsafe partial class StageRenderer{
         return Created;
     }
 
-    /// <summary>
-    /// マテリアルテクスチャのテスト用ミップレベル上限（M0110）。同じテクスチャをミップなし（1）とあり（0 = 全レベル）で描画し、
-    /// 差を測定する。製品コードでは設定しない。GPUテストは一度に1つずつ実行する。
-    /// </summary>
-    internal static int MaterialMipLevelLimitForTesting{get;set;}
     private void ReleaseOwnedMaterialTextures(){
         foreach(var Pointer in this.OwnedMaterialTextures){
             _=((ID3D12Resource*)Pointer)->Release();

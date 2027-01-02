@@ -43,17 +43,6 @@ internal sealed class LightValueContract{
         return this.Name!="SpotConeAngles"||(Values[0]<=Values[1]&&Values[1]<=180f);
     }
     internal string Format(IReadOnlyList<float>Values)=>"new "+this.TypeName+"("+string.Join(", ",Values.Select(Value=>Value.ToString("R",CultureInfo.InvariantCulture)+"f"))+")";
-    internal bool TryFormatInput(string Text,out string Expression){
-        Expression=string.Empty;
-        var Parts=Text.Split(',');
-        var Values=new float[Parts.Length];
-        for(var Index=0;Index<Parts.Length;Index++){
-            if(!float.TryParse(Parts[Index].Trim(),NumberStyles.Float,CultureInfo.InvariantCulture,out Values[Index])){return false;}
-        }
-        if(!this.Validate(Values)){return false;}
-        Expression=this.Format(Values);
-        return true;
-    }
     internal bool MatchesConstructor(IMethodSymbol Constructor)=>
         Constructor.ContainingType.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat)==this.TypeName
         &&Constructor.Parameters.Select(Parameter=>Parameter.Name).SequenceEqual(this.Parameters,StringComparer.Ordinal)
@@ -78,21 +67,5 @@ internal sealed class LightValueContract{
         }
         Editable=Value.Arguments.All(Argument=>Argument.Kind==SceneValueKind.Literal);
         return true;
-    }
-    internal bool TryReadExpression(string Expression,out float[]Values){
-        Values=new float[this.Parameters.Length];
-        if(SyntaxFactory.ParseExpression(Expression) is not BaseObjectCreationExpressionSyntax Creation||Creation.ArgumentList?.Arguments.Count!=Values.Length){return false;}
-        var Seen=new bool[Values.Length];
-        for(var Index=0;Index<Values.Length;Index++){
-            var Argument=Creation.ArgumentList.Arguments[Index];
-            var Name=Argument.NameColon?.Name.Identifier.ValueText;
-            var Target=Name is null?Index:Array.IndexOf(this.Parameters,Name);
-            if(Target<0||Target>=Values.Length||Seen[Target]){return false;}
-            var Text=Argument.Expression.ToString().Trim().Replace("_",string.Empty);
-            if(Text.EndsWith("f",StringComparison.OrdinalIgnoreCase)){Text=Text.Substring(0,Text.Length-1);}
-            if(!float.TryParse(Text,NumberStyles.Float,CultureInfo.InvariantCulture,out Values[Target])){return false;}
-            Seen[Target]=true;
-        }
-        return this.Validate(Values);
     }
 }

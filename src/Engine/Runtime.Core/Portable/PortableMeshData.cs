@@ -5,7 +5,6 @@ namespace AIGameEngine.Runtime.Windows;
 /// <summary>ポータブル描画バックエンド（Android / Browser）共通のメッシュ形状データ。</summary>
 public sealed record PortableMeshData(float[]Vertices,short[]?Indices16,int[]?Indices32,
     DirectionalShadowProjection.MeshBounds Bounds){
-    private float[]?FlatCache;
 
     public static PortableMeshData Create(IReadOnlyList<Vector3>Positions,IReadOnlyList<Vector3>Normals,IReadOnlyList<uint>Indices){
         var Vertices=new float[checked(Positions.Count*6)];
@@ -32,29 +31,5 @@ public sealed record PortableMeshData(float[]Vertices,short[]?Indices16,int[]?In
         }
         var Bounds=Indices.Count==0?default:new DirectionalShadowProjection.MeshBounds((Minimum+Maximum)*.5f,(Maximum-Minimum)*.5f);
         return new(Vertices,Indices16,Indices32,Bounds);
-    }
-
-    /// <summary>非インデックス配列（WebGPU 等の展開頂点バッファ）向けのフラット配列を返す。</summary>
-    public float[]ToFlatVertices(){
-        if(this.FlatCache is {} Cached){return Cached;}
-        var Count=this.Indices16?.Length??this.Indices32?.Length??0;
-        var Flat=new float[checked(Count*6)];
-        var Source=this.Vertices;
-        var OutOffset=0;
-        if(this.Indices16 is {} Small){
-            for(var I=0;I<Small.Length;I++){
-                var SrcOffset=(ushort)Small[I]*6;
-                Source.AsSpan(SrcOffset,6).CopyTo(Flat.AsSpan(OutOffset,6));
-                OutOffset+=6;
-            }
-        }else if(this.Indices32 is {} Large){
-            for(var I=0;I<Large.Length;I++){
-                var SrcOffset=Large[I]*6;
-                Source.AsSpan(SrcOffset,6).CopyTo(Flat.AsSpan(OutOffset,6));
-                OutOffset+=6;
-            }
-        }
-        this.FlatCache=Flat;
-        return Flat;
     }
 }

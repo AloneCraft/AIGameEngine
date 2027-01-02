@@ -32,7 +32,6 @@ public static class LogicalNumeric{
         return Value>Maximum?Maximum:Value;
     }
     public static long FloorToInt64(LogicalScalar Value)=>TryScaledFloorQuotient(Value,LogicalScalar.One,1,out var Result)?Result:throw new OverflowException();
-    public static long FloorQuotient(LogicalScalar Value,LogicalScalar Divisor,long Scale=1)=>TryScaledFloorQuotient(Value,Divisor,Scale,out var Result)?Result:throw new OverflowException();
     public static long FloorQuotientClamped(LogicalScalar Value,LogicalScalar Divisor,long Scale=1){
         if(!(Divisor>LogicalScalar.Zero)){throw new ArgumentOutOfRangeException(nameof(Divisor));}
 #if CGE_NUMERIC_FLOAT || CGE_NUMERIC_DOUBLE

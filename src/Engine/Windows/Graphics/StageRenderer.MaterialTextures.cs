@@ -176,6 +176,4 @@ public sealed unsafe partial class StageRenderer{
     }
     private D3D12_GPU_DESCRIPTOR_HANDLE GetMaterialTextureTable()=>
         new(this.SrvHeap->GetGPUDescriptorHandleForHeapStart(),DistanceDescriptorBase,this.SrvDescriptorSize);
-    /// <summary>試験用: 記述子の置き場が今置ける材質のテクスチャの枚数と、置いている枚数。</summary>
-    internal (int Capacity,int Count)MaterialTextureViewsForTesting=>(this.MaterialTextureViewCapacity,this.MaterialTextureViews.Count);
 }
