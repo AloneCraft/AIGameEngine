@@ -21,7 +21,8 @@
       {
         "type": "AIGameEngine.Runtime.Lighting.PostProcessVolume",
         "members": {
-          "BloomIntensity": 0
+          "BloomIntensity": 0,
+          "AntiAliasing": "None"
         }
       },
       {

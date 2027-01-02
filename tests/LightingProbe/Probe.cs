@@ -47,6 +47,13 @@ internal struct ProbeCameraSystem:ISystem{
         Transform.Position=new Logical.Vector3(LogicalScalar.FromInt64(R),Transform.Position.U,Transform.Position.F);
     }
 }
+/// <summary><c>LIGHTING_PROBE_SHARP</c> が <c>1</c> なら、縁ならしを切る。</summary>
+internal struct ProbeEdgeSystem:ISystem{
+    private static readonly bool Sharp=Environment.GetEnvironmentVariable("LIGHTING_PROBE_SHARP")=="1";
+    public void Update(ref PostProcessVolume Volume){
+        if(Sharp){Volume.AntiAliasing=AntiAliasingMethod.None;}
+    }
+}
 /// <summary>窓を作る前に、<c>LIGHTING_PROBE_SIZE</c>（<c>幅x高さ</c>）の大きさにする。</summary>
 internal struct ProbeWindowSystem:ISystem{
     private static readonly string[]Size=(Environment.GetEnvironmentVariable("LIGHTING_PROBE_SIZE")??string.Empty).Split('x');
