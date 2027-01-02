@@ -12,6 +12,7 @@ public sealed class ModelAssetBundle:IDisposable,IAsyncDisposable{
         RuntimeAssetStore? Store,ImmutableArray<AssetArtifactReference> PortableReferences){
         this.Reader=Reader;this.Index=Index;this.FullManifest=FullManifest;this.Store=Store;this.PortableReferences=PortableReferences;
     }
+    /// <summary>開いたモデルの分の目録。ほかのモデルの中身は含まない。</summary>
     public ModelContentIndex Index{get;}
     public ShippingContentManifest Manifest=>this.FullManifest.Value;
     public ModelData Model{get;private set;}=null!;
@@ -26,11 +27,8 @@ public sealed class ModelAssetBundle:IDisposable,IAsyncDisposable{
         OpenCoreAsync(ContentDirectory,SourceUri,Portable:true,CancellationToken);
 
     private static async Task<ModelAssetBundle>OpenCoreAsync(string ContentDirectory,string SourceUri,bool Portable,CancellationToken CancellationToken){
-        var Root=Path.GetFullPath(ContentDirectory);var IndexPath=Path.Combine(Root,"content-index.json");
-        if(new FileInfo(IndexPath).Length>16*1024*1024){throw new InvalidDataException("Model content index exceeds its bound.");}
-        CancellationToken.ThrowIfCancellationRequested();
-        var IndexBytes=OperatingSystem.IsBrowser()?File.ReadAllBytes(IndexPath):await File.ReadAllBytesAsync(IndexPath,CancellationToken).ConfigureAwait(false);
-        var Index=ModelContentIndex.Read(IndexBytes);
+        var Root=Path.GetFullPath(ContentDirectory);
+        var Index=await ModelContentCatalog.ReadSourceAsync(Path.Combine(Root,ModelContentCatalog.FileName),SourceUri,CancellationToken).ConfigureAwait(false);
         AssetArtifactReference ModelReference;
         try{ModelReference=Index.Resolve(SourceUri,ContentArtifactKind.Model);}
         catch(KeyNotFoundException Error){throw new FileNotFoundException("Published model was not found: "+SourceUri,SourceUri,Error);}

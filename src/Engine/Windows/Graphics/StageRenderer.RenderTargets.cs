@@ -180,8 +180,29 @@ public sealed unsafe partial class StageRenderer{
         this.Device.Device->CreateShaderResourceView(Resource,&SrvDesc,this.HdrSrvHeap->GetCPUDescriptorHandleForHeapStart());
     }
 
+    /// <summary>
+    /// 段付きの影の細かさが変わったら、アトラスを作り直す（GPU を待ち、記述子を書き直す）。段のタイルの位置も変わるので、すべてのフレームの枠へ書き直す。
+    /// 光を出し直さないフレームは、前に書いた値をそのまま使うため。
+    /// </summary>
+    private void EnsureShadowAtlas(){
+        var Resolution=this.ShadowSettings.CascadeResolution;
+        if(this.ShadowAtlasCascadeResolution==Resolution){return;}
+        this.WaitForGpuIdle();
+        _=this.ShadowAtlas->Release();
+        this.ShadowAtlas=null;
+        this.ShadowAtlasCascadeResolution=Resolution;
+        this.CreateShadowAtlas();
+        this.Lumen?.ForgetShadowAtlas();
+        this.WriteEnvironmentDescriptors();
+        for(uint Frame=0;Frame<FrameCount;Frame++){
+            for(var Cascade=0;Cascade<DirectionalShadowCascades.Count;Cascade++){
+                *(Vector4*)(this.FrameSlot(Frame)+FrameCascadeUvScaleOffsetsOffset+(uint)(Cascade*16))=DirectionalShadowCascades.TileFor(Cascade,Resolution).UvScaleOffsetIn(this.ShadowAtlasHeight);
+            }
+        }
+    }
+
     private void CreateShadowAtlas(){
-        D3D12_RESOURCE_DESC ResourceDesc=D3D12_RESOURCE_DESC.Tex2D(ShadowAtlasResourceFormat,ShadowAtlasSizePixels,ShadowAtlasSizePixels,mipLevels:1);
+        D3D12_RESOURCE_DESC ResourceDesc=D3D12_RESOURCE_DESC.Tex2D(ShadowAtlasResourceFormat,ShadowAtlasSizePixels,(uint)this.ShadowAtlasHeight,mipLevels:1);
         ResourceDesc.Flags|=D3D12_RESOURCE_FLAG_ALLOW_DEPTH_STENCIL;
 
         D3D12_HEAP_PROPERTIES HeapProps=new(D3D12_HEAP_TYPE_DEFAULT);

@@ -1,0 +1,230 @@
+{
+  "$schema": "../.cge/scene.schema.json",
+  "schemaVersion": 3,
+  "namespace": "SunShadowProbe.Scenes",
+  "className": "Lvl_SunShadowProbe",
+  "startupOrder": 1,
+  "root": {
+    "id": "3d26b1e2-2894-5549-9d20-dbdccdf91b11",
+    "name": "Level",
+    "components": [
+      {
+        "type": "AIGameEngine.Runtime.Lighting.PostProcessVolume",
+        "members": {
+          "BloomIntensity": 0,
+          "AmbientOcclusionIntensity": 0
+        }
+      },
+      {
+        "type": "AIGameEngine.Runtime.Lighting.DirectionalShadowRendering",
+        "members": {}
+      }
+    ],
+    "children": [
+      {
+        "id": "2d5d14b4-43ae-5bc3-adb8-4f67fa793972",
+        "name": "Ground",
+        "components": [
+          {
+            "type": "AIGameEngine.Entities.Transform",
+            "members": {
+              "Position": {
+                "R": 0,
+                "U": -0.5,
+                "F": 0
+              },
+              "Scale": {
+                "R": 4000,
+                "U": 1,
+                "F": 4000
+              }
+            }
+          },
+          {
+            "type": "AIGameEngine.Runtime.Windows.PrimitiveMesh",
+            "members": {
+              "Type": "Box"
+            }
+          },
+          {
+            "type": "AIGameEngine.Runtime.Windows.PrimitiveMaterial",
+            "members": {
+              "ColorR": 0.5,
+              "ColorG": 0.5,
+              "ColorB": 0.5,
+              "Roughness": 1
+            }
+          }
+        ],
+        "children": []
+      },
+      {
+        "id": "0e319466-b724-5329-9503-e22824a20a59",
+        "name": "Beam",
+        "components": [
+          {
+            "type": "AIGameEngine.Entities.Transform",
+            "members": {
+              "Position": {
+                "R": 0,
+                "U": 3,
+                "F": 0
+              },
+              "Rotation": {
+                "EulerRuf": {
+                  "R": 0,
+                  "U": 0.02777778,
+                  "F": 0
+                }
+              },
+              "Scale": {
+                "R": 40,
+                "U": 0.1,
+                "F": 4
+              }
+            }
+          },
+          {
+            "type": "AIGameEngine.Runtime.Windows.PrimitiveMesh",
+            "members": {
+              "Type": "Box"
+            }
+          },
+          {
+            "type": "AIGameEngine.Runtime.Windows.PrimitiveMaterial",
+            "members": {
+              "ColorR": 0.5,
+              "ColorG": 0.5,
+              "ColorB": 0.5,
+              "Roughness": 1
+            }
+          }
+        ],
+        "children": []
+      },
+      {
+        "id": "20165710-ee54-54f2-9eb2-327b1a8401e1",
+        "name": "Tower",
+        "components": [
+          {
+            "type": "AIGameEngine.Entities.Transform",
+            "members": {
+              "Position": {
+                "R": -100,
+                "U": 30,
+                "F": 0
+              },
+              "Scale": {
+                "R": 30,
+                "U": 60,
+                "F": 30
+              }
+            }
+          },
+          {
+            "type": "AIGameEngine.Runtime.Windows.PrimitiveMesh",
+            "members": {
+              "Type": "Box"
+            }
+          },
+          {
+            "type": "AIGameEngine.Runtime.Windows.PrimitiveMaterial",
+            "members": {
+              "ColorR": 0.5,
+              "ColorG": 0.5,
+              "ColorB": 0.5,
+              "Roughness": 1
+            }
+          }
+        ],
+        "children": []
+      },
+      {
+        "id": "e8045597-e820-549a-94b2-506e1f77e6c1",
+        "name": "Sun",
+        "components": [
+          {
+            "type": "AIGameEngine.Entities.Transform",
+            "members": {
+              "Position": {
+                "R": 0,
+                "U": 0,
+                "F": 0
+              },
+              "Rotation": {
+                "EulerRuf": {
+                  "R": 0.2,
+                  "U": 0,
+                  "F": 0
+                }
+              }
+            }
+          },
+          {
+            "type": "AIGameEngine.Runtime.Lighting.DirectionalLight",
+            "members": {
+              "Color": {
+                "R": 1,
+                "G": 1,
+                "B": 1
+              },
+              "Illuminance": {
+                "Lux": 3
+              }
+            }
+          },
+          {
+            "type": "AIGameEngine.Runtime.Lighting.LightShadow",
+            "members": {
+              "Priority": 100,
+              "Bias": {
+                "Meters": 0.005
+              }
+            }
+          }
+        ],
+        "children": []
+      },
+      {
+        "id": "d55a41d1-0ed9-5d4c-a8de-bfe23bdf72a3",
+        "name": "Camera",
+        "components": [
+          {
+            "type": "AIGameEngine.Entities.Transform",
+            "members": {
+              "Position": {
+                "R": 0,
+                "U": 30,
+                "F": 0
+              },
+              "Rotation": {
+                "EulerRuf": {
+                  "R": 0.25,
+                  "U": 0,
+                  "F": 0
+                }
+              }
+            }
+          },
+          {
+            "type": "AIGameEngine.Runtime.Windows.Camera",
+            "members": {
+              "Active": true,
+              "Projection": "Orthographic",
+              "OrthographicSize": 9,
+              "FarZ": 1000
+            }
+          },
+          {
+            "type": "SunShadowProbe.ProbeCamera",
+            "members": {
+              "FarHeight": 400,
+              "FarSize": 240
+            }
+          }
+        ],
+        "children": []
+      }
+    ]
+  }
+}

@@ -51,10 +51,8 @@ internal sealed class ImporterHost:IDisposable{
         Document=Document with{Provenance=Document.Provenance with{SourceUri=Request.SourceUri,ImporterIdentity=Identity,Provider=Importer.Descriptor.Provider}};
         Document=ModelImportPipeline.ApplyDeclaredLicense(Document,Request.Options);
         Document=await this.ProcessAsync(Document,ModelProcessorStage.SourceSpace,Context,CancellationToken);
-        var Normalized=ModelImportPipeline.Normalize(Document);
-        foreach(var Diagnostic in Normalized.Diagnostics){Context.Report(Diagnostic);}
-        if(Normalized.Document is null){return null;}
-        Document=await this.ProcessAsync(Normalized.Document,ModelProcessorStage.AfterNormalize,Context,CancellationToken);
+        if(ModelImportPipeline.Normalize(Document,Context.Report) is not{}Normalized){return null;}
+        Document=await this.ProcessAsync(Normalized,ModelProcessorStage.AfterNormalize,Context,CancellationToken);
         Document=await this.ProcessAsync(Document,ModelProcessorStage.BeforeWrite,Context,CancellationToken);
         var Validation=ModelImportPipeline.ValidateEngine(Document);
         foreach(var Diagnostic in Validation){Context.Report(Diagnostic);}

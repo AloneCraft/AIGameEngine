@@ -359,6 +359,8 @@ public sealed class RuntimeAutomation{
         Writer.WriteBoolean("softShadows",this.ShadowSettings.SoftShadows);
         Writer.WriteNumber("sourceAngularDiameterDegrees",this.ShadowSettings.SourceAngularDiameterDegrees);
         Writer.WriteNumber("maximumSoftShadowRadiusMeters",this.ShadowSettings.MaximumSoftShadowRadiusMeters);
+        Writer.WriteNumber("cascadeDistanceMeters",this.ShadowSettings.CascadeDistanceMeters);
+        Writer.WriteNumber("cascadeResolution",this.ShadowSettings.CascadeResolution);
         Writer.WriteNumber("requested",this.VirtualShadows.Requested);
         Writer.WriteNumber("resident",this.VirtualShadows.Resident);
         Writer.WriteNumber("rendered",this.VirtualShadows.Rendered);

@@ -187,11 +187,13 @@ public sealed class SceneInstantiateEmitterSpec{
         Assert.Empty(Result.Diagnostics.Where(static Diagnostic=>Diagnostic.Severity==DiagnosticSeverity.Error));
         // 場面の生成に要るファイルだけを組み立てる。ほかの生成コードは実行部（src/Runtime など）を呼ぶ。
         var Needed=Result.GeneratedTrees.Where(static Tree=>Path.GetFileName(Tree.FilePath) is {}Name
-            &&(Name.EndsWith(".Scene.g.cs",StringComparison.Ordinal)||Name is "GameSystem.Types.g.cs" or "GameSystem.World.g.cs" or "GameSystem.Snapshot.g.cs"));
+            &&(Name.EndsWith(".Scene.g.cs",StringComparison.Ordinal)||Name.EndsWith(".StartupSystem.g.cs",StringComparison.Ordinal)||Name is "GameSystem.Types.g.cs" or "GameSystem.World.g.cs" or "GameSystem.Snapshot.g.cs"));
         var Complete=Compilation.AddSyntaxTrees(Needed);
         using var Stream=new MemoryStream();
         var Emitted=Complete.Emit(Stream);
         Assert.True(Emitted.Success,string.Join("\n",Emitted.Diagnostics.Where(static Diagnostic=>Diagnostic.Severity==DiagnosticSeverity.Error).Take(10)));
+        // ゲームは警告を誤りとして扱う。起動処理に警告が出ると、ゲームの組み立てが止まる。
+        Assert.Empty(Emitted.Diagnostics.Where(static Diagnostic=>Diagnostic.Severity==DiagnosticSeverity.Warning&&Diagnostic.Location.SourceTree?.FilePath.EndsWith(".StartupSystem.g.cs",StringComparison.Ordinal)==true));
         Stream.Position=0;
         return AssemblyLoadContext.Default.LoadFromStream(Stream);
     }

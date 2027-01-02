@@ -2,7 +2,10 @@ using AIGameEngine.Rendering;
 using AIGameEngine.Contracts;
 using AIGameEngine.Entities;
 namespace AIGameEngine.Runtime.Lighting;
-/// <summary>ディレクショナルシャドウのバックエンド方針。各ライトが要求する影は引き続きLightShadowが所有する。</summary>
+/// <summary>
+/// ディレクショナルシャドウのバックエンド方針。各ライトが要求する影は引き続きLightShadowが所有する。
+/// <see cref="CascadeDistanceMeters"/> と <see cref="CascadeResolution"/> は段付きの影（Cascaded）の設定で、Windows の描画で使う。
+/// </summary>
 [SceneComponentOrder(SceneComponentCategory.LightingEnvironment,70)]
 public struct DirectionalShadowRendering(){
     public AIGameEngine.Rendering.DirectionalShadowMode Mode=AIGameEngine.Rendering.DirectionalShadowMode.Cascaded;
@@ -11,6 +14,10 @@ public struct DirectionalShadowRendering(){
     public bool SoftShadows=false;
     public float SourceAngularDiameterDegrees=0.5357f;
     public float MaximumSoftShadowRadiusMeters=2f;
+    /// <summary>段付きの影が届く距離（m）。1〜10,000。遠くまで延ばすと、同じ細かさでは近くの影が粗くなる。</summary>
+    public float CascadeDistanceMeters=200f;
+    /// <summary>段付きの影の 1 段の縦と横の画素の数。512、1024、2048 のどれか。上げると影の縁が細かくなり、GPU の時間とメモリが増える。</summary>
+    public int CascadeResolution=512;
 }
 /// <summary>
 /// 物理ベースの空大気（ADR-0069）。単位と既定値はUnreal EngineのSkyAtmosphereコンポーネントに合わせる

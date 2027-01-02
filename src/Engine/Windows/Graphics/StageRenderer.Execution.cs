@@ -120,10 +120,12 @@ public sealed unsafe partial class StageRenderer{
         (uint)Math.Max(1,this.Height),
         (uint)Math.Max(1,this.OutputWidth),
         (uint)Math.Max(1,this.OutputHeight),
-        (uint)ShadowAtlasSizePixels);
+        (uint)ShadowAtlasSizePixels,
+        (uint)this.ShadowAtlasHeight);
     /// <summary>光源の計画に要る、描画面の今のビュー（主ビューのビュー投影、カスケード用の逆行列を取れるビュー投影、カメラの位置、Forward+ のタイル）。</summary>
     public StageLightPlanInputs LightPlanInputs=>new(this.CurrentViewProjection,this.InvertibleViewProjection,this.CurrentCameraPosition,
-        this.Width,this.Height,this.ForwardPlusTileCountX,this.ForwardPlusTileCountY,ForwardPlusTileSizePixels,this.EmissionInIndirectLight,this.ShadowAnchor);
+        this.Width,this.Height,this.ForwardPlusTileCountX,this.ForwardPlusTileCountY,ForwardPlusTileSizePixels,this.EmissionInIndirectLight,this.ShadowAnchor,
+        this.ShadowSettings.CascadeDistanceMeters,this.ShadowSettings.CascadeResolution);
     /// <summary>プロファイラに出す、パスごとの区間の名前。</summary>
     private static readonly string[]PassNames=[..Enum.GetNames<StagePass>().Select(static Name=>"("+Name+")")];
     /// <summary>1 フレームの記録の途中で、パスの間で受け渡す値。</summary>

@@ -5,20 +5,34 @@ public readonly record struct DirectionalShadowCascade(
     Matrix4x4 ViewProjection,Vector3 Center,float Radius,float DepthRangeMeters,ShadowAtlasTile Tile,float NearDistance,float FarDistance);
 /// <summary>
 /// カメラの視錐台を <see cref="Count"/> 個の範囲に分け、各範囲に安定した正射影シャドウを合わせる。分割距離には Unreal Engine のカスケード分布指数を使う。カメラの回転で
-/// 投影サイズが変化しないよう、各範囲を境界球で囲む。カメラ移動で影がちらつかないよう、球の中心をシャドウマップのテクセルに合わせる。4つのカスケードで、指向性シャドウアトラスのタイルを2×2の区画として
-/// 共有する。
+/// 投影サイズが変化しないよう、各範囲を境界球で囲む。カメラ移動で影がちらつかないよう、球の中心をシャドウマップのテクセルに合わせる。既定の細かさでは、4つのカスケードで、指向性シャドウアトラスのタイルを2×2の区画として
+/// 共有する。細かさを上げると、アトラスを下へ伸ばした所に置く。ほかの光のタイルの位置は変えない。
 /// </summary>
 public static class DirectionalShadowCascades{
     public const int Count=4;
     public const float DefaultMaxDistanceMeters=200f;
     public const float DistributionExponent=3f;
+    /// <summary>1 段の縦と横の画素の数の既定値。</summary>
     public const int ResolutionPixels=PhysicalShadowAtlasPlan.TileSizePixels/2;
     /// <summary>各範囲の手前に加える深度。範囲の手前にある画面外の物体も遮光物として影を落とせるようにする。</summary>
     public const float CasterMarginMeters=200f;
-    public static ShadowAtlasTile TileFor(int Cascade){
+    /// <summary>1 段の細かさに選べる値か。</summary>
+    public static bool IsResolution(int Resolution)=>Resolution is ResolutionPixels or 2*ResolutionPixels or 4*ResolutionPixels;
+    /// <summary>1 段の細かさ <paramref name="Resolution"/> のときの、シャドウアトラスの高さ（ピクセル）。幅はいつも <see cref="PhysicalShadowAtlasPlan.AtlasSizePixels"/>。</summary>
+    public static int AtlasHeightPixels(int Resolution){
+        if(Resolution==ResolutionPixels){return PhysicalShadowAtlasPlan.AtlasSizePixels;}
+        var Columns=PhysicalShadowAtlasPlan.AtlasSizePixels/Resolution;
+        return PhysicalShadowAtlasPlan.AtlasSizePixels+(Count+Columns-1)/Columns*Resolution;
+    }
+    public static ShadowAtlasTile TileFor(int Cascade,int Resolution=ResolutionPixels){
         ArgumentOutOfRangeException.ThrowIfNegative(Cascade);
         ArgumentOutOfRangeException.ThrowIfGreaterThanOrEqual(Cascade,Count);
+        if(!IsResolution(Resolution)){throw new ArgumentOutOfRangeException(nameof(Resolution),Resolution,"1 段の細かさは 512、1024、2048 のどれかです。");}
         var Parent=ShadowAtlasTile.FromIndex(PhysicalShadowAtlasPlan.DirectionalTileIndex);
+        if(Resolution!=ResolutionPixels){
+            var Columns=PhysicalShadowAtlasPlan.AtlasSizePixels/Resolution;
+            return new ShadowAtlasTile(Parent.Index,Cascade%Columns*Resolution,PhysicalShadowAtlasPlan.AtlasSizePixels+Cascade/Columns*Resolution,Resolution,Resolution);
+        }
         return new ShadowAtlasTile(Parent.Index,Parent.X+(Cascade%2)*ResolutionPixels,Parent.Y+(Cascade/2)*ResolutionPixels,ResolutionPixels,ResolutionPixels);
     }
     /// <summary>ビュー方向に測った、<paramref name="Cascade"/> カスケードの終端距離。</summary>
@@ -32,7 +46,7 @@ public static class DirectionalShadowCascades{
         return Result;
     }
     /// <summary><see cref="Build"/> と同じカスケードを、呼び出し側の入れ物（長さ <see cref="Count"/> 以上）へ書く。毎フレームの割り当てをしない。</summary>
-    public static void BuildInto(Matrix4x4 ViewProjection,Vector3 CameraPosition,Vector3 DirectionTowardLight,Span<DirectionalShadowCascade>Result,float MaxDistanceMeters=DefaultMaxDistanceMeters,VirtualShadowAnchor Anchor=default){
+    public static void BuildInto(Matrix4x4 ViewProjection,Vector3 CameraPosition,Vector3 DirectionTowardLight,Span<DirectionalShadowCascade>Result,float MaxDistanceMeters=DefaultMaxDistanceMeters,VirtualShadowAnchor Anchor=default,int Resolution=ResolutionPixels){
         if(Result.Length<Count){throw new ArgumentException("The destination must hold every cascade.",nameof(Result));}
         if(!Matrix4x4.Invert(ViewProjection,out var Inverse)){
             Inverse=Matrix4x4.Identity;
@@ -84,7 +98,7 @@ public static class DirectionalShadowCascades{
                 Radius=MathF.Max(Radius,Vector3.Distance(Point,Center));
             }
             Radius=MathF.Ceiling(Radius*16f)/16f;
-            var TexelSize=2f*Radius/ResolutionPixels;
+            var TexelSize=2f*Radius/Resolution;
             var LightSpaceCenter=Vector3.Transform(Center,LightRotation);
             LightSpaceCenter.X=SnapToWorldTexel(LightSpaceCenter.X,Origin.X,TexelSize);
             LightSpaceCenter.Y=SnapToWorldTexel(LightSpaceCenter.Y,Origin.Y,TexelSize);
@@ -93,7 +107,7 @@ public static class DirectionalShadowCascades{
             var Eye=SnappedCenter+Toward*(Radius+CasterMarginMeters);
             var View=Matrix4x4.CreateLookAt(Eye,SnappedCenter,Up);
             var Projection=Matrix4x4.CreateOrthographic(2f*Radius,2f*Radius,0f,DepthRange);
-            Result[Cascade]=new DirectionalShadowCascade(View*Projection,SnappedCenter,Radius,DepthRange,TileFor(Cascade),SliceNear,SliceFar);
+            Result[Cascade]=new DirectionalShadowCascade(View*Projection,SnappedCenter,Radius,DepthRange,TileFor(Cascade,Resolution),SliceNear,SliceFar);
             SliceNear=SliceFar;
         }
     }
