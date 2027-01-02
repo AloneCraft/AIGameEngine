@@ -59,13 +59,14 @@ public sealed partial class StudioPage{
         var Directory=this.Workspace.GameDirectory(Name);
         var Assets=this.Workspace.TemplateAssetDirectory(Name);
         // 裏で計算する間に編集されてもよいように、写しを使う。まだキーにしていない値は、写しだけに入れる。
-        var Shown=this.TimelineWith(this.GatherDrafts(Scene));
+        var Shown=this.TimelineWith(this.GatherDrafts(Scene),Scene.Text);
         this.ShowTimelineValues();
         var (Json,Tick,Edited)=(DccTimelineRuntime.Export(Shown).Json,this.TimelineTick,DccTimelineDocument.ReadJson(Shown.ToJson()).Sequence);
+        var Player=this.TimelinePlayerIn(Scene.Text);
         // ゲームと同じ表示が出ている間は、軽い表示の形を作らない。
         var Light=this.RunningView==null||this.ViewHidden;
         var (Moment,Expanded,Geometry)=await Task.Run(()=>{
-            var Now=DccTimelineMoment.At(Scene.Text,Edited,SequenceAsset.Parse(Json),DccTimelineMoment.FeelCues(Edited,Directory),Tick);
+            var Now=DccTimelineMoment.At(Scene.Text,Edited,SequenceAsset.Parse(Json),DccTimelineMoment.FeelCues(Edited,Directory),Tick,Player);
             var Whole=SceneComposition.Expand(Now.SceneText,Directory);
             ScenePreviewGeometry? Shape=null;
             if(Light){Shape=ScenePreviewGeometry.Read(Whole,Directory,Assets,this.Lifetime.Token);}

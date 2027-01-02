@@ -40,9 +40,12 @@ public sealed partial class StudioPage{
     /// <returns>仮の値にしたら真。タイムラインを見せていないか、その項目にキーがなければ偽で、シーンの値を変えてよい。</returns>
     private bool KeepAsDraft(string Id,string Member,JsonElement Value){
         if(this.PlayModeActive||this.TimelineSyncToggle.IsChecked!=true||!this.Docks.IsShown(TimelinePane)&&this.TimelineInScene==null||this.PeekScene() is not {} Scene){return false;}
-        if(DccTimelineRoles.RoleAt(Scene.Text,this.Timeline,Id) is not {} Role||!DccTimelineRoles.HasKeys(this.Timeline,Role,Member)){return false;}
+        var Player=this.TimelinePlayerIn(Scene.Text);
+        if(DccTimelineRoles.RoleAt(Scene.Text,this.Timeline,Id,Player) is not {} Role||!DccTimelineRoles.HasKeys(this.Timeline,Role,Member)){return false;}
+        // 始まった時の姿から動く役の 0 秒の姿は、物そのものの姿。キーではなく、シーンの値を変える。
+        if(this.TimelineTick==0&&DccTimelineRoles.IsFromStart(Scene.Text,Role,Member,Player)){return false;}
         var Moved=SceneEditing.SetTransform(Scene,Id,Member,Value);
-        this.TimelineDrafts[(Role,Member)]=DccTimelineRoles.ReadValue(Moved,Role,Member)!;
+        this.TimelineDrafts[(Role,Member)]=DccTimelineRoles.ToTimeline(this.Timeline,Scene.Text,Role,Member,DccTimelineRoles.ReadValue(Moved,Role,Member,Player)!,Player);
         this.GatherDrafts(Scene);
         this.ShowTimelineTime();
         this.ShowTimelineInScene();
@@ -70,6 +73,8 @@ public sealed partial class StudioPage{
             this.TimelineSettled.Clear();
         }
         var Edited=Base.Text!=Scene.Text;
+        string? Player=null;
+        if(Edited){Player=this.TimelinePlayerIn(Scene.Text);}
         var Found=new Dictionary<(string Role,string Item),double[]>();
         foreach(var Row in DccTimelineRoles.Rows(this.Timeline,null,static _=>false)){
             if(Row.Role.Length==0||Row.Tracks.Count==0){continue;}
@@ -78,19 +83,21 @@ public sealed partial class StudioPage{
                 Found[Place]=Moved;
                 continue;
             }
-            if(!Edited){continue;}
-            if(!this.TimelineSettled.TryGetValue(Place,out var Before)){Before=DccTimelineRoles.ReadValue(Base.Text,Row.Role,Row.Item);}
-            if(Before!=null&&DccTimelineRoles.ReadValue(Scene.Text,Row.Role,Row.Item) is {} Now&&!Now.SequenceEqual(Before)){Found[Place]=Now;}
+            // 始まった時の姿から動く役では、欄の値は始まりの姿なので、キーの値にしない。
+            if(!Edited||DccTimelineRoles.IsFromStart(Scene.Text,Row.Role,Row.Item,Player)){continue;}
+            if(!this.TimelineSettled.TryGetValue(Place,out var Before)){Before=DccTimelineRoles.ReadValue(Base.Text,Row.Role,Row.Item,Player);}
+            if(Before!=null&&DccTimelineRoles.ReadValue(Scene.Text,Row.Role,Row.Item,Player) is {} Now&&!Now.SequenceEqual(Before)){Found[Place]=Now;}
         }
         this.ShownDrafts=Found;
         return Found;
     }
 
     /// <summary>仮の値を今の時刻に重ねた演出。仮の値がなければ、編集中の演出をそのまま返す。</summary>
-    private DccTimelineDocument TimelineWith(Dictionary<(string Role,string Item),double[]> Drafts){
+    private DccTimelineDocument TimelineWith(Dictionary<(string Role,string Item),double[]> Drafts,string Scene){
         if(Drafts.Count==0){return this.Timeline;}
         var Copy=DccTimelineDocument.ReadJson(this.Timeline.ToJson());
-        foreach(var ((Role,Item),Value) in Drafts){DccTimelineRoles.SetKey(Copy,Role,Item,this.TimelineTick,Value);}
+        var Player=this.TimelinePlayerIn(Scene);
+        foreach(var ((Role,Item),Value) in Drafts){DccTimelineRoles.PutKey(Copy,Role,Item,this.TimelineTick,Value,Player,Scene);}
         return Copy;
     }
 }

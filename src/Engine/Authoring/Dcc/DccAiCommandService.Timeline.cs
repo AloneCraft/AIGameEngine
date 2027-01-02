@@ -55,6 +55,7 @@ public static partial class DccAiCommandService{
         Document.Rename(Path.GetFileName(Opened)[..^DccTimelineDocument.Suffix.Length]);
         var Outside=0;
         if(LengthTicks>0){Outside=DccTimelineEdits.SetLength(Document,LengthTicks);}
+        DccTimelineCast.Renew(Document,SceneText:null,PlayerId:null);
         var Saved=DccAssetBridge.SaveTimelineAsset(GameDir,Document);
         var (Scene,Notes)=PlaceTimeline(Workspace,GameName,GameDir,Document,Saved,PlaceInScene,ScenePath,OpenScene);
         if(Outside>0){Notes=[..Notes,$"長さの外にある {Outside} 個は、残してありますが流れません"];}

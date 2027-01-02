@@ -115,6 +115,11 @@ public static class DccTimelineRuntime{
         }
         WriteNotifies(Sequence,Tracks,Targets);
         var Root=new JsonObject{["length"]=Seconds(Sequence.LengthTicks),["tracks"]=Tracks};
+        var Turned=new JsonArray();
+        foreach(var Role in Document.Roles){
+            if(Role.Turn is {} Turn){Turned.Add((JsonNode)new JsonObject{["name"]=Role.Name,["turn"]=new JsonArray([..Turn.Select(static Angle=>(JsonNode)JsonValue.Create(Number(Angle/360.0)))])});}
+        }
+        if(Turned.Count>0){Root["roles"]=Turned;}
         return new(Root.ToJsonString(new JsonSerializerOptions{WriteIndented=true,Encoder=System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping})+"\n",
             [..Targets.Distinct(StringComparer.Ordinal)],Cameras,Skipped);
     }

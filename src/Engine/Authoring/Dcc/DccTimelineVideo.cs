@@ -28,8 +28,9 @@ public static class DccTimelineVideo{
 
     /// <param name="Render">そのコマの絵（RGBA、上の行から）を描く。描けなければ例外にする。</param>
     /// <param name="Progress">書き終えた枚数。</param>
+    /// <param name="PlayerId">役の相手を読む、置いた演出。</param>
     public static DccWrittenVideoResult Write(DccTimelineDocument Document,string SceneText,string GameDirectory,string OutputDirectory,int Fps,
-        Func<DccTimelineFrame,byte[]> Render,Action<int>? Progress=null,CancellationToken Stop=default,string Language="ja",string Ffmpeg="ffmpeg"){
+        Func<DccTimelineFrame,byte[]> Render,Action<int>? Progress=null,CancellationToken Stop=default,string Language="ja",string Ffmpeg="ffmpeg",string? PlayerId=null){
         ArgumentNullException.ThrowIfNull(Document);
         ArgumentNullException.ThrowIfNull(Render);
         ArgumentException.ThrowIfNullOrWhiteSpace(OutputDirectory);
@@ -55,7 +56,7 @@ public static class DccTimelineVideo{
             for(var Index=0;Index<Count;Index++){
                 Stop.ThrowIfCancellationRequested();
                 var Tick=(long)Math.Round(Index*(double)DccTimelineDocument.TickRate/Fps);
-                var Moment=DccTimelineMoment.At(SceneText,Document.Sequence,Sequence,Cues,Tick);
+                var Moment=DccTimelineMoment.At(SceneText,Document.Sequence,Sequence,Cues,Tick,PlayerId);
                 var (Name,Camera)=(Moment.CameraName,Moment.Camera);
                 if(Name!=null&&Camera==null){throw new InvalidOperationException($"カットのカメラ「{Name}」がシーンにありません。先に「保存して置く」を押すか、シーンにカメラを置いてください。");}
                 var Text=DccTimelineMoment.WithWeather(Moment.SceneText,Moment.Values);

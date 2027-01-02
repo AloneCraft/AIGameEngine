@@ -1,0 +1,152 @@
+{
+  "feature": "dcc.sequencer-cast",
+  "purpose": "演出の役を、置いた演出ごとに別の物へ割り当てる。同じ時間割を何か所にも置けて、場所や向きの違う物も、始まった時の姿から動かせる。古い置き方と古いファイルは、動きを変えずに読み替える",
+  "outOfScope": [
+    "条件で探す役と、ゲームから渡す役",
+    "自作の部品の値のキー",
+    "手で書いた時間割（.sequence.json）を、編集できる形へ直すこと",
+    "ほかのシーンに置いてある演出の、役の書き足し",
+    "ブラウザー版のシーケンサー"
+  ],
+  "invariants": [
+    "役の子がない置き方は、同じ目印の物がいっしょに動く。前と変わらない",
+    "読み替えの前と後で、どの時刻の、どの物の姿も変わらない",
+    "相手を替えても、時間割のキーと、ほかの演出の相手は変わらない",
+    "始まった時の姿からなら、0 秒の姿は、その物の初めの姿とぴったり同じになる",
+    "始まりの姿は、初めから流し始めたときだけ覚え直す。くり返し、時刻の飛ばし、保存と復元では変わらない",
+    "編集の下見と、ゲームの動きが同じになる"
+  ],
+  "oracle": [
+    "1/4 回転した扉が、右へ 1 m の代わりに -F へ 1 m 動くという手計算",
+    "同じ置き方のシーンを、編集の下見と、生成したループの両方で動かして比べる",
+    "読み替えの前と後のシーンを、4 つの時刻で物ごとに比べる",
+    "Studio の画面を、マウスの入力と部品の操作で使い、行、シーン、ファイルの中身を読む"
+  ],
+  "needsAuthor": [],
+  "documents": [
+    "Document/シーケンサー/lv1.md",
+    "Document/シーケンサー/編集状態と評価/lv2.md",
+    "Document/シーケンサー/選択と入力/lv2.md",
+    "Document/DCC統合/使い方/lv2.md",
+    "Document/ゲーム中の機能/lv1.md"
+  ],
+  "sources": [
+    "src/Engine/Runtime.Core/Behaviour/Sequence.cs",
+    "src/Engine/Runtime.Core/Behaviour/SequenceAsset.cs",
+    "src/Engine/Runtime.Core/Behaviour/SequenceRole.cs",
+    "src/Engine/Authoring/SceneEditing.Sequence.cs",
+    "src/Engine/Authoring/SceneEditing.SequenceRoles.cs",
+    "src/Engine/Authoring/Dcc/DccTimelineCast.cs",
+    "src/Engine/Authoring/Dcc/DccTimelineRoles.cs",
+    "src/Engine/Authoring/Dcc/DccTimelineScene.cs",
+    "src/Engine/Authoring/Dcc/DccTimelineRuntime.cs",
+    "Studio.Desktop/StudioPage.Dcc.Timeline.Cast.cs",
+    "Studio.Desktop/StudioPage.Dcc.Timeline.Roles.cs",
+    "Studio.Desktop/StudioPage.Dcc.Timeline.Draft.cs"
+  ],
+  "frozen": [
+    "tests/Engine.Tests/Ecs/SequenceRoleSpec.cs",
+    "tests/Engine.Tests/Authoring/DccTimelineCastSpec.cs",
+    "Studio.Desktop/Probe/SequencerCastProbe.cs"
+  ],
+  "checks": [
+    {
+      "id": "build-tests",
+      "stage": 1,
+      "purpose": "割り当ての試験のビルドが通る",
+      "run": [
+        "dotnet",
+        "build",
+        "tests/Engine.Tests/Engine.Tests.csproj",
+        "--nologo",
+        "-m:4",
+        "-nodeReuse:false"
+      ],
+      "timeoutSeconds": 900
+    },
+    {
+      "id": "build-studio",
+      "stage": 1,
+      "purpose": "Studio と、画面を操作する検査のビルドが通る",
+      "run": [
+        "dotnet",
+        "build",
+        "Studio.Desktop/Probe/StudioDesktopProbe.csproj",
+        "-p:StudioSkipMcp=true",
+        "--nologo",
+        "-m:4",
+        "-nodeReuse:false"
+      ],
+      "timeoutSeconds": 900
+    },
+    {
+      "id": "runtime",
+      "stage": 2,
+      "purpose": "生成したループで、置いた演出ごとの相手が、始まりの姿から動く",
+      "needs": [
+        "build-tests"
+      ],
+      "run": [
+        "dotnet",
+        "test",
+        "tests/Engine.Tests/Engine.Tests.csproj",
+        "--no-build",
+        "--nologo",
+        "--filter",
+        "FullyQualifiedName~SequenceRoleSpec",
+        "--logger",
+        "trx;LogFileName={trx}"
+      ],
+      "timeoutSeconds": 300,
+      "minTests": 11,
+      "startsFailing": true
+    },
+    {
+      "id": "cast",
+      "stage": 2,
+      "purpose": "役の相手を決める、替える、外す、保存で読み替える、相手を見ながらキーにする",
+      "needs": [
+        "build-tests"
+      ],
+      "run": [
+        "dotnet",
+        "test",
+        "tests/Engine.Tests/Engine.Tests.csproj",
+        "--no-build",
+        "--nologo",
+        "--filter",
+        "FullyQualifiedName~DccTimelineCastSpec",
+        "--logger",
+        "trx;LogFileName={trx}"
+      ],
+      "timeoutSeconds": 300,
+      "minTests": 8,
+      "startsFailing": true
+    },
+    {
+      "id": "screen",
+      "stage": 2,
+      "purpose": "Studio の画面で、演出を複製し、別の扉を役の行へ落とし、キーにし、保存し、元の演出へ戻る",
+      "needs": [
+        "build-studio"
+      ],
+      "run": [
+        "dotnet",
+        "Studio.Desktop/Probe/bin/Debug/net10.0-desktop/StudioDesktopProbe.dll",
+        "--sequencer-cast={measure}"
+      ],
+      "timeoutSeconds": 600,
+      "startsFailing": true,
+      "expect": [
+        {
+          "measure": "passed",
+          "value": 7
+        },
+        {
+          "measure": "failed",
+          "value": 0
+        }
+      ]
+    }
+  ]
+}

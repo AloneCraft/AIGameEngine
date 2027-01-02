@@ -30,9 +30,10 @@ public sealed partial class StudioPage{
         List<string> Problems=[..Runtime.Skipped,..Audio.Problems];
         DccTimelineMoment.FeelCues(this.TimelineSequence,this.CurrentGameDirectory(),Problems);
         if(this.ReadOpenScene() is {} Scene){
-            var Known=DccTimelineScene.Targets(Scene);
+            var Player=this.TimelinePlayerIn(Scene);
+            var Known=DccTimelineScene.Targets(Scene,Player);
             foreach(var Name in Runtime.Targets.Except(Runtime.Cameras)){
-                if(DccTimelineScene.PlaceOf(Scene,Name)==null){Problems.Add(T($"「{Name}」がシーンにありません",$"“{Name}” is not in the scene",$"«{Name}» no está en la escena",$"场景中没有“{Name}”",$"‘{Name}’이(가) 씬에 없습니다"));}
+                if(DccTimelineScene.PlaceOf(Scene,Name,Player)==null){Problems.Add(T($"「{Name}」の相手がシーンにいないため、動きません",$"“{Name}” has no actor in the scene, so it will not move",$"«{Name}» no tiene actor en la escena y no se moverá",$"场景中没有“{Name}”的对象，不会移动",$"‘{Name}’의 상대가 씬에 없어 움직이지 않습니다"));}
             }
             foreach(var Name in Runtime.Cameras){
                 if(!Known.Any(Target=>Target.IsCamera&&Target.Name==Name)){Problems.Add(T($"カメラ「{Name}」はまだシーンにありません。「保存して置く」で置きます",$"Camera “{Name}” is not in the scene yet. “Save & place” will add it",$"La cámara «{Name}» aún no está en la escena. Se colocará con «Guardar y colocar»",$"相机“{Name}”还不在场景中。用“保存并放置”放入",$"카메라 ‘{Name}’은(는) 아직 씬에 없습니다. ‘저장 후 배치’로 놓습니다"));}
@@ -66,7 +67,7 @@ public sealed partial class StudioPage{
             if(!OperatingSystem.IsWindows()){throw new PlatformNotSupportedException(T("動画の書き出しは、Windows 版の Studio で使えます。","Video export is available in the Windows version of Studio.","La exportación de vídeo está disponible en Studio para Windows.","视频导出可在 Windows 版 Studio 中使用。","영상 내보내기는 Windows판 Studio에서 쓸 수 있습니다."));}
             if(this.Timeline.IsEmpty){throw new InvalidOperationException(T("まだ何も入っていません。キー、カット、合図、音のどれかを足してください。","Nothing has been added yet. Add a key, cut, signal or sound.","Aún no hay nada. Añada una clave, corte, señal o sonido.","还没有任何内容。请添加关键帧、剪辑、信号或声音。","아직 아무것도 없습니다. 키, 컷, 신호, 소리 중 하나를 추가하세요."));}
             var (Game,Scene,Document)=(this.Game!,this.RequireOpenScene(),DccTimelineDocument.ReadJson(this.Timeline.ToJson()));
-            var ScenePath=this.Current?.Path;
+            var (ScenePath,Player)=(this.Current?.Path,this.TimelinePlayerIn(Scene));
             if(ScenePath==null||!IsScenePath(ScenePath)){ScenePath=this.OpenScenePath!;}
             var Directory=this.CurrentGameDirectory();
             var (Position,Rotation)=this.NavigationPreview.ViewPose;
@@ -79,7 +80,7 @@ public sealed partial class StudioPage{
             var Written=await Task.Run(()=>{
                 using var Renderer=new TimelineFrameRenderer(ViewHost,new(Version,SceneName(Scene)),Text=>SceneComposition.Expand(Text,Directory),Usual,Stop.Token);
                 return DccTimelineVideo.Write(Document,Scene,Directory,Output,VideoFps,Renderer.Render,
-                    Done=>this.DispatcherQueue.TryEnqueue(()=>{if(this.VideoStop==Stop){this.TimelineSummary.Text=T($"動画を描いています… {Done} / {Count} 枚",$"Rendering video… {Done} / {Count} frames",$"Renderizando vídeo… {Done} / {Count}",$"正在渲染视频… {Done} / {Count} 帧",$"영상 그리는 중… {Done} / {Count}장");}}),Stop.Token);
+                    Done=>this.DispatcherQueue.TryEnqueue(()=>{if(this.VideoStop==Stop){this.TimelineSummary.Text=T($"動画を描いています… {Done} / {Count} 枚",$"Rendering video… {Done} / {Count} frames",$"Renderizando vídeo… {Done} / {Count}",$"正在渲染视频… {Done} / {Count} 帧",$"영상 그리는 중… {Done} / {Count}장");}}),Stop.Token,PlayerId:Player);
             });
             this.VideoStop=null;
             var Mp4=T("MP4 も作りました","MP4 also created","También se creó el MP4","同时生成了 MP4","MP4도 만들었습니다");

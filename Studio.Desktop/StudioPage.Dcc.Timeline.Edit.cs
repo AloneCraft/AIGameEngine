@@ -14,8 +14,10 @@ public sealed partial class StudioPage{
     // ---- 足す ----
 
     private void AddTimelineKey(object Sender,RoutedEventArgs Args)=>this.Command(Sender,()=>{
-        var Scene=this.ShownSceneText()??this.RequireOpenScene();
-        var Targets=DccTimelineScene.Targets(Scene);
+        var Start=this.RequireOpenScene();
+        var Scene=this.ShownSceneText()??Start;
+        var Player=this.TimelinePlayerIn(Start);
+        var Targets=DccTimelineScene.Targets(Scene,Player);
         if(Targets.Count==0){throw new InvalidOperationException(T("シーンに、動かせる物がありません。","The scene has nothing that can be animated.","La escena no tiene nada que animar.","场景中没有可以移动的对象。","씬에 움직일 수 있는 대상이 없습니다."));}
         var Panel=new StackPanel{Spacing=UiScale.Gap,MinWidth=UiScale.Size(240)};
         var Popup=Ui.Flyout(Panel);
@@ -31,7 +33,7 @@ public sealed partial class StudioPage{
             if(TargetBox.SelectedIndex<0||ItemBox.SelectedIndex<0){return;}
             Value=null;
             if(Item() is {} Chosen){
-                Value=DccTimelineScene.ReadValue(Scene,Targets[TargetBox.SelectedIndex].Name,Chosen.Id);
+                Value=DccTimelineScene.ReadValue(Scene,Targets[TargetBox.SelectedIndex].Name,Chosen.Id,Player);
                 Now.Text=T($"{SecondsText(this.TimelineTick)} に、今の値 {string.Join(" / ",(Value??[]).Select(static Number=>Number.ToString("0.###",System.Globalization.CultureInfo.InvariantCulture)))} {Chosen.Unit}を入れます。",$"At {SecondsText(this.TimelineTick)}, sets the current value {string.Join(" / ",(Value??[]).Select(static Number=>Number.ToString("0.###",System.Globalization.CultureInfo.InvariantCulture)))} {Chosen.Unit}.",$"En {SecondsText(this.TimelineTick)} se pone el valor actual {string.Join(" / ",(Value??[]).Select(static Number=>Number.ToString("0.###",System.Globalization.CultureInfo.InvariantCulture)))} {Chosen.Unit}.",$"在 {SecondsText(this.TimelineTick)} 写入当前值 {string.Join(" / ",(Value??[]).Select(static Number=>Number.ToString("0.###",System.Globalization.CultureInfo.InvariantCulture)))} {Chosen.Unit}。",$"{SecondsText(this.TimelineTick)}에 현재 값 {string.Join(" / ",(Value??[]).Select(static Number=>Number.ToString("0.###",System.Globalization.CultureInfo.InvariantCulture)))} {Chosen.Unit}을(를) 넣습니다.");
             }else{
                 Now.Text=T($"{SecondsText(this.TimelineTick)} から、今シーンで選んである「{Clip}」を流します。",$"Plays \"{Clip}\", currently selected in the scene, from {SecondsText(this.TimelineTick)}.",$"Reproduce \"{Clip}\", elegida en la escena, desde {SecondsText(this.TimelineTick)}.",$"从 {SecondsText(this.TimelineTick)} 开始播放场景中当前选择的“{Clip}”。",$"{SecondsText(this.TimelineTick)}부터 씬에서 선택한 \"{Clip}\"을(를) 재생합니다.");
@@ -42,7 +44,7 @@ public sealed partial class StudioPage{
             ItemBox.Items.Clear();
             var Target=Targets[TargetBox.SelectedIndex];
             foreach(var Entry in Target.Items){ItemBox.Items.Add(Entry.Label);}
-            Clip=DccTimelineScene.ReadClip(Scene,Target.Name);
+            Clip=DccTimelineScene.ReadClip(Scene,Target.Name,Player);
             if(Clip!=null){ItemBox.Items.Add(ClipLabel);}
             ItemBox.SelectedIndex=Math.Max(0,ItemBox.Items.IndexOf(this.LastKeyItem));
         }
@@ -53,7 +55,7 @@ public sealed partial class StudioPage{
                 var Name=Targets[TargetBox.SelectedIndex].Name;
                 (this.LastKeyTarget,this.LastKeyItem)=(Name,(string)ItemBox.SelectedItem);
                 if(Item() is {} Chosen){
-                    var (Track,Key)=DccTimelineScene.SetKey(this.Timeline,Name,Chosen.Id,this.TimelineTick,Value??throw new InvalidOperationException(T("今の値を読めません。","Cannot read the current value.","No se puede leer el valor actual.","无法读取当前值。","현재 값을 읽을 수 없습니다.")));
+                    var (Track,Key)=DccTimelineRoles.KeyNow(this.Timeline,Scene,Name,Chosen.Id,this.TimelineTick,Player,Start);
                     this.TimelineSelection=new(TimelineItemKind.Key,Track,Key);
                 }else{
                     if(string.IsNullOrEmpty(Clip)){throw new InvalidOperationException(T("シーンで、この物の動きを選んでから登録してください。","Select this object's animation in the scene before keying.","Elige la animación de este objeto en la escena antes de registrar.","请先在场景中为此对象选择动画，再记录。","씬에서 이 대상의 애니메이션을 선택한 뒤 등록하세요."));}
@@ -74,8 +76,9 @@ public sealed partial class StudioPage{
 
     private void AddTimelineCameraCut(object Sender,RoutedEventArgs Args)=>this.Command(Sender,()=>{
         var Scene=this.ReadOpenScene();
+        var Player=this.TimelinePlayerIn(Scene);
         List<string> Cameras=[];
-        if(Scene!=null){Cameras=[..DccTimelineScene.Targets(Scene).Where(static Target=>Target.IsCamera).Select(static Target=>Target.Name)];}
+        if(Scene!=null){Cameras=[..DccTimelineScene.Targets(Scene,Player).Where(static Target=>Target.IsCamera).Select(static Target=>Target.Name)];}
         Cameras=[..Cameras.Concat(this.Timeline.CameraCuts.Select(static Cut=>Cut.CameraName)).Distinct(StringComparer.Ordinal)];
         var Panel=new StackPanel{Spacing=UiScale.Gap,MinWidth=UiScale.Size(240)};
         var Popup=Ui.Flyout(Panel);
@@ -89,7 +92,7 @@ public sealed partial class StudioPage{
         CameraBox.SelectionChanged+=(_,_)=>{
             var Known=CameraBox.SelectedIndex<Cameras.Count;
             NameBox.IsEnabled=!Known;
-            if(Known&&Scene!=null&&DccTimelineScene.ReadValue(Scene,Cameras[CameraBox.SelectedIndex],"Fov") is [var Degrees]){Fov.Value=Math.Round(Degrees,2);}
+            if(Known&&Scene!=null&&DccTimelineScene.ReadValue(Scene,Cameras[CameraBox.SelectedIndex],"Fov",Player) is [var Degrees]){Fov.Value=Math.Round(Degrees,2);}
         };
         CameraBox.SelectedIndex=Cameras.Count;
         Panel.Children.Add(Ui.PrimaryButton("video",T("この時刻から入れる","Insert from here","Insertar desde aquí","从此时刻插入","이 시각부터 넣기"),()=>{

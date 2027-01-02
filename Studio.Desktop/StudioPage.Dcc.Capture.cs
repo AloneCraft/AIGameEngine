@@ -16,6 +16,7 @@ internal sealed partial class DccCapturePane:UserControl{
     private readonly Func<string?> SceneText;
     private readonly Func<DccTimelineDocument> Timeline;
     private readonly Func<long> Now;
+    private readonly Func<string?,string?> Player;
     private readonly Action<string,string> TimelineChanged;
     private readonly Action<string> Notify;
     private readonly Action FilesChanged;
@@ -44,11 +45,12 @@ internal sealed partial class DccCapturePane:UserControl{
     /// <param name="TimelineChanged">演出に入れた後に呼ぶ。履歴の名前と、画面に出す文を渡す。</param>
     /// <param name="FilesChanged">ゲームのフォルダーに保存した後に呼ぶ。</param>
     /// <param name="ReplaceTimeline">会話から作った演出で、今の演出を置き換える。</param>
-    internal DccCapturePane(Func<string> GameDirectory,Func<string?> SceneText,Func<DccTimelineDocument> Timeline,Func<long> Now,Action<string,string> TimelineChanged,Action<DccDialogueCutsceneResult> ReplaceTimeline,Action<string> Notify,Action FilesChanged){
+    internal DccCapturePane(Func<string> GameDirectory,Func<string?> SceneText,Func<DccTimelineDocument> Timeline,Func<long> Now,Func<string?,string?> Player,Action<string,string> TimelineChanged,Action<DccDialogueCutsceneResult> ReplaceTimeline,Action<string> Notify,Action FilesChanged){
         this.GameDirectory=GameDirectory;
         this.SceneText=SceneText;
         this.Timeline=Timeline;
         this.Now=Now;
+        this.Player=Player;
         this.TimelineChanged=TimelineChanged;
         this.ReplaceTimeline=ReplaceTimeline;
         this.Notify=Notify;
@@ -100,7 +102,7 @@ internal sealed partial class DccCapturePane:UserControl{
         this.TargetBox.Items.Clear();
         if(this.SceneText() is {} Scene){
             DccRecipeBar.Attempt(this.Say,()=>{
-                foreach(var Target in DccTimelineScene.Targets(Scene)){
+                foreach(var Target in DccTimelineScene.Targets(Scene,this.Player(Scene))){
                     if(Target.Items.Any(static Item=>Item.Id=="Position")){this.TargetBox.Items.Add(Target.Name);}
                 }
             });
@@ -307,7 +309,8 @@ internal sealed partial class DccCapturePane:UserControl{
     private void ShowChoices(){
         var Scene=this.SceneText();
         var Target=this.TargetBox.SelectedItem as string;
-        bool Has(string Name)=>Scene!=null&&Target!=null&&DccTimelineScene.PlaceOf(Scene,Target+"/"+Name)!=null;
+        var Player=this.Player(Scene);
+        bool Has(string Name)=>Scene!=null&&Target!=null&&DccTimelineScene.PlaceOf(Scene,Target+"/"+Name,Player)!=null;
         var Body=this.Captured is {HasBody:true};
         Offer(this.BodyCheck,Body,T("取り込んだ演技に、体の動きがありません。","The imported performance has no body motion.","La actuación importada no tiene movimiento corporal.","导入的表演没有身体动作。","가져온 연기에 몸 움직임이 없습니다."));
         Offer(this.FeetCheck,Body&&Has("左足")&&Has("右足"),T("体の動きと、動かす物の子に「左足」と「右足」という名前の物が要ります。","Body motion requires children of the object named \"左足\" and \"右足\".","El movimiento corporal requiere hijos del objeto llamados «左足» y «右足».","身体动作需要对象下有名为“左足”和“右足”的子对象。","몸 움직임에는 대상의 자식에 \"左足\"와 \"右足\"라는 이름의 물체가 필요합니다."));
@@ -342,7 +345,7 @@ internal sealed partial class DccCapturePane:UserControl{
         var Voice=this.VoiceCheck.IsChecked==true;
         // 声はファイルから鳴らすので、まだ書いていなければ先に演技ごと保存する。
         if(Voice&&Performance.VoiceWavPath.Length==0&&!this.SavePerformance()){return;}
-        var (Base,Turn)=DccTimelineScene.PlaceOf(Scene,Target)??throw new InvalidOperationException(T($"「{Target}」がシーンにありません。",$"\"{Target}\" is not in the scene.",$"«{Target}» no está en la escena.",$"场景中没有“{Target}”。",$"\"{Target}\"이(가) 씬에 없습니다."));
+        var (Base,Turn)=DccTimelineScene.PlaceOf(Scene,Target,this.Player(Scene))??throw new InvalidOperationException(T($"「{Target}」がシーンにありません。",$"\"{Target}\" is not in the scene.",$"«{Target}» no está en la escena.",$"场景中没有“{Target}”。",$"\"{Target}\"이(가) 씬에 없습니다."));
         var Placement=new DccPerformancePlacement(Target,this.Now(),Base,Turn,this.BodyCheck.IsChecked==true,this.FeetCheck.IsChecked==true,this.FaceCheck.IsChecked==true,Voice);
         var Existing=DccPerformanceTimeline.Existing(this.Timeline(),Performance,Placement);
         void Apply(){

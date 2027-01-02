@@ -1,0 +1,23 @@
+{
+  "utc": "2027-01-02T02:51:08Z",
+  "sourceFingerprint": "5e5470de656ce4f4f53eebbc715c0e83af11432cc4602e4710b373db8dbcca74",
+  "freezeFingerprint": "dad1b28ebccc2de5c4a89f69fa08de68a7e19913d9afcc52a53de1814b1dc272",
+  "checks": [
+    "build-tests",
+    "build-studio",
+    "runtime",
+    "cast",
+    "screen"
+  ],
+  "mutants": [
+    "everyone-moves",
+    "start-every-loop",
+    "far-actor",
+    "forget-turn",
+    "no-renew",
+    "raw-key",
+    "drop-makes-role",
+    "wrong-player",
+    "lost-cast"
+  ]
+}

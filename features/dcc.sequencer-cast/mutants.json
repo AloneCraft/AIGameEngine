@@ -1,0 +1,93 @@
+[
+  {
+    "id": "everyone-moves",
+    "breaks": "相手を決めても、同じ目印の物が全部動く",
+    "file": "src/Engine/Runtime.Core/Behaviour/SequenceCast.cs",
+    "find": "if(!this.Actors.TryGetValue((this.Player,Node),out var Actor)){",
+    "replace": "if(!this.Actors.TryGetValue((this.Player,Node),out var Actor)||Actor.Entity!=default){",
+    "caughtBy": [
+      "runtime"
+    ]
+  },
+  {
+    "id": "start-every-loop",
+    "breaks": "くり返すたびに、折り返す前の姿を始まりの姿として覚え直し、ずれていく",
+    "file": "src/Engine/Runtime.Core/Behaviour/Sequence.cs",
+    "find": "Runtime.Began=Sequence.Playing&&!Ran&&Sequence.Time.IsZero;",
+    "replace": "Runtime.Began=Sequence.Playing&&(!Ran&&Sequence.Time.IsZero||Sequence.Time+Sequence.Speed/LogicalScalar.FromInt64(State.FixedTickRate)>=Asset.Length);",
+    "caughtBy": [
+      "runtime"
+    ]
+  },
+  {
+    "id": "far-actor",
+    "breaks": "同じ目印の物のうち、遠い枝の物を選ぶ",
+    "file": "src/Engine/Runtime.Core/Behaviour/SequenceCast.cs",
+    "find": "(Steps>Search.Steps||",
+    "replace": "(Steps<Search.Steps||",
+    "caughtBy": [
+      "runtime"
+    ]
+  },
+  {
+    "id": "forget-turn",
+    "breaks": "手本の向きを覚えず、向きの違う物が別の方へ動く",
+    "file": "src/Engine/Authoring/Dcc/DccTimelineCast.cs",
+    "find": "if(Role.Turn!=null||SceneText==null||",
+    "replace": "if(Role.Turn==null||SceneText==null||",
+    "caughtBy": [
+      "cast"
+    ]
+  },
+  {
+    "id": "no-renew",
+    "breaks": "古い置き方のシーンに、役の相手を書き足さない",
+    "file": "src/Engine/Authoring/SceneEditing.SequenceRoles.cs",
+    "find": "            WriteRole(Player,Name,MarkActor(Root,Player,Node,Name));\n            Added=true;",
+    "replace": "            Added=true;",
+    "caughtBy": [
+      "cast"
+    ]
+  },
+  {
+    "id": "raw-key",
+    "breaks": "見えている姿を直さずに、そのままキーにする",
+    "file": "src/Engine/Authoring/Dcc/DccTimelineRoles.cs",
+    "find": "        return ToModel(Document,Role,Item,Start,Value);",
+    "replace": "        return Value;",
+    "caughtBy": [
+      "cast",
+      "screen"
+    ]
+  },
+  {
+    "id": "drop-makes-role",
+    "breaks": "役の行に落としても、新しい役になる",
+    "file": "Studio.Desktop/StudioPage.Dcc.Timeline.Cast.cs",
+    "find": "this.Command(Sender,()=>this.RecastRole(Role,Entry.Id));",
+    "replace": "this.Command(Sender,()=>this.PutInTimeline(Entry.Id));",
+    "caughtBy": [
+      "screen"
+    ]
+  },
+  {
+    "id": "wrong-player",
+    "breaks": "複製した演出を選んでも、元の演出の役を出す",
+    "file": "Studio.Desktop/StudioPage.Dcc.Timeline.Cast.cs",
+    "find": "SceneEditing.SequencePlayerOf(Scene,Asset,this.ChosenPlayer);",
+    "replace": "SceneEditing.SequencePlayerOf(Scene,Asset);",
+    "caughtBy": [
+      "screen"
+    ]
+  },
+  {
+    "id": "lost-cast",
+    "breaks": "別の名前で保存すると、替えた相手が元に戻る",
+    "file": "src/Engine/Authoring/SceneEditing.Sequence.cs",
+    "find": "        foreach(var Role in RolesOf(Root,Source)){WriteRole(Player,Role.Role,Role.Target,Role.FromStart);}\n",
+    "replace": "",
+    "caughtBy": [
+      "cast"
+    ]
+  }
+]

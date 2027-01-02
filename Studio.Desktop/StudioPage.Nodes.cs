@@ -38,6 +38,7 @@ public sealed partial class StudioPage{
             Depths[Entry.Id]=Depth;
             this.NodeRows.Add(this.BuildNodeRow(Entry,Depth,UiNameRow.NodeIcon(Types[Entry.Id],Parents.Contains(Entry.Id)),UiNameRow.NodeType(Types[Entry.Id],Parents.Contains(Entry.Id)),Parents.Contains(Entry.Id)));
         }
+        this.ShowRoleActors(Doc.Text);
         this.HiddenIds.RemoveWhere(Id=>!Depths.ContainsKey(Id));
         this.SizeNodeHead();
         this.ShowHiddenNodes();
@@ -310,6 +311,7 @@ public sealed partial class StudioPage{
             Node.Entry=Node.Entry with{Name=Name};
             Node.Row.Tag=Node.Entry;
             Node.Label.Text=Name;
+            this.ShowRoleActors(this.Code.Text);
             AutomationProperties.SetName(Node.Row,Name);
             this.EntityTitle.Text=Name;
             this.ShowUnsaved();

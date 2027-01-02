@@ -47,6 +47,7 @@ public sealed partial class StudioPage{
         if(this.PlacingTimeline||Again||SceneEditing.SequenceAssetOf(this.Code.Text,Id) is not {} Asset){return;}
         if(string.Equals(Asset,this.OpenTimelineAsset,StringComparison.OrdinalIgnoreCase)){
             this.ShowTimelineBeside();
+            this.SwitchTimelinePlayer(Id);
             return;
         }
         if(!Asset.EndsWith(DccTimelineDocument.RuntimeSuffix,StringComparison.OrdinalIgnoreCase)){
@@ -64,6 +65,9 @@ public sealed partial class StudioPage{
         this.LeaveTimeline(Anchor,()=>{
             this.OpenTimeline(File.ReadAllText(Edited));
             this.Dcc.TimelineBar!.ShowOpened(Name);
+            this.ChosenPlayer=Id;
+            this.RefreshTimelineView();
+            this.ShowTimelineInScene();
             this.ShowUnsaved();
             this.ShowTimelineBeside();
             this.Status.Text=T($"「{Name}」を開きました。",$"Opened \"{Name}\".",$"«{Name}» abierta.",$"已打开“{Name}”。",$"\"{Name}\"을(를) 열었습니다.");
