@@ -30,15 +30,15 @@ public static class DccBossScene{
         // シーンの一番外の物を動かしてあっても、世界で見た場所を合わせる。
         if(Root!=null&&Matrix4x4.Invert(ScenePreviewGeometry.WorldOf(ScenePreviewGeometry.ComponentsOf(Root),Matrix4x4.Identity),out var ToLocal)){Spot=Vector3.Transform(Spot,ToLocal);}
         static decimal Round(float Value)=>Math.Round((decimal)Value,3);
-        return SceneEditing.PlaceNode(Doc,new("ボス "+Recipe.Name,[
+        return SceneEditing.PlaceNode(Doc,new(ToolNames.Boss.With(Recipe.Name),[
                 SceneEditing.TransformComponent(Round(Spot.X),Round(Spot.Y),Round(Spot.Z)),
                 SceneEditing.GeneratedComponent("AIGameEngine.Runtime.Character.CharacterMotion",new(){["CapsuleRadius"]=(decimal)Radius,["CapsuleHalfHeight"]=(decimal)Half,["FaceMovement"]=false}),
                 SceneEditing.GeneratedComponent("AIGameEngine.Runtime.Character.CharacterMotionState",new()),
                 SceneEditing.GeneratedComponent("AIGameEngine.Runtime.Character.MoveIntent",new()),
                 SceneEditing.GeneratedComponent(ComponentType,new(){["Pattern"]=Recipe.Name,["ShowMarks"]=true})
             ],[
-                Part("体","Capsule",0,0,1,1.2m,1),
-                Part("正面","Box",0.6m,0.45m,0.5m,0.15m,0.3m)
+                Part(ToolNames.Body.Text,"Capsule",0,0,1,1.2m,1),
+                Part(ToolNames.Front.Text,"Box",0.6m,0.45m,0.5m,0.15m,0.3m)
             ]));
     }
 

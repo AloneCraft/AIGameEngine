@@ -5,8 +5,10 @@ namespace AIGameEngine.World.Terrain;
 /// <summary>地形の形。</summary>
 public enum TerrainShape{
     /// <summary>平らな正方形（面 1 つ）。</summary>
+    /// <name ja="平面" en="Planar" es="Plano" zh="平面" ko="평면"/>
     Planar,
     /// <summary>球（立方体の 6 面を球へ写す）。</summary>
+    /// <name ja="球" en="Sphere" es="Esfera" zh="球体" ko="스피어"/>
     Sphere,
 }
 /// <summary>

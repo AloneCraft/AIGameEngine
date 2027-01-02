@@ -49,17 +49,17 @@ public sealed class DccBalanceRecipe{
     public static DccBalanceRecipe CreatePreset(string Preset,string? Name=null){
         var Key=(Preset??"").Trim().ToLowerInvariant();
         return Key switch{
-            "casual" or "easy" or "カジュアル" or "やさしい"=>new DccBalanceRecipe{
+            "casual" or "easy" or "カジュアル" or "やさしい" or "fácil" or "informal" or "休闲" or "简单" or "캐주얼" or "쉬움"=>new DccBalanceRecipe{
                 Name=string.IsNullOrWhiteSpace(Name)?"CasualBalance":Name,
                 Difficulty=DccDifficultyPreset.Casual,
                 EnemyBaseHp=85f,EnemyHpPerLevel=20f,EnemyBaseAttack=14f,EnemyAttackPerLevel=4.0f,RareDropRate=0.28f
             },
-            "hardcore" or "hard" or "ハード" or "難しい"=>new DccBalanceRecipe{
+            "hardcore" or "hard" or "ハード" or "難しい" or "difícil" or "困难" or "硬核" or "하드" or "어려움"=>new DccBalanceRecipe{
                 Name=string.IsNullOrWhiteSpace(Name)?"HardcoreBalance":Name,
                 Difficulty=DccDifficultyPreset.Hardcore,
                 EnemyBaseHp=145f,EnemyHpPerLevel=34f,EnemyBaseAttack=25f,EnemyAttackPerLevel=6.8f,RareDropRate=0.12f
             },
-            "" or "standard" or "normal" or "標準" or "普通"=>new DccBalanceRecipe{
+            "" or "standard" or "normal" or "標準" or "普通" or "estándar" or "标准" or "표준" or "보통"=>new DccBalanceRecipe{
                 Name=string.IsNullOrWhiteSpace(Name)?"StandardBalance":Name,
                 Difficulty=DccDifficultyPreset.Standard
             },

@@ -67,17 +67,17 @@ public sealed class DccFoliageRecipe{
     private static DccFoliageRecipe PresetOf(string? Preset,string? Name){
         var Key=(Preset??"").Trim().ToLowerInvariant();
         return Key switch{
-            "pine" or "松" or "針葉樹"=>new DccFoliageRecipe{
+            "pine" or "松" or "針葉樹" or "pino" or "conífera" or "松树" or "针叶树" or "소나무" or "침엽수"=>new DccFoliageRecipe{
                 Name=string.IsNullOrWhiteSpace(Name)?"AlpinePine":Name,
                 Kind=DccFoliageKind.PineTree,Season=DccSeasonKind.Winter,
                 HeightMeters=5.5f,CanopyRadiusMeters=1.4f,BranchCount=6,WindSpeedMps=4.5f,SpacingMeters=3.5f
             },
-            "sakura" or "cherry" or "桜"=>new DccFoliageRecipe{
+            "sakura" or "cherry" or "桜" or "cerezo" or "樱花" or "樱树" or "벚꽃" or "벚나무"=>new DccFoliageRecipe{
                 Name=string.IsNullOrWhiteSpace(Name)?"SpringSakura":Name,
                 Kind=DccFoliageKind.SakuraTree,Season=DccSeasonKind.Spring,
                 HeightMeters=4.0f,CanopyRadiusMeters=2.2f,BranchCount=7,WindSpeedMps=2.8f,SpacingMeters=5f
             },
-            "bush" or "草" or "低木"=>new DccFoliageRecipe{
+            "bush" or "草" or "低木" or "arbusto" or "hierba" or "灌木" or "덤불" or "관목"=>new DccFoliageRecipe{
                 Name=string.IsNullOrWhiteSpace(Name)?"MeadowBush":Name,
                 Kind=DccFoliageKind.MeadowBush,Season=DccSeasonKind.Summer,
                 HeightMeters=1.1f,CanopyRadiusMeters=0.9f,BranchCount=5,WindSpeedMps=3.0f,AreaMeters=10f,SpacingMeters=1.6f,TrunkCollision=false

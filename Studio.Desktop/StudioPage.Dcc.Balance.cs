@@ -9,7 +9,7 @@ public sealed partial class StudioPage{
     private DccSavedAssetResult SaveBalanceToAssets(DccBalanceRecipe Recipe){
         var Saved=DccAssetBridge.SaveBalanceAsset(this.CurrentGameDirectory(),Recipe);
         this.RefreshFilesIfOpen();
-        this.RecordDccHistory("Balance","バランスの設定を保存: "+Recipe.Name,"Author",new Dictionary<string,string>{["LastAsset"]=Saved.RelativePath});
+        this.RecordDccHistory("Balance",T("バランスの設定を保存: ","Save balance settings: ","Guardar ajustes de equilibrio: ","保存平衡设置：","밸런스 설정 저장: ")+Recipe.Name,"Author",new Dictionary<string,string>{["LastAsset"]=Saved.RelativePath});
         return Saved;
     }
 
@@ -20,7 +20,7 @@ public sealed partial class StudioPage{
         string[] Files=[..Changes.Select(static Change=>Change.Source[..Change.Source.LastIndexOf('#')]).Distinct()];
         if(this.Game is {} Name&&this.Current is {} Shown&&Files.Contains(Shown.Path,StringComparer.OrdinalIgnoreCase)){this.Display(this.Workspace.Read(Name,Shown.Path));}
         this.RefreshFilesIfOpen();
-        this.RecordDccHistory("Balance",$"ゲームのデータへ書き戻した: {Recipe.Name}（{Changes.Count} か所）","Author",new Dictionary<string,string>{
+        this.RecordDccHistory("Balance",T($"ゲームのデータへ書き戻した: {Recipe.Name}（{Changes.Count} か所）",$"Written back to game data: {Recipe.Name} ({Changes.Count} places)",$"Escrito en los datos del juego: {Recipe.Name} ({Changes.Count} puntos)",$"已写回游戏数据：{Recipe.Name}（{Changes.Count} 处）",$"게임 데이터에 되써 넣음: {Recipe.Name}({Changes.Count}곳)"),"Author",new Dictionary<string,string>{
             ["Changes"]=string.Join("\n",Changes.Select(static Change=>string.Create(CultureInfo.InvariantCulture,$"{Change.Source}: {Change.Before} → {Change.After}")))
         });
         return Changes;
@@ -42,7 +42,7 @@ internal sealed class DccBalanceView:UserControl{
     private readonly StackPanel Proposal=new(){Spacing=UiScale.Gap};
     private readonly StackPanel Side=new(){Spacing=UiScale.Gap};
     private readonly TextBlock Summary=DccPaneParts.Note("");
-    private DccBalanceRecipe Recipe=DccBalanceRecipe.CreatePreset("standard","バランス");
+    private DccBalanceRecipe Recipe=DccBalanceRecipe.CreatePreset("standard",T("バランス","Balance","Equilibrio","平衡","밸런스"));
     private DccBalanceRecipe? Tuned;
     private DccBalanceRecipe? BeforeTune;
     private IReadOnlyList<string> Problems=[];
@@ -52,7 +52,7 @@ internal sealed class DccBalanceView:UserControl{
 
     internal DccBalanceView(Action<string> Notify,Func<string> GameDirectory,DccBalanceActions Actions,IEnumerable<ToggleButton> Tabs){
         (this.Notify,this.GameDirectory,this.Actions)=(Notify,GameDirectory,Actions);
-        this.Bar=new(T("バランスの設定","Balance settings","Ajustes de equilibrio","平衡设置","밸런스 설정"),GameDirectory,DccBalanceRecipe.Folder,DccBalanceRecipe.Suffix,"バランス",Json=>this.Open(DccBalanceRecipe.ReadJson(Json)),this.StartFromGame,Notify);
+        this.Bar=new(T("バランスの設定","Balance settings","Ajustes de equilibrio","平衡设置","밸런스 설정"),GameDirectory,DccBalanceRecipe.Folder,DccBalanceRecipe.Suffix,T("バランス","Balance","Equilibrio","平衡","밸런스"),Json=>this.Open(DccBalanceRecipe.ReadJson(Json)),this.StartFromGame,Notify);
         var Reload=Ui.Button("asset",T("ゲームから読み直す","Reload from game","Releer del juego","从游戏重新读取","게임에서 다시 읽기"));
         Reload.Click+=(_,_)=>DccRecipeBar.Attempt(Notify,()=>{
             if(!this.Edited){this.ReadGame();}
@@ -75,7 +75,7 @@ internal sealed class DccBalanceView:UserControl{
     }
 
     private void StartFromGame(){
-        var Made=DccBalanceRecipe.CreatePreset("standard","バランス");
+        var Made=DccBalanceRecipe.CreatePreset("standard",T("バランス","Balance","Equilibrio","平衡","밸런스"));
         new DccBalanceLink(this.GameDirectory()).Suggest(Made);
         this.Recipe=Made;
         this.ReadGame();

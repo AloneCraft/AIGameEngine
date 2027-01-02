@@ -8,7 +8,7 @@ namespace AIGameEngine.Studio;
 /// <summary>ボスの画面。体力の段階と技の数値を決め、走って避けられるかを確かめる。</summary>
 internal sealed partial class DccNextGenSuitePane{
     private static string[] AttackNames=>[T("剣のなぎ払い","Sword sweep","Barrido de espada","剑横扫","검 휘두르기"),T("弾を輪に撃つ","Ring of bullets","Anillo de balas","环形弹幕","원형 탄막"),T("弾をうずまきに撃つ","Spiral of bullets","Espiral de balas","螺旋弹幕","나선 탄막"),T("レーザーを振る","Laser sweep","Barrido láser","激光扫射","레이저 휘두르기"),T("跳んで落ちる","Leap and slam","Salto y golpe","跳跃砸地","점프 내려찍기")];
-    private DccBossPatternRecipe BossRecipe=DccBossPatternRecipe.CreatePreset("dragon_knight","ボス");
+    private DccBossPatternRecipe BossRecipe=DccBossPatternRecipe.CreatePreset("dragon_knight",T("ボス","Boss","Jefe","首领","보스"));
     private DccBossFairnessReport BossAudit=null!;
     private string BossKept="";
     private int BossPhaseIndex;
@@ -76,7 +76,7 @@ internal sealed partial class DccNextGenSuitePane{
         Fields.Wide(DccPaneParts.Pairs(
             Ui.Button("plus",T("段階を足す","Add phase","Añadir fase","添加阶段","단계 추가"),()=>{
                 Fields.Commit();
-                this.BossRecipe.Phases.Insert(this.BossPhaseIndex+1,new(){Name=$"段階 {this.BossRecipe.Phases.Count+1}",HpThresholdRatio=Phase.HpThresholdRatio*0.5f,SpeedMultiplier=Phase.SpeedMultiplier,Actions=[NewAttack()]});
+                this.BossRecipe.Phases.Insert(this.BossPhaseIndex+1,new(){Name=T($"段階 {this.BossRecipe.Phases.Count+1}",$"Phase {this.BossRecipe.Phases.Count+1}",$"Fase {this.BossRecipe.Phases.Count+1}",$"阶段 {this.BossRecipe.Phases.Count+1}",$"페이즈 {this.BossRecipe.Phases.Count+1}"),HpThresholdRatio=Phase.HpThresholdRatio*0.5f,SpeedMultiplier=Phase.SpeedMultiplier,Actions=[NewAttack()]});
                 (this.BossPhaseIndex,this.BossActionIndex,this.BossTime)=(this.BossPhaseIndex+1,0,0f);
                 this.BossChanged(Rebuild:true);
             }),
@@ -106,7 +106,7 @@ internal sealed partial class DccNextGenSuitePane{
         this.CheckBoss();
     }
 
-    private static DccBossAttackAction NewAttack()=>new(){Name="新しい技",TelegraphSeconds=0.9f,RangeMeters=3f,ProjectileCount=0,ProjectileSpeed=0f};
+    private static DccBossAttackAction NewAttack()=>new(){Name=T("新しい技","New move","Nueva técnica","新招式","새 기술"),TelegraphSeconds=0.9f,RangeMeters=3f,ProjectileCount=0,ProjectileSpeed=0f};
 
     private void BuildBossAttack(DccFieldGrid Fields,DccBossPhase Phase){
         Fields.Wide(Ui.Line("edit",T("技（上から順に出す）","Attacks (used from top)","Ataques (de arriba abajo)","招式（从上到下使出）","기술(위부터 차례로)")));

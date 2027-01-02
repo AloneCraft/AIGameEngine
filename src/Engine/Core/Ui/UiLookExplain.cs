@@ -1,4 +1,5 @@
 using AIGameEngine.Core;
+using static AIGameEngine.Contracts.UiText;
 namespace AIGameEngine.Ui;
 /// <summary>値の出どころ 1 つ。</summary>
 /// <param name="Step">重ねる段。<c>ふだんの値</c>、<c>views</c>、<c>状態の差</c>、<c>時間割</c>、<c>揺れ</c> のどれか。</param>
@@ -50,7 +51,7 @@ public sealed partial class UiLook{
         foreach(var (Key,Rule) in this.Sheet.Rules){
             if(StrengthOf(Key,Target,Active) is not {}Strength){continue;}
             var Written=Key.Selector.ToString();
-            if(Key.Container is {}Outer){Written=Outer+" の inside の "+Written;}
+            if(Key.Container is {}Outer){Written=T(Outer+" の inside の "+Written,Written+" in inside of "+Outer,Written+" en inside de "+Outer,Outer+" 的 inside 中的 "+Written,Outer+"의 inside의 "+Written);}
             var Stage=Step;
             if(Stage is null){
                 Stage=UiExplained.Usual;

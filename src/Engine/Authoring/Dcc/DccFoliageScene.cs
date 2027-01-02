@@ -54,7 +54,7 @@ public static class DccFoliageScene{
         ];
         var HasCollision=Recipe.TrunkCollision&&Model.Collision!=null;
         if(HasCollision){Parts.Add(SceneEditing.GeneratedComponent(ColliderType,new(){["CollisionMeshPath"]=Files.Collision}));}
-        var Placed=SceneEditing.PlaceOrMerge(Doc,Node=>IsSame(Node,Files),new("植物 "+Recipe.Name,Parts,[]),Node=>{
+        var Placed=SceneEditing.PlaceOrMerge(Doc,Node=>IsSame(Node,Files),new(T("植物 ","Foliage ","Vegetación ","植被 ","식생 ")+Recipe.Name,Parts,[]),Node=>{
             if(!HasCollision&&SceneEditing.MembersOf(Node,ColliderType) is {} Old&&(string?)Old["CollisionMeshPath"]==Files.Collision){
                 var All=Node["components"]!.AsArray();
                 All.Remove(All.First(Part=>(string?)Part?["type"]==ColliderType));

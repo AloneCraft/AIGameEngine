@@ -162,7 +162,7 @@ public static class DccQuestGraphAnalyzer{
         while(Node!=null&&Met.Add(Node.Id)){
             if(!string.IsNullOrWhiteSpace(Node.TextJa)){
                 var Speaker=Node.Speaker;
-                if(string.IsNullOrWhiteSpace(Speaker)){Speaker="ナレーター";}
+                if(string.IsNullOrWhiteSpace(Speaker)){Speaker=T("ナレーター","Narrator","Narrador","旁白","내레이터");}
                 Lines.Add(new(){Speaker=Speaker,TextJa=Node.TextJa});
             }
             var Ways=Recipe.Edges.Where(Edge=>Edge.FromNodeId==Node.Id).ToArray();

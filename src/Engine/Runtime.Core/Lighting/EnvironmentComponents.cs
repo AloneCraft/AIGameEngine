@@ -137,49 +137,64 @@ public struct SkyLight(){
 }
 /// <summary>露出モデル。Legacyではレンダラー本来の2^-EV100スケールを維持する。</summary>
 public enum ExposureMethod{
+    /// <name ja="従来方式" en="Legacy" es="Heredado" zh="旧版" ko="레거시"/>
     Legacy,
     /// <summary><see cref="PostProcessVolume.MinEv100"/>で固定する、物理カメラの露出。</summary>
+    /// <name ja="手動" en="Manual" es="Manual" zh="手动" ko="수동"/>
     Manual,
     /// <summary><see cref="PostProcessVolume.MinEv100"/>から<see cref="PostProcessVolume.MaxEv100"/>の間を測光する、Unrealのヒストグラム自動露出。</summary>
+    /// <name ja="自動露出ヒストグラム" en="Auto exposure histogram" es="Histograma de exposición automática" zh="自动曝光直方图" ko="자동 노출 히스토그램"/>
     AutoHistogram,
 }
 /// <summary>出力変換。Legacyでは従来の線形ACES近似を維持する。</summary>
 public enum ToneMapperKind{
+    /// <name ja="従来方式" en="Legacy" es="Heredado" zh="旧版" ko="레거시"/>
     Legacy,
     /// <summary>Unreal Engineのフィルム調カーブと、それに続くsRGB伝達関数。</summary>
+    /// <name ja="Unrealフィルミック" en="Unreal filmic" es="Fílmico de Unreal" zh="Unreal胶片色调" ko="언리얼 필믹"/>
     UnrealFilmic,
 }
 /// <summary>Unrealのグローバルイルミネーション方式（ADR-0078/M0111）。</summary>
 public enum GlobalIlluminationMethod{
     /// <summary>Lumenを使わない方式。M0111以前と同様、プローブボリューム（<see cref="GlobalIlluminationVolume"/>）とスカイライトでシーンを照らす。</summary>
+    /// <name ja="なし" en="None" es="Ninguno" zh="无" ko="없음"/>
     None,
     /// <summary>Lumen風の動的GI（サーフェスキャッシュ、放射輝度キャッシュ、スクリーンプローブ）。アダプターのスケーラビリティが許す環境で使用する。</summary>
+    /// <name ja="Lumen" en="Lumen" es="Lumen" zh="Lumen" ko="Lumen"/>
     Lumen,
 }
 /// <summary>Unrealの反射方式（ADR-0078/M0111）。</summary>
 public enum ReflectionMethod{
     /// <summary>Lumen反射を使わない。M0111以前と同様、スカイライトの鏡面反射を使う。</summary>
+    /// <name ja="なし" en="None" es="Ninguno" zh="无" ko="없음"/>
     None,
     /// <summary>Lumen風の反射（スクリーントレース後、距離場とサーフェスキャッシュを使用）。スケーラビリティが許す環境で有効にする。</summary>
+    /// <name ja="Lumen" en="Lumen" es="Lumen" zh="Lumen" ko="Lumen"/>
     Lumen,
 }
 /// <summary>輪郭のぎざぎざを減らす方法。</summary>
 public enum AntiAliasingMethod{
+    /// <name ja="なし" en="None" es="Ninguno" zh="无" ko="없음"/>
     None,
     /// <summary>完成した絵の輪郭を探して、画素の間をならす（FXAA）。画面 UI の前に掛ける。Windows だけで動く。</summary>
+    /// <name ja="FXAA" en="FXAA" es="FXAA" zh="FXAA" ko="FXAA"/>
     Fxaa,
     /// <summary>
     /// 描く場所を 1 画素の中で毎コマずらし、続くコマを重ねる（TAA）。1 画素より細い線の途切れと、ちらつきも減らす。Windows だけで動く。
     /// </summary>
+    /// <name ja="テンポラル（TAA）" en="Temporal (TAA)" es="Temporal (TAA)" zh="时间性抗锯齿（TAA）" ko="템포럴(TAA)"/>
     Temporal,
 }
 /// <summary>光のにじみの作り方。</summary>
 public enum BloomMethod{
     /// <summary>明るさ 1 を超えた分だけを、<see cref="PostProcessVolume.BloomSpread"/> の広さににじませる。</summary>
+    /// <name ja="広がり" en="Spread" es="Difusión" zh="扩散" ko="확산"/>
     Spread,
     /// <summary>幅の違う 6 枚のぼけを重ねる（Unreal の Standard と同じ計算）。Windows だけで動く。</summary>
+    /// <name ja="重ね合わせ" en="Layers" es="Capas" zh="多层叠加" ko="레이어 중첩"/>
     Layers,
     /// <summary>1 点の光を、画像（<see cref="PostProcessVolume.BloomKernel"/>）の形に広げる（Unreal の Convolution と同じ計算）。重い。Windows だけで動く。</summary>
+    /// <name ja="コンボリューション" en="Convolution" es="Convolución" zh="卷积" ko="컨볼루션"/>
     Convolution,
 }
 /// <summary>

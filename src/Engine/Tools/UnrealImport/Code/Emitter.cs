@@ -1,4 +1,5 @@
 using System.Text;
+using static AIGameEngine.Contracts.UiText;
 namespace AIGameEngine.UnrealImport.Code;
 /// <summary>
 /// Blueprint 1 つを C# のクラス 1 つに直す。変数は ECS の部品（同じ名前の構造体）に置き、図は、つながりの順に文へ直す。
@@ -66,7 +67,7 @@ internal sealed partial class Emitter(IReadOnlyDictionary<string,BlueprintCode> 
             this.TemporaryNumber=0;
             this.WriteClass();
             if(!this.Again){break;}
-            if(Attempt>60){throw new InvalidDataException("値の置き場が決まらない："+Code.Package);}
+            if(Attempt>60){throw new InvalidDataException(T("値の置き場が決まらない：","Cannot settle where to store values: ","No se puede determinar dónde guardar los valores: ","无法确定值的存放位置：","값을 둘 위치를 정할 수 없음: ")+Code.Package);}
         }
         foreach(var (What,Count) in this.Missing){
             for(var Index=0;Index<Count;Index++){Miss(What);}
@@ -262,7 +263,7 @@ internal sealed partial class Emitter(IReadOnlyDictionary<string,BlueprintCode> 
             if(Function.Length>0&&this.Code.FindFunction(Function) is {Signature:{Inputs.Count:0,Outputs.Count:1} Own}){Value="this."+Own.Method+"()";}
             if(Variable.Length>0&&this.Code.FindVariable(Variable) is {} Known){Value="this."+Known.Variable.Name;}
             if(Value.Length==0){
-                this.Lack("結びつき："+Property);
+                this.Lack(T("結びつき：","Binding: ","Enlace: ","绑定：","바인딩: ")+Property);
                 continue;
             }
             Rows.Add("this.世.結んだ値(this.self,"+Names.Quote(Part)+","+Names.Quote(Property)+","+Value+");");
@@ -339,7 +340,7 @@ internal sealed partial class Emitter(IReadOnlyDictionary<string,BlueprintCode> 
                 this.Producer[Key]=this.Method;
                 var Input=Names.Identifier(Pin.Name);
                 if(!Signature.Inputs.Exists(Item=>Names.Identifier(Item.Name)==Input)){
-                    if(Used(Pin)){this.Lack("出来事の値："+Name+"."+Pin.Name);}
+                    if(Used(Pin)){this.Lack(T("出来事の値：","Event value: ","Valor del evento: ","事件的值：","이벤트의 값: ")+Name+"."+Pin.Name);}
                     Input="default!";
                 }
                 if(this.Fields.ContainsKey(Key)){this.Line("this."+Key+"="+Input+";");}

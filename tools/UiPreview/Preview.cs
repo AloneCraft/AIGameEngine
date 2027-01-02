@@ -5,6 +5,7 @@ using AIGameEngine.Entities;
 using AIGameEngine.Rendering;
 using AIGameEngine.Runtime.Windows;
 using AIGameEngine.Ui;
+using static AIGameEngine.Contracts.UiText;
 namespace UiPreview;
 /// <summary>映す画面の印。</summary>
 public struct Preview{public int Frame;}
@@ -160,7 +161,7 @@ internal struct PreviewDraw:IWorldSystem{
             },Problems);}
         foreach(var Problem in Problems.Items){Out.WriteLine("UIPREVIEW "+Problem);}
         if(Document is null||Style is null){
-            Out.WriteLine("UIPREVIEW 画面か見た目のファイルを読めない。");
+            Out.WriteLine(T("UIPREVIEW 画面か見た目のファイルを読めない。","UIPREVIEW Cannot read the screen or look file.","UIPREVIEW No se puede leer el archivo de pantalla o de apariencia.","UIPREVIEW 无法读取界面或外观文件。","UIPREVIEW 화면 또는 모양 파일을 읽을 수 없습니다."));
             return null;
         }
         var Result=new UiMenu(Document,Style);

@@ -2,6 +2,7 @@ using System.Buffers.Binary;
 using System.Globalization;
 using System.Text.Json;
 using System.Text.Json.Nodes;
+using static AIGameEngine.Contracts.UiText;
 namespace AIGameEngine.UnrealImport;
 /// <summary>UE の部品を、エンジンの部品に直す。</summary>
 internal sealed class Convert(Source Source,Materials Materials){
@@ -136,7 +137,7 @@ internal sealed class Convert(Source Source,Materials Materials){
                 if(Part.Mesh is not null||Part.Instances is not null){
                     this.Mesh(Part,Result,Key);
                 }else if(!Silent.Contains(Part.Class)&&Part.Class!="StaticMeshComponent"){
-                    Source.Miss("部品："+Part.Class);
+                    Source.Miss(T("部品：","Component: ","Componente: ","组件：","컴포넌트: ")+Part.Class);
                 }
                 break;
         }
@@ -224,7 +225,7 @@ internal sealed class Convert(Source Source,Materials Materials){
         var Package=UnrealImport.Source.Package(Path);
         var From=Source.File(Package,".glb");
         if(!File.Exists(From)){
-            Source.Miss("形の書き出しが無い："+Package);
+            Source.Miss(T("形の書き出しが無い：","Missing mesh export: ","Falta la exportación de la malla: ","缺少网格导出：","메시 내보내기가 없음: ")+Package);
             return null;
         }
         var Asset=UnrealImport.Source.Asset(Package,".glb");
@@ -527,7 +528,7 @@ internal sealed class Convert(Source Source,Materials Materials){
     private void Decal(Part Part,Pieces Result,ref double[] Rotation,ref double[] Scale){
         var Material=Materials.Import(UnrealText.Reference(Part.Value("DecalMaterial")));
         if(Material.Length==0){
-            Source.Miss("材質の無い貼り絵");
+            Source.Miss(T("材質の無い貼り絵","Decals without a material","Calcomanías sin material","没有材质的贴花","머티리얼이 없는 데칼"));
             return;
         }
         var Size=UnrealText.Struct(Part.Value("DecalSize"));
@@ -546,7 +547,7 @@ internal sealed class Convert(Source Source,Materials Materials){
         var (Shape,Asset)=(new Grooms.Shape(0,0.001,0.001,false,""),"");
         if(UnrealText.Reference(Part.Value("GroomAsset")) is {} Path){
             var Package=UnrealImport.Source.Package(Path);
-            if(Grooms.Import(Source,Materials,Package) is {} Found){(Shape,Asset)=(Found,UnrealImport.Source.Asset(Package,".cgehair"));}else{Source.Miss("毛筋の書き出しが無い："+Package);}
+            if(Grooms.Import(Source,Materials,Package) is {} Found){(Shape,Asset)=(Found,UnrealImport.Source.Asset(Package,".cgehair"));}else{Source.Miss(T("毛筋の書き出しが無い：","Missing groom export: ","Falta la exportación del cabello: ","缺少毛发导出：","그룸 내보내기가 없음: ")+Package);}
         }
         var Setup=UnrealText.Struct(UnrealText.Struct(Part.Value("SimulationSettings")).GetValueOrDefault("SimulationSetup"));
         var Joint=UnrealText.Unquote(Setup.GetValueOrDefault("LocalBone",""));
@@ -580,7 +581,7 @@ internal sealed class Convert(Source Source,Materials Materials){
         Result.Add("AIGameEngine.Runtime.Animation.AnimationPlayer",new(){["Playing"]=false});
         if(Single||Part.Value("AnimationMode") is "AnimationCustomMode"){return;}
         if(this.Figures?.Has(Figure)!=true){
-            Source.Miss("動きの図が無い体");
+            Source.Miss(T("動きの図が無い体","Characters without an animation graph","Personajes sin grafo de animación","没有动画图的角色","애니메이션 그래프가 없는 캐릭터"));
             return;
         }
         Result.Add(Source.Root+".UE.UE動きの図",new(){["クラス"]=Figure});
@@ -630,7 +631,7 @@ internal sealed class Convert(Source Source,Materials Materials){
         var Package=UnrealImport.Source.Package(Path);
         if(!File.Exists(Source.File(Package,".wav"))){
             if(!Sounds.Is(Source.File(Package,".t3d"))){
-                Source.Miss("音の素材（読めない物）");
+                Source.Miss(T("音の素材（読めない物）","Sound assets (unreadable)","Recursos de sonido (ilegibles)","音频资源（无法读取）","사운드 에셋(읽을 수 없음)"));
                 return;
             }
             Result.Add(Windows+"AudioSource",new(){["Volume"]=Place_(Part.Number("VolumeMultiplier",1)),["Pitch"]=Place_(Part.Number("PitchMultiplier",1)),["Playing"]=UnrealText.Bool(Part.Value("bAutoActivate"),true)});
@@ -646,7 +647,7 @@ internal sealed class Convert(Source Source,Materials Materials){
     private void Effects(Part Part,Pieces Result){
         var Members=PostValues(UnrealText.Struct(Part.Value("PostProcessSettings")),Source,Materials);
         // カメラが手動の露出を選んだときだけ、露出の方式を変える。今の見本には無い。
-        if(Members["ExposureMethod"]?.GetValue<string>()=="Manual"){Source.Miss("カメラの手動の露出");}
+        if(Members["ExposureMethod"]?.GetValue<string>()=="Manual"){Source.Miss(T("カメラの手動の露出","Manual camera exposure","Exposición manual de la cámara","相机手动曝光","카메라 수동 노출"));}
         Members.Remove("ExposureMethod");
         if(Part.Class=="CineCameraComponent"){
             var Focus=UnrealText.Struct(Part.Value("FocusSettings"));
@@ -737,7 +738,7 @@ internal sealed class Convert(Source Source,Materials Materials){
             Color("LensFlareTint","LensFlareTint",1);
             Picture("LensFlareBokehShape","LensFlareShape");
             if(!Members.ContainsKey("LensFlareShape")){Members["LensFlareShape"]=Source.TextureAsset("/Engine/EngineMaterials/DefaultBokeh","");}
-            if(Values.Keys.Any(static Key=>Key.StartsWith("LensFlareTints(",StringComparison.Ordinal))){Source.Miss("後処理：レンズの光の 1 つずつの色（LensFlareTints）");}
+            if(Values.Keys.Any(static Key=>Key.StartsWith("LensFlareTints(",StringComparison.Ordinal))){Source.Miss(T("後処理：レンズの光の 1 つずつの色（LensFlareTints）","Post process: individual lens flare colors (LensFlareTints)","Posprocesado: colores individuales del destello de lente (LensFlareTints)","后期处理：镜头光晕的逐个颜色（LensFlareTints）","후처리: 렌즈 플레어의 개별 색(LensFlareTints)"));}
         }
         if(Has("BloomDirtMaskIntensity")&&UnrealText.Number(Values.GetValueOrDefault("BloomDirtMaskIntensity"),0)>0){
             Number("BloomDirtMaskIntensity","BloomDirtIntensity",0);
@@ -789,7 +790,7 @@ internal sealed class Convert(Source Source,Materials Materials){
         if(Materials is not null&&ScreenMaterials(Values.GetValueOrDefault("WeightedBlendables"),Source,Materials) is{Length:>0}Covers){Members["Materials"]=Covers;}
         // 読んだ設定のほかに、効果のある物が残っていれば記録する。値が書いてない項目は、既定のままなので数えない。
         foreach(var Name in Values.Keys.Where(static Key=>Key.StartsWith("bOverride_",StringComparison.Ordinal)).Select(static Key=>Key[10..]).Where(Has)){
-            if(Values.ContainsKey(Name)&&!Read.Contains(Name)&&!IsGrading(Name)&&!Unread.Contains(Name)&&!Name.StartsWith("PathTracing",StringComparison.Ordinal)){Source.Miss("後処理："+Name);}
+            if(Values.ContainsKey(Name)&&!Read.Contains(Name)&&!IsGrading(Name)&&!Unread.Contains(Name)&&!Name.StartsWith("PathTracing",StringComparison.Ordinal)){Source.Miss(T("後処理：","Post process: ","Posprocesado: ","后期处理：","후처리: ")+Name);}
         }
         return Members;
     }
@@ -829,9 +830,9 @@ internal sealed class Convert(Source Source,Materials Materials){
             var Row=UnrealText.Struct(Item);
             var Weight=UnrealText.Number(Row.GetValueOrDefault("Weight"),0);
             if(Weight<=0||UnrealText.Reference(Row.GetValueOrDefault("Object")) is not{Length:>0}Path){continue;}
-            if(Weight<1){Source.Miss("後処理：画面全体の材質の、1 より小さい重み");}
+            if(Weight<1){Source.Miss(T("後処理：画面全体の材質の、1 より小さい重み","Post process: full-screen material weight below 1","Posprocesado: peso menor que 1 en un material de pantalla completa","后期处理：全屏材质的权重小于 1","후처리: 전체 화면 머티리얼의 1 미만 가중치"));}
             var Asset=Materials.Import(Path);
-            if(Asset.Length>0){Result.Add(Asset);}else{Source.Miss("画面全体の材質："+UnrealImport.Source.Package(Path));}
+            if(Asset.Length>0){Result.Add(Asset);}else{Source.Miss(T("画面全体の材質：","Full-screen material: ","Material de pantalla completa: ","全屏材质：","전체 화면 머티리얼: ")+UnrealImport.Source.Package(Path));}
         }
         return string.Join('|',Result);
     }

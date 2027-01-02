@@ -86,7 +86,9 @@ public struct VehicleWheelMount{
     public VehicleAxle Axle;
 }
 public enum VehicleAxle{
+    /// <name ja="前輪" en="Front" es="Delantero" zh="前轴" ko="앞바퀴"/>
     Front,
+    /// <name ja="後輪" en="Rear" es="Trasero" zh="后轴" ko="뒷바퀴"/>
     Rear,
 }
 /// <summary>

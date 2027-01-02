@@ -11,7 +11,7 @@ public sealed partial class StudioPage{
         var Model=Saved.SidecarRelativePaths[0];
         var At=(Meters(Recipe.Anchor.X),Meters(Recipe.Anchor.Y),Meters(Recipe.Anchor.Z));
         var Placed=this.PlaceInOpenScene(Recipe.Name,Model,Scene=>SceneEditing.PlaceGenerated(Scene,Recipe.Name,Model,At:At));
-        this.RecordDccHistory("Geometry","形の保存: "+Recipe.Name,"Author",new Dictionary<string,string>{["LastAsset"]=Model,["Kind"]=Recipe.Kind.ToString()});
+        this.RecordDccHistory("Geometry",T("形の保存: ","Save shape: ","Guardar forma: ","保存形状：","형태 저장: ")+Recipe.Name,"Author",new Dictionary<string,string>{["LastAsset"]=Model,["Kind"]=Recipe.Kind.ToString()});
         return (Saved,Placed);
     }
 
@@ -20,35 +20,35 @@ public sealed partial class StudioPage{
         var Placed=false;
         if(Place){Placed=this.PlaceInOpenScene(Recipe.Name,Saved.RelativePath,Scene=>DccSurfaceScene.PlaceSprite(Scene,Recipe.Name,Saved.RelativePath,Recipe));}
         else{this.RefreshFilesIfOpen();}
-        this.RecordDccHistory("Pixel2D","ドット絵の保存: "+Recipe.Name,"Author",new Dictionary<string,string>{["LastAsset"]=Saved.RelativePath,["Frames"]=Recipe.Frames.Count.ToString()});
+        this.RecordDccHistory("Pixel2D",T("ドット絵の保存: ","Save pixel art: ","Guardar pixel art: ","保存像素画：","도트 그림 저장: ")+Recipe.Name,"Author",new Dictionary<string,string>{["LastAsset"]=Saved.RelativePath,["Frames"]=Recipe.Frames.Count.ToString()});
         return (Saved,Placed);
     }
 
     private DccSavedAssetResult SaveTextureStudio(DccTextureStudioRecipe Recipe,DccGeneratedTextureSet Set){
         var Saved=DccAssetBridge.SaveTextureStudioAsset(this.CurrentGameDirectory(),Recipe,Set);
         this.RefreshFilesIfOpen();
-        this.RecordDccHistory("TextureStudio","画像の保存: "+Recipe.Name,"Author",new Dictionary<string,string>{["LastAsset"]=Saved.RelativePath,["Kind"]=Recipe.Kind.ToString()});
+        this.RecordDccHistory("TextureStudio",T("画像の保存: ","Save image: ","Guardar imagen: ","保存图像：","이미지 저장: ")+Recipe.Name,"Author",new Dictionary<string,string>{["LastAsset"]=Saved.RelativePath,["Kind"]=Recipe.Kind.ToString()});
         return Saved;
     }
 
     private DccSavedAssetResult SaveLayerMaterial(DccMaterialRecipe Recipe){
         var Saved=DccAssetBridge.SaveMaterialRecipe(this.CurrentGameDirectory(),Recipe);
         this.RefreshFilesIfOpen();
-        this.RecordDccHistory("Material","材質の保存: "+Recipe.Name,"Author",new Dictionary<string,string>{["LastAsset"]=Saved.RelativePath});
+        this.RecordDccHistory("Material",T("材質の保存: ","Save material: ","Guardar material: ","保存材质：","재질 저장: ")+Recipe.Name,"Author",new Dictionary<string,string>{["LastAsset"]=Saved.RelativePath});
         return Saved;
     }
 
     private DccSavedAssetResult SaveShaderGraph(DccShaderGraphRecipe Recipe){
         var Saved=DccAssetBridge.SaveShaderGraphAsset(this.CurrentGameDirectory(),Recipe);
         this.RefreshFilesIfOpen();
-        this.RecordDccHistory("ShaderGraph","ノードの保存: "+Recipe.Name,"Author",new Dictionary<string,string>{["LastAsset"]=Saved.RelativePath,["Preset"]=Recipe.Preset});
+        this.RecordDccHistory("ShaderGraph",T("ノードの保存: ","Save nodes: ","Guardar nodos: ","保存节点：","노드 저장: ")+Recipe.Name,"Author",new Dictionary<string,string>{["LastAsset"]=Saved.RelativePath,["Preset"]=Recipe.Preset});
         return Saved;
     }
 
     private (DccSavedAssetResult Saved,bool Placed) SavePostProcessToScene(DccPostProcessRecipe Recipe){
         var Saved=DccAssetBridge.SavePostProcessAsset(this.CurrentGameDirectory(),Recipe);
         var Placed=this.PlaceInOpenScene(Recipe.Name,Saved.RelativePath,Scene=>DccSurfaceScene.ApplyPostProcess(Scene,Recipe,Saved.SidecarRelativePaths.FirstOrDefault()));
-        this.RecordDccHistory("PostProcess","画面の仕上げの保存: "+Recipe.Name,"Author",new Dictionary<string,string>{["LastAsset"]=Saved.RelativePath,["Preset"]=Recipe.Preset});
+        this.RecordDccHistory("PostProcess",T("画面の仕上げの保存: ","Save post-processing: ","Guardar posprocesado: ","保存画面后期处理：","화면 후처리 저장: ")+Recipe.Name,"Author",new Dictionary<string,string>{["LastAsset"]=Saved.RelativePath,["Preset"]=Recipe.Preset});
         return (Saved,Placed);
     }
 

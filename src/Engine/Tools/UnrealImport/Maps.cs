@@ -1,5 +1,6 @@
 using System.Text.Json;
 using System.Text.Json.Nodes;
+using static AIGameEngine.Contracts.UiText;
 namespace AIGameEngine.UnrealImport;
 /// <summary>マップ 1 つを、場面 1 つに直す。Blueprint の物は、その場面を置いて、違う所だけを書く。</summary>
 internal sealed class Maps(Source Source,Convert Convert,Blueprints Blueprints,Templates Templates,Code.Conversion Code,Sequences Sequences){
@@ -218,13 +219,13 @@ internal sealed class Maps(Source Source,Convert Convert,Blueprints Blueprints,T
                 if(End is not {} Known){return null;}
                 var Holder=Item;
                 if(Known.Actor.Length>0&&!ByName.TryGetValue(Known.Actor,out Holder)){
-                    Source.Miss("関節：つなぎ先が見つからない物");
+                    Source.Miss(T("関節：つなぎ先が見つからない物","Joints: connected object not found","Articulaciones: no se encuentra el objeto conectado","关节：找不到连接对象","조인트: 연결 대상을 찾을 수 없는 것"));
                     return null;
                 }
                 if(Known.Part.Length==0){Known=Known with{Part=Holder.RootName};}
                 if(Holder==Item){Known=Known with{Actor=""};}
                 if(!Holder.Pieces.TryGetValue(Known.Part,out var Body)){
-                    Source.Miss("関節：つなぎ先が見つからない物");
+                    Source.Miss(T("関節：つなぎ先が見つからない物","Joints: connected object not found","Articulaciones: no se encuentra el objeto conectado","关节：找不到连接对象","조인트: 연결 대상을 찾을 수 없는 것"));
                     return null;
                 }
                 Joints.Mark(Source,Body,Known);
@@ -263,7 +264,7 @@ internal sealed class Maps(Source Source,Convert Convert,Blueprints Blueprints,T
         var Children=new Dictionary<string,List<Part>>(StringComparer.Ordinal);
         var Base=Blueprints.Find(Item.Class);
         if(Base is not null&&Base.RootName!=Root.Name){
-            Source.Miss("根の部品が Blueprint と違うので、部品を直に書いた物");
+            Source.Miss(T("根の部品が Blueprint と違うので、部品を直に書いた物","Objects whose root component differs from the Blueprint, written as components directly","Objetos cuyo componente raíz difiere del Blueprint y se escribieron componente por componente","根组件与 Blueprint 不同、直接写出组件的对象","루트 컴포넌트가 Blueprint와 달라 컴포넌트를 직접 기록한 것"));
             Base=null;
         }
         foreach(var Part in Item.Parts){
@@ -293,7 +294,7 @@ internal sealed class Maps(Source Source,Convert Convert,Blueprints Blueprints,T
             foreach(var Extra in Pieces[Root.Name].UnderNodes(Key)){Inside.Add(Extra);}
         }
         if(Base is null&&Inside.Count==0&&Attached.Count==0&&Pieces[Root.Name].Bare&&!Coded&&!Aimed.Contains(Class)){
-            if(Class is not("StaticMeshActor" or "InstancedFoliageActor" or "TextRenderActor" or "Note" or "Actor")){Source.Miss("置いた物："+Class);}
+            if(Class is not("StaticMeshActor" or "InstancedFoliageActor" or "TextRenderActor" or "Note" or "Actor")){Source.Miss(T("置いた物：","Placed actor: ","Actor colocado: ","放置的对象：","배치한 액터: ")+Class);}
             return null;
         }
         if(Base is not null){

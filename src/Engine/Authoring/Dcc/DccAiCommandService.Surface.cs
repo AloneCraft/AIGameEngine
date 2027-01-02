@@ -29,11 +29,11 @@ public static partial class DccAiCommandService{
             PhysicsMaterialTag=TagOf(PhysicsTag),
             AudioMaterialTag=TagOf(AudioTag),
             ToonSteps=ToonSteps,
-            Layers=[new("土台",BaseColor,Math.Clamp(Roughness,0f,1f),Math.Clamp(Metallic,0f,1f),Vector3.Zero,DccMaskSource.Uniform,1f)]
+            Layers=[new(T("土台","Base","Base","底层","바탕"),BaseColor,Math.Clamp(Roughness,0f,1f),Math.Clamp(Metallic,0f,1f),Vector3.Zero,DccMaskSource.Uniform,1f)]
         };
         if(AddWeatheringLayer){
             var TopTint=Vector3.Lerp(BaseColor,new Vector3(0.22f,0.42f,0.20f),0.55f);
-            Recipe.Layers.Add(new("上面の汚れ",TopTint,0.82f,0f,Vector3.Zero,DccMaskSource.UpNormal,0.45f));
+            Recipe.Layers.Add(new(T("上面の汚れ","Top dirt","Suciedad superior","顶面污渍","윗면 얼룩"),TopTint,0.82f,0f,Vector3.Zero,DccMaskSource.UpNormal,0.45f));
         }
         var Saved=DccAssetBridge.SaveMaterialRecipe(GameDir,Recipe);
         var Hash="";

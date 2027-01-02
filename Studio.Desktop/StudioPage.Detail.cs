@@ -282,7 +282,7 @@ public sealed partial class StudioPage{
             var Choices=Type.Choices.ToList();
             // C# の一覧にない値も、選び直すまでは見せて残す。
             if((string?)Saved is {} Now&&!Choices.Contains(Now)){Choices.Insert(0,Now);}
-            var Box=new ComboBox{ItemsSource=Choices,HorizontalAlignment=HorizontalAlignment.Stretch};
+            var Box=new ComboBox{ItemsSource=Choices.Select(Type.LabelOf).ToArray(),HorizontalAlignment=HorizontalAlignment.Stretch};
             AutomationProperties.SetName(Box,Name);
             Sync=()=>Box.SelectedIndex=Choices.IndexOf((string?)Value.Read(At)??"");
             Sync();

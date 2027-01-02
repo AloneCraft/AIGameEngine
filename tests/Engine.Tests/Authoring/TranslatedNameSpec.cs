@@ -5,6 +5,9 @@ using Xunit;
 
 namespace AIGameEngine.Authoring.Tests;
 
+[CollectionDefinition("UiText",DisableParallelization=true)]
+public sealed class UiTextCollection;
+
 [Collection("UiText")]
 public class TranslatedNameSpec{
     private const string Schema="""
@@ -68,6 +71,29 @@ public class TranslatedNameSpec{
             var Type=AIGameEngine.Authoring.ComponentCatalog.Parse(Engine).Component("AIGameEngine.Runtime.Lighting.DirectionalLight")!;
             Assert.Equal("平行光",Type.Label);
             Assert.Equal("色",Type.Members[0].Label);
+        }finally{
+            (UiText.Current,UiText.ApiNames)=Before;
+        }
+    }
+
+    [Fact,Trait("Category","Unit")]public void Choice(){
+        var Before=(UiText.Current,UiText.ApiNames);
+        try{
+            //選択肢は、型の一覧の訳か、エンジンの説明コメントから引く
+            const string Engine="""
+                {"definitions":{
+                    "component":{"properties":{"type":{"enum":["Game.Part"]}}},
+                    "type:Game.Part":{"type":"object","properties":{
+                        "Mode":{"enum":["Steady"],"x-type":"LampMode","x-enum-names":{"Steady":{"ja":"点灯"}}},
+                        "Shape":{"enum":["Box"],"x-type":"ColliderShape","x-full-type":"AIGameEngine.Runtime.Physics.ColliderShape"}}}}}
+                """;
+            UiText.Current=UiLanguage.Japanese;
+            UiText.ApiNames=false;
+            var Type=AIGameEngine.Authoring.ComponentCatalog.Parse(Engine).Component("Game.Part")!;
+            Assert.Equal("点灯",Type.Members[0].Type.LabelOf("Steady"));
+            Assert.NotEqual("Box",Type.Members[1].Type.LabelOf("Box"));
+            UiText.ApiNames=true;
+            Assert.Equal("Box",Type.Members[1].Type.LabelOf("Box"));
         }finally{
             (UiText.Current,UiText.ApiNames)=Before;
         }

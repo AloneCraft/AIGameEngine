@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Text;
 using System.Text.RegularExpressions;
+using static AIGameEngine.Contracts.UiText;
 namespace AIGameEngine.UnrealImport;
 /// <summary>
 /// 音の図（MetaSound、Sound Cue）を C# に直す。節 1 つが <c>UE見本.UE.音の節</c> の型 1 つになり、
@@ -104,7 +105,7 @@ internal sealed partial class Sounds(Source Source){
                 return $"new 揺らす枝({Real(Node.Get("VolumeMin")??"0.95")},{Real(Node.Get("VolumeMax")??"1.05")},{Real(Node.Get("PitchMin")??"0.95")},{Real(Node.Get("PitchMax")??"1.05")},{this.Branch(Cue,Children.FirstOrDefault())})";
             case "SoundNodeAttenuation":return this.Branch(Cue,Children.FirstOrDefault());
             default:
-                Source.Miss("音のキューの節："+Node.Class);
+                Source.Miss(T("音のキューの節：","Sound cue node: ","Nodo de Sound Cue: ","声音提示节点：","사운드 큐 노드: ")+Node.Class);
                 return this.Branch(Cue,Children.FirstOrDefault());
         }
     }

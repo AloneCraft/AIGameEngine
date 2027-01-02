@@ -4,6 +4,7 @@ using System.Reflection.PortableExecutable;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.Emit;
+using static AIGameEngine.Contracts.UiText;
 
 namespace AIGameEngine.Compiler;
 
@@ -27,7 +28,7 @@ internal sealed class GameBase(CSharpCompilation Compilation,byte[] Assembly,byt
         try{return this.Emit(Now,Written,Token);}
         catch(Exception Error)when(Error is not (OperationCanceledException or OutOfMemoryException)){
             // 書き出せない違いの一部は、結果ではなく例外で届く。利用者の C# の誤りではない。
-            Console.Error.WriteLine("違いだけの版を作れないので、全体を作る。 "+Error);
+            Console.Error.WriteLine(T("違いだけの版を作れないので、全体を作る。 ","Cannot build a delta version, so building everything. ","No se puede crear una versión de solo diferencias; se compila todo. ","无法生成仅差异版本，改为生成完整版本。 ","차이만 담은 버전을 만들 수 없어 전체를 만듭니다. ")+Error);
             return null;
         }
     }

@@ -24,7 +24,7 @@ internal sealed class DccExternalGenPane:UserControl{
 
     private bool UsesHttp;
     private string Endpoint="https://api.openai.com/v1/images/generations",Model="gpt-image-1",KeyName="AIGE_EXTERNAL_AI_KEY";
-    private string AssetName="generated",Prompt="苔むした石畳のファンタジー門",License="",Cost="";
+    private string AssetName="generated",Prompt=T("苔むした石畳のファンタジー門","Moss-covered stone fantasy gate","Puerta de fantasía de adoquines cubiertos de musgo","长满青苔的石砌奇幻大门","이끼 낀 돌길의 판타지 문"),License="",Cost="";
     private CancellationTokenSource? Running;
 
     /// <param name="Refresh">素材が増えた後に呼ぶ。</param>

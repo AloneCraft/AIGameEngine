@@ -5,8 +5,11 @@ namespace AIGameEngine.Rendering;
 
 /// <summary>テキストブロックの幅の中で、各行をどこに配置するか。</summary>
 public enum TextAlignment:byte{
+    /// <name ja="左揃え" en="Left" es="Izquierda" zh="左对齐" ko="왼쪽 정렬"/>
     Left=0,
+    /// <name ja="中央揃え" en="Center" es="Centro" zh="居中对齐" ko="가운데 정렬"/>
     Center=1,
+    /// <name ja="右揃え" en="Right" es="Derecha" zh="右对齐" ko="오른쪽 정렬"/>
     Right=2,
 }
 

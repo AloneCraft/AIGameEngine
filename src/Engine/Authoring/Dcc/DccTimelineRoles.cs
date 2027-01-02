@@ -82,7 +82,7 @@ public static class DccTimelineRoles{
         var Node=RequireActor(Root,NodeId);
         JsonObject[] Nodes=[..SceneEditing.Walk(Root).Select(static Entry=>Entry.Node).Where(static Entry=>!SceneEditing.IsRoleNode(Entry))];
         var Title=((string?)Node["name"]??"").Trim();
-        if(Title.Length==0){Title="物";}
+        if(Title.Length==0){Title=T("物","Object","Objeto","物体","물체");}
         HashSet<string> Used=[..Of(Document),..Document.CameraCuts.Select(static Cut=>Cut.CameraName)];
         HashSet<string> Marks=[..Nodes.Where(Entry=>!ReferenceEquals(Entry,Node)).Select(SceneEditing.SequenceMarkOf).OfType<string>()];
         string Free(string Name){
@@ -369,10 +369,15 @@ public static class DccTimelineRoles{
         return SceneEditing.ReadSequenceValue(Node,Item)!=null;
     }
 
+    private static string NoTargetNote=>T("相手が決まっていません","No target assigned","Sin destino asignado","尚未指定对象","대상이 정해지지 않았습니다");
+    private static string NotInSceneNote=>T("シーンにありません","Not in the scene","No está en la escena","场景中不存在","씬에 없습니다");
+    /// <summary>役の注記が、直す必要のあることを示すか。画面は警告の色にする。</summary>
+    public static bool IsWarning(string Note)=>Note==NoTargetNote||Note==NotInSceneNote;
+
     private static string NoteOf(JsonObject? Root,JsonObject? Node,string Role,SceneSequenceRole? Known){
         if(Root==null){return "";}
-        if(Known is {Target:""}){return "相手が決まっていません";}
-        if(Node==null){return "シーンにありません";}
+        if(Known is {Target:""}){return NoTargetNote;}
+        if(Node==null){return NotInSceneNote;}
         if(Node.ContainsKey("scene")){return T("別のシーンを置いた物なので、動きません","It is another scene placed here, so it does not move","Es otra escena colocada, así que no se mueve","这是放置的另一个场景，不会运动","다른 씬을 배치한 것이라 움직이지 않습니다");}
         var Name=(string?)Node["name"]??"";
         if(Name==Role){return "";}

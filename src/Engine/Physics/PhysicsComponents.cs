@@ -3,62 +3,85 @@ using AIGameEngine.Entities;
 namespace AIGameEngine.Runtime.Physics;
 
 public enum ColliderShape:byte{
+    /// <name ja="ボックス" en="Box" es="Caja" zh="盒体" ko="박스"/>
     Box,
+    /// <name ja="球" en="Sphere" es="Esfera" zh="球体" ko="스피어"/>
     Sphere,
+    /// <name ja="カプセル" en="Capsule" es="Cápsula" zh="胶囊体" ko="캡슐"/>
     Capsule,
+    /// <name ja="凸形状アセット" en="Convex asset" es="Recurso convexo" zh="凸体资产" ko="컨벡스 애셋"/>
     ConvexAsset,
+    /// <name ja="静的な三角形メッシュ" en="Static triangle mesh" es="Malla de triángulos estática" zh="静态三角形网格体" ko="스태틱 삼각형 메시"/>
     StaticTriangleMesh,
     /// <summary><see cref="PhysicsShapeAssetKind.Compound"/> のアセット。複数の凸形状の子要素が、1つのボディとして動く（ADR-0078/M0113、破壊された破壊可能オブジェクトの破片など）。</summary>
+    /// <name ja="複合形状" en="Compound" es="Compuesto" zh="复合形状" ko="복합 형태"/>
     Compound,
 }
 
 public enum PhysicsMotionType:byte{
+    /// <name ja="ダイナミック" en="Dynamic" es="Dinámico" zh="动态" ko="다이내믹"/>
     Dynamic,
+    /// <name ja="キネマティック" en="Kinematic" es="Cinemático" zh="运动学" ko="키네마틱"/>
     Kinematic,
 }
 
 public enum PhysicsCcdMode:byte{
+    /// <name ja="離散" en="Discrete" es="Discreta" zh="离散" ko="이산"/>
     Discrete,
+    /// <name ja="連続（静止物）" en="Continuous static" es="Continua (estáticos)" zh="连续（静态物体）" ko="연속(정적 물체)"/>
     ContinuousStatic,
+    /// <name ja="連続（移動物も）" en="Continuous dynamic" es="Continua (dinámicos)" zh="连续（动态物体）" ko="연속(동적 물체)"/>
     ContinuousDynamic,
 }
 
 /// <summary>物ごとに、場所で変わる重力に合わせるかどうか。</summary>
 public enum GravityResponse:byte{
     /// <summary>その場所に <see cref="GravitySource"/> が効けばそれに従い、効かなければ <see cref="GravitySettings"/> に従う。</summary>
+    /// <name ja="場所の重力" en="Local" es="Local" zh="局部重力" ko="지역 중력"/>
     Local,
     /// <summary>重力の源と <see cref="GravitySettings"/> に関係なく、いつも標準の下向きの重力を受ける。</summary>
+    /// <name ja="一様な重力" en="Uniform" es="Uniforme" zh="均匀重力" ko="균일 중력"/>
     Uniform,
 }
 
 /// <summary>座標枠の全体で、標準の重力と重力の源のどちらを使うか。</summary>
 public enum GravityMethod:byte{
     /// <summary>源が効く場所は源。それ以外は標準の下向きの重力。</summary>
+    /// <name ja="自動" en="Automatic" es="Automático" zh="自动" ko="자동"/>
     Automatic,
     /// <summary>源をすべて無視する。</summary>
+    /// <name ja="一様な重力のみ" en="Uniform only" es="Solo uniforme" zh="仅均匀重力" ko="균일 중력만"/>
     UniformOnly,
     /// <summary>源が効かない場所は無重力にする。</summary>
+    /// <name ja="重力の源のみ" en="Sources only" es="Solo fuentes" zh="仅重力源" ko="중력 소스만"/>
     SourcesOnly,
 }
 
 public enum GravityShape:byte{
     /// <summary>源の場所へ引く。表面より外では距離の 2 乗に反比例し、内側では中心に近いほど弱い。</summary>
+    /// <name ja="中心へ" en="Toward center" es="Hacia el centro" zh="指向中心" ko="중심 방향"/>
     Center,
     /// <summary>どこでも同じ強さで、源の Entity の下へ引く。</summary>
+    /// <name ja="一方向" en="Direction" es="Dirección" zh="单一方向" ko="단일 방향"/>
     Direction,
 }
 
 public enum GravityArea:byte{
+    /// <name ja="無制限" en="Unlimited" es="Ilimitada" zh="无限制" ko="무제한"/>
     Unlimited,
+    /// <name ja="球" en="Sphere" es="Esfera" zh="球体" ko="스피어"/>
     Sphere,
     /// <summary>源の Entity の向きにそろう箱。</summary>
+    /// <name ja="ボックス" en="Box" es="Caja" zh="盒体" ko="박스"/>
     Box,
 }
 
 public enum GravityMode:byte{
     /// <summary>優先順位の低い源と、標準の重力を置き換える。</summary>
+    /// <name ja="置き換え" en="Replace" es="Reemplazar" zh="替换" ko="대체"/>
     Replace,
     /// <summary>優先順位に関係なく、選ばれた重力に足す。</summary>
+    /// <name ja="加算" en="Add" es="Añadir" zh="叠加" ko="추가"/>
     Add,
 }
 
@@ -242,9 +265,13 @@ public struct PhysicsVelocity{
 }
 
 public enum PhysicsCachePlaybackState:byte{
+    /// <name ja="停止" en="Stopped" es="Detenido" zh="已停止" ko="정지됨"/>
     Stopped,
+    /// <name ja="再生中" en="Playing" es="Reproduciendo" zh="播放中" ko="재생 중"/>
     Playing,
+    /// <name ja="リアルタイムに引き継ぎ済み" en="Handed off to realtime" es="Transferido a tiempo real" zh="已移交实时模拟" ko="실시간으로 인계됨"/>
     HandedOffToRealtime,
+    /// <name ja="失敗" en="Faulted" es="Con error" zh="出错" ko="오류"/>
     Faulted,
 }
 

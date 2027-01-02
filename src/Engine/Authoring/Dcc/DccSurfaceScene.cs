@@ -70,7 +70,7 @@ public static class DccSurfaceScene{
         };
         return SceneEditing.PlaceOrMerge(Doc,
             static Node=>SceneEditing.MembersOf(Node,VolumeType)!=null,
-            new SceneGeneratedNode("画面の仕上げ",[SceneEditing.TransformComponent(0,0,0),SceneEditing.GeneratedComponent(VolumeType,Values(ScreenMaterial??""))],[]),
+            new SceneGeneratedNode(T("画面の仕上げ","Screen finish","Acabado de pantalla","画面后期","화면 마무리"),[SceneEditing.TransformComponent(0,0,0),SceneEditing.GeneratedComponent(VolumeType,Values(ScreenMaterial??""))],[]),
             Node=>{
                 var Old=(string?)SceneEditing.MembersOf(Node,VolumeType)!["Materials"]??"";
                 //前にこの道具で付けた物は、今の物と入れ替える

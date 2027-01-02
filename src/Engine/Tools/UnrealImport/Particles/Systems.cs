@@ -4,6 +4,7 @@ using System.Text;
 using System.Text.RegularExpressions;
 using System.Text.Json;
 using System.Text.Json.Nodes;
+using static AIGameEngine.Contracts.UiText;
 namespace AIGameEngine.UnrealImport.Particles;
 /// <summary>ゲームが用意した、データの口（NiagaraDataInterface…）のメソッドと、粒の周りの値の一覧。</summary>
 internal sealed class Ready{
@@ -297,7 +298,7 @@ internal sealed partial class ParticleSystem{
                     if(Plain=="Engine"+Own_+"ID"){return $"this.元({Index}).ID";}
                     Index++;
                 }
-                this.Missing.Add("周りの値："+Path);
+                this.Missing.Add(T("周りの値：","Environment value: ","Valor del entorno: ","环境值：","주변 값: ")+Path);
                 if(Type==HlslType.Void){return null;}
                 return $"default({Writer.TypeName(Type)})";
             }
@@ -308,7 +309,7 @@ internal sealed partial class ParticleSystem{
                     return $"c.E.User.{Getter}({User.Offset})";
                 }
                 // 一覧に無い名前は、消した後も計算の文に残った物。UE でも、渡す値が無いので 0 になる。
-                if(Rows(this.Source["user"]).Any(Item=>Key(Text(Item["name"]))==Plain)){this.Missing.Add("外から渡る値："+Path);}
+                if(Rows(this.Source["user"]).Any(Item=>Key(Text(Item["name"]))==Plain)){this.Missing.Add(T("外から渡る値：","External parameter: ","Parámetro externo: ","外部传入的值：","외부에서 전달되는 값: ")+Path);}
                 return $"default({Writer.TypeName(Type)})";
             }
             var Shared=Plain;
@@ -347,7 +348,7 @@ internal sealed partial class ParticleSystem{
             if(Emitter>=0){return Plain.StartsWith("Particles",StringComparison.Ordinal)&&Particles.ContainsKey(Plain[9..]);}
             return Known.ContainsKey(Plain);
         },Id=>Outside_(Id) is not null);
-        foreach(var Start in Starts){if(!Tidy.Functions.ContainsKey(Start)){this.Missing.Add($"{Prefix}{Start}：{File_.Broken.GetValueOrDefault(Start)??"計算が見つかりません"}");}}
+        foreach(var Start in Starts){if(!Tidy.Functions.ContainsKey(Start)){this.Missing.Add($"{Prefix}{Start}{T("：",": ",": ","：",": ")}{File_.Broken.GetValueOrDefault(Start)??T("計算が見つかりません","Script not found","No se encuentra el script","找不到脚本","계산을 찾을 수 없습니다")}");}}
         var Area=Prefix+"計";
         Written=Tidy.Written();
         if(Gpu is not null){
@@ -590,7 +591,7 @@ internal sealed partial class ParticleSystem{
             if(Value(Type,Item["data"]) is{} Constant){return Cast(Constant,Type);}
         }
         // 回数は、結び付けた値が無ければ、段に書いてある数を使う。
-        if(Word=="bool"){this.Missing.Add("段の結び付け："+Path);}
+        if(Word=="bool"){this.Missing.Add(T("段の結び付け：","Simulation stage binding: ","Enlace de etapa de simulación: ","模拟阶段绑定：","시뮬레이션 단계 바인딩: ")+Path);}
         return null;
     }
     /// <summary>段の計算と、その前に格子から値を読む関数、後で格子へ書き戻す関数。</summary>
@@ -624,7 +625,7 @@ internal sealed partial class ParticleSystem{
             }
             var Start=$"SimulateMapSimStage{Number}_";
             var Part=this.Translate(Hlsl,Defines(true,Number,(Shape-1).ToString(CultureInfo.InvariantCulture)),File=>File.Functions.Keys.Where(Id=>Id.StartsWith(Start,StringComparison.Ordinal)).Take(1).SelectMany(Id=>Around(File,Id)),Prefix,Index,Particle,Scripts,Mouths);
-            if(Part is null){this.Missing.Add($"段「{Text(Item["simulationStageName"])}」の計算がありません。");continue;}
+            if(Part is null){this.Missing.Add(T($"段「{Text(Item["simulationStageName"])}」の計算がありません。",$"There is no script for stage \"{Text(Item["simulationStageName"])}\".",$"No hay script para la etapa «{Text(Item["simulationStageName"])}».",$"阶段“{Text(Item["simulationStageName"])}”没有脚本。",$"'{Text(Item["simulationStageName"])}' 단계의 계산이 없습니다."));continue;}
             Body.Append(Part.Text);
             Calls.Append($"            case {Number}: this.{Prefix}行う(ref p,c);break;\n");
             Body.Append($"    private void {Prefix}行う(ref 粒 p,刻 c){{\n        {Part.Work} w=default;\n{string.Concat(Part.Entries.Select(static One=>$"        this.{One}(ref p,ref w,c);\n"))}    }}\n");
@@ -652,7 +653,7 @@ internal sealed partial class ParticleSystem{
         JsonNode? Find(params string[] Usages)=>Scripts.FirstOrDefault(One=>Usages.Contains(Text(One["usage"])));
         JsonNode? Spawn;
         if(Gpu){Spawn=Find("ParticleGPUComputeScript");}else{Spawn=Find("ParticleSpawnScriptInterpolated","ParticleSpawnScript");}
-        if(Spawn is null){this.Missing.Add($"放出元「{Text(Item["name"])}」に計算がありません。");return "";}
+        if(Spawn is null){this.Missing.Add(T($"放出元「{Text(Item["name"])}」に計算がありません。",$"Emitter \"{Text(Item["name"])}\" has no script.",$"El emisor «{Text(Item["name"])}» no tiene script.",$"发射器“{Text(Item["name"])}”没有脚本。",$"이미터 '{Text(Item["name"])}'에 계산이 없습니다."));return "";}
         var Particle=this.Attributes(Spawn);
         var Name="元"+Index.ToString(CultureInfo.InvariantCulture)+"_"+FieldName(Text(Item["unique"]));
         var Body=new StringBuilder();

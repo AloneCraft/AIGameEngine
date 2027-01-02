@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Text;
+using static AIGameEngine.Contracts.UiText;
 
 namespace AIGameEngine.EngineHarness;
 
@@ -66,7 +67,7 @@ internal static class Program{
                     return Write(Result,Ok);
                 }
                 default:
-                    throw new HarnessException("コマンドと引数は help で確認できます。");
+                    throw new HarnessException(T("コマンドと引数は help で確認できます。","Check the commands and arguments with help.","Consulte los comandos y argumentos con help.","请用 help 查看命令和参数。","명령과 인수는 help로 확인할 수 있습니다."));
             }
         }catch(global::System.Exception Error)when(!global::AIGameEngine.Contracts.ExceptionGuard.IsFatal(Error)){
             Output.WriteLine(FeatureHarness.ToJson(new{Ok=false,Command,Error=Error.GetType().Name,Error.Message}));
@@ -82,7 +83,7 @@ internal static class Program{
         ["finish",var Id]=>(await Harness.Finish(Id,Token),true),
         ["note",var Id]=>(Harness.Note(Id,Options),true),
         ["report",var Procedure]=>(Harness.Report(Procedure),true),
-        _=>throw new HarnessException("コマンドと引数は help で確認できます。")
+        _=>throw new HarnessException(T("コマンドと引数は help で確認できます。","Check the commands and arguments with help.","Consulte los comandos y argumentos con help.","请用 help 查看命令和参数。","명령과 인수는 help로 확인할 수 있습니다."))
     };
 
     private static (string[] Words,Dictionary<string,string> Options) Parse(string[] Args){
@@ -96,12 +97,12 @@ internal static class Program{
             }
             var Value="";
             if(Item is "--engine" or "--stage" or "--reason" or "--ai" or "--work" or "--fixes" or "--defects" or "--minutes" or "--cost" or "--text"){
-                if(++Index==Args.Length||string.IsNullOrWhiteSpace(Args[Index])){throw new HarnessException(Item+" の値がありません。");}
+                if(++Index==Args.Length||string.IsNullOrWhiteSpace(Args[Index])){throw new HarnessException(Item+T(" の値がありません。"," has no value."," no tiene valor."," 没有值。","의 값이 없습니다."));}
                 Value=Args[Index];
             }else if(Item!="--existing"){
-                throw new HarnessException("使えない指定です: "+Item);
+                throw new HarnessException(T("使えない指定です: ","Option not allowed: ","Opción no válida: ","无法使用的参数：","사용할 수 없는 지정입니다: ")+Item);
             }
-            if(!Options.TryAdd(Item,Value)){throw new HarnessException(Item+" が重複しています。");}
+            if(!Options.TryAdd(Item,Value)){throw new HarnessException(Item+T(" が重複しています。"," is duplicated."," está repetido."," 重复了。","이(가) 중복됩니다."));}
         }
         var Allowed=Words switch{
             ["freeze",..]=>new[]{"--engine","--existing","--reason"},
@@ -111,7 +112,7 @@ internal static class Program{
             _=>["--engine"]
         };
         var Extra=Options.Keys.Except(Allowed).ToArray();
-        if(Extra.Length>0){throw new HarnessException("このコマンドでは使えない指定です: "+string.Join(" ",Extra));}
+        if(Extra.Length>0){throw new HarnessException(T("このコマンドでは使えない指定です: ","This command does not accept these options: ","Este comando no admite estas opciones: ","该命令不能使用这些参数：","이 명령에서는 사용할 수 없는 지정입니다: ")+string.Join(" ",Extra));}
         return (Words.ToArray(),Options);
     }
 }

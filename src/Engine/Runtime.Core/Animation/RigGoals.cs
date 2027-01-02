@@ -6,10 +6,13 @@ using AIGameEngine.Runtime.Windows;
 namespace AIGameEngine.Runtime.Animation;
 public enum RigGoalKind:byte{
     /// <summary>手足の先をこの場所へ届かせる。先の関節と、その親、さらに親の 3 つを使う。</summary>
+    /// <name ja="手足" en="Limb" es="Extremidad" zh="肢体" ko="팔다리"/>
     Limb,
     /// <summary>関節の <see cref="RigGoal.Axis"/> をこの場所へ向ける。頭や目に使う。</summary>
+    /// <name ja="向ける" en="Aim" es="Apuntar" zh="瞄准" ko="조준"/>
     Aim,
     /// <summary>たくさんの関節の鎖を、先がこの場所へ届くまで少しずつ曲げる。しっぽ・背骨・ロボットの腕に使う。</summary>
+    /// <name ja="チェーン" en="Chain" es="Cadena" zh="链" ko="체인"/>
     Chain,
 }
 /// <summary>

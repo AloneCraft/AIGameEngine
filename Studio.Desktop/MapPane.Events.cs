@@ -32,7 +32,7 @@ internal sealed partial class MapPane{
     private void Select(int X,int Y){
         this.Selected=(X,Y);
         var Event=this.Editing!.Map.EventAt(X,Y);
-        this.EventId.Text=Event?.Id??$"出来事{X}-{Y}";
+        this.EventId.Text=Event?.Id??T($"出来事{X}-{Y}",$"event{X}-{Y}",$"evento{X}-{Y}",$"事件{X}-{Y}",$"이벤트{X}-{Y}");
         this.EventName.Text=Event?.Name??"";
         this.Kind.SelectedIndex=(int)(Event?.Kind??TileMapEventKind.Talk);
         var Tile=Event is {Tile:not '\0'}?this.Tiles!.Tiles.FindIndex(One=>One.Symbol==Event.Tile)+1:0;

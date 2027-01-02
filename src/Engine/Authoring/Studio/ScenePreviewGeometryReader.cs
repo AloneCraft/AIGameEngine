@@ -434,7 +434,7 @@ internal sealed partial record ScenePreviewGeometry{
                         case "SkeletalMesh":
                         case "PlacedMeshes":return ("Box",new(.55f,.58f,.62f),new(.8f,.8f,.8f));
                         default:
-                            if(Short.Contains("粒子",StringComparison.Ordinal)||Short.Contains("Particle",StringComparison.Ordinal)||Short.Contains("Niagara",StringComparison.Ordinal)){
+                            if(Short.Contains("粒子",StringComparison.Ordinal)||Short.Contains("파티클",StringComparison.Ordinal)||Short.Contains("입자",StringComparison.Ordinal)||Short.Contains("artícula",StringComparison.Ordinal)||Short.Contains("Particle",StringComparison.Ordinal)||Short.Contains("Niagara",StringComparison.Ordinal)){
                                 return ("Torus",new(1f,.5f,.15f),new(.9f,.9f,.9f));
                             }
                             break;

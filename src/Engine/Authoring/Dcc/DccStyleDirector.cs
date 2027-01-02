@@ -15,7 +15,7 @@ public sealed record DccStyleGuide(
     double MinReverbWet,
     double MaxReverbWet){
     /// <summary>自分の基準を作る前に使う、よくある範囲。このゲームに合うとは限らない。</summary>
-    public static DccStyleGuide Common=>new("よくある範囲",0.15,0.78,0.15,0.85,1.0,4.0,250.0,-24.0,-12.0,0.0,0.45);
+    public static DccStyleGuide Common=>new(T("よくある範囲","Typical range","Rango habitual","常见范围","일반적인 범위"),0.15,0.78,0.15,0.85,1.0,4.0,250.0,-24.0,-12.0,0.0,0.45);
 
     /// <summary>下限が上限を越えていれば断る。</summary>
     public void Validate(){

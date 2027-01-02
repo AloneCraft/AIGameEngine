@@ -93,7 +93,7 @@ internal sealed class DccHistoryPane:UserControl{
 
     private void RecordNow()=>this.Attempt(()=>{
         var Label=this.LabelBox.Text.Trim();
-        if(Label.Length==0){Label=$"案 {this.Source().Tree.NextNumber}";}
+        if(Label.Length==0){Label=T($"案 {this.Source().Tree.NextNumber}",$"Variant {this.Source().Tree.NextNumber}",$"Variante {this.Source().Tree.NextNumber}",$"方案 {this.Source().Tree.NextNumber}",$"안 {this.Source().Tree.NextNumber}");}
         this.Record(Label);
         this.LabelBox.Text="";
         this.ChosenId=null;

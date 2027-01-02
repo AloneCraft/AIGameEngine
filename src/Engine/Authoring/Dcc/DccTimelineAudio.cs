@@ -82,8 +82,8 @@ public static class DccTimelineAudio{
         if(Channels.Length==1){
             Clips.Add(new(Sound.Name,Sound.Kind,Sound.StartTick,Channels[0],SampleRate,Sound.Gain,Sound.Pan));
         }else{
-            Clips.Add(new(Sound.Name+"（左）",Sound.Kind,Sound.StartTick,Channels[0],SampleRate,Sound.Gain*HalfGain,-1f));
-            Clips.Add(new(Sound.Name+"（右）",Sound.Kind,Sound.StartTick,Channels[1],SampleRate,Sound.Gain*HalfGain,1f));
+            Clips.Add(new(Sound.Name+T("（左）"," (left)"," (izquierda)","（左）","(왼쪽)"),Sound.Kind,Sound.StartTick,Channels[0],SampleRate,Sound.Gain*HalfGain,-1f));
+            Clips.Add(new(Sound.Name+T("（右）"," (right)"," (derecha)","（右）","(오른쪽)"),Sound.Kind,Sound.StartTick,Channels[1],SampleRate,Sound.Gain*HalfGain,1f));
         }
         return true;
     }

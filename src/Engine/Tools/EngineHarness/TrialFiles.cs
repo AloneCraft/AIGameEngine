@@ -1,3 +1,4 @@
+using static AIGameEngine.Contracts.UiText;
 namespace AIGameEngine.EngineHarness;
 
 /// <summary>複製の <paramref name="File"/> に、依頼のフォルダーの <paramref name="From"/> を置く。</summary>
@@ -44,15 +45,15 @@ internal static partial class FeatureFiles{
 
     internal static void Validate(Trial Trial,string Name){
         var Problems=new List<string>();
-        if(Trial.Id!=Name){Problems.Add("id がフォルダー名と一致しません。");}
-        if(string.IsNullOrWhiteSpace(Trial.Purpose)){Problems.Add("purpose が空です。");}
+        if(Trial.Id!=Name){Problems.Add(T("id がフォルダー名と一致しません。","id does not match the folder name.","id no coincide con el nombre de la carpeta.","id 与文件夹名称不一致。","id가 폴더 이름과 일치하지 않습니다."));}
+        if(string.IsNullOrWhiteSpace(Trial.Purpose)){Problems.Add(T("purpose が空です。","purpose is empty.","purpose está vacío.","purpose 为空。","purpose가 비어 있습니다."));}
         RequireTexts(Problems,"allowed",Trial.Allowed);
-        if(!Trial.Request.Any(Line=>!string.IsNullOrWhiteSpace(Line))){Problems.Add("request が空です。");}
+        if(!Trial.Request.Any(Line=>!string.IsNullOrWhiteSpace(Line))){Problems.Add(T("request が空です。","request is empty.","request está vacío.","request 为空。","request가 비어 있습니다."));}
         if(Trial.Checks.Length==0||Trial.Checks.Any(Check=>Check==null)){
-            Problems.Add("checks には検査が 1 件以上必要です。");
+            Problems.Add(T("checks には検査が 1 件以上必要です。","checks needs at least one check.","checks necesita al menos una comprobación.","checks 至少需要 1 项检查。","checks에는 검사가 1건 이상 필요합니다."));
         }else{
-            if(Trial.Checks.Any(Check=>Check.Stage==BuildStage)){Problems.Add("依頼の検査は stage 2 以降にしてください。ビルドは検査のコマンドに含めます。");}
-            if(Trial.Checks.Any(Check=>Check.Id==Scope)){Problems.Add(Scope+" は、変えてよい範囲の検査に使う名前です。");}
+            if(Trial.Checks.Any(Check=>Check.Stage==BuildStage)){Problems.Add(T("依頼の検査は stage 2 以降にしてください。ビルドは検査のコマンドに含めます。","Request checks must be stage 2 or later. Include the build in the check command.","Las comprobaciones de una petición deben ser de stage 2 o posterior. La compilación va incluida en el comando.","请求的检查请设为 stage 2 及以后。构建包含在检查命令中。","의뢰 검사는 stage 2 이후로 하세요. 빌드는 검사 명령에 포함합니다."));}
+            if(Trial.Checks.Any(Check=>Check.Id==Scope)){Problems.Add(Scope+T(" は、変えてよい範囲の検査に使う名前です。"," is the name used for the check of the allowed change scope."," es el nombre que usa la comprobación del ámbito que se puede cambiar."," 是允许更改范围检查使用的名称。","은(는) 변경 가능 범위 검사에 쓰는 이름입니다."));}
             ValidateChecks(Problems,Trial.Checks);
         }
         Throw(Problems.Select(Problem=>Name+": "+Problem).ToList());
@@ -60,13 +61,13 @@ internal static partial class FeatureFiles{
 
     internal static void Validate(TrialSettings Settings){
         var Problems=new List<string>();
-        if(Settings.Runs<1){Problems.Add("runs は 1 以上です。");}
+        if(Settings.Runs<1){Problems.Add(T("runs は 1 以上です。","runs must be 1 or more.","runs debe ser 1 o más.","runs 须为 1 以上。","runs는 1 이상입니다."));}
         var Ids=new HashSet<string>();
         foreach(var Procedure in Settings.Procedures){
-            if(!NamePattern().IsMatch(Procedure.Id)||!Ids.Add(Procedure.Id)){Problems.Add("手順の id が不正か、重複しています: "+Procedure.Id);}
+            if(!NamePattern().IsMatch(Procedure.Id)||!Ids.Add(Procedure.Id)){Problems.Add(T("手順の id が不正か、重複しています: ","A procedure id is invalid or duplicated: ","Un id de procedimiento no es válido o está repetido: ","步骤的 id 无效或重复：","절차 id가 잘못되었거나 중복됩니다: ")+Procedure.Id);}
             //補っていることを言えない手順は、比べても判断できない
-            if(string.IsNullOrWhiteSpace(Procedure.Covers)){Problems.Add(Procedure.Id+" の covers（補っていること）が空です。");}
-            if(Procedure.Requests.Length==0||Procedure.Remove.Length==0){Problems.Add(Procedure.Id+" には requests と remove が 1 件以上必要です。");}
+            if(string.IsNullOrWhiteSpace(Procedure.Covers)){Problems.Add(Procedure.Id+T(" の covers（補っていること）が空です。"," covers (what it compensates for) is empty.",": covers (qué suple) está vacío."," 的 covers（弥补什么）为空。","의 covers(보완하는 것)가 비어 있습니다."));}
+            if(Procedure.Requests.Length==0||Procedure.Remove.Length==0){Problems.Add(Procedure.Id+T(" には requests と remove が 1 件以上必要です。"," needs at least one requests and one remove entry."," necesita al menos un requests y un remove."," 的 requests 和 remove 各至少需要 1 项。","에는 requests와 remove가 1건 이상 필요합니다."));}
         }
         Throw(Problems);
     }

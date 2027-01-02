@@ -3,6 +3,7 @@ using System.Text;
 using System.Text.Encodings.Web;
 using System.Text.Json;
 using System.Text.Json.Nodes;
+using static AIGameEngine.Contracts.UiText;
 namespace AIGameEngine.UnrealImport;
 /// <summary>書き出し元と、取り込み先のゲーム。素材の場所と、場面の名前の対応を決める。</summary>
 internal sealed class Source(string From,string Game,string Root){
@@ -136,7 +137,7 @@ internal sealed class Source(string From,string Game,string Root){
             return Known;
         }
         if(this.CanvasSize(Package) is not null||Package.StartsWith(ScreenCopies,StringComparison.Ordinal)){return "capture:"+Package;}
-        if(Package.Length>0){this.Miss("画像の書き出しが無い："+Package);}
+        if(Package.Length>0){this.Miss(T("画像の書き出しが無い：","Missing texture export: ","Falta la exportación de la textura: ","缺少贴图导出：","텍스처 내보내기가 없음: ")+Package);}
         var Other="/Engine/EngineResources/WhiteSquareTexture";
         if(Sampler.Contains("Normal",StringComparison.Ordinal)){Other="/Engine/EngineMaterials/DefaultNormal";}
         if(Package==Other){return "";}

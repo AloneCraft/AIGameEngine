@@ -67,7 +67,7 @@ public static partial class SceneEditing{
 
     public static JsonObject GeneratedComponent(string Type,JsonObject Members)=>Component(Type,Members);
 
-    private static JsonObject? ChildNamed(JsonArray Children,string Name)=>Children.OfType<JsonObject>().FirstOrDefault(Node=>(string?)Node["name"]==Name);
+    private static JsonObject? ChildNamed(JsonArray Children,string Name)=>Children.OfType<JsonObject>().FirstOrDefault(Node=>ToolNames.Same((string?)Node["name"],Name));
 
     /// <summary>ほかの物からの参照が切れないよう、同じ名前の物の ID を引き継ぐ。</summary>
     private static void WriteGenerated(JsonArray Siblings,SceneGeneratedNode Made){
@@ -77,10 +77,10 @@ public static partial class SceneEditing{
             Siblings.Add((JsonNode)Node);
         }
         Node["components"]=new JsonArray([..Made.Components.Select(static Part=>Part.DeepClone())]);
-        var Names=Made.Children.Select(static Child=>Child.Name).ToHashSet(StringComparer.Ordinal);
         var Children=ChildrenOf(Node);
         for(var Index=Children.Count-1;Index>=0;Index--){
-            if(!Names.Contains((string?)Children[Index]?["name"]??"")){Children.RemoveAt(Index);}
+            var Name=(string?)Children[Index]?["name"];
+            if(!Made.Children.Any(Child=>ToolNames.Same(Name,Child.Name))){Children.RemoveAt(Index);}
         }
         foreach(var Child in Made.Children){WriteGenerated(Children,Child);}
     }

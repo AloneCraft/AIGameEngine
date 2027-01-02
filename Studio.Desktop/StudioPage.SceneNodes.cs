@@ -86,7 +86,7 @@ public sealed partial class StudioPage{
         var Scene=this.SceneForEdit();
         var Parent=this.ActiveNodeId??SceneEditing.Outline(Scene)[0].Id;
         var ParentName=this.NodeDisplayName(Parent);
-        var (Text,Id)=SceneEditing.AddNode(Scene,Parent,"新しい物");
+        var (Text,Id)=SceneEditing.AddNode(Scene,Parent,T("新しい物","New object","Objeto nuevo","新对象","새 오브젝트"));
         this.ShowSceneEdit(Scene,Text,Id,"plus",T("新しい物を追加","Add new object","Añadir objeto nuevo","添加新对象","새 개체 추가"),T($"{ParentName} の子",$"Child of {ParentName}",$"Hijo de {ParentName}",$"{ParentName} 的子对象",$"{ParentName}의 자식"));
     });
 
@@ -133,7 +133,12 @@ public sealed partial class StudioPage{
         AutomationProperties.SetName(Search,T("部品を検索","Search components","Buscar componentes","搜索部件","부품 검색"));
         var List=new ListView{Height=UiScale.Size(320),SelectionMode=ListViewSelectionMode.Single};
         AutomationProperties.SetName(List,T("部品の一覧","Component list","Lista de componentes","部件列表","부품 목록"));
-        void Fill()=>List.ItemsSource=Names.Where(Name=>Name.Contains(Search.Text,StringComparison.OrdinalIgnoreCase)).ToArray();
+        //訳のある部品は「訳  型名」と出し、訳でも型名でも探せる。
+        var Entries=Names.Select(Type=>{
+            var Label=this.Catalog?.Component(Type)?.Label??ComponentCatalog.LabelOf(Type);
+            return new ComponentChoice(Type,Label==Type[(Type.LastIndexOf('.')+1)..]?Type:Label+"  "+Type);
+        }).ToArray();
+        void Fill()=>List.ItemsSource=Entries.Where(Entry=>Entry.Text.Contains(Search.Text,StringComparison.OrdinalIgnoreCase)).ToArray();
         Search.TextChanged+=(_,_)=>Fill();
         Fill();
         var Panel=new StackPanel{Spacing=UiScale.Gap};
@@ -142,10 +147,14 @@ public sealed partial class StudioPage{
         Panel.Children.Add(List);
         var Popup=Ui.Flyout(Panel);
         List.SelectionChanged+=(_,_)=>{
-            if(List.SelectedItem is not string Picked){return;}
+            if(List.SelectedItem is not ComponentChoice Picked){return;}
             Popup.Hide();
-            this.Command(Anchor,()=>Chosen(Picked));
+            this.Command(Anchor,()=>Chosen(Picked.Type));
         };
         Popup.ShowAt(Anchor);
     }
+}
+/// <summary>部品を選ぶ一覧の 1 行。画面には <see cref="Text"/> を出す。</summary>
+internal sealed record ComponentChoice(string Type,string Text){
+    public override string ToString()=>this.Text;
 }

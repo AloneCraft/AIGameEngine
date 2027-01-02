@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using static AIGameEngine.Contracts.UiText;
 namespace AIGameEngine.Ui;
 // ソース生成器（netstandard2.0）も同じファイルを使う。record と範囲の書き方は使わない。
 /// <summary>字の一切れ。<see cref="Type"/> が空なら、書いてあるとおりの <see cref="Literal"/>。そうでなければ ECS の値 <c>{Type.Member}</c>。</summary>
@@ -26,19 +27,19 @@ public static class UiTemplate{
                 break;
             }
             if(Text[Open]=='}'){
-                Reason="対になる { が無い。";
+                Reason=T("対になる { が無い。","There is no matching { for this }.","Falta la { correspondiente a esta }.","缺少与之配对的 {。","짝이 되는 {가 없습니다.");
                 return null;
             }
             if(Open>Offset){Parts.Add(new(Text.Substring(Offset,Open-Offset),"",""));}
             var Close=Text.IndexOfAny(Braces,Open+1);
             if(Close<0||Text[Close]=='{'){
-                Reason="{ が閉じていない。";
+                Reason=T("{ が閉じていない。","A { is not closed.","Hay una { sin cerrar.","{ 未闭合。","{가 닫히지 않았습니다.");
                 return null;
             }
             var Inside=Text.Substring(Open+1,Close-Open-1);
             var Path=Inside.Split('.');
             if(Path.Length>2||!Path.All(IsIdentifier)||(Path.Length==1&&Path[0]!=UiTemplatePart.Row)){
-                Reason=$"{{{Inside}}} は値の書き方に合わない。";
+                Reason=T($"{{{Inside}}} は値の書き方に合わない。",$"{{{Inside}}} is not a valid way to write a value.",$"{{{Inside}}} no es una forma válida de escribir un valor.",$"{{{Inside}}} 不符合值的写法。",$"{{{Inside}}}은(는) 값의 작성 방식에 맞지 않습니다.");
                 return null;
             }
             var Member="";

@@ -299,7 +299,7 @@ public sealed partial class StudioPage{
         await Task.Delay(TimeSpan.FromSeconds(20),this.Lifetime.Token);
         if(this.Game!=Name){return;}
         var Freed=await Task.Run(()=>GameLeftovers.Remove(In,Name));
-        if(Freed>0){Trace.WriteLine($"使わなくなった生成物を片付けた {Freed>>20} MB");}
+        if(Freed>0){Trace.WriteLine(T($"使わなくなった生成物を片付けた {Freed>>20} MB",$"Cleaned up unused build outputs {Freed>>20} MB",$"Archivos generados sin usar eliminados {Freed>>20} MB",$"已清理不再使用的生成物 {Freed>>20} MB",$"사용하지 않는 생성물을 정리함 {Freed>>20} MB"));}
     });
 
     // ---- 「実行」用のプロセス ----
@@ -385,7 +385,7 @@ public sealed partial class StudioPage{
                 // 同じ番号を、ゲームが自分で返すこともある。始め直しは、その理由がありうるときだけにする。
                 var NeedsWhole=Child.ExitCode==PreparedGame.NeedsWhole&&Version.Code?.Delta!=null;
                 if(NeedsWhole||(Child.ExitCode==PreparedGame.NeverReady&&Warm)){
-                    Trace.WriteLine($"渡したゲームを始められなかったので、始め直す（番号 {Child.ExitCode}）");
+                    Trace.WriteLine(T($"渡したゲームを始められなかったので、始め直す（番号 {Child.ExitCode}）",$"The delivered game could not start; starting again (code {Child.ExitCode})",$"El juego entregado no pudo arrancar; se reinicia (código {Child.ExitCode})",$"交付的游戏无法启动，重新启动（代码 {Child.ExitCode}）",$"전달한 게임을 시작하지 못해 다시 시작합니다(코드 {Child.ExitCode})"));
                     // 別のゲームを開いた後なら、もう始めない。
                     if(this.Live?.Live!=Game.Live){return;}
                     // 作ってある版に、終わらない処理がある。準備をせずに、渡した版だけを始める。

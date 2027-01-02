@@ -15,16 +15,19 @@ public sealed partial class DccShaderGraphRecipe{
         _=>[]
     };
 
-    public static string TitleOf(DccShaderNodeKind Kind)=>Kind switch{
-        DccShaderNodeKind.ColorConstant=>"色",
-        DccShaderNodeKind.Fresnel=>"縁の光",
-        DccShaderNodeKind.SimplexNoise=>"ノイズ",
-        DccShaderNodeKind.TimeScroll=>"流れる位置",
-        DccShaderNodeKind.GradientRamp=>"2 色の間",
-        DccShaderNodeKind.Multiply=>"掛ける",
-        DccShaderNodeKind.Add=>"足す",
-        DccShaderNodeKind.Lerp=>"混ぜる",
-        _=>"出力"
+    public static string TitleOf(DccShaderNodeKind Kind)=>TitlesOf(Kind)[(int)Contracts.UiText.Current];
+
+    /// <summary>節の初めの題。並びは <see cref="Contracts.UiLanguage"/> の順。</summary>
+    private static string[] TitlesOf(DccShaderNodeKind Kind)=>Kind switch{
+        DccShaderNodeKind.ColorConstant=>["色","Color","Color","颜色","색"],
+        DccShaderNodeKind.Fresnel=>["縁の光","Rim light","Luz de borde","边缘光","테두리 빛"],
+        DccShaderNodeKind.SimplexNoise=>["ノイズ","Noise","Ruido","噪声","노이즈"],
+        DccShaderNodeKind.TimeScroll=>["流れる位置","Flowing position","Posición en flujo","流动位置","흐르는 위치"],
+        DccShaderNodeKind.GradientRamp=>["2 色の間","Between 2 colors","Entre 2 colores","双色渐变","두 색 사이"],
+        DccShaderNodeKind.Multiply=>["掛ける","Multiply","Multiplicar","相乘","곱하기"],
+        DccShaderNodeKind.Add=>["足す","Add","Sumar","相加","더하기"],
+        DccShaderNodeKind.Lerp=>["混ぜる","Mix","Mezclar","混合","섞기"],
+        _=>["出力","Output","Salida","输出","출력"]
     };
 
     /// <summary>画面に出すノードの種類の名前。</summary>
@@ -45,7 +48,7 @@ public sealed partial class DccShaderGraphRecipe{
 
     /// <summary>画面に出すノードの名前。初めの名前のままなら今の言語にし、付け直した名前はそのまま出す。</summary>
     public static string DisplayTitle(DccShaderNode Node){
-        var Default=Node.Title==TitleOf(Node.Kind)||Node.Kind==DccShaderNodeKind.MasterOutput&&Node.Title=="マスター出力";
+        var Default=TitlesOf(Node.Kind).Contains(Node.Title)||Node.Kind==DccShaderNodeKind.MasterOutput&&Node.Title is "マスター出力" or "Master output" or "Salida principal" or "主输出" or "마스터 출력";
         return Default?NameOf(Node.Kind):Node.Title;
     }
 

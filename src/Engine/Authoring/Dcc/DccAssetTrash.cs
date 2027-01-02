@@ -40,7 +40,7 @@ public static class DccAssetTrash{
         // 付属のファイルは、元の素材と離さない
         var Files=RelativePaths.Concat(Unused.Where(Item=>DccAssetDependencyAnalyzer.OwnerOf(Item) is {} Owner&&RelativePaths.Contains(Owner,StringComparer.OrdinalIgnoreCase)))
             .Distinct(StringComparer.OrdinalIgnoreCase).Order(StringComparer.Ordinal).Select(static Item=>new DccTrashFile(Item)).ToArray();
-        var (Batch,Folder)=Begin(GameDirectory,"未使用の素材を移した",Files);
+        var (Batch,Folder)=Begin(GameDirectory,T("未使用の素材を移した","Moved unused assets","Recursos sin usar movidos","已移走未使用的素材","사용하지 않는 소재를 옮김"),Files);
         foreach(var File_ in Files){
             var To=Path.Combine(Folder,File_.Path);
             Directory.CreateDirectory(Path.GetDirectoryName(To)!);
@@ -71,7 +71,7 @@ public static class DccAssetTrash{
             if(Next!=Text){Changed.Add((Group.Key,Before,Encoding.UTF8.GetBytes(Next)));}
         }
         if(Changed.Count==0){return (0,null);}
-        var (Batch,Folder)=Begin(GameDirectory,"切れた参照を直す前の控え",[..Changed.Select(static Item=>new DccTrashFile(Item.Path,Stamp(Item.After)))]);
+        var (Batch,Folder)=Begin(GameDirectory,T("切れた参照を直す前の控え","Backup before fixing broken references","Copia antes de reparar referencias rotas","修复失效引用前的备份","끊어진 참조를 고치기 전의 백업"),[..Changed.Select(static Item=>new DccTrashFile(Item.Path,Stamp(Item.After)))]);
         foreach(var (Path_,Before,After) in Changed){
             var To=Path.Combine(Folder,Path_);
             Directory.CreateDirectory(Path.GetDirectoryName(To)!);

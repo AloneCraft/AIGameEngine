@@ -4,6 +4,7 @@ using AIGameEngine.Effects;
 using AIGameEngine.Entities;
 using AIGameEngine.Rendering;
 using AIGameEngine.Runtime.Lighting;
+using static AIGameEngine.Contracts.UiText;
 
 namespace AIGameEngine.Runtime.Windows;
 
@@ -81,7 +82,7 @@ public sealed class PortableScene{
         this.View=new(Right.X,Up.X,Forward.X,0,Right.Y,Up.Y,Forward.Y,0,Right.Z,Up.Z,Forward.Z,0,0,0,0,1);
         if(Camera.Projection==CameraProjection.Orthographic&&!AIGameEngine.Runtime.Windows.Camera.IsUsableOrthographicSize(Camera.OrthographicSize)){
             // Windows と同じく、最後に使えた投影を保ち、項目名を知らせる。
-            if(!this.ReportedCamera){Console.Error.WriteLine("Camera.OrthographicSize の値は使えません: "+Camera.OrthographicSize.ToString(System.Globalization.CultureInfo.InvariantCulture));}
+            if(!this.ReportedCamera){Console.Error.WriteLine(T("Camera.OrthographicSize の値は使えません: ","This value of Camera.OrthographicSize cannot be used: ","No se puede usar este valor de Camera.OrthographicSize: ","无法使用该 Camera.OrthographicSize 值：","Camera.OrthographicSize 값을 사용할 수 없습니다: ")+Camera.OrthographicSize.ToString(System.Globalization.CultureInfo.InvariantCulture));}
             this.ReportedCamera=true;
             return;
         }

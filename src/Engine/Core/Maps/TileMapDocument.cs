@@ -3,7 +3,16 @@ using System.Text.Encodings.Web;
 using System.Text.Json;
 namespace AIGameEngine.Maps;
 /// <summary>向き。歩きと出入口の行き先で使う。</summary>
-public enum GridDirection:byte{Down,Up,Left,Right}
+public enum GridDirection:byte{
+    /// <name ja="下" en="Down" es="Abajo" zh="下" ko="아래"/>
+    Down,
+    /// <name ja="上" en="Up" es="Arriba" zh="上" ko="위"/>
+    Up,
+    /// <name ja="左" en="Left" es="Izquierda" zh="左" ko="왼쪽"/>
+    Left,
+    /// <name ja="右" en="Right" es="Derecha" zh="右" ko="오른쪽"/>
+    Right,
+}
 /// <summary>
 /// イベントの種類。<see cref="Talk"/> は決定で話す、<see cref="Chest"/> は決定で開ける、<see cref="Exit"/> は踏むと移る、
 /// <see cref="Marker"/> はゲームが <see cref="TileMapEvent.Tag"/> を見て扱う。

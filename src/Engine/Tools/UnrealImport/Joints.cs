@@ -1,4 +1,5 @@
 using System.Text.Json.Nodes;
+using static AIGameEngine.Contracts.UiText;
 namespace AIGameEngine.UnrealImport;
 /// <summary>UE の関節（PhysicsConstraint）を、エンジンの関節に直す。</summary>
 internal static class Joints{
@@ -63,7 +64,7 @@ internal static class Joints{
                 Range(Members,Turns[0]!="ACM_Free",Twisted);
                 var Swings=new[]{1,2}.Where(Item=>Turns[Item]=="ACM_Limited").Select(Item=>Angles[Item]).ToArray();
                 if(Swings.Length>0){Members["SwingLimit"]=Rounds(Swings.Min());}
-                if(Turns[1]!=Turns[2]){Source.Miss("関節：2 つの揺れの向きで範囲が違う物");}
+                if(Turns[1]!=Turns[2]){Source.Miss(T("関節：2 つの揺れの向きで範囲が違う物","Joints: different limits on the two swing axes","Articulaciones: límites distintos en los dos ejes de balanceo","关节：两个摆动方向的范围不同","조인트: 두 스윙 축의 범위가 다른 것"));}
                 Spin(Members,Turn,0,Inertia,Sign);
             }
         }else if(Slides.Length==1&&Spins.Length==0){
@@ -82,10 +83,10 @@ internal static class Joints{
             if(Slides.Any(Item=>Moves[Item]=="LCM_Limited")){(Members["Limited"],Members["MaximumDistance"])=(true,Place.Round(Limit));}
             Drive(Members,Pull,Slides[0],Mass);
             if(!Members.ContainsKey("Limited")&&!Members.ContainsKey("Stiffness")){
-                Source.Miss("関節：どこへも自由に動く物");
+                Source.Miss(T("関節：どこへも自由に動く物","Joints: free to move in any direction","Articulaciones: movimiento libre en cualquier dirección","关节：可向任意方向自由移动","조인트: 어느 방향으로든 자유롭게 움직이는 것"));
                 return;
             }
-            if(Spins.Length!=3){Source.Miss("関節：動く範囲があり、向きを止める物");}
+            if(Spins.Length!=3){Source.Miss(T("関節：動く範囲があり、向きを止める物","Joints: limited movement with locked rotation","Articulaciones: movimiento limitado con rotación bloqueada","关节：有移动范围且锁定朝向","조인트: 이동 범위가 있고 방향을 고정하는 것"));}
         }
         // エンジンの関節の軸は上向き（U）。UE の軸をそこへ向ける。
         double[] Facing=[0,0,0,1];
@@ -141,7 +142,7 @@ internal static class Joints{
     /// <summary>つなぎ先の印。1 つの部品に、印は 1 つだけ付く。</summary>
     internal static void Mark(Source Source,Pieces Pieces,End End){
         var Known=Pieces.Items.Find(static Item=>Item.Type==Physics+"JointSocket").Members;
-        if(Known is null){Pieces.Add(Physics+"JointSocket",new(){["Name"]=End.Socket});}else if(Known["Name"]!.GetValue<string>()!=End.Socket){Source.Miss("関節：中と外の両方からつながれた部品");}
+        if(Known is null){Pieces.Add(Physics+"JointSocket",new(){["Name"]=End.Socket});}else if(Known["Name"]!.GetValue<string>()!=End.Socket){Source.Miss(T("関節：中と外の両方からつながれた部品","Joints: components attached both from inside and outside","Articulaciones: componentes conectados desde dentro y desde fuera","关节：同时从内部和外部连接的组件","조인트: 안과 밖 양쪽에서 연결된 컴포넌트"));}
     }
     internal static double MassOf(Pieces? Pieces){
         var Body=Pieces?.Items.Find(static Item=>Item.Type==Physics+"RigidBody").Members;

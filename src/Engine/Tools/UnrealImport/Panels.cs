@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Numerics;
 using System.Text.Json.Nodes;
+using static AIGameEngine.Contracts.UiText;
 namespace AIGameEngine.UnrealImport;
 /// <summary>世界の中に置いた画面（WidgetComponent）。画面を貼る板の形と、UE が画面の絵を貼るのに使う材質を書く。中の画面は、ゲームが作って描く。</summary>
 internal sealed class Panels(Source Source,Materials Materials){
@@ -8,10 +9,10 @@ internal sealed class Panels(Source Source,Materials Materials){
     private readonly HashSet<string> Written=new(StringComparer.Ordinal);
     internal void Write(Part Part,Pieces Result){
         if((Part.Value("Space")??"World")!="World"){
-            Source.Miss("世界の中の画面：画面に重ねる置き方");
+            Source.Miss(T("世界の中の画面：画面に重ねる置き方","World-space widgets: screen-space placement","Widgets en el mundo: colocación superpuesta a la pantalla","世界中的控件：叠加到屏幕的放置方式","월드 위젯: 화면에 겹치는 배치 방식"));
             return;
         }
-        if((Part.Value("GeometryMode")??"Plane")!="Plane"){Source.Miss("世界の中の画面：曲げた板");}
+        if((Part.Value("GeometryMode")??"Plane")!="Plane"){Source.Miss(T("世界の中の画面：曲げた板","World-space widgets: curved panel","Widgets en el mundo: panel curvado","世界中的控件：弯曲面板","월드 위젯: 휘어진 패널"));}
         var (Size,Pivot)=(UnrealText.Struct(Part.Value("DrawSize")),UnrealText.Struct(Part.Value("Pivot")));
         var (Width,Height)=((int)UnrealText.Number(Size.GetValueOrDefault("X"),500),(int)UnrealText.Number(Size.GetValueOrDefault("Y"),500));
         Result.Add("AIGameEngine.Runtime.Windows.StaticMesh",new(){["AssetPath"]=this.Board(Width,Height,UnrealText.Number(Pivot.GetValueOrDefault("X"),0.5),UnrealText.Number(Pivot.GetValueOrDefault("Y"),0.5))});

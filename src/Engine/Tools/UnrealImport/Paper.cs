@@ -1,5 +1,6 @@
 using System.Numerics;
 using System.Text.Json.Nodes;
+using static AIGameEngine.Contracts.UiText;
 namespace AIGameEngine.UnrealImport;
 /// <summary>UE の絵の板（Paper2D）。切り抜いた形を 1 つの形の素材に、絵を光を受けない材質に直す。</summary>
 internal sealed class Paper(Source Source){
@@ -19,7 +20,7 @@ internal sealed class Paper(Source Source){
     }
     private Card? Write(string Package){
         if(this.Load(Package) is not{}Main){
-            Source.Miss("絵の板の書き出しが無い："+Package);
+            Source.Miss(T("絵の板の書き出しが無い：","Missing sprite export: ","Falta la exportación del sprite: ","缺少精灵导出：","스프라이트 내보내기가 없음: ")+Package);
             return null;
         }
         // 三角形の角ごとに、横・縦（cm）と、絵の中の場所が並ぶ。

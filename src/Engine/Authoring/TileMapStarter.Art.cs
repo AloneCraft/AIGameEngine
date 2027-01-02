@@ -1,3 +1,4 @@
+using static AIGameEngine.Contracts.UiText;
 namespace AIGameEngine.Authoring;
 
 /// <summary>初期のタイルの絵。1 枚 16 ドット四方で、色の並びを式で決める。</summary>
@@ -11,36 +12,37 @@ internal static partial class TileMapStarter{
         Petal=new(232,116,150),Sand=new(222,204,148),SandDark=new(196,176,122),Roof=new(176,68,58),RoofDark=new(130,46,42),Skin=new(240,196,156),Cloth=new(70,96,180),Ink=new(32,28,36);
 
     /// <summary>記号、名前、通れないか、絵。最初の 1 つは、新しい地図を埋めるタイル。人、箱、看板は、地面に重ねられるよう背景が透ける。</summary>
-    private static readonly (char Symbol,string Name,bool Blocked,Func<int,int,Rgba> Color)[] Starters=[
-        ('.',"草",false,static(X,Y)=>Speckle(X,Y,5)?GrassDark:Grass),
-        ('=',"道",false,static(X,Y)=>Speckle(X,Y,7)?PathDark:Path_),
-        ('~',"水",true,static(X,Y)=>(Y%5==2&&(X+Y)%8<4)?WaterLight:Water),
-        ('t',"木",true,Tree),
-        ('^',"山",true,Mountain),
-        (',',"床",false,static(X,Y)=>Y%4==0||(X+Y/4*5)%11==0?FloorDark:Floor),
-        ('#',"壁",true,static(X,Y)=>Y%5==0||(X+(Y/5%2*4))%8==0?Mortar:Wall),
-        ('+',"扉",false,Door),
-        ('f',"花",false,static(X,Y)=>Flower(X,Y)??(Speckle(X,Y,5)?GrassDark:Grass)),
-        ('-',"橋",false,static(X,Y)=>Y is <2 or >13?WoodDark:X%4==0?WoodDark:Wood),
-        (':',"砂",false,static(X,Y)=>Speckle(X,Y,6)?SandDark:Sand),
-        ('r',"屋根",true,static(X,Y)=>Y%4==3||(X+(Y/4%2*3))%6==0?RoofDark:Roof),
-        ('H',"階段",false,static(X,Y)=>Y%4==0?Mortar:Y%4==1?Snow:Wall),
-        ('C',"箱",true,Chest),
-        ('E',"人",true,Person),
-        ('S',"看板",true,Sign),
+    private static (char Symbol,string Name,bool Blocked,Func<int,int,Rgba> Color)[] Starters=>[
+        ('.',T("草","Grass","Hierba","草","풀"),false,static(X,Y)=>Speckle(X,Y,5)?GrassDark:Grass),
+        ('=',T("道","Path","Camino","道路","길"),false,static(X,Y)=>Speckle(X,Y,7)?PathDark:Path_),
+        ('~',T("水","Water","Agua","水","물"),true,static(X,Y)=>(Y%5==2&&(X+Y)%8<4)?WaterLight:Water),
+        ('t',T("木","Tree","Árbol","树","나무"),true,Tree),
+        ('^',T("山","Mountain","Montaña","山","산"),true,Mountain),
+        (',',T("床","Floor","Suelo","地板","바닥"),false,static(X,Y)=>Y%4==0||(X+Y/4*5)%11==0?FloorDark:Floor),
+        ('#',T("壁","Wall","Pared","墙","벽"),true,static(X,Y)=>Y%5==0||(X+(Y/5%2*4))%8==0?Mortar:Wall),
+        ('+',T("扉","Door","Puerta","门","문"),false,Door),
+        ('f',T("花","Flower","Flor","花","꽃"),false,static(X,Y)=>Flower(X,Y)??(Speckle(X,Y,5)?GrassDark:Grass)),
+        ('-',T("橋","Bridge","Puente","桥","다리"),false,static(X,Y)=>Y is <2 or >13?WoodDark:X%4==0?WoodDark:Wood),
+        (':',T("砂","Sand","Arena","沙","모래"),false,static(X,Y)=>Speckle(X,Y,6)?SandDark:Sand),
+        ('r',T("屋根","Roof","Tejado","屋顶","지붕"),true,static(X,Y)=>Y%4==3||(X+(Y/4%2*3))%6==0?RoofDark:Roof),
+        ('H',T("階段","Stairs","Escaleras","楼梯","계단"),false,static(X,Y)=>Y%4==0?Mortar:Y%4==1?Snow:Wall),
+        ('C',T("箱","Chest","Cofre","箱子","상자"),true,Chest),
+        ('E',T("人","Person","Persona","人","사람"),true,Person),
+        ('S',T("看板","Sign","Cartel","告示牌","간판"),true,Sign),
     ];
 
     private static (int Width,int Height,byte[] Rgba8) DrawSheet(){
-        var Rows=(Starters.Length+Columns-1)/Columns;
+        var Tiles=Starters;
+        var Rows=(Tiles.Length+Columns-1)/Columns;
         var Width=Columns*TilePixels;
         var Height=Rows*TilePixels;
         var Pixels=new byte[Width*Height*4];
-        for(var Index=0;Index<Starters.Length;Index++){
+        for(var Index=0;Index<Tiles.Length;Index++){
             var Left=Index%Columns*TilePixels;
             var Top=Index/Columns*TilePixels;
             for(var Y=0;Y<TilePixels;Y++){
                 for(var X=0;X<TilePixels;X++){
-                    var Color=Starters[Index].Color(X,Y);
+                    var Color=Tiles[Index].Color(X,Y);
                     var At=((Top+Y)*Width+Left+X)*4;
                     Pixels[At]=Color.R;
                     Pixels[At+1]=Color.G;

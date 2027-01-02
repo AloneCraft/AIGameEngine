@@ -59,11 +59,12 @@ internal static class DockPresets{
         if(BuiltIn.Any(Item=>Item.Title==Title)||Others.Contains(Title,StringComparer.Ordinal)){return T($"「{Title}」はもうあります。",$"“{Title}” already exists.",$"«{Title}» ya existe.",$"“{Title}”已存在。",$"‘{Title}’은(는) 이미 있습니다.");}
         return null;
     }
+    private static string NumberedTitle(int Number)=>T($"自分の並び {Number}",$"My layout {Number}",$"Mi diseño {Number}",$"我的布局 {Number}",$"내 배치 {Number}");
     /// <summary>まだ使っていない名前。</summary>
     internal static string FreeTitle(IReadOnlyCollection<string> Others){
         var Number=1;
-        while(Others.Contains($"自分の並び {Number}",StringComparer.Ordinal)){Number++;}
-        return $"自分の並び {Number}";
+        while(Others.Contains(NumberedTitle(Number),StringComparer.Ordinal)){Number++;}
+        return NumberedTitle(Number);
     }
 
     /// <summary>

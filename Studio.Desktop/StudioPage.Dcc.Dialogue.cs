@@ -18,8 +18,8 @@ internal sealed partial class DccCapturePane{
     private void BuildDialoguePanel(){
         AutomationProperties.SetName(this.DialogueScriptBox,T("会話カットシーン台本","Dialogue cutscene script","Guion de escena de diálogo","对话过场脚本","대화 컷신 대본"));
         AutomationProperties.SetName(this.MusicBox,T("会話の後ろで流す曲","Background music for the dialogue","Música de fondo del diálogo","对话背景音乐","대화 배경 음악"));
-        this.DialogueBar=new DccRecipeBar(T("会話","Dialogue","Diálogo","对话","대화"),this.GameDirectory,DccTimelineDocument.Folder,DccDialogueScript.Suffix,"会話",
-            Json=>this.ShowScript(DccDialogueScript.ReadJson(Json)),()=>this.ShowScript(new(){Title="会話"}),this.Say);
+        this.DialogueBar=new DccRecipeBar(T("会話","Dialogue","Diálogo","对话","대화"),this.GameDirectory,DccTimelineDocument.Folder,DccDialogueScript.Suffix,T("会話","Dialogue","Diálogo","对话","대화"),
+            Json=>this.ShowScript(DccDialogueScript.ReadJson(Json)),()=>this.ShowScript(new(){Title=T("会話","Dialogue","Diálogo","对话","대화")}),this.Say);
         this.DialogueScriptBox.TextChanged+=(_,_)=>{if(!this.ShowingDialogue){this.DialogueBar.MarkChanged();}};
         this.MusicBox.SelectionChanged+=(_,_)=>{if(!this.ShowingDialogue){this.DialogueBar.MarkChanged();}};
 

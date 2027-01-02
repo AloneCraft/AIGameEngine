@@ -192,7 +192,21 @@ public sealed partial class StudioPage{
             }
             default:throw new ArgumentException(T("使えない命令です: ","Unknown command: ","Comando no válido: ","无法使用的命令：","사용할 수 없는 명령입니다: ")+string.Join(' ',Args));
         }
-        static string Describe(IEnumerable<ControlItem> Items)=>string.Join('\n',Items.Select(static(Item,Index)=>$"#{Index}\t{Item.Kind}\t{Item.Name}\t{Item.Value}"));
+        static string Describe(IEnumerable<ControlItem> Items)=>string.Join('\n',Items.Select(static(Item,Index)=>$"#{Index}\t{KindName(Item.Kind)}\t{Item.Name}\t{Item.Value}"));
+    }
+
+    /// <summary>部品の種類は日本語の値で比べるので、一覧に出すときだけ訳す。</summary>
+    private static string KindName(string Kind){
+        switch(Kind){
+            case "切替":return T("切替","toggle","alternar","切换","전환");
+            case "押す":return T("押す","press","pulsar","点击","누르기");
+            case "入力":return T("入力","input","entrada","输入","입력");
+            case "数":return T("数","number","número","数值","숫자");
+            case "選択":return T("選択","choice","selección","选择","선택");
+            case "行":return T("行","row","fila","行","행");
+            case "文":return T("文","text","texto","文本","글");
+            default:return Kind;
+        }
     }
 
     private string ControlStatus(){
@@ -244,7 +258,7 @@ public sealed partial class StudioPage{
                 TextBox One=>new("入力",NameOf(One),One.Text,One),
                 NumberBox One=>new("数",NameOf(One),One.Value.ToString(System.Globalization.CultureInfo.InvariantCulture),One),
                 ComboBox One=>new("選択",NameOf(One),One.SelectedItem as string??"",One),
-                ListViewItem One=>new("行",NameOf(One),One.IsSelected?"選択中":"",One),
+                ListViewItem One=>new("行",NameOf(One),One.IsSelected?T("選択中","selected","seleccionado","已选中","선택됨"):"",One),
                 TextBlock One when WithText&&One.Text.Length>0=>new("文",One.Text,"",One),
                 _=>null,
             };

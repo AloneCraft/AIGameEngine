@@ -28,7 +28,7 @@ public sealed record DccStyleSurveyReport(string GuideName,IReadOnlyList<DccStyl
 
 /// <summary>ゲームの素材を 1 つずつ測り、世界観の基準と比べる。素材は書き換えない。</summary>
 public static class DccStyleSurvey{
-    private static readonly string[] DataPictureMarks=["normal","roughness","_rough","metallic","metalness","_height","heightmap","_orm","_ao","_mask","法線","粗さ","高さ"];
+    private static readonly string[] DataPictureMarks=["normal","roughness","_rough","metallic","metalness","_height","heightmap","_orm","_ao","_mask","法線","粗さ","高さ","法线","粗糙度","高度","법선","거칠기","높이","rugosidad","altura"];
 
     public static DccStyleSurveyReport Scan(string GameDirectory,DccStyleGuide Guide){
         ArgumentException.ThrowIfNullOrWhiteSpace(GameDirectory);
@@ -37,14 +37,14 @@ public static class DccStyleSurvey{
         var Materials=DccAiCommandService.AssetsOf(GameDirectory,".json").Where(static Item=>Item.EndsWith(".material.json",StringComparison.OrdinalIgnoreCase)).ToArray();
         var DataPictures=new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         var Items=new List<DccStyleSurveyItem>();
-        foreach(var Item in Materials){Items.Add(Try(Guide,Item,"材質",()=>MeasureMaterial(GameDirectory,Item,DataPictures)));}
+        foreach(var Item in Materials){Items.Add(Try(Guide,Item,T("材質","Material","Material","材质","재질"),()=>MeasureMaterial(GameDirectory,Item,DataPictures)));}
         foreach(var Item in DccAiCommandService.AssetsOf(GameDirectory,DccPicture.Extensions)){
             // 向きや粗さを色で書いた絵は、見える色ではない
             if(DataPictures.Contains(Item)||DataPictureMarks.Any(Mark=>Path.GetFileNameWithoutExtension(Item).Contains(Mark,StringComparison.OrdinalIgnoreCase))){continue;}
-            Items.Add(Try(Guide,Item,"絵",()=>MeasurePicture(GameDirectory,Item)));
+            Items.Add(Try(Guide,Item,PictureKind,()=>MeasurePicture(GameDirectory,Item)));
         }
-        foreach(var Item in DccAiCommandService.AssetsOf(GameDirectory,".glb")){Items.Add(Try(Guide,Item,"モデル",()=>MeasureModel(GameDirectory,Item)));}
-        foreach(var Item in DccAiCommandService.AssetsOf(GameDirectory,".wav",".ogg",".mp3")){Items.Add(Try(Guide,Item,"音",()=>MeasureSound(GameDirectory,Item)));}
+        foreach(var Item in DccAiCommandService.AssetsOf(GameDirectory,".glb")){Items.Add(Try(Guide,Item,T("モデル","Model","Modelo","模型","모델"),()=>MeasureModel(GameDirectory,Item)));}
+        foreach(var Item in DccAiCommandService.AssetsOf(GameDirectory,".wav",".ogg",".mp3")){Items.Add(Try(Guide,Item,SoundKind,()=>MeasureSound(GameDirectory,Item)));}
         return new(Guide.Name,Items);
     }
 
@@ -88,6 +88,12 @@ public static class DccStyleSurvey{
         }
         return (Metrics with{Saturation=Tone.Saturation,Luminance=Tone.Luminance},null);
     }
+
+    private static string PictureKind=>T("絵","Picture","Imagen","图片","그림");
+    private static string SoundKind=>T("音","Sound","Sonido","声音","소리");
+
+    /// <summary>値を測って、範囲と比べる種類か。</summary>
+    public static bool IsMeasured(string Kind)=>Kind==PictureKind||Kind==SoundKind;
 
     /// <summary>モデルの部分ごとの色を、面の広さで平均する。</summary>
     private static (DccAssetStyleMetrics,string?) MeasureModel(string GameDirectory,string Item){

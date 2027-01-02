@@ -7,7 +7,7 @@ namespace AIGameEngine.Studio;
 public sealed partial class StudioPage{
     private DccCapturePane CreateCapturePane(){
         var Mine=this.Dcc;
-        return new(this.CurrentGameDirectory,this.ReadOpenScene,()=>Mine.Timeline,()=>this.TimelineTick,this.TimelinePlayerIn,this.ShowAppliedTimeline,this.ApplyDialogueToTimeline,Text=>this.Status.Text=Text,()=>this.DccFilesWritten("実写演技・会話の保存"));
+        return new(this.CurrentGameDirectory,this.ReadOpenScene,()=>Mine.Timeline,()=>this.TimelineTick,this.TimelinePlayerIn,this.ShowAppliedTimeline,this.ApplyDialogueToTimeline,Text=>this.Status.Text=Text,()=>this.DccFilesWritten(T("実写演技・会話の保存","Save performance/dialogue capture","Guardar actuación/diálogo","保存实拍表演·对话","실제 연기·대화 저장")));
     }
 
     private void ShowAppliedTimeline(string What,string Summary){
@@ -27,7 +27,7 @@ public sealed partial class StudioPage{
         this.ChosenPlayer=null;
         this.ShowTimelineDocument();
         this.Dcc.TimelineBar!.StartAs(Name);
-        this.ShowAppliedTimeline("会話から演出を作成: "+Name,Cutscene.Summary);
+        this.ShowAppliedTimeline(T("会話から演出を作成: ","Created a sequence from dialogue: ","Secuencia creada a partir del diálogo: ","根据对话生成演出：","대화로 연출 생성: ")+Name,Cutscene.Summary);
     }
 
     /// <summary>カメラワークを保存し、シーンを開いていれば、ゲームで流れる演出として置く。</summary>
@@ -45,7 +45,7 @@ public sealed partial class StudioPage{
             Where=T("シーンを開いていないため、編集データだけを保存しました。","Only the editing data was saved because no scene is open.","Solo se guardaron los datos de edición: no hay escena abierta.","未打开场景，仅保存了编辑数据。","씬이 열려 있지 않아 편집 데이터만 저장했습니다.");
         }
         this.RefreshFilesIfOpen();
-        this.RecordDccHistory("Camera",$"カメラワーク保存: {Recipe.Name}","Author",new Dictionary<string,string>{["LastAsset"]=Saved!.RelativePath});
+        this.RecordDccHistory("Camera",T($"カメラワーク保存: {Recipe.Name}",$"Save camera work: {Recipe.Name}",$"Guardar trabajo de cámara: {Recipe.Name}",$"保存运镜：{Recipe.Name}",$"카메라 워크 저장: {Recipe.Name}"),"Author",new Dictionary<string,string>{["LastAsset"]=Saved!.RelativePath});
         return (Saved,Joined(Where,Notes));
     }
 }

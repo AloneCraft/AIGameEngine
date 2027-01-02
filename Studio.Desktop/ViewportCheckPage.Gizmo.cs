@@ -6,6 +6,7 @@ using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using DrawingPoint=System.Drawing.Point;
 using DrawingSize=System.Drawing.Size;
+using static AIGameEngine.Contracts.UiText;
 
 namespace AIGameEngine.Studio;
 
@@ -83,7 +84,7 @@ public sealed partial class ViewportCheckPage{
                 this.Viewport.Preview(null);
             }else{
                 this.WorkspaceTransformChanged?.Invoke(Doc,Edit.Id,Edit.Member,Edit.Value);
-                this.WorkspaceGizmoMessage="シーンに反映しました。ファイル画面から保存できます。";
+                this.WorkspaceGizmoMessage=T("シーンに反映しました。ファイル画面から保存できます。","Applied to the scene. You can save it from the Files screen.","Aplicado a la escena. Puede guardarlo desde la pantalla de archivos.","已应用到场景。可从文件画面保存。","씬에 반영했습니다. 파일 화면에서 저장할 수 있습니다.");
             }
         }catch(global::System.Exception Error)when(!global::AIGameEngine.Contracts.ExceptionGuard.IsFatal(Error)){
             this.Viewport.Preview(null);

@@ -48,25 +48,25 @@ public sealed class DccCinematicCameraRecipe{
     public static DccCinematicCameraRecipe CreatePreset(string Preset="orbit",string? Name=null){
         var Key=(Preset??"").Trim().ToLowerInvariant();
         return Key switch{
-            "crane" or "boss" or "仰角"=>new DccCinematicCameraRecipe{
+            "crane" or "boss" or "仰角" or "low angle" or "contrapicado" or "grúa" or "앙각"=>new DccCinematicCameraRecipe{
                 Name=string.IsNullOrWhiteSpace(Name)?"BossLowAngleCrane":Name,
                 RailKind=DccCameraRailKind.BossLowAngleCrane,
                 FocalLengthMm=28f,ApertureFStop=4.0f,FocusDistanceMeters=6.5f,DurationSeconds=3.5f,
                 SubjectScreenX=0.50f,SubjectScreenY=0.333f,HandheldShakeAmount=0.14f
             },
-            "dialogue" or "ots" or "肩越し"=>new DccCinematicCameraRecipe{
+            "dialogue" or "ots" or "肩越し" or "over the shoulder" or "sobre el hombro" or "过肩" or "어깨너머"=>new DccCinematicCameraRecipe{
                 Name=string.IsNullOrWhiteSpace(Name)?"DialogueOverShoulder":Name,
                 RailKind=DccCameraRailKind.DialogueOverShoulder,
                 FocalLengthMm=85f,ApertureFStop=1.8f,FocusDistanceMeters=2.4f,DurationSeconds=4.0f,
                 SubjectScreenX=0.667f,SubjectScreenY=0.333f,HandheldShakeAmount=0.04f
             },
-            "dolly" or "panoramic" or "ドリー"=>new DccCinematicCameraRecipe{
+            "dolly" or "panoramic" or "ドリー" or "travelling" or "推轨" or "돌리"=>new DccCinematicCameraRecipe{
                 Name=string.IsNullOrWhiteSpace(Name)?"PanoramicDolly":Name,
                 RailKind=DccCameraRailKind.PanoramicDolly,
                 FocalLengthMm=35f,ApertureFStop=5.6f,FocusDistanceMeters=12.0f,DurationSeconds=5.0f,
                 SubjectScreenX=0.333f,SubjectScreenY=0.333f,HandheldShakeAmount=0.02f
             },
-            "orbit" or "hero" or "回り込み" or ""=>new DccCinematicCameraRecipe{
+            "orbit" or "hero" or "回り込み" or "órbita" or "环绕" or "회전" or ""=>new DccCinematicCameraRecipe{
                 Name=string.IsNullOrWhiteSpace(Name)?"HeroRevealOrbit":Name,
                 RailKind=DccCameraRailKind.HeroRevealOrbit,
                 FocalLengthMm=50f,ApertureFStop=2.8f,FocusDistanceMeters=4.2f,DurationSeconds=4.0f,

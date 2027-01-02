@@ -10,6 +10,7 @@ using System.ComponentModel;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using File=System.IO.File;
+using static AIGameEngine.Contracts.UiText;
 
 namespace AIGameEngine.Mcp;
 
@@ -69,7 +70,7 @@ internal static class McpEntry{
             try{DccHistory.LeaveForStudio(GameDirectory,"MCP: "+Request.Params!.Name);}
             catch(Exception Error)when(Error is IOException or UnauthorizedAccessException){
                 // 履歴を残せなくても、作った物はできている。結果は失敗にしない。
-                await Console.Error.WriteLineAsync("履歴を残せませんでした: "+Error.Message);
+                await Console.Error.WriteLineAsync(T("履歴を残せませんでした: ","Could not save the history: ","No se pudo guardar el historial: ","无法保存历史记录：","기록을 남기지 못했습니다: ")+Error.Message);
             }
         }
     };

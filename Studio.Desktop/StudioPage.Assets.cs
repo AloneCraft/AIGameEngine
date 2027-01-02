@@ -79,7 +79,7 @@ public sealed partial class StudioPage{
         this.AssetReloadButton.Tag=Source?.Path;
         this.AssetReview.Content=Source==null?null:this.ReferenceReview(Source);
         if(Source==null||Asset==null){return;}
-        this.AssetDetail.Text=$"{Asset.Kind} · {Asset.Name}\n{Source.Path}\nID: {Source.Id}/{Asset.Id}\n{Asset.Detail}";
+        this.AssetDetail.Text=$"{AssetGltf.KindLabel(Asset.Kind)} · {AssetGltf.NameLabel(Asset.Kind,Asset.Name)}\n{Source.Path}\nID: {Source.Id}/{Asset.Id}\n{Asset.Detail}";
         this.AssetPreviewButton.IsEnabled=CanPlace(Asset)||Asset.PreviewImage!=null;
         this.AssetPlaceButton.IsEnabled=CanPlace(Asset);
         foreach(var Action in new[]{this.AssetPreviewButton,this.AssetPlaceButton}){
@@ -165,7 +165,7 @@ public sealed partial class StudioPage{
         this.ShowSceneEdit(Scene,SceneEditing.ApplyImportedAsset(Scene,Entity,PathName=>IsAnimation
             ?this.Workspace.ResolveImportedIdleClip(Game,Source,Asset,PathName)
             :this.Workspace.ApplyImportedMaterial(Game,Source,Asset,PathName),IsAnimation),Entity,
-            "asset",this.NodeDisplayName(Entity)+T(" にアセット適用",": apply asset",": aplicar recurso","：应用资源","에 에셋 적용"),Asset.Name+" · "+Asset.Kind);
+            "asset",this.NodeDisplayName(Entity)+T(" にアセット適用",": apply asset",": aplicar recurso","：应用资源","에 에셋 적용"),AssetGltf.NameLabel(Asset.Kind,Asset.Name)+" · "+AssetGltf.KindLabel(Asset.Kind));
     });
 
     private static bool IsImportableAssetPath(string PathName)=>
@@ -292,7 +292,7 @@ public sealed partial class StudioPage{
         var Scene=this.SceneForEdit();
         var Local=ScenePreviewGeometry.RelativeToSceneRoot(Scene.Text,Position);
         var (Text,Id)=CreateAssetNode(Scene,Asset,Local);
-        this.ShowSceneEdit(Scene,Text,Id,"asset",Asset.Name+T(" を配置"," placed"," colocado"," 已放置"," 배치"),Asset.Kind);
+        this.ShowSceneEdit(Scene,Text,Id,"asset",AssetGltf.NameLabel(Asset.Kind,Asset.Name)+T(" を配置"," placed"," colocado"," 已放置"," 배치"),AssetGltf.KindLabel(Asset.Kind));
     }
 
     private static (string Text,string Id) CreateAssetNode(Document Scene,ImportedAsset Asset,Vector3 Local)=>

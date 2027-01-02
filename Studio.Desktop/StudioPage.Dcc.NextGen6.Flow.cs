@@ -8,7 +8,7 @@ namespace AIGameEngine.Studio;
 
 /// <summary>動線の画面。開いているシーンの当たりから歩ける面を作り、始点から終点へ歩けるかを調べる。</summary>
 internal sealed partial class DccNextGenSuitePane{
-    private DccLevelFlowRecipe FlowRecipe=DccLevelFlowRecipe.CreateDefault("動線");
+    private DccLevelFlowRecipe FlowRecipe=DccLevelFlowRecipe.CreateDefault(T("動線","Flow","Flujo","动线","동선"));
     private DccLevelFlowReport? FlowReport;
     /// <summary>今の結果を出したときの、シーンと条件。どちらかが変われば、古い結果になる。</summary>
     private (string? Scene,string Recipe) FlowChecked;

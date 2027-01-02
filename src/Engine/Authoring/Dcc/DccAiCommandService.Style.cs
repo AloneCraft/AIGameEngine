@@ -63,7 +63,7 @@ public static partial class DccAiCommandService{
         var Full=FindPicture(GameDirectory,ImagePath);
         var Name=AssetName.Trim();
         if(Name.Length==0){Name=Path.GetFileNameWithoutExtension(Full);}
-        Name=DccRecipeFiles.FreeName(GameDirectory,DccStyleRecipe.Folder,DccStyleRecipe.Suffix,DccAssetBridge.SanitizeFileStem(Name,"世界観"));
+        Name=DccRecipeFiles.FreeName(GameDirectory,DccStyleRecipe.Folder,DccStyleRecipe.Suffix,DccAssetBridge.SanitizeFileStem(Name,T("世界観","world_style","estilo_del_mundo","世界观","세계관")));
         var Style=DccInspirationExtractor.Extract(Name,Path.GetFileName(Full),DccPicture.Load(Full));
         var Saved=DccAssetBridge.SaveStyle(GameDirectory,Style);
         string[] Colors=[..Style.Palette.Select(static Color=>Color.Hex)];

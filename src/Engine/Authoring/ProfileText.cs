@@ -14,8 +14,22 @@ public static class ProfileText{
         _=>Group
     };
 
+    /// <summary>エンジンの区間の名前は、記録の鍵を日本語のまま残し、出すときだけ訳す。</summary>
+    private static string SectionName(string Name)=>Name switch{
+        "接触を探す"=>T("接触を探す","find contacts","buscar contactos","查找接触","접촉 찾기"),
+        "接触を解く"=>T("接触を解く","solve contacts","resolver contactos","求解接触","접촉 풀기"),
+        "範囲の更新"=>T("範囲の更新","update bounds","actualizar límites","更新范围","범위 갱신"),
+        "位置の更新"=>T("位置の更新","update positions","actualizar posiciones","更新位置","위치 갱신"),
+        "描画の設定"=>T("描画の設定","render setup","preparación del dibujo","绘制设置","그리기 설정"),
+        "描画"=>T("描画","rendering","dibujo","绘制","그리기"),
+        "描画の命令を作る"=>T("描画の命令を作る","build draw commands","crear órdenes de dibujo","生成绘制命令","그리기 명령 만들기"),
+        "描画の命令を送る"=>T("描画の命令を送る","submit draw commands","enviar órdenes de dibujo","提交绘制命令","그리기 명령 보내기"),
+        "画面と GPU を待つ"=>T("画面と GPU を待つ","wait for display and GPU","esperar pantalla y GPU","等待画面和 GPU","화면과 GPU 대기"),
+        "構造変更"=>T("構造変更","structural changes","cambios estructurales","结构变更","구조 변경"),
+        _=>Name
+    };
     /// <summary>名前空間を除いた名前。組は「A + B」のまま。</summary>
-    public static string ShortName(string Name)=>Name.StartsWith('(')?Name.Trim('(',')'):string.Join(" + ",Name.Split(" + ").Select(static Part=>{
+    public static string ShortName(string Name)=>Name.StartsWith('(')?SectionName(Name.Trim('(',')')):string.Join(" + ",Name.Split(" + ").Select(static Part=>{
         var Arguments=Part.IndexOf('(');
         var Head=Arguments<0?Part:Part[..Arguments];
         return Head[(Head.LastIndexOf('.')+1)..]+(Arguments<0?"":Part[Arguments..]);

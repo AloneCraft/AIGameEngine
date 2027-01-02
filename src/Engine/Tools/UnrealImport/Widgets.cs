@@ -1,6 +1,7 @@
 using System.Buffers.Binary;
 using System.IO.Compression;
 using System.Text.Json.Nodes;
+using static AIGameEngine.Contracts.UiText;
 namespace AIGameEngine.UnrealImport;
 /// <summary>画面の Blueprint（Widget Blueprint）の部品の木を、場面の部品に直す。画面の部品 1 つが、場面の物 1 つになる。</summary>
 internal sealed class Widgets(Source Source,Materials Materials){
@@ -183,7 +184,7 @@ internal sealed class Widgets(Source Source,Materials Materials){
             var Values=UnrealText.Struct(Moved);
             Card["ずらす"]=Pair(Values.GetValueOrDefault("Translation"),0,0);
             Card["倍"]=Pair(Values.GetValueOrDefault("Scale"),1,1);
-            if(Values.ContainsKey("Shear")||Values.ContainsKey("Angle")){Source.Miss("画面：傾けた部品");}
+            if(Values.ContainsKey("Shear")||Values.ContainsKey("Angle")){Source.Miss(T("画面：傾けた部品","Widgets: rotated or sheared elements","Widgets: elementos girados o sesgados","控件：倾斜或旋转的元素","위젯: 회전하거나 기울인 요소"));}
         }
         if(Widget.Get("RenderTransformPivot") is {} Center){Card["軸"]=Pair(Center,0.5,0.5);}
         switch(Widget.Class[(Widget.Class.LastIndexOf('.')+1)..]){
@@ -360,7 +361,7 @@ internal sealed class Widgets(Source Source,Materials Materials){
     private static void WriteCovered(string From,string To,int Channel){
         var Bytes=File.ReadAllBytes(From);
         var (Width,Height)=(BinaryPrimitives.ReadInt32BigEndian(Bytes.AsSpan(16)),BinaryPrimitives.ReadInt32BigEndian(Bytes.AsSpan(20)));
-        if(Bytes[24]!=8||Bytes[25]!=6||Bytes[28]!=0){throw new InvalidDataException(From+"：8 ビットの RGBA ではない PNG");}
+        if(Bytes[24]!=8||Bytes[25]!=6||Bytes[28]!=0){throw new InvalidDataException(From+T("：8 ビットの RGBA ではない PNG",": PNG is not 8-bit RGBA",": el PNG no es RGBA de 8 bits","：PNG 不是 8 位 RGBA",": 8비트 RGBA가 아닌 PNG"));}
         using var Packed=new MemoryStream();
         for(var At=8;At+12<=Bytes.Length;){
             var Length=BinaryPrimitives.ReadInt32BigEndian(Bytes.AsSpan(At));

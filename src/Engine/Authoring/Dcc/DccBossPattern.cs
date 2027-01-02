@@ -69,23 +69,23 @@ public sealed class DccBossPatternRecipe{
 
     public static DccBossPatternRecipe CreatePreset(string Preset="dragon_knight",string? Name=null){
         var Key=(Preset??"").Trim().ToLowerInvariant();
-        if(Key is "bullet_witch" or "witch" or "弾幕"){
+        if(Key is "bullet_witch" or "witch" or "弾幕" or "bruja" or "弹幕" or "탄막" or "마녀"){
             return new DccBossPatternRecipe{
                 Name=string.IsNullOrWhiteSpace(Name)?"StarlightWitch":Name,
                 Archetype="BulletWitch",
                 Phases=[
                     new DccBossPhase{
-                        Name="第1形態: 星屑の試練",HpThresholdRatio=1.0f,SpeedMultiplier=1.0f,
+                        Name=T("第1形態: 星屑の試練","Phase 1: Trial of stardust","Fase 1: prueba del polvo estelar","第1形态：星尘试炼","1형태: 별가루의 시련"),HpThresholdRatio=1.0f,SpeedMultiplier=1.0f,
                         Actions=[
-                            new DccBossAttackAction{Name="星輪弾幕",Kind=DccBossAttackKind.RadialBarrage,TelegraphSeconds=0.48f,ActiveSeconds=0.8f,RecoverySeconds=0.85f,ProjectileCount=12,ProjectileSpeed=6.5f,RangeMeters=9.0f,Damage=18f},
-                            new DccBossAttackAction{Name="螺旋レーザー",Kind=DccBossAttackKind.LaserSweep,TelegraphSeconds=0.60f,ActiveSeconds=0.9f,RecoverySeconds=1.0f,ProjectileCount=1,ProjectileSpeed=0f,RangeMeters=11.0f,Damage=30f}
+                            new DccBossAttackAction{Name=T("星輪弾幕","Star ring barrage","Andanada de anillo estelar","星环弹幕","별고리 탄막"),Kind=DccBossAttackKind.RadialBarrage,TelegraphSeconds=0.48f,ActiveSeconds=0.8f,RecoverySeconds=0.85f,ProjectileCount=12,ProjectileSpeed=6.5f,RangeMeters=9.0f,Damage=18f},
+                            new DccBossAttackAction{Name=T("螺旋レーザー","Spiral laser","Láser en espiral","螺旋激光","나선 레이저"),Kind=DccBossAttackKind.LaserSweep,TelegraphSeconds=0.60f,ActiveSeconds=0.9f,RecoverySeconds=1.0f,ProjectileCount=1,ProjectileSpeed=0f,RangeMeters=11.0f,Damage=30f}
                         ]
                     },
                     new DccBossPhase{
-                        Name="第2形態: 銀河覚醒",HpThresholdRatio=0.50f,SpeedMultiplier=1.22f,
+                        Name=T("第2形態: 銀河覚醒","Phase 2: Galactic awakening","Fase 2: despertar galáctico","第2形态：银河觉醒","2형태: 은하 각성"),HpThresholdRatio=0.50f,SpeedMultiplier=1.22f,
                         Actions=[
-                            new DccBossAttackAction{Name="二重螺旋弾幕",Kind=DccBossAttackKind.SpiralBarrage,TelegraphSeconds=0.42f,ActiveSeconds=1.2f,RecoverySeconds=0.95f,ProjectileCount=18,ProjectileSpeed=7.8f,RangeMeters=10.5f,Damage=22f},
-                            new DccBossAttackAction{Name="星屑インパクト",Kind=DccBossAttackKind.JumpSlam,TelegraphSeconds=1.20f,ActiveSeconds=0.45f,RecoverySeconds=1.1f,ProjectileCount=8,ProjectileSpeed=7.0f,RangeMeters=4.0f,Damage=34f}
+                            new DccBossAttackAction{Name=T("二重螺旋弾幕","Double spiral barrage","Andanada de doble espiral","双重螺旋弹幕","이중 나선 탄막"),Kind=DccBossAttackKind.SpiralBarrage,TelegraphSeconds=0.42f,ActiveSeconds=1.2f,RecoverySeconds=0.95f,ProjectileCount=18,ProjectileSpeed=7.8f,RangeMeters=10.5f,Damage=22f},
+                            new DccBossAttackAction{Name=T("星屑インパクト","Stardust impact","Impacto de polvo estelar","星尘冲击","별가루 임팩트"),Kind=DccBossAttackKind.JumpSlam,TelegraphSeconds=1.20f,ActiveSeconds=0.45f,RecoverySeconds=1.1f,ProjectileCount=8,ProjectileSpeed=7.0f,RangeMeters=4.0f,Damage=34f}
                         ]
                     }
                 ]
@@ -99,17 +99,17 @@ public sealed class DccBossPatternRecipe{
             Archetype="DragonKnight",
             Phases=[
                 new DccBossPhase{
-                    Name="第1形態: 重装剣技",HpThresholdRatio=1.0f,SpeedMultiplier=1.0f,
+                    Name=T("第1形態: 重装剣技","Phase 1: Heavy swordplay","Fase 1: esgrima pesada","第1形态：重甲剑技","1형태: 중장 검술"),HpThresholdRatio=1.0f,SpeedMultiplier=1.0f,
                     Actions=[
-                        new DccBossAttackAction{Name="大薙ぎ払い",Kind=DccBossAttackKind.MeleeArc,TelegraphSeconds=0.60f,ActiveSeconds=0.35f,RecoverySeconds=0.80f,ProjectileCount=0,ProjectileSpeed=0f,RangeMeters=4.2f,Damage=26f},
-                        new DccBossAttackAction{Name="火球放射",Kind=DccBossAttackKind.RadialBarrage,TelegraphSeconds=0.52f,ActiveSeconds=0.70f,RecoverySeconds=0.90f,ProjectileCount=10,ProjectileSpeed=7.2f,RangeMeters=8.5f,Damage=20f}
+                        new DccBossAttackAction{Name=T("大薙ぎ払い","Great sweep","Gran barrido","大横扫","대휩쓸기"),Kind=DccBossAttackKind.MeleeArc,TelegraphSeconds=0.60f,ActiveSeconds=0.35f,RecoverySeconds=0.80f,ProjectileCount=0,ProjectileSpeed=0f,RangeMeters=4.2f,Damage=26f},
+                        new DccBossAttackAction{Name=T("火球放射","Fireball burst","Ráfaga de bolas de fuego","火球喷射","화염구 방사"),Kind=DccBossAttackKind.RadialBarrage,TelegraphSeconds=0.52f,ActiveSeconds=0.70f,RecoverySeconds=0.90f,ProjectileCount=10,ProjectileSpeed=7.2f,RangeMeters=8.5f,Damage=20f}
                     ]
                 },
                 new DccBossPhase{
-                    Name="第2形態: 紅蓮覚醒",HpThresholdRatio=0.45f,SpeedMultiplier=1.25f,
+                    Name=T("第2形態: 紅蓮覚醒","Phase 2: Crimson awakening","Fase 2: despertar carmesí","第2形态：红莲觉醒","2형태: 홍련 각성"),HpThresholdRatio=0.45f,SpeedMultiplier=1.25f,
                     Actions=[
-                        new DccBossAttackAction{Name="跳躍竜砕き",Kind=DccBossAttackKind.JumpSlam,TelegraphSeconds=1.20f,ActiveSeconds=0.40f,RecoverySeconds=1.05f,ProjectileCount=12,ProjectileSpeed=8.2f,RangeMeters=4.0f,Damage=36f},
-                        new DccBossAttackAction{Name="紅蓮渦巻き弾幕",Kind=DccBossAttackKind.SpiralBarrage,TelegraphSeconds=0.44f,ActiveSeconds=1.10f,RecoverySeconds=0.95f,ProjectileCount=16,ProjectileSpeed=7.6f,RangeMeters=9.5f,Damage=24f}
+                        new DccBossAttackAction{Name=T("跳躍竜砕き","Leaping dragon crusher","Salto rompedragones","跃起碎龙击","도약 용 분쇄"),Kind=DccBossAttackKind.JumpSlam,TelegraphSeconds=1.20f,ActiveSeconds=0.40f,RecoverySeconds=1.05f,ProjectileCount=12,ProjectileSpeed=8.2f,RangeMeters=4.0f,Damage=36f},
+                        new DccBossAttackAction{Name=T("紅蓮渦巻き弾幕","Crimson vortex barrage","Andanada de vórtice carmesí","红莲漩涡弹幕","홍련 소용돌이 탄막"),Kind=DccBossAttackKind.SpiralBarrage,TelegraphSeconds=0.44f,ActiveSeconds=1.10f,RecoverySeconds=0.95f,ProjectileCount=16,ProjectileSpeed=7.6f,RangeMeters=9.5f,Damage=24f}
                     ]
                 }
             ]

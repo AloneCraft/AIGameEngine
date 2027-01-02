@@ -28,7 +28,7 @@ public static partial class DccAiCommandService{
             Summary=T($"{Fixes.Changes.Count} か所を直して、調べ直しました: ",$"Fixed {Fixes.Changes.Count} items and checked again: ",$"Corregidos {Fixes.Changes.Count} puntos y revisado de nuevo: ",$"已修复 {Fixes.Changes.Count} 处并重新检查：",$"{Fixes.Changes.Count}곳을 고치고 다시 확인했습니다: ");
         }else{Report=DccAccessibilityAuditor.Audit(GameDir,Workspace.EngineRoot);}
         Summary+=Report.Summary;
-        foreach(var Finding in Report.Findings.Where(static Finding=>Finding.State==DccAccessibilityState.Failed).Take(5)){Summary+="\n・"+Finding.Message;}
+        foreach(var Finding in Report.Findings.Where(static Finding=>Finding.State==DccAccessibilityState.Failed).Take(5)){Summary+=T("\n・","\n• ","\n• ","\n・","\n• ")+Finding.Message;}
         return new(Changed,Report.LowestContrast,Report.Count(DccAccessibilityState.Failed),Report.Count(DccAccessibilityState.Unmeasured),Report.Findings,Summary);
     }
 }

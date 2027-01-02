@@ -1,4 +1,5 @@
 using System.Text;
+using static AIGameEngine.Contracts.UiText;
 namespace AIGameEngine.UnrealImport.Surfaces;
 internal enum ValueKind{Number,Texture,Switch,Surface}
 /// <summary>計算の途中の値。<paramref name="Code"/> は HLSL の式、<paramref name="Size"/> は成分の数。</summary>
@@ -115,7 +116,7 @@ internal sealed partial class SurfaceCompiler(MaterialFiles Files,MaterialFile M
         Text.Append("//@blend ").Append(Blend).Append("\n//@lighting ").Append(this.Lighting()).Append('\n');
         if(this.CoversScreen){
             var Place=this.Setting("BlendableLocation")??"BL_SceneColorAfterTonemapping";
-            if(Place is not("BL_SceneColorBeforeDOF" or "BL_SceneColorAfterDOF" or "BL_SceneColorBeforeBloom")){this.Missing.Add("画面全体の材質を掛ける時："+Place);}
+            if(Place is not("BL_SceneColorBeforeDOF" or "BL_SceneColorAfterDOF" or "BL_SceneColorBeforeBloom")){this.Missing.Add(T("画面全体の材質を掛ける時：","Full-screen material blend location: ","Momento de aplicación del material de pantalla completa: ","全屏材质的应用时机：","전체 화면 머티리얼 적용 시점: ")+Place);}
             Text.Append("//@screen ").Append(Place switch{"BL_SceneColorBeforeDOF"=>"BeforeFocus",_=>"AfterFocus"}).Append('\n');
         }
         if(this.TwoSided){Text.Append("//@twosided\n");}
@@ -305,10 +306,10 @@ internal sealed partial class SurfaceCompiler(MaterialFiles Files,MaterialFile M
     /// <summary>線の先の値。線が無ければ null。</summary>
     private Value? Evaluate(Scope Scope,Link? Link){
         if(Link is null){return null;}
-        if(Scope.File.Find(Link.Expression) is not{}Expression){return this.Lack("材質の式が見つからない");}
+        if(Scope.File.Find(Link.Expression) is not{}Expression){return this.Lack(T("材質の式が見つからない","Material expression not found","No se encuentra la expresión del material","找不到材质表达式","머티리얼 표현식을 찾을 수 없음"));}
         var Key=$"{Scope.Key}/{Link.Expression}:{Link.Output}";
         if(!this.Known.TryGetValue(Key,out var Found)){
-            if(!this.Running.Add(Key)){return this.Lack("材質の線が輪になっている");}
+            if(!this.Running.Add(Key)){return this.Lack(T("材質の線が輪になっている","Material connections form a loop","Las conexiones del material forman un bucle","材质连线形成了环路","머티리얼 연결선이 순환함"));}
             Found=this.Node(Scope,Expression,Link.Output);
             this.Running.Remove(Key);
             this.Known[Key]=Found;
@@ -359,7 +360,7 @@ internal sealed partial class SurfaceCompiler(MaterialFiles Files,MaterialFile M
                 }
             }
             if(this.Through(Scope,Node,Link.Output) is not{}Next){
-                this.Missing.Add("材質の出力をまとめた線の途中の式："+Class);
+                this.Missing.Add(T("材質の出力をまとめた線の途中の式：","Expression along a Material Attributes connection: ","Expresión en una conexión de Material Attributes: ","材质属性合并连线途中的表达式：","머티리얼 출력을 묶은 연결선 중간의 표현식: ")+Class);
                 return null;
             }
             (Scope,Link)=Next;

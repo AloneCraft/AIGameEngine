@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using AIGameEngine.UnrealImport.Surfaces;
+using static AIGameEngine.Contracts.UiText;
 namespace AIGameEngine.UnrealImport;
 /// <summary>焼いた材質（glTF と、元の設定の .material.json）を、エンジンの材質の素材に直す。</summary>
 internal sealed class Materials(Source Source){
@@ -33,7 +34,7 @@ internal sealed class Materials(Source Source){
             Asset=UnrealImport.Source.Asset(Package,".material.json");
             UnrealImport.Source.Write(Source.AssetFile(Asset),Result);
         }else{
-            Source.Miss("材質の書き出しが無い："+Package);
+            Source.Miss(T("材質の書き出しが無い：","Missing material export: ","Falta la exportación del material: ","缺少材质导出：","머티리얼 내보내기가 없음: ")+Package);
         }
         this.Done.Add(Package,Asset);
         return Asset;
@@ -117,7 +118,7 @@ internal sealed class Materials(Source Source){
         var Folder=Package[..Package.LastIndexOf('/')];
         var From=Path.Combine(Path.GetDirectoryName(Source.File(Package,""))!,Uri);
         if(!File.Exists(From)){
-            Source.Miss("材質の画像が無い："+Uri);
+            Source.Miss(T("材質の画像が無い：","Missing material image: ","Falta la imagen del material: ","缺少材质图像：","머티리얼 이미지가 없음: ")+Uri);
             return null;
         }
         var Asset="Assets"+Folder+"/"+Uri;

@@ -8,10 +8,13 @@ using AIGameEngine.Numerics;
 namespace AIGameEngine.Runtime.Windows;
 /// <summary>通信の役。</summary>
 public enum NetworkRole:byte{
+    /// <name ja="オフ" en="Off" es="Desactivado" zh="关闭" ko="끔"/>
     Off,
     /// <summary>親機。正しい値を持ち、写しを配る。</summary>
+    /// <name ja="ホスト" en="Host" es="Anfitrión" zh="主机" ko="호스트"/>
     Host,
     /// <summary>子機。親機の値を受け取る。</summary>
+    /// <name ja="クライアント" en="Client" es="Cliente" zh="客户端" ko="클라이언트"/>
     Client,
 }
 /// <summary>

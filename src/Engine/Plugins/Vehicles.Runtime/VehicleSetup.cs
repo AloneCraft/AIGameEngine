@@ -475,19 +475,28 @@ public struct VehicleCurveKey{
 }
 /// <summary>UE の EInputFunctionType(ユーザー定義の曲線は無い)。</summary>
 public enum VehicleInputCurve{
+    /// <name ja="線形" en="Linear" es="Lineal" zh="线性" ko="선형"/>
     Linear,
+    /// <name ja="2乗" en="Squared" es="Cuadrática" zh="平方" ko="제곱"/>
     Squared,
 }
 /// <summary>UE の ESteeringType。</summary>
 public enum VehicleSteeringType{
+    /// <name ja="単一角度" en="Single angle" es="Ángulo único" zh="单一角度" ko="단일 각도"/>
     SingleAngle,
+    /// <name ja="角度比" en="Angle ratio" es="Relación de ángulo" zh="角度比" ko="각도 비율"/>
     AngleRatio,
+    /// <name ja="アッカーマン" en="Ackermann" es="Ackermann" zh="阿克曼" ko="아커만"/>
     Ackermann,
 }
 /// <summary>UE の EVehicleDifferential。</summary>
 public enum VehicleDifferential{
+    /// <name ja="未定義" en="Undefined" es="Sin definir" zh="未定义" ko="미정의"/>
     Undefined,
+    /// <name ja="全輪駆動" en="All wheel drive" es="Tracción total" zh="全轮驱动" ko="사륜구동(AWD)"/>
     AllWheelDrive,
+    /// <name ja="前輪駆動" en="Front wheel drive" es="Tracción delantera" zh="前轮驱动" ko="앞바퀴 굴림"/>
     FrontWheelDrive,
+    /// <name ja="後輪駆動" en="Rear wheel drive" es="Tracción trasera" zh="后轮驱动" ko="뒷바퀴 굴림"/>
     RearWheelDrive,
 }

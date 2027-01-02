@@ -19,7 +19,7 @@ public sealed partial class StudioPage{
         this.RefreshFilesIfOpen();
         var Model=Saved.SidecarRelativePaths[0];
         var Placed=Place&&this.PlaceInOpenScene(Recipe.Name,Model,Scene=>DccCharacterScene.PlaceModel(Scene,Model));
-        this.RecordDccHistory("RigMotion",$"自動リグ保存: {Recipe.Name}","Author",new Dictionary<string,string>{["LastAsset"]=Saved.RelativePath});
+        this.RecordDccHistory("RigMotion",T($"自動リグ保存: {Recipe.Name}",$"Save auto rig: {Recipe.Name}",$"Guardar rig automático: {Recipe.Name}",$"保存自动绑定：{Recipe.Name}",$"자동 리그 저장: {Recipe.Name}"),"Author",new Dictionary<string,string>{["LastAsset"]=Saved.RelativePath});
         return (Saved,Placed,Result.Report);
     }
 
@@ -28,7 +28,7 @@ public sealed partial class StudioPage{
         var Saved=DccAssetBridge.SaveLocomotionAsset(GameDirectory,Graph);
         this.RefreshFilesIfOpen();
         var Placed=Place&&this.PlaceInOpenScene(Graph.Name,Saved.SidecarRelativePaths[0],Scene=>DccAiCommandService.PlaceMotion(Scene,GameDirectory,Graph,Saved));
-        this.RecordDccHistory("RigMotion",$"モーション遷移保存: {Graph.Name} ({Graph.GroundMaterialTag})","Author",new Dictionary<string,string>{
+        this.RecordDccHistory("RigMotion",T($"モーション遷移保存: {Graph.Name} ({Graph.GroundMaterialTag})",$"Save motion transitions: {Graph.Name} ({Graph.GroundMaterialTag})",$"Guardar transiciones de animación: {Graph.Name} ({Graph.GroundMaterialTag})",$"保存动作过渡：{Graph.Name} ({Graph.GroundMaterialTag})",$"모션 전환 저장: {Graph.Name} ({Graph.GroundMaterialTag})"),"Author",new Dictionary<string,string>{
             ["LastAsset"]=Saved.RelativePath,
             ["GroundMaterial"]=Graph.GroundMaterialTag
         });
@@ -40,7 +40,7 @@ public sealed partial class StudioPage{
         var (Saved,Files)=DccAssetBridge.SaveCharacterLook(GameDirectory,Recipe);
         this.RefreshFilesIfOpen();
         var Placed=Place&&this.PlaceInOpenScene(Recipe.Name,Files.Model,Scene=>DccCharacterScene.PlaceLook(Scene,Recipe,DccAssetBridge.ReadCharacter(GameDirectory,Recipe.Model),Files));
-        this.RecordDccHistory("RigMotion",$"キャラ見た目保存: {Recipe.Name} ({Recipe.ActiveOutfit})","Author",new Dictionary<string,string>{["LastAsset"]=Saved.RelativePath});
+        this.RecordDccHistory("RigMotion",T($"キャラ見た目保存: {Recipe.Name} ({Recipe.ActiveOutfit})",$"Save character look: {Recipe.Name} ({Recipe.ActiveOutfit})",$"Guardar aspecto del personaje: {Recipe.Name} ({Recipe.ActiveOutfit})",$"保存角色外观：{Recipe.Name} ({Recipe.ActiveOutfit})",$"캐릭터 외형 저장: {Recipe.Name} ({Recipe.ActiveOutfit})"),"Author",new Dictionary<string,string>{["LastAsset"]=Saved.RelativePath});
         return (Saved,Placed);
     }
 }

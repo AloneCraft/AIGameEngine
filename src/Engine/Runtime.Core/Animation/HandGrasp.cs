@@ -5,41 +5,56 @@ using AIGameEngine.Rendering;
 namespace AIGameEngine.Runtime.Animation;
 /// <summary>握りに使う手の指定。</summary>
 public enum GraspHand:byte{
+    /// <name ja="どちらでも" en="Any" es="Cualquiera" zh="任意" ko="아무 손"/>
     Any,
+    /// <name ja="左手" en="Left" es="Izquierda" zh="左手" ko="왼손"/>
     Left,
+    /// <name ja="右手" en="Right" es="Derecha" zh="右手" ko="오른손"/>
     Right,
 }
 /// <summary>握り方の基本モード。</summary>
 public enum GraspMode:byte{
     /// <summary>棒やカップを包み込んで握る。</summary>
+    /// <name ja="包み握り" en="Wrap" es="Envolvente" zh="包握" ko="감싸 쥐기"/>
     Wrap,
     /// <summary>小さな物をつまむ。</summary>
+    /// <name ja="つまみ" en="Pinch" es="Pinza" zh="捏取" ko="집기"/>
     Pinch,
     /// <summary>平手で押さえる。</summary>
+    /// <name ja="平手" en="Flat" es="Mano plana" zh="平掌" ko="편 손"/>
     Flat,
 }
 /// <summary>持ち手位置の決定方式。</summary>
 public enum GraspAnchorMode:byte{
     /// <summary>距離場・形状から握りやすい位置を自動推定する。</summary>
+    /// <name ja="自動" en="Auto" es="Automático" zh="自动" ko="자동"/>
     Auto,
     /// <summary>手続き型レシピの統一属性に追従する。</summary>
+    /// <name ja="表面の属性" en="Surface attribute" es="Atributo de superficie" zh="表面属性" ko="표면 어트리뷰트"/>
     SurfaceAttribute,
     /// <summary>手動指定のローカル座標をそのまま使う。</summary>
+    /// <name ja="手動" en="Manual" es="Manual" zh="手动" ko="수동"/>
     Manual,
 }
 /// <summary>握った後の物体の追従方式。</summary>
 public enum GraspCarryMode:byte{
     /// <summary>手に付いて動く（剣、コップ等）。</summary>
+    /// <name ja="手にアタッチ" en="Attach to hand" es="Adjuntar a la mano" zh="附加到手" ko="손에 부착"/>
     AttachToHand,
     /// <summary>固定物に手が吸い付く（ドアノブ、はしご等）。</summary>
+    /// <name ja="固定物に手を合わせる" en="Anchor fixed" es="Anclaje fijo" zh="固定锚点" ko="앵커 고정"/>
     AnchorFixed,
     /// <summary>物理関節で繋ぐ（重い箱、扉等）。</summary>
+    /// <name ja="物理ジョイント" en="Physics joint" es="Articulación física" zh="物理关节" ko="피직스 조인트"/>
     PhysicsJoint,
 }
 /// <summary>指の接触判定に使う表面データの種類。</summary>
 public enum GraspSurfaceSource:byte{
+    /// <name ja="自動" en="Auto" es="Automático" zh="自动" ko="자동"/>
     Auto,
+    /// <name ja="距離フィールド" en="Distance field" es="Campo de distancia" zh="距离场" ko="디스턴스 필드"/>
     DistanceField,
+    /// <name ja="コライダー" en="Collider" es="Colisionador" zh="碰撞体" ko="콜라이더"/>
     Collider,
 }
 /// <summary>ユーザーが特定の指だけ角度を微調整したときの非破壊差分（rad、正でさらに曲げる・負で開く）。</summary>

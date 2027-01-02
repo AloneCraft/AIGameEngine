@@ -4,17 +4,22 @@ namespace AIGameEngine.Rendering;
 /// <summary>GPU の粒子の描き方。</summary>
 public enum StageParticleLook:uint{
     /// <summary>光を足す（火花、炎、魔法）。重なる順番によらない。</summary>
+    /// <name ja="発光" en="Glow" es="Brillo" zh="发光" ko="발광"/>
     Glow,
     /// <summary>光を受けて、後ろを隠す（煙、ほこり、雪）。奥から順に描く。</summary>
+    /// <name ja="煙" en="Smoke" es="Humo" zh="烟雾" ko="연기"/>
     Smoke,
 }
 /// <summary>粒子が、元になる粒子からどう生まれるか。</summary>
 public enum StageParticleHandoff:uint{
     /// <summary>自分で出る。</summary>
+    /// <name ja="なし" en="None" es="Ninguno" zh="无" ko="없음"/>
     None,
     /// <summary>元の粒子が消えた所で、まとめて出る（花火）。</summary>
+    /// <name ja="消滅時" en="On death" es="Al morir" zh="消亡时" ko="소멸 시"/>
     OnDeath,
     /// <summary>元の粒子が生きている間、通った所に出続ける（尾）。</summary>
+    /// <name ja="尾（トレイル）" en="Trail" es="Estela" zh="拖尾" ko="트레일"/>
     Trail,
 }
 /// <summary>

@@ -42,8 +42,11 @@ public interface IBehaviorAction{
 }
 /// <summary>ノードの様子。</summary>
 public enum BehaviorResult:byte{
+    /// <name ja="実行中" en="Running" es="En ejecución" zh="运行中" ko="실행 중"/>
     Running,
+    /// <name ja="成功" en="Success" es="Éxito" zh="成功" ko="성공"/>
     Success,
+    /// <name ja="失敗" en="Failure" es="Fallo" zh="失败" ko="실패"/>
     Failure,
 }
 /// <summary>条件が変わった時に、何をやめるか。</summary>

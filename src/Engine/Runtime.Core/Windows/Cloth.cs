@@ -9,14 +9,19 @@ namespace AIGameEngine.Runtime.Windows;
 /// <summary>布の留め方。</summary>
 public enum ClothPin{
     /// <summary>上の辺の全部（カーテン）。</summary>
+    /// <name ja="上の辺" en="Top edge" es="Borde superior" zh="上边缘" ko="위쪽 가장자리"/>
     TopEdge,
     /// <summary>上の両端だけ（洗濯物）。</summary>
+    /// <name ja="上の両端" en="Top corners" es="Esquinas superiores" zh="上方两角" ko="위쪽 두 모서리"/>
     TopCorners,
     /// <summary>左の辺の全部（旗）。</summary>
+    /// <name ja="左の辺" en="Left edge" es="Borde izquierdo" zh="左边缘" ko="왼쪽 가장자리"/>
     LeftEdge,
     /// <summary>四すみ（天幕）。</summary>
+    /// <name ja="四隅" en="Corners" es="Esquinas" zh="四角" ko="네 모서리"/>
     Corners,
     /// <summary>どこも留めない。</summary>
+    /// <name ja="なし" en="None" es="Ninguno" zh="无" ko="없음"/>
     None,
 }
 /// <summary>

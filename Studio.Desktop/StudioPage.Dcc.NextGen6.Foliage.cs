@@ -7,7 +7,7 @@ namespace AIGameEngine.Studio;
 
 /// <summary>植物の画面。形と季節を決め、シーンの地面に散らして置く。</summary>
 internal sealed partial class DccNextGenSuitePane{
-    private DccFoliageRecipe FoliageRecipe=DccFoliageRecipe.CreatePreset("oak","植物");
+    private DccFoliageRecipe FoliageRecipe=DccFoliageRecipe.CreatePreset("oak",T("植物","Plants","Plantas","植物","식물"));
     private string FoliageKept="";
     private DccFoliageModel? FoliageModel;
     private DccMeshData? FoliageMesh;

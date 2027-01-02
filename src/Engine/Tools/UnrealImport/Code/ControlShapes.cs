@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Text;
 using System.Text.Json;
 using System.Text.Json.Nodes;
+using static AIGameEngine.Contracts.UiText;
 namespace AIGameEngine.UnrealImport.Code;
 /// <summary>つまみを形で見せる物（ControlRigControlActor）の、形と色の表を作る。使う図の分だけを書く。</summary>
 internal sealed class ControlShapes(Source Source,Names Names,Action<string> Miss){
@@ -20,10 +21,10 @@ internal sealed class ControlShapes(Source Source,Names Names,Action<string> Mis
         return new(){["相手"]=Names.ObjectName(Target),["図"]=Rig,["動かす"]=UnrealText.Bool(Item.Get("bRefreshOnTick"),true),["影"]=UnrealText.Bool(Item.Get("bCastShadows"),false)};
     }
     private string Read(string Rig,UnrealObject Item){
-        if(Item.Get("MaterialOverride") is not null){Miss("つまみの形：置いた物ごとの材質");}
+        if(Item.Get("MaterialOverride") is not null){Miss(T("つまみの形：置いた物ごとの材質","Control shape: per-object material overrides","Forma de control: material propio de cada objeto colocado","控制器形状：按放置对象区分的材质","컨트롤 모양: 배치한 객체별 머티리얼"));}
         var Path_=Source.File(Rig,".rig.json");
         if(!File.Exists(Path_)){
-            Miss("操る図の骨組みの書き出しが無い："+Rig);
+            Miss(T("操る図の骨組みの書き出しが無い：","No export for the Control Rig skeleton: ","Falta la exportación del esqueleto del Control Rig: ","缺少控制绑定图骨架的导出：","컨트롤 릭 뼈대의 내보내기가 없음: ")+Rig);
             return "[]";
         }
         using var Json=JsonDocument.Parse(File.ReadAllBytes(Path_));
@@ -31,7 +32,7 @@ internal sealed class ControlShapes(Source Source,Names Names,Action<string> Mis
         // 後から足した一覧が優先される。無い名前は、先頭の一覧の既定の形になる。
         string[] Known=[.. Rows.Where(static Row=>Row.GetProperty("type").GetString()==LibraryRow).Select(static Row=>UnrealImport.Source.Package(Row.GetProperty("name").GetString()!))];
         if(Known.Length==0){
-            Miss("つまみの形の一覧が無い："+Rig);
+            Miss(T("つまみの形の一覧が無い：","No control shape library: ","Falta la biblioteca de formas de control: ","缺少控制器形状库：","컨트롤 모양 목록이 없음: ")+Rig);
             return "[]";
         }
         this.ReadMade(Rig,Known);
@@ -46,7 +47,7 @@ internal sealed class ControlShapes(Source Source,Names Names,Action<string> Mis
             foreach(var Library in Known.Reverse()){Found??=this.Shapes(Library).GetValueOrDefault(Name_[(Name_.LastIndexOf('.')+1)..].ToLowerInvariant());}
             Found??=this.Shapes(Known[0]).GetValueOrDefault("");
             if(Found is null){
-                Miss("つまみの形："+Name_);
+                Miss(T("つまみの形：","Control shape: ","Forma de control: ","控制器形状：","컨트롤 모양: ")+Name_);
                 continue;
             }
             Names.Assets.Add(Source.Package(Found.Mesh));
@@ -100,7 +101,7 @@ internal sealed class ControlShapes(Source Source,Names Names,Action<string> Mis
         this.Libraries.Add(Library,Result);
         var File_=Source.File(Library,".t3d");
         if(!File.Exists(File_)){
-            Miss("つまみの形の一覧の書き出しが無い："+Library);
+            Miss(T("つまみの形の一覧の書き出しが無い：","No export for the control shape library: ","Falta la exportación de la biblioteca de formas de control: ","缺少控制器形状库的导出：","컨트롤 모양 목록의 내보내기가 없음: ")+Library);
             return Result;
         }
         var Item=UnrealText.Parse(UnrealText.ReadFile(File_)).Children[0];

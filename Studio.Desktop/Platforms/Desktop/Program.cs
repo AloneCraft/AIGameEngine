@@ -6,6 +6,8 @@ internal static class Program{
     [STAThread]
     private static int Main(string[] Args){
         if(Args.Length>0){
+            //画面のない道具の言語。Studio の画面は、起動の途中で設定の言語にする。
+            AIGameEngine.Authoring.ToolLanguage.Apply();
             switch(Args[0]){
                 case "--cge":return AIGameEngine.Cge.Program.RunMain(Args[1..]).GetAwaiter().GetResult();
                 case "--cook":return AIGameEngine.Cook.Cli.CookCliEntry.RunMain(Args[1..]).GetAwaiter().GetResult();

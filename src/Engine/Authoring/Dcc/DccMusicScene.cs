@@ -7,8 +7,8 @@ public static class DccMusicScene{
     public const string SourcePath="Source/Audio/GameMusic.cs";
     private const string SourceType="AIGameEngine.Runtime.Windows.AudioSource";
 
-    public static string NodeName(string Name)=>"曲 "+Name;
-    public static string ReverbName(string Name)=>"響き "+Name;
+    public static string NodeName(string Name)=>ToolNames.Music.With(Name);
+    public static string ReverbName(string Name)=>ToolNames.Reverb.With(Name);
 
     /// <summary>1 つの曲を、どこにいても同じ大きさで繰り返し鳴らす。</summary>
     public static (string Text,string Id) Place(Document Doc,string Title,string WavPath)=>SceneEditing.MergeNode(Doc,new(NodeName(Title),[
@@ -39,9 +39,9 @@ public static class DccMusicScene{
         if(Recipe.HeardEverywhere){Parts.Add(SceneEditing.GeneratedComponent("GameMusic.FollowEar",new()));}
         else{Withdrawn=["GameMusic.FollowEar"];}
         return SceneEditing.MergeNode(Doc with{Text=Echoing.Text},new(NodeName(Recipe.Name),Parts,[
-            Layer("基本の音","Explore",WavPaths[0],Starts("Explore")),
-            Layer("戦闘の音","Battle",WavPaths[1],Starts("Battle")),
-            Layer("ピンチの音","Pinch",WavPaths[2],Starts("Pinch"))
+            Layer(ToolNames.BaseLayer.Text,"Explore",WavPaths[0],Starts("Explore")),
+            Layer(ToolNames.CombatLayer.Text,"Battle",WavPaths[1],Starts("Battle")),
+            Layer(ToolNames.DangerLayer.Text,"Pinch",WavPaths[2],Starts("Pinch"))
         ]),WithdrawnTypes:Withdrawn);
 
         decimal Starts(string From){

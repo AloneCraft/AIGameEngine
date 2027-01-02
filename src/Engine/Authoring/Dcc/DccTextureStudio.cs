@@ -44,23 +44,23 @@ public sealed class DccTextureStudioRecipe{
     public static DccTextureStudioRecipe CreatePreset(string Preset,string? Name=null){
         var Key=(Preset??"").Trim().ToLowerInvariant();
         return Key switch{
-            "wood" or "plank" or "woodplank" or "木目"=>new DccTextureStudioRecipe{
+            "wood" or "plank" or "woodplank" or "木目" or "madera" or "木纹" or "나뭇결"=>new DccTextureStudioRecipe{
                 Name=string.IsNullOrWhiteSpace(Name)?"WoodPlankTile":Name,
                 Kind=DccTextureKind.WoodPlank,Resolution=64,NormalStrength=2.0f,BaseRoughness=0.58f,
                 PrimaryHex="#8C6239",SecondaryHex="#4E341D"
             },
-            "grass" or "grasstile" or "草原"=>new DccTextureStudioRecipe{
+            "grass" or "grasstile" or "草原" or "pradera" or "hierba" or "草地" or "초원"=>new DccTextureStudioRecipe{
                 Name=string.IsNullOrWhiteSpace(Name)?"GrassMeadowTile":Name,
                 Kind=DccTextureKind.GrassTile,Resolution=64,NormalStrength=1.8f,BaseRoughness=0.82f,
                 PrimaryHex="#4C8A3F",SecondaryHex="#2B5926"
             },
-            "nineslice" or "9slice" or "uiframe" or "ui枠"=>new DccTextureStudioRecipe{
+            "nineslice" or "9slice" or "uiframe" or "ui枠" or "marco ui" or "ui框" or "ui틀"=>new DccTextureStudioRecipe{
                 Name=string.IsNullOrWhiteSpace(Name)?"OrnateUiFrame":Name,
                 Kind=DccTextureKind.OrnateUiNineSlice,Resolution=64,NormalStrength=1.5f,BaseRoughness=0.35f,
                 PrimaryHex="#9A6CFF",SecondaryHex="#1B1726",
                 Slice=14
             },
-            "" or "stone" or "brick" or "stonebrick" or "石畳"=>new DccTextureStudioRecipe{
+            "" or "stone" or "brick" or "stonebrick" or "石畳" or "adoquín" or "石板路" or "돌길"=>new DccTextureStudioRecipe{
                 Name=string.IsNullOrWhiteSpace(Name)?"StoneBrickTile":Name,
                 Kind=DccTextureKind.StoneBrick,Resolution=64,NormalStrength=2.6f,BaseRoughness=0.72f,
                 PrimaryHex="#727684",SecondaryHex="#393C46"

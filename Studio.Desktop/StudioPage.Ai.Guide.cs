@@ -181,7 +181,7 @@ public sealed partial class StudioPage{
         var Rest=Shown.Steps.Skip(this.GuideAt).Select(static(Step,Index)=>$"{Index+1}. {Step.Say}{(Step.Action.Length==0?"":$"（{Step.Action}）")}");
         this.StopGuide();
         this.ShowPane(ChatPane);
-        await this.Run(Sender,Name=>this.AskAi(Name,$"「{Shown.Title}」の残りの手順を、代わりにやって。\n"+string.Join('\n',Rest),Teach:false));
+        await this.Run(Sender,Name=>this.AskAi(Name,T($"「{Shown.Title}」の残りの手順を、代わりにやって。\n",$"Do the remaining steps of \"{Shown.Title}\" for me.\n",$"Haga por mí los pasos restantes de «{Shown.Title}».\n",$"请替我完成“{Shown.Title}”的剩余步骤。\n",$"\"{Shown.Title}\"의 남은 순서를 대신 해 주세요.\n")+string.Join('\n',Rest),Teach:false));
         this.StartNextGuide();
     }
 }

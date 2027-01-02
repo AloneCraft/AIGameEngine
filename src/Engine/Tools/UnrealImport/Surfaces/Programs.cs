@@ -1,6 +1,7 @@
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json.Nodes;
+using static AIGameEngine.Contracts.UiText;
 namespace AIGameEngine.UnrealImport.Surfaces;
 /// <summary>
 /// 材質と、材質の値を変えた物（インスタンス）を、計算の素材に直す。値だけが違う物は 1 つの計算を共有し、
@@ -32,7 +33,7 @@ internal sealed class Programs(Source Source){
             File=this.Files.Load(UnrealText.Reference(File.Main.Get("Parent")));
         }
         if(File is not{Class:"Material"}){
-            Source.Miss("材質の図が無い："+Package);
+            Source.Miss(T("材質の図が無い：","Missing material graph: ","Falta el grafo del material: ","缺少材质图：","머티리얼 그래프가 없음: ")+Package);
             return false;
         }
         var Overrides=new Overrides();
@@ -43,7 +44,7 @@ internal sealed class Programs(Source Source){
         if(!this.Made.TryGetValue(Key,out var Program)){
             var Compiler=new SurfaceCompiler(this.Files,File,Overrides);
             if(Compiler.Unusable is{}Domain){
-                Source.Miss("面に塗れない材質："+Domain);
+                Source.Miss(T("面に塗れない材質：","Material that cannot be applied to surfaces: ","Material que no se puede aplicar a superficies: ","无法用于表面的材质：","표면에 적용할 수 없는 머티리얼: ")+Domain);
             }else{
                 var Asset="Assets"+File.Package;
                 if(Kind!="//"){Asset+="."+System.Convert.ToHexString(MD5.HashData(Encoding.UTF8.GetBytes(Kind)))[..6].ToLowerInvariant();}

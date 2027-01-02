@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Text;
 using System.Text.Json.Nodes;
 using System.Text.RegularExpressions;
+using static AIGameEngine.Contracts.UiText;
 namespace AIGameEngine.UnrealImport.Code;
 /// <summary>状態木（StateTree）と、場所を選ぶ問い（EnvQuery）を、C# の表に直す。</summary>
 internal sealed partial class StateTrees(Names Names,Dictionary<string,BlueprintCode> All,Action<string> Miss){
@@ -76,7 +77,7 @@ internal sealed partial class StateTrees(Names Names,Dictionary<string,Blueprint
                 this.Fixed[To]=[.. this.Fixed.GetValueOrDefault(To,[]),(Target[^1],Given.GetValueOrDefault(End,"0.0"))];
                 continue;
             }
-            if(Function.Length>0){Miss("状態木の、値を作る関数："+Function);}
+            if(Function.Length>0){Miss(T("状態木の、値を作る関数：","State Tree function that produces values: ","Función de State Tree que genera valores: ","状态树中生成值的函数：","스테이트 트리의 값을 만드는 함수: ")+Function);}
             Links.Add((From,Path,To,Target));
         }
         var Text=new StringBuilder("new(){ 引数の番号=").Append(Names.Quote(Data.Get("RootParametersGuid")??"")).Append(",持ち主の番号=").Append(Names.Quote(Actor)).Append(",操り手の番号=").Append(Names.Quote(Controller));
@@ -87,7 +88,7 @@ internal sealed partial class StateTrees(Names Names,Dictionary<string,Blueprint
         Text.Append(",状態=[\n");
         foreach(var (Item,Parent) in States){
             Text.Append("            new(").Append(Names.Quote(Item.Get("ID")??"")).Append(',').Append(Names.Quote(Plain(Item.Get("Name")))).Append(',').Append(Parent.ToString(CultureInfo.InvariantCulture)).Append("){ ");
-            if(Item.Get("Type") is {} Kind&&Kind is not("State" or "Group")){Miss("状態木の状態："+Kind);}
+            if(Item.Get("Type") is {} Kind&&Kind is not("State" or "Group")){Miss(T("状態木の状態：","State Tree state: ","Estado de State Tree: ","状态树的状态：","스테이트 트리의 상태: ")+Kind);}
             if(Item.Get("SelectionBehavior") is {} Behavior){Text.Append("選び方=").Append(Names.Quote(Behavior)).Append(',');}
             if(!UnrealText.Bool(Item.Get("bEnabled"),true)){Text.Append("使う=false,");}
             if(Item.Get("TasksCompletion")=="All"){Text.Append("全部=true,");}
@@ -111,7 +112,7 @@ internal sealed partial class StateTrees(Names Names,Dictionary<string,Blueprint
     private string Transition(string Text,UnrealObject Holder,Func<IEnumerable<string>,UnrealObject,string> Nodes){
         var Values=UnrealText.Struct(Text);
         if(!UnrealText.Bool(Values.GetValueOrDefault("bTransitionEnabled"),true)){return "";}
-        if(UnrealText.Bool(Values.GetValueOrDefault("bDelayTransition"),false)){Miss("状態木の、待ってから移る移り");}
+        if(UnrealText.Bool(Values.GetValueOrDefault("bDelayTransition"),false)){Miss(T("状態木の、待ってから移る移り","State Tree: delayed transition","State Tree: transición con espera","状态树：延迟过渡","스테이트 트리: 기다린 뒤 옮기는 전환"));}
         var State=UnrealText.Struct(Values.GetValueOrDefault("State"));
         var Force=Values.GetValueOrDefault("Priority") switch{"Low"=>1,"Medium"=>3,"High"=>4,"Critical"=>5,_=>2};
         return "new("+Names.Quote(Values.GetValueOrDefault("ID",""))+","+Names.Quote(Values.GetValueOrDefault("Trigger","OnStateCompleted"))+","+Names.Quote(State.GetValueOrDefault("LinkType","None"))+","+Names.Quote(State.GetValueOrDefault("ID",""))
@@ -128,13 +129,13 @@ internal sealed partial class StateTrees(Names Names,Dictionary<string,Blueprint
         var (Kind,Own)=Typed(Values.GetValueOrDefault("Node"));
         var Id=Values.GetValueOrDefault("ID","");
         if(!UnrealText.Bool(Own.GetValueOrDefault("bTaskEnabled"),true)){return "";}
-        if(Values.GetValueOrDefault("ExpressionIndent","0")!="0"){Miss("状態木の、かっこのある条件");}
+        if(Values.GetValueOrDefault("ExpressionIndent","0")!="0"){Miss(T("状態木の、かっこのある条件","State Tree: condition with parentheses","State Tree: condición con paréntesis","状态树：带括号的条件","스테이트 트리: 괄호가 있는 조건"));}
         var Rows=new List<string>();
         string Name;
         if((Own.GetValueOrDefault("TaskClass")??Own.GetValueOrDefault("EvaluatorClass")??Own.GetValueOrDefault("ConditionClass")) is {} Class&&UnrealText.Reference(Class) is {} Path){
             Name=Path;
             if(!All.TryGetValue(Source.Package(Path),out var Code)){
-                Miss("状態木の節："+Path);
+                Miss(T("状態木の節：","State Tree node: ","Nodo de State Tree: ","状态树节点：","스테이트 트리의 노드: ")+Path);
                 return "";
             }
             if(Holder.Children.Find(Item=>Item.Name==Last(Values.GetValueOrDefault("InstanceObject",""))) is {} Written){
@@ -195,9 +196,9 @@ internal sealed partial class StateTrees(Names Names,Dictionary<string,Blueprint
         static double Default(UnrealObject? Item,string Name,double Fallback)=>UnrealText.Number(UnrealText.Struct(Item?.Get(Name)).GetValueOrDefault("DefaultValue"),Fallback);
         UnrealObject? One(string Start)=>Root.All().FirstOrDefault(Item=>Item.Name.StartsWith(Start,StringComparison.Ordinal)&&Item.Properties.Count>0);
         var Grid=One("EnvQueryGenerator_SimpleGrid");
-        if(Grid is null){Miss("場所を選ぶ問いの、点の並べ方");}
+        if(Grid is null){Miss(T("場所を選ぶ問いの、点の並べ方","Location query: point layout","Consulta de ubicación: disposición de puntos","位置查询：点的排列方式","위치 선택 쿼리: 점 배치 방식"));}
         var Test=One("EnvQueryTest_Distance");
-        foreach(var Other in Root.All().Where(static Item=>Item.Name.StartsWith("EnvQueryTest_",StringComparison.Ordinal)&&!Item.Name.StartsWith("EnvQueryTest_Distance",StringComparison.Ordinal))){Miss("場所を選ぶ問いの試し："+Other.Name);}
+        foreach(var Other in Root.All().Where(static Item=>Item.Name.StartsWith("EnvQueryTest_",StringComparison.Ordinal)&&!Item.Name.StartsWith("EnvQueryTest_Distance",StringComparison.Ordinal))){Miss(T("場所を選ぶ問いの試し：","Location query test: ","Prueba de la consulta de ubicación: ","位置查询的测试：","위치 선택 쿼리의 테스트: ")+Other.Name);}
         return "new("+Names.Number(Default(Grid,"GridSize",500))+","+Names.Number(Default(Grid,"SpaceBetween",100))+","+Names.Quote(UnrealText.Reference(Test?.Get("DistanceTo"))??"")+","+Names.Number(Default(Test,"FloatValueMin",0))
             +","+Names.Number(UnrealText.Number(UnrealText.Struct(Grid?.Get("ProjectionData")).GetValueOrDefault("PostProjectionVerticalOffset"),0))+")";
     }

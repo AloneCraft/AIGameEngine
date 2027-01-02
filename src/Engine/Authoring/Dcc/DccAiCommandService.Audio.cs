@@ -40,11 +40,11 @@ public static partial class DccAiCommandService{
         var Name=(Mood??"").Trim().ToLowerInvariant();
         // 和音は、根音と、そこからの半音の数。
         (int[][] Chords,int[] Rhythm,DccWaveKind Wave,float Brightness)=Name switch{
-            "bright" or "明るい"=>(new int[][]{[60,64,67],[67,71,74],[57,60,64],[65,69,72]},new[]{2,2,4,2,2,4},DccWaveKind.Triangle,4200f),
-            "calm" or "穏やか"=>(new int[][]{[60,64,67],[57,60,64],[65,69,72],[67,71,74]},new[]{8,4,4},DccWaveKind.Sine,2400f),
-            "tense" or "dark" or "緊張"=>(new int[][]{[57,60,64],[58,62,65],[57,60,64],[56,59,62]},new[]{6,2,6,2},DccWaveKind.Saw,1800f),
-            "battle" or "戦闘"=>(new int[][]{[55,58,62],[51,55,58],[53,57,60],[50,54,57]},new[]{2,1,1,2,2,2,1,1,2,2},DccWaveKind.Square,3600f),
-            "epic" or "壮大"=>(new int[][]{[57,60,64],[53,57,60],[60,64,67],[55,59,62]},new[]{6,2,4,4},DccWaveKind.Saw,2800f),
+            "bright" or "明るい" or "alegre" or "明亮" or "밝은"=>(new int[][]{[60,64,67],[67,71,74],[57,60,64],[65,69,72]},new[]{2,2,4,2,2,4},DccWaveKind.Triangle,4200f),
+            "calm" or "穏やか" or "tranquilo" or "平静" or "차분한"=>(new int[][]{[60,64,67],[57,60,64],[65,69,72],[67,71,74]},new[]{8,4,4},DccWaveKind.Sine,2400f),
+            "tense" or "dark" or "緊張" or "tenso" or "紧张" or "긴장"=>(new int[][]{[57,60,64],[58,62,65],[57,60,64],[56,59,62]},new[]{6,2,6,2},DccWaveKind.Saw,1800f),
+            "battle" or "戦闘" or "batalla" or "战斗" or "전투"=>(new int[][]{[55,58,62],[51,55,58],[53,57,60],[50,54,57]},new[]{2,1,1,2,2,2,1,1,2,2},DccWaveKind.Square,3600f),
+            "epic" or "壮大" or "épico" or "史诗" or "웅장"=>(new int[][]{[57,60,64],[53,57,60],[60,64,67],[55,59,62]},new[]{6,2,4,4},DccWaveKind.Saw,2800f),
             _=>throw new InvalidOperationException(T($"曲の雰囲気「{Mood}」は使えません。bright、calm、tense、dark、battle、epic から選んでください。",$"Mood “{Mood}” is not available. Choose from bright, calm, tense, dark, battle, epic.",$"El ambiente «{Mood}» no está disponible. Elige entre bright, calm, tense, dark, battle, epic.",$"不能使用曲风“{Mood}”。请从 bright、calm、tense、dark、battle、epic 中选择。",$"곡 분위기 ‘{Mood}’은(는) 사용할 수 없습니다. bright, calm, tense, dark, battle, epic 중에서 고르세요."))
         };
         var Bars=Math.Max(1,(int)Math.Ceiling(Seconds/(DccMusicRenderer.SecondsPerSixteenth(Bpm)*16)-0.001));
@@ -86,16 +86,16 @@ public static partial class DccAiCommandService{
         Recipe.Bpm=Bpm;
         Recipe.SourceMusic=SourceMusic;
         Recipe.State=(State??"").Trim().ToLowerInvariant() switch{
-            "explore" or "探索"=>DccMusicCombatState.Explore,
-            "combat" or "battle" or "戦闘"=>DccMusicCombatState.Combat,
-            "pinch" or "bosspinch" or "ピンチ"=>DccMusicCombatState.BossPinch,
+            "explore" or "探索" or "exploración" or "탐험"=>DccMusicCombatState.Explore,
+            "combat" or "battle" or "戦闘" or "combate" or "战斗" or "전투"=>DccMusicCombatState.Combat,
+            "pinch" or "bosspinch" or "ピンチ" or "apuro" or "危机" or "위기"=>DccMusicCombatState.BossPinch,
             _=>throw new InvalidOperationException(T($"場面「{State}」は使えません。explore、combat、pinch から選んでください。",$"Scene state “{State}” is not available. Choose from explore, combat, pinch.",$"La situación «{State}» no está disponible. Elige entre explore, combat, pinch.",$"不能使用场面“{State}”。请从 explore、combat、pinch 中选择。",$"장면 ‘{State}’은(는) 사용할 수 없습니다. explore, combat, pinch 중에서 고르세요."))
         };
         Recipe.ReverbSpace=(ReverbSpace??"").Trim().ToLowerInvariant() switch{
-            "field" or "open" or "openfield" or "屋外"=>DccReverbSpaceKind.OpenField,
-            "forest" or "森"=>DccReverbSpaceKind.Forest,
-            "cave" or "洞窟"=>DccReverbSpaceKind.Cave,
-            "cathedral" or "大聖堂"=>DccReverbSpaceKind.Cathedral,
+            "field" or "open" or "openfield" or "屋外" or "exterior" or "户外" or "야외"=>DccReverbSpaceKind.OpenField,
+            "forest" or "森" or "bosque" or "森林" or "숲"=>DccReverbSpaceKind.Forest,
+            "cave" or "洞窟" or "cueva" or "洞穴" or "동굴"=>DccReverbSpaceKind.Cave,
+            "cathedral" or "大聖堂" or "catedral" or "大教堂" or "대성당"=>DccReverbSpaceKind.Cathedral,
             _=>throw new InvalidOperationException(T($"響く場所「{ReverbSpace}」は使えません。field、forest、cave、cathedral から選んでください。",$"Reverb space “{ReverbSpace}” is not available. Choose from field, forest, cave, cathedral.",$"El espacio de reverberación «{ReverbSpace}» no está disponible. Elige entre field, forest, cave, cathedral.",$"不能使用混响场所“{ReverbSpace}”。请从 field、forest、cave、cathedral 中选择。",$"울림 장소 ‘{ReverbSpace}’은(는) 사용할 수 없습니다. field, forest, cave, cathedral 중에서 고르세요."))
         };
         var Layers=DccAdaptiveAudioEngine.RenderLayers(Recipe,DccAssetBridge.ReadSourceMusic(GameDir,Recipe));

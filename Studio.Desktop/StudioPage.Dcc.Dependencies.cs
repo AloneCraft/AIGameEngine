@@ -173,7 +173,7 @@ internal sealed class DccDependencyView:UserControl{
             this.Actions.SavePending();
             var Batch=DccAssetTrash.MoveUnused(this.GameDirectory(),Items);
             this.Chosen.Clear();
-            this.Finish(T($"{Batch.Files.Count} 個を {DccAssetTrash.FolderName}/{Batch.Id} へ移しました。",$"Moved {Batch.Files.Count} to {DccAssetTrash.FolderName}/{Batch.Id}.",$"Se movieron {Batch.Files.Count} a {DccAssetTrash.FolderName}/{Batch.Id}.",$"已将 {Batch.Files.Count} 个移到 {DccAssetTrash.FolderName}/{Batch.Id}。",$"{Batch.Files.Count}개를 {DccAssetTrash.FolderName}/{Batch.Id}(으)로 옮겼습니다."),"未使用の素材を退避へ移した",Batch);
+            this.Finish(T($"{Batch.Files.Count} 個を {DccAssetTrash.FolderName}/{Batch.Id} へ移しました。",$"Moved {Batch.Files.Count} to {DccAssetTrash.FolderName}/{Batch.Id}.",$"Se movieron {Batch.Files.Count} a {DccAssetTrash.FolderName}/{Batch.Id}.",$"已将 {Batch.Files.Count} 个移到 {DccAssetTrash.FolderName}/{Batch.Id}。",$"{Batch.Files.Count}개를 {DccAssetTrash.FolderName}/{Batch.Id}(으)로 옮겼습니다."),T("未使用の素材を退避へ移した","Moved unused assets to the holding folder","Recursos sin usar movidos a la carpeta de retirados","已将未使用素材移到退避文件夹","사용하지 않는 에셋을 보관 폴더로 옮김"),Batch);
         });
     }
 
@@ -186,7 +186,7 @@ internal sealed class DccDependencyView:UserControl{
             var Now=DccAssetDependencyAnalyzer.Scan(Directory).BrokenReferences.Where(Item=>Items.Contains(Item)).ToArray();
             var (Count,Batch)=DccAssetTrash.Repair(Directory,Now);
             if(Batch==null){throw new InvalidOperationException(T("直せる参照はありませんでした。調べ直してください。","There were no fixable references. Scan again.","No había referencias reparables. Analiza de nuevo.","没有可修复的引用。请重新检查。","고칠 수 있는 참조가 없었습니다. 다시 조사하세요."));}
-            this.Finish(T($"参照を {Count} 件つなぎ直しました。",$"Relinked {Count} references.",$"Se reenlazaron {Count} referencias.",$"已重新连接 {Count} 处引用。",$"참조 {Count}건을 다시 이었습니다."),"切れた参照をつなぎ直した",Batch);
+            this.Finish(T($"参照を {Count} 件つなぎ直しました。",$"Relinked {Count} references.",$"Se reenlazaron {Count} referencias.",$"已重新连接 {Count} 处引用。",$"참조 {Count}건을 다시 이었습니다."),T("切れた参照をつなぎ直した","Relinked broken references","Referencias rotas reenlazadas","重新连接了断开的引用","끊어진 참조를 다시 연결함"),Batch);
         });
     }
 
@@ -194,7 +194,7 @@ internal sealed class DccDependencyView:UserControl{
         this.Actions.SavePending();
         var Result=DccAssetTrash.Restore(this.GameDirectory(),Batch.Id);
         this.Notify(Result.Summary);
-        this.Actions.Changed("退避から戻した",Result.Restored);
+        this.Actions.Changed(T("退避から戻した","Restored from the holding folder","Restaurado desde la carpeta de retirados","从退避文件夹还原","보관 폴더에서 되돌림"),Result.Restored);
         this.Scan(Result.Summary);
     }
 

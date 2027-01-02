@@ -1,5 +1,6 @@
 using System.Text.Json;
 using System.Text.Json.Nodes;
+using static AIGameEngine.Contracts.UiText;
 namespace AIGameEngine.UnrealImport;
 /// <summary>形の素材に付いた、当たりの簡単な形。寸法は m で、物の大きさを掛ける前の値。</summary>
 /// <param name="Complex">簡単な形を使わず、見えている面で当てるか。</param>
@@ -138,7 +139,7 @@ internal sealed class Collision(Source Source){
             }
             case "BrushComponent":{
                 if(BrushBox(Part) is not var (Low,High)){
-                    Source.Miss("範囲の形が書き出しに無い物");
+                    Source.Miss(T("範囲の形が書き出しに無い物","Volumes whose shape is not in the export","Volúmenes cuya forma no está en la exportación","导出数据中没有形状的区域","내보내기에 형태가 없는 볼륨"));
                     return;
                 }
                 double Half(int Axis)=>(High[Axis]-Low[Axis])*0.5;
@@ -246,7 +247,7 @@ internal sealed class Collision(Source Source){
             Result=this.Read(Package,UnrealText.Parse(UnrealText.ReadFile(Source.File(Package,".t3d"))).All().FirstOrDefault(static Item=>Item.Class.EndsWith(".BodySetup",StringComparison.Ordinal)));
         }else{
             // 当たりの書き出しが無い形は、見えている面で当てる。
-            Source.Miss("当たりの書き出しが無い形："+Package);
+            Source.Miss(T("当たりの書き出しが無い形：","Mesh without exported collision: ","Malla sin colisión exportada: ","没有导出碰撞数据的网格：","충돌 내보내기가 없는 메시: ")+Package);
             Result=new(true,null,null,0);
         }
         this.Shapes.Add(Package,Result);

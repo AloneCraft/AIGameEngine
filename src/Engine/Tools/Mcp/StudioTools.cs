@@ -5,6 +5,7 @@ using System.Text.Json;
 using Microsoft.Extensions.DependencyInjection;
 using ModelContextProtocol.Protocol;
 using ModelContextProtocol.Server;
+using static AIGameEngine.Contracts.UiText;
 
 namespace AIGameEngine.Mcp;
 
@@ -31,7 +32,7 @@ internal sealed class StudioLink(string Pipe){
         await Stream.ConnectAsync(TimeSpan.FromSeconds(10),Token);
         await Stream.WriteAsync(Encoding.UTF8.GetBytes(JsonSerializer.Serialize(Args)+"\n"),Token);
         using var Reader=new StreamReader(Stream,Encoding.UTF8);
-        using var Reply=JsonDocument.Parse(await Reader.ReadLineAsync(Token)??throw new IOException("Studio から返事がありません。"));
+        using var Reply=JsonDocument.Parse(await Reader.ReadLineAsync(Token)??throw new IOException(T("Studio から返事がありません。","No reply from Studio.","Studio no responde.","Studio 没有回应。","Studio에서 응답이 없습니다.")));
         var Text=Reply.RootElement.GetProperty("text").GetString()??"";
         return Reply.RootElement.GetProperty("ok").GetBoolean()?Text:throw new InvalidOperationException(Text);
     }

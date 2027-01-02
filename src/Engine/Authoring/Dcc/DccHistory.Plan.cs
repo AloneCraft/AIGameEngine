@@ -95,7 +95,7 @@ internal sealed partial class DccHistory{
         this.AbsorbOutside();
         if(!this.Log.HasPending){return;}
         var Changes=this.Log.Take();
-        if(Changes.Length>0){this.Add("道具が書いたファイル","Author",static _=>{},Changes);}
+        if(Changes.Length>0){this.Add(T("道具が書いたファイル","Files written by tools","Archivos escritos por herramientas","工具写入的文件","도구가 쓴 파일"),"Author",static _=>{},Changes);}
     }
 
     /// <summary>1 つ前の記録へ戻す案。前がなければ null。</summary>
@@ -134,7 +134,7 @@ internal sealed partial class DccHistory{
         return new(){
             Items=this.Plan([..this.StepsTo(NodeId).Where(Step=>Paths.Contains(Step.Change.Path))],Open,IsForced),
             State=State,
-            Label=$"「{Source.Label}」から取り込み",
+            Label=T($"「{Source.Label}」から取り込み",$"Brought in from “{Source.Label}”",$"Traído de «{Source.Label}»",$"从“{Source.Label}”引入",$"‘{Source.Label}’에서 가져오기"),
             MakeForced=()=>this.PlanTake(NodeId,Paths,Sections,Open,true),
         };
     }
@@ -167,7 +167,7 @@ internal sealed partial class DccHistory{
         return new(){
             Items=this.Plan(Steps,Open,IsForced),
             State=State,
-            Label="取り消し: "+Last.Label,
+            Label=T("取り消し: ","Undo: ","Deshacer: ","撤销：","취소: ")+Last.Label,
             CancelsPromptId=PromptId,
             MakeForced=()=>this.PlanUndoAi(Open,true)!,
         };

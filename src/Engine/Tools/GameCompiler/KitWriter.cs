@@ -9,6 +9,7 @@ using System.Text.RegularExpressions;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.Text;
+using static AIGameEngine.Contracts.UiText;
 
 namespace AIGameEngine.Compiler;
 
@@ -24,7 +25,7 @@ public static class KitWriter{
     internal static int Run(string[] Arguments){
         Console.OutputEncoding=new UTF8Encoding(false);
         if(Arguments is not [var Lines,var Game,var Engine,var Pages,var To,..var Baked]){
-            Console.Error.WriteLine("束を作るための引数が足りません。");
+            Console.Error.WriteLine(T("束を作るための引数が足りません。","Not enough arguments to make the bundle.","Faltan argumentos para crear el paquete.","生成包的参数不足。","번들을 만들 인수가 부족합니다."));
             return 2;
         }
         var Failed=false;
@@ -46,8 +47,8 @@ public static class KitWriter{
         Game=Path.GetFullPath(Game);
         var Arguments=CSharpCommandLineParser.Default.Parse(Lines.Where(Line=>Line.Length>0),Game,sdkDirectory:null);
         var Bad=Arguments.Errors.FirstOrDefault(Error=>Error.Severity==DiagnosticSeverity.Error);
-        if(Bad!=null){throw new InvalidDataException("コンパイルの設定を読めません。"+Bad.GetMessage());}
-        var Name=Arguments.CompilationName??Path.GetFileNameWithoutExtension(Arguments.OutputFileName)??throw new InvalidDataException("コンパイルの設定に、作る dll の名前がありません。");
+        if(Bad!=null){throw new InvalidDataException(T("コンパイルの設定を読めません。","Cannot read the compile settings. ","No se puede leer la configuración de compilación. ","无法读取编译设置。","컴파일 설정을 읽을 수 없습니다. ")+Bad.GetMessage());}
+        var Name=Arguments.CompilationName??Path.GetFileNameWithoutExtension(Arguments.OutputFileName)??throw new InvalidDataException(T("コンパイルの設定に、作る dll の名前がありません。","The compile settings have no name for the dll to create.","La configuración de compilación no indica el nombre del dll que hay que crear.","编译设置中没有要生成的 dll 名称。","컴파일 설정에 만들 dll의 이름이 없습니다."));
         string Full(string Item)=>Path.GetFullPath(Item,Game);
         var Places=new KitPlaces(Game,Engine);
         Directory.CreateDirectory(To);
@@ -150,11 +151,11 @@ public static class KitWriter{
     internal static string StartFile(string Text,string Name,byte[] Assembly,byte[] Patch){
         const string Begin="/*json-start*/",End="/*json-end*/";
         var (From,To)=(Text.IndexOf(Begin,StringComparison.Ordinal),Text.IndexOf(End,StringComparison.Ordinal));
-        if(From<0||To<From){throw new InvalidDataException("発行したブラウザー版の、起動の一覧の形が違います。");}
+        if(From<0||To<From){throw new InvalidDataException(T("発行したブラウザー版の、起動の一覧の形が違います。","The startup list of the published browser version has an unexpected format.","La lista de arranque de la versión publicada para navegador tiene un formato inesperado.","已发布浏览器版的启动清单格式不符。","발행한 브라우저 버전의 시작 목록 형식이 다릅니다."));}
         From+=Begin.Length;
         var Start=JsonNode.Parse(Text[From..To])!;
         var Listed=Start["resources"]!["assembly"]!.AsArray();
-        var Game=Listed.FirstOrDefault(Item=>(string?)Item!["virtualPath"]==Name+".dll")??throw new InvalidDataException("発行したブラウザー版の一覧に、ゲームの dll がありません。");
+        var Game=Listed.FirstOrDefault(Item=>(string?)Item!["virtualPath"]==Name+".dll")??throw new InvalidDataException(T("発行したブラウザー版の一覧に、ゲームの dll がありません。","The file list of the published browser version has no game dll.","La lista de la versión publicada para navegador no contiene el dll del juego.","已发布浏览器版的清单中没有游戏 dll。","발행한 브라우저 버전의 목록에 게임 dll이 없습니다."));
         Game["hash"]=Mark(Assembly);
         Listed.Add(new JsonObject{["virtualPath"]=PatchFile,["name"]=PatchFile,["hash"]=Mark(Patch)});
         Start["runtimeConfig"]!["runtimeOptions"]!["configProperties"]!["System.Reflection.Metadata.MetadataUpdater.IsSupported"]=true;

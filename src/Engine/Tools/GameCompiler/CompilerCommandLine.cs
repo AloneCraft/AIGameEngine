@@ -5,6 +5,7 @@ using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.Diagnostics;
 using Microsoft.CodeAnalysis.Text;
+using static AIGameEngine.Contracts.UiText;
 
 namespace AIGameEngine.Compiler;
 
@@ -23,7 +24,7 @@ public sealed class CompilerCommandLine:IDisposable{
         (this.Directory,this.ResourcesFrom)=(Directory,ResourcesFrom);
         this.Arguments=CSharpCommandLineParser.Default.Parse(Lines.Where(Line=>Line.Length>0),Directory,sdkDirectory:null);
         var Bad=this.Arguments.Errors.FirstOrDefault(Error=>Error.Severity==DiagnosticSeverity.Error);
-        if(Bad!=null){throw new InvalidDataException("コンパイルの設定を読めません。"+Bad.GetMessage());}
+        if(Bad!=null){throw new InvalidDataException(T("コンパイルの設定を読めません。","Cannot read the compile settings. ","No se puede leer la configuración de compilación. ","无法读取编译设置。","컴파일 설정을 읽을 수 없습니다. ")+Bad.GetMessage());}
         this.Sources=[..this.Arguments.SourceFiles.Select(File=>File.Path).Distinct(StringComparer.OrdinalIgnoreCase)];
         this.AdditionalFiles=[..this.Arguments.AdditionalFiles.Select(File=>File.Path).Distinct(StringComparer.OrdinalIgnoreCase)];
         this.FixedInputs=[
@@ -47,7 +48,7 @@ public sealed class CompilerCommandLine:IDisposable{
         this.Analyzers=new(this.Arguments.AnalyzerReferences.Select(Item=>this.Full(Item.FilePath)));
         var (Generators,Found)=this.Analyzers.Read();
         var Configuration=AnalyzerConfigSet.Create(this.Arguments.AnalyzerConfigPaths.Select(Path=>AnalyzerConfig.Parse(File.ReadAllText(Path),Path)).ToList());
-        var Name=this.Arguments.CompilationName??Path.GetFileNameWithoutExtension(this.Arguments.OutputFileName)??throw new InvalidDataException("コンパイルの設定に、作る dll の名前がありません。");
+        var Name=this.Arguments.CompilationName??Path.GetFileNameWithoutExtension(this.Arguments.OutputFileName)??throw new InvalidDataException(T("コンパイルの設定に、作る dll の名前がありません。","The compile settings have no name for the dll to create.","La configuración de compilación no indica el nombre del dll que hay que crear.","编译设置中没有要生成的 dll 名称。","컴파일 설정에 만들 dll의 이름이 없습니다."));
         // 参照用のアセンブリは、ほかのプロジェクトから使うためのものなので作らない。
         var Emit=this.Arguments.EmitOptions.WithEmitMetadataOnly(false).WithIncludePrivateMembers(true)
             .WithDebugInformationFormat(Microsoft.CodeAnalysis.Emit.DebugInformationFormat.PortablePdb).WithPdbFilePath(Name+".pdb");
@@ -107,7 +108,7 @@ public sealed class CompilerCommandLine:IDisposable{
                 // 読めない生成器を黙って飛ばすと、普通のビルドと違うゲームができる。
                 Reference.AnalyzerLoadFailed+=(_,Error)=>{
                     if(Error.ErrorCode is not AnalyzerLoadFailureEventArgs.FailureErrorCode.NoAnalyzers){
-                        throw new InvalidDataException($"生成器 {System.IO.Path.GetFileName(Path)} を読めません。{Error.Message}",Error.Exception);
+                        throw new InvalidDataException(T($"生成器 {System.IO.Path.GetFileName(Path)} を読めません。{Error.Message}",$"Cannot read the generator {System.IO.Path.GetFileName(Path)}. {Error.Message}",$"No se puede leer el generador {System.IO.Path.GetFileName(Path)}. {Error.Message}",$"无法读取生成器 {System.IO.Path.GetFileName(Path)}。{Error.Message}",$"생성기 {System.IO.Path.GetFileName(Path)}을(를) 읽을 수 없습니다. {Error.Message}"),Error.Exception);
                     }
                 };
                 Generators.AddRange(Reference.GetGenerators(LanguageNames.CSharp));

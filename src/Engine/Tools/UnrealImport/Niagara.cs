@@ -3,6 +3,7 @@ using System.Globalization;
 using System.Text;
 using System.Text.Json;
 using System.Text.Json.Nodes;
+using static AIGameEngine.Contracts.UiText;
 namespace AIGameEngine.UnrealImport;
 /// <summary>粒子の素材（NiagaraSystem）1 つを、場面 1 つに直す。放出元 1 つが、根の下の物 1 つになる。</summary>
 /// <remarks>
@@ -108,7 +109,7 @@ internal sealed class Niagara(Source Source,Convert Convert){
                 Shape=Mesh(Renderer);
                 if(Shape is null){continue;}
             }else if(Kind!="NiagaraSpriteRendererProperties"){
-                Source.Miss("粒子の描き方："+Kind);
+                Source.Miss(T("粒子の描き方：","Particle renderer: ","Renderizador de partículas: ","粒子渲染方式：","파티클 렌더링 방식: ")+Kind);
                 continue;
             }
             if(this.Node(Package,Title,Count,Plan,UnrealText.Reference(Renderer.Get("Material")),Shape) is not{}Node){continue;}

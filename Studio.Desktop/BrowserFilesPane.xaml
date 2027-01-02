@@ -28,30 +28,30 @@
                     <RowDefinition Height="Auto"/>
                 </Grid.RowDefinitions>
                 <TextBox x:Name="TargetPath" PlaceholderText="TopDown/Scenes/Lvl_TopDown.json"
-                         AutomationProperties.Name="ファイルのパス"/>
+                         AutomationProperties.Name="{ui:Tr Ja='ファイルのパス',En='File path',Es='Ruta del archivo',Zh='文件路径',Ko='파일 경로'}"/>
                 <Grid Grid.Row="1" ColumnSpacing="2">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="*"/>
                         <ColumnDefinition Width="Auto"/>
                     </Grid.ColumnDefinitions>
-                    <Button x:Name="Create" ui:Ui.Icon="plus" ui:Ui.Label="作成" Click="CreateFile"/>
+                    <Button x:Name="Create" ui:Ui.Icon="plus" ui:Ui.Label="{ui:Tr Ja='作成',En='Create',Es='Crear',Zh='新建',Ko='만들기'}" Click="CreateFile"/>
                     <Button x:Name="BrowserMoreButton" Grid.Column="1" Style="{StaticResource UiCompactIcon}" ui:Ui.Icon="more"
-                            AutomationProperties.Name="ファイルとプロジェクトの操作" ToolTipService.ToolTip="取り込み・ZIP保存・再読込">
+                            AutomationProperties.Name="{ui:Tr Ja='ファイルとプロジェクトの操作',En='File and project actions',Es='Acciones de archivo y proyecto',Zh='文件与项目操作',Ko='파일 및 프로젝트 작업'}" ToolTipService.ToolTip="{ui:Tr Ja='取り込み・ZIP保存・再読込',En='Import, save ZIP, reload',Es='Importar, guardar ZIP, recargar',Zh='导入、保存 ZIP、重新加载',Ko='가져오기·ZIP 저장·다시 불러오기'}">
                         <Button.Flyout>
                             <Flyout FlyoutPresenterStyle="{StaticResource UiFlyoutPresenter}">
                                 <StackPanel Spacing="2" MinWidth="220">
-                                    <Button x:Name="Import" Style="{StaticResource UiMenuItem}" ui:Ui.Icon="import" ui:Ui.Label="ファイルを取り込む" Click="ImportFile"/>
-                                    <Button x:Name="ImportFolder" Style="{StaticResource UiMenuItem}" ui:Ui.Icon="folder" ui:Ui.Label="フォルダーを取り込む" Click="ImportProjectFolder"/>
+                                    <Button x:Name="Import" Style="{StaticResource UiMenuItem}" ui:Ui.Icon="import" ui:Ui.Label="{ui:Tr Ja='ファイルを取り込む',En='Import files',Es='Importar archivos',Zh='导入文件',Ko='파일 가져오기'}" Click="ImportFile"/>
+                                    <Button x:Name="ImportFolder" Style="{StaticResource UiMenuItem}" ui:Ui.Icon="folder" ui:Ui.Label="{ui:Tr Ja='フォルダーを取り込む',En='Import folder',Es='Importar carpeta',Zh='导入文件夹',Ko='폴더 가져오기'}" Click="ImportProjectFolder"/>
                                     <Border Style="{StaticResource UiMenuDivider}"/>
-                                    <Button x:Name="ExportZip" Style="{StaticResource UiMenuItem}" ui:Ui.Icon="archive" ui:Ui.Label="ZIP を保存" Click="ExportProject"/>
-                                    <Button x:Name="Reload" Style="{StaticResource UiMenuItem}" ui:Ui.Icon="reload" ui:Ui.Label="再読込" Click="ReloadFile"/>
+                                    <Button x:Name="ExportZip" Style="{StaticResource UiMenuItem}" ui:Ui.Icon="archive" ui:Ui.Label="{ui:Tr Ja='ZIP を保存',En='Save ZIP',Es='Guardar ZIP',Zh='保存 ZIP',Ko='ZIP 저장'}" Click="ExportProject"/>
+                                    <Button x:Name="Reload" Style="{StaticResource UiMenuItem}" ui:Ui.Icon="reload" ui:Ui.Label="{ui:Tr Ja='再読込',En='Reload',Es='Recargar',Zh='重新加载',Ko='다시 불러오기'}" Click="ReloadFile"/>
                                 </StackPanel>
                             </Flyout>
                         </Button.Flyout>
                     </Button>
                 </Grid>
-                <ListView Grid.Row="2" x:Name="Files" AutomationProperties.Name="作業ファイル" SelectionMode="Single"/>
-                <Button Grid.Row="3" x:Name="Open" ui:Ui.Icon="file" ui:Ui.Label="開く" Click="OpenFile"/>
+                <ListView Grid.Row="2" x:Name="Files" AutomationProperties.Name="{ui:Tr Ja='作業ファイル',En='Work files',Es='Archivos de trabajo',Zh='工作文件',Ko='작업 파일'}" SelectionMode="Single"/>
+                <Button Grid.Row="3" x:Name="Open" ui:Ui.Icon="file" ui:Ui.Label="{ui:Tr Ja='開く',En='Open',Es='Abrir',Zh='打开',Ko='열기'}" Click="OpenFile"/>
             </Grid>
 
             <!-- 右：コードまたはシーン編集 -->
@@ -71,16 +71,16 @@
                     </Grid.ColumnDefinitions>
                     <ui:UiIcon Kind="file" Foreground="{StaticResource UiSub}"/>
                     <TextBlock Grid.Column="1" x:Name="FileName" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"/>
-                    <ToggleButton Grid.Column="2" x:Name="SceneMode" ui:Ui.Icon="cube" ui:Ui.Label="シーン編集" Visibility="Collapsed" Click="ToggleScene"/>
-                    <Button Grid.Column="3" x:Name="Preview" ui:Ui.Icon="eye" ui:Ui.Label="3D" ToolTipService.ToolTip="3D でプレビュー" Visibility="Collapsed" Click="PreviewScene"/>
-                    <Button Grid.Column="4" x:Name="Save" Style="{StaticResource UiPrimary}" ui:Ui.Icon="save" ui:Ui.Label="保存" Click="SaveFile"/>
-                    <Button Grid.Column="5" x:Name="AskAi" ui:Ui.Icon="ai" ui:Ui.Label="AI" ToolTipService.ToolTip="AI チャット" Click="AskAboutFile"/>
+                    <ToggleButton Grid.Column="2" x:Name="SceneMode" ui:Ui.Icon="cube" ui:Ui.Label="{ui:Tr Ja='シーン編集',En='Edit scene',Es='Editar escena',Zh='场景编辑',Ko='씬 편집'}" Visibility="Collapsed" Click="ToggleScene"/>
+                    <Button Grid.Column="3" x:Name="Preview" ui:Ui.Icon="eye" ui:Ui.Label="3D" ToolTipService.ToolTip="{ui:Tr Ja='3D でプレビュー',En='Preview in 3D',Es='Vista previa en 3D',Zh='用 3D 预览',Ko='3D로 미리보기'}" Visibility="Collapsed" Click="PreviewScene"/>
+                    <Button Grid.Column="4" x:Name="Save" Style="{StaticResource UiPrimary}" ui:Ui.Icon="save" ui:Ui.Label="{ui:Tr Ja='保存',En='Save',Es='Guardar',Zh='保存',Ko='저장'}" Click="SaveFile"/>
+                    <Button Grid.Column="5" x:Name="AskAi" ui:Ui.Icon="ai" ui:Ui.Label="AI" ToolTipService.ToolTip="{ui:Tr Ja='AI チャット',En='AI chat',Es='Chat con IA',Zh='AI 聊天',Ko='AI 채팅'}" Click="AskAboutFile"/>
                 </Grid>
 
                 <TextBox Grid.Row="1" x:Name="Editor" Style="{StaticResource UiArea}" AcceptsReturn="True" TextWrapping="NoWrap"
                          FontFamily="{ThemeResource UiCodeFont}" FontSize="{ThemeResource UiCode}"
                          ScrollViewer.HorizontalScrollBarVisibility="Auto" ScrollViewer.VerticalScrollBarVisibility="Auto"
-                         AutomationProperties.Name="ファイルの内容"/>
+                         AutomationProperties.Name="{ui:Tr Ja='ファイルの内容',En='File contents',Es='Contenido del archivo',Zh='文件内容',Ko='파일 내용'}"/>
 
                 <Grid Grid.Row="1" x:Name="ScenePanel" Visibility="Collapsed" ColumnSpacing="2">
                     <Grid.ColumnDefinitions>
@@ -92,8 +92,8 @@
                             <RowDefinition Height="Auto"/>
                             <RowDefinition Height="*"/>
                         </Grid.RowDefinitions>
-                        <Button x:Name="AddFloor" ui:Ui.Icon="floor" ui:Ui.Label="床を追加" Click="AddSceneFloor"/>
-                        <ListView Grid.Row="1" x:Name="SceneNodes" SelectionChanged="NodeSelected" AutomationProperties.Name="シーン階層"/>
+                        <Button x:Name="AddFloor" ui:Ui.Icon="floor" ui:Ui.Label="{ui:Tr Ja='床を追加',En='Add floor',Es='Añadir suelo',Zh='添加地板',Ko='바닥 추가'}" Click="AddSceneFloor"/>
+                        <ListView Grid.Row="1" x:Name="SceneNodes" SelectionChanged="NodeSelected" AutomationProperties.Name="{ui:Tr Ja='シーン階層',En='Scene hierarchy',Es='Jerarquía de la escena',Zh='场景层级',Ko='씬 계층'}"/>
                     </Grid>
                     <Grid Grid.Column="1" RowSpacing="2" Background="{StaticResource UiPanel}" Padding="1">
                         <Grid.RowDefinitions>
@@ -105,16 +105,16 @@
                             <RowDefinition Height="*"/>
                             <RowDefinition Height="Auto"/>
                         </Grid.RowDefinitions>
-                        <TextBlock Text="コンポーネント" Foreground="{StaticResource UiSub}" FontSize="{ThemeResource UiSmall}"/>
-                        <ComboBox Grid.Row="1" x:Name="Components" AutomationProperties.Name="コンポーネント" HorizontalAlignment="Stretch" SelectionChanged="ComponentSelected"/>
-                        <TextBlock Grid.Row="2" Text="プロパティ" Foreground="{StaticResource UiSub}" FontSize="{ThemeResource UiSmall}"/>
-                        <ComboBox Grid.Row="3" x:Name="Members" AutomationProperties.Name="プロパティ" HorizontalAlignment="Stretch" SelectionChanged="MemberSelected"/>
-                        <TextBlock Grid.Row="4" Text="値（JSON）" Foreground="{StaticResource UiSub}" FontSize="{ThemeResource UiSmall}"/>
-                        <TextBox Grid.Row="5" x:Name="MemberValue" Style="{StaticResource UiArea}" AutomationProperties.Name="値（JSON）" AcceptsReturn="True"
+                        <TextBlock Text="{ui:Tr Ja='コンポーネント',En='Component',Es='Componente',Zh='组件',Ko='컴포넌트'}" Foreground="{StaticResource UiSub}" FontSize="{ThemeResource UiSmall}"/>
+                        <ComboBox Grid.Row="1" x:Name="Components" AutomationProperties.Name="{ui:Tr Ja='コンポーネント',En='Component',Es='Componente',Zh='组件',Ko='컴포넌트'}" HorizontalAlignment="Stretch" SelectionChanged="ComponentSelected"/>
+                        <TextBlock Grid.Row="2" Text="{ui:Tr Ja='プロパティ',En='Property',Es='Propiedad',Zh='属性',Ko='속성'}" Foreground="{StaticResource UiSub}" FontSize="{ThemeResource UiSmall}"/>
+                        <ComboBox Grid.Row="3" x:Name="Members" AutomationProperties.Name="{ui:Tr Ja='プロパティ',En='Property',Es='Propiedad',Zh='属性',Ko='속성'}" HorizontalAlignment="Stretch" SelectionChanged="MemberSelected"/>
+                        <TextBlock Grid.Row="4" Text="{ui:Tr Ja='値（JSON）',En='Value (JSON)',Es='Valor (JSON)',Zh='值（JSON）',Ko='값(JSON)'}" Foreground="{StaticResource UiSub}" FontSize="{ThemeResource UiSmall}"/>
+                        <TextBox Grid.Row="5" x:Name="MemberValue" Style="{StaticResource UiArea}" AutomationProperties.Name="{ui:Tr Ja='値（JSON）',En='Value (JSON)',Es='Valor (JSON)',Zh='值（JSON）',Ko='값(JSON)'}" AcceptsReturn="True"
                                  FontFamily="{ThemeResource UiCodeFont}" FontSize="{ThemeResource UiCode}" ScrollViewer.VerticalScrollBarVisibility="Auto"/>
                         <StackPanel Grid.Row="6" Orientation="Horizontal" Spacing="2">
-                            <Button x:Name="ApplyMember" Style="{StaticResource UiPrimary}" ui:Ui.Icon="check" ui:Ui.Label="値を反映" Click="ApplySceneMember"/>
-                            <Button x:Name="AddCollider" ui:Ui.Icon="cube" ui:Ui.Label="ボックス Collider を追加" Click="AddSceneCollider"/>
+                            <Button x:Name="ApplyMember" Style="{StaticResource UiPrimary}" ui:Ui.Icon="check" ui:Ui.Label="{ui:Tr Ja='値を反映',En='Apply value',Es='Aplicar valor',Zh='应用值',Ko='값 반영'}" Click="ApplySceneMember"/>
+                            <Button x:Name="AddCollider" ui:Ui.Icon="cube" ui:Ui.Label="{ui:Tr Ja='ボックス Collider を追加',En='Add box Collider',Es='Añadir Collider de caja',Zh='添加盒体 Collider',Ko='박스 Collider 추가'}" Click="AddSceneCollider"/>
                         </StackPanel>
                     </Grid>
                 </Grid>

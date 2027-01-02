@@ -5,14 +5,19 @@ namespace AIGameEngine.Runtime.Physics;
 
 public enum JointType:byte{
     /// <summary>軸のまわりにだけ回る（扉、車輪）。</summary>
+    /// <name ja="ヒンジ" en="Hinge" es="Bisagra" zh="铰链" ko="힌지"/>
     Hinge,
     /// <summary>1 点でつながり、どの向きにも回る（鎖、肩）。</summary>
+    /// <name ja="ボールジョイント" en="Ball" es="Rótula" zh="球窝" ko="볼"/>
     Ball,
     /// <summary>まったく動かない。力で外れるようにもできる。</summary>
+    /// <name ja="固定" en="Fixed" es="Fija" zh="固定" ko="고정"/>
     Fixed,
     /// <summary>軸に沿ってだけ動く（引き出し、昇降機）。</summary>
+    /// <name ja="スライダー" en="Slider" es="Deslizador" zh="滑动" ko="슬라이더"/>
     Slider,
     /// <summary>2 点の間の距離だけを決める（縄、棒、ばね）。</summary>
+    /// <name ja="距離" en="Distance" es="Distancia" zh="距离" ko="거리"/>
     Distance,
 }
 

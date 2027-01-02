@@ -1,6 +1,7 @@
 using System.Buffers.Binary;
 using System.IO.Compression;
 using System.IO.Hashing;
+using static AIGameEngine.Contracts.UiText;
 
 namespace AIGameEngine.UnrealImport;
 /// <summary>UE が DDS で書き出した小数の画像。0〜1 に収まる絵は PNG に、それ以外（位置などの値）は小数のまま、エンジンが読める素材に直す。</summary>
@@ -31,7 +32,7 @@ internal static class FloatImage{
         var Bytes=File.ReadAllBytes(From);
         var (Width,Height,Depth)=Size(Bytes);
         var Format=BinaryPrimitives.ReadInt32LittleEndian(Bytes.AsSpan(128));
-        var (Channels,Size_)=Format switch{2=>(4,4),10=>(4,2),41=>(1,4),54=>(1,2),16=>(2,4),34=>(2,2),_=>throw new InvalidDataException($"{From}：DDS の形式 {Format} は読めない")};
+        var (Channels,Size_)=Format switch{2=>(4,4),10=>(4,2),41=>(1,4),54=>(1,2),16=>(2,4),34=>(2,2),_=>throw new InvalidDataException(T($"{From}：DDS の形式 {Format} は読めない",$"{From}: cannot read DDS format {Format}",$"{From}: no se puede leer el formato DDS {Format}",$"{From}：无法读取 DDS 格式 {Format}",$"{From}: DDS 형식 {Format}은(는) 읽을 수 없습니다"))};
         var Across=Columns(Depth);
         var (FullWidth,FullHeight)=(Width*Across,Height*((Depth+Across-1)/Across));
         var Values=new float[FullWidth*FullHeight*4];

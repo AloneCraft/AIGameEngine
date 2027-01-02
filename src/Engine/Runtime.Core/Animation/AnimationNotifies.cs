@@ -1,5 +1,6 @@
 using System.Collections.Immutable;
 using System.Globalization;
+using static AIGameEngine.Contracts.UiText;
 namespace AIGameEngine.Runtime.Animation;
 /// <summary>動きの途中の合図。<see cref="Seconds"/> は動きの初めからの秒。</summary>
 public readonly record struct AnimationNotify(float Seconds,string Name,string Payload);
@@ -17,10 +18,10 @@ public static class AnimationNotifies{
             var Payload=Bar<0?"":Item[(Bar+1)..].Trim();
             var At=Head.LastIndexOf('@');
             if(At<=0||!float.TryParse(Head[(At+1)..],NumberStyles.Float,CultureInfo.InvariantCulture,out var Seconds)||!float.IsFinite(Seconds)||Seconds<0f){
-                throw new InvalidDataException($"合図 '{Item}' は「名前@秒」の形で書く。");
+                throw new InvalidDataException(T($"合図 '{Item}' は「名前@秒」の形で書く。",$"Write notify '{Item}' in the form \"name@seconds\".",$"Escriba el aviso '{Item}' con la forma «nombre@segundos».",$"通知 '{Item}' 须按“名称@秒”的形式书写。",$"노티파이 '{Item}'은(는) \"이름@초\" 형식으로 쓰세요."));
             }
             var Name=Head[..At].Trim();
-            if(Name.Length==0){throw new InvalidDataException($"合図 '{Item}' に名前が無い。");}
+            if(Name.Length==0){throw new InvalidDataException(T($"合図 '{Item}' に名前が無い。",$"Notify '{Item}' has no name.",$"El aviso '{Item}' no tiene nombre.",$"通知 '{Item}' 没有名称。",$"노티파이 '{Item}'에 이름이 없습니다."));}
             Result.Add(new(Seconds,Name,Payload));
         }
         return Sorted(Result);

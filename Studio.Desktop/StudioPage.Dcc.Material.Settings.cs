@@ -35,7 +35,7 @@ internal sealed partial class DccMaterialPane{
         var Items=this.Side.Children;
         Items.Add(DccPaneParts.Choice(T("影の塗り分け","Shading steps","Tonos de sombra","阴影分阶","음영 단계"),[..Toons.Select(static Toon=>Toon.Label)],Array.FindIndex(Toons,Toon=>Toon.Steps==this.Layers.ToonSteps),Index=>this.Edit(()=>this.Layers.ToonSteps=Toons[Index].Steps)));
         Items.Add(Ui.Button("plus",T("層を足す","Add layer","Añadir capa","添加层","레이어 추가"),()=>this.Rearrange(()=>this.Layers.Layers.Add(new(
-            $"層 {this.Layers.Layers.Count+1}",new Vector3(0.68f,0.34f,0.82f),Roughness:0.45f,Metallic:0f,Vector3.Zero,DccMaskSource.Uniform,Opacity:0.5f)))));
+            T($"層 {this.Layers.Layers.Count+1}",$"Layer {this.Layers.Layers.Count+1}",$"Capa {this.Layers.Layers.Count+1}",$"图层 {this.Layers.Layers.Count+1}",$"레이어 {this.Layers.Layers.Count+1}"),new Vector3(0.68f,0.34f,0.82f),Roughness:0.45f,Metallic:0f,Vector3.Zero,DccMaskSource.Uniform,Opacity:0.5f)))));
         //上に重なる層ほど、一覧でも上に出す
         for(var Index=this.Layers.Layers.Count-1;Index>=0;Index--){Items.Add(this.LayerCard(Index));}
     }

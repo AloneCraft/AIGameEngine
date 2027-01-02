@@ -2,9 +2,36 @@ namespace AIGameEngine.Ui;
 /// <summary>部品の種類。<see cref="Title"/> から後は、エンジンが作る部品。</summary>
 public enum UiKind:byte{
     /// <summary>書き間違いで、種類が分からない部品。</summary>
+    /// <name ja="不明" en="Unknown" es="Desconocido" zh="未知" ko="알 수 없음"/>
     Unknown,
-    Screen,Menu,Item,Toggle,Slider,Group,Text,Value,Gauge,Image,
-    Title,HelpLine,Back,Cursor,
+    /// <name ja="画面" en="Screen" es="Pantalla" zh="画面" ko="화면"/>
+    Screen,
+    /// <name ja="メニュー" en="Menu" es="Menú" zh="菜单" ko="메뉴"/>
+    Menu,
+    /// <name ja="項目" en="Item" es="Elemento" zh="项目" ko="항목"/>
+    Item,
+    /// <name ja="トグル" en="Toggle" es="Conmutador" zh="开关" ko="토글"/>
+    Toggle,
+    /// <name ja="スライダー" en="Slider" es="Deslizador" zh="滑块" ko="슬라이더"/>
+    Slider,
+    /// <name ja="グループ" en="Group" es="Grupo" zh="组" ko="그룹"/>
+    Group,
+    /// <name ja="テキスト" en="Text" es="Texto" zh="文本" ko="텍스트"/>
+    Text,
+    /// <name ja="値の表示" en="Value" es="Valor" zh="数值" ko="값 표시"/>
+    Value,
+    /// <name ja="ゲージ" en="Gauge" es="Indicador" zh="计量条" ko="게이지"/>
+    Gauge,
+    /// <name ja="画像" en="Image" es="Imagen" zh="图像" ko="이미지"/>
+    Image,
+    /// <name ja="題名" en="Title" es="Título" zh="标题" ko="제목"/>
+    Title,
+    /// <name ja="操作説明の行" en="Help line" es="Línea de ayuda" zh="帮助行" ko="도움말 줄"/>
+    HelpLine,
+    /// <name ja="戻る" en="Back" es="Atrás" zh="返回" ko="뒤로"/>
+    Back,
+    /// <name ja="カーソル" en="Cursor" es="Cursor" zh="光标" ko="커서"/>
+    Cursor,
 }
 /// <summary>見た目を変える状態。値が大きいほど、重ねる時に強い。</summary>
 [Flags]
