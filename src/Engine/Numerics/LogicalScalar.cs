@@ -3,11 +3,13 @@ using System.Numerics;
 using System.Globalization;
 using System.Text;
 namespace AIGameEngine.Numerics;
+/// <name ja="固定小数点数" en="Fixed-point number" es="Número de punto fijo" zh="定点数" ko="고정소수점 수"/>
 public readonly struct LogicalScalar(Int128 Raw):IComparable<LogicalScalar>,IEquatable<LogicalScalar>,IFixedMathScalar<LogicalScalar>{
     public const int TotalBits=128;
     public const int FractionalBits=64;
     public const int SerializedSize=16;
     private static readonly UInt128 SignMagnitude=(UInt128)1<<127;
+    /// <name ja="内部値" en="Raw value" es="Valor interno" zh="原始值" ko="원시 값"/>
     public Int128 Raw{get;}=Raw;
     public static LogicalScalar Zero=>default;
     public static LogicalScalar One=>new((Int128)1<<FractionalBits);

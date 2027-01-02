@@ -15,16 +15,38 @@ namespace AIGameEngine.Runtime.Windows;
 /// 留めた点は体の動きに付いて動き、残りは重力と <see cref="WindSource"/> の風で揺れて、素材の決めた体の形と <see cref="SoftCollider"/> に当たる。
 /// 色と質感は <see cref="MeshMaterials"/>・<see cref="PrimitiveMaterial"/>・<see cref="SurfaceMaterial"/> で決める。見た目だけで、ゲームの状態には影響しない。
 /// </summary>
+/// <name ja="体に付く布" en="Skinned cloth" es="Tela con esqueleto" zh="蒙皮布料" ko="스킨드 천"/>
 [SceneComponentOrder(SceneComponentCategory.Rendering,14)]
 public struct SkinnedCloth(){
     /// <summary>布の素材（.cgecloth）の道。</summary>
+    /// <summary xml:lang="en">Path of the cloth asset (.cgecloth).</summary>
+    /// <summary xml:lang="es">Ruta del recurso de tela (.cgecloth).</summary>
+    /// <summary xml:lang="zh">布料资产（.cgecloth）的路径。</summary>
+    /// <summary xml:lang="ko">천 애셋(.cgecloth)의 경로.</summary>
+    /// <name ja="布の素材" en="Cloth asset" es="Recurso de tela" zh="布料资产" ko="천 애셋"/>
     public string Asset="";
     /// <summary>揺らすか。false の間は、今の形のまま体と一緒に動く。</summary>
+    /// <summary xml:lang="en">Whether to swing it. While false, it moves with the body keeping its current shape.</summary>
+    /// <summary xml:lang="es">Si debe balancearse. Mientras sea false, se mueve con el cuerpo manteniendo su forma actual.</summary>
+    /// <summary xml:lang="zh">是否摆动。为 false 时保持当前形状随身体移动。</summary>
+    /// <summary xml:lang="ko">흔들지 여부. false인 동안에는 지금 형태 그대로 몸과 함께 움직입니다.</summary>
+    /// <name ja="揺らす" en="Simulated" es="Simulada" zh="模拟" ko="시뮬레이션"/>
     public bool Simulated=true;
     /// <summary>重力と風の倍率。</summary>
+    /// <summary xml:lang="en">Multipliers of gravity and wind.</summary>
+    /// <summary xml:lang="es">Multiplicadores de gravedad y viento.</summary>
+    /// <summary xml:lang="zh">重力和风的倍率。</summary>
+    /// <summary xml:lang="ko">중력과 바람의 배율.</summary>
+    /// <name ja="重力の倍率" en="Gravity scale" es="Escala de gravedad" zh="重力缩放" ko="중력 배율"/>
     public float Gravity=1f;
+    /// <name ja="風の倍率" en="Wind scale" es="Escala de viento" zh="风力缩放" ko="바람 배율"/>
     public float Wind=1f;
     /// <summary>同じ体の布を重ねる順。大きい番号の布は、小さい番号の布の表（素材の点の法線の向き）の外側を通る。同じ番号の布どうしは当たらない。</summary>
+    /// <summary xml:lang="en">Order of layering cloths on the same body. Cloth with a larger number passes outside the front (direction of the asset point normals) of cloth with a smaller number. Cloths with the same number do not collide.</summary>
+    /// <summary xml:lang="es">Orden de superposición de telas del mismo cuerpo. La tela de número mayor pasa por fuera de la cara frontal (dirección de las normales del recurso) de la de número menor. Las de igual número no chocan.</summary>
+    /// <summary xml:lang="zh">同一身体上布料的叠放顺序。编号大的布料从编号小的布料正面（资产点的法线方向）外侧通过。编号相同的布料之间不碰撞。</summary>
+    /// <summary xml:lang="ko">같은 몸의 천을 겹치는 순서. 번호가 큰 천은 번호가 작은 천의 겉(애셋 점의 법선 방향) 바깥쪽을 지납니다. 같은 번호끼리는 부딪히지 않습니다.</summary>
+    /// <name ja="重ねる順" en="Layer" es="Capa" zh="层" ko="레이어"/>
     public int Layer=0;
 }
 public struct SkinnedClothRuntime:IRuntimeComponent<SkinnedCloth>{

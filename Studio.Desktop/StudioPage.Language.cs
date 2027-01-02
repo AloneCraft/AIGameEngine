@@ -41,27 +41,48 @@ public sealed partial class StudioPage{
             Item.Click+=(_,_)=>this.ChooseLanguage(Language);
             this.LanguageMenu.Children.Add(Item);
         }
+        var Label=T("名前は英語（API）","English (API) names","Nombres en inglés (API)","名称用英语（API）","이름은 영어(API)");
+        var Toggle=new Button{Style=(Style)Ui.Style("UiMenuItem")};
+        Ui.SetIcon(Toggle,UiText.ApiNames?"check":"code");
+        Ui.SetLabel(Toggle,Label);
+        AutomationProperties.SetName(Toggle,Label);
+        ToolTipService.SetToolTip(Toggle,T("ノードと値の名前を、API の名前で出します。リファレンスと見比べるときに使います。","Show node and value names as in the API, to compare with references.",
+            "Muestra los nombres de nodos y valores como en la API, para compararlos con la referencia.","节点和数值的名称按 API 显示，便于对照参考文档。","노드와 값의 이름을 API 이름으로 표시합니다. 레퍼런스와 비교할 때 사용합니다."));
+        Toggle.Click+=(_,_)=>this.ToggleApiNames();
+        this.LanguageMenu.Children.Add(Toggle);
     }
 
     private void OpenLanguageMenu(object Sender,RoutedEventArgs Args)=>this.ShowMenu(this.LanguageMenu,this.LanguageButton);
 
     private void ChooseLanguage(UiLanguage Chosen){
         this.CloseMenus();
-        if(Chosen==UiText.Current){return;}
+        if(Chosen==UiText.Current||!this.CanRebuild()){return;}
+        StudioSettings.Language=Chosen;
+        UiText.Current=Chosen;
+        this.LanguageChanged?.Invoke();
+    }
+
+    private void ToggleApiNames(){
+        this.CloseMenus();
+        if(!this.CanRebuild()){return;}
+        StudioSettings.ApiNames=!UiText.ApiNames;
+        UiText.ApiNames=!UiText.ApiNames;
+        this.LanguageChanged?.Invoke();
+    }
+
+    /// <summary>画面を作り直せるか。作り直せないときは、理由を出す。</summary>
+    private bool CanRebuild(){
         //画面を作り直すので、途中の作業と、保存していない変更は残せない。
         if(this.Working||this.Answering>0){
             this.Status.Text=T("作業が終わってから言語を切り替えてください。","Switch the language after the current work finishes.",
                 "Cambia el idioma cuando termine el trabajo en curso.","请在当前任务完成后切换语言。","작업이 끝난 뒤에 언어를 바꿔 주세요.");
-            return;
+            return false;
         }
         if(this.PendingWork() is {} Work){
             this.Status.Text=T($"{Work.What}を保存してから言語を切り替えてください。",$"Save {Work.What} before switching the language.",
                 $"Guarda {Work.What} antes de cambiar el idioma.",$"请先保存 {Work.What}，再切换语言。",$"{Work.What}을(를) 저장한 뒤 언어를 바꿔 주세요.");
-            return;
+            return false;
         }
-        if(!this.TrySaveOnClose()){return;}
-        StudioSettings.Language=Chosen;
-        UiText.Current=Chosen;
-        this.LanguageChanged?.Invoke();
+        return this.TrySaveOnClose();
     }
 }

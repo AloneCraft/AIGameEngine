@@ -8,9 +8,15 @@ namespace AIGameEngine.Runtime.Character;
 ///（AActor::FellOutOfWorld）、<see cref="PawnDestroyed"/>を通知する。UEの既定値は-1048575 cm。4つのテンプレートのうち、変更しているのはVehicleの-5000 cmのみ。
 /// PawnのSceneルートに付けること。カメラやメッシュを含むScene全体を破棄する。
 /// </summary>
+/// <name ja="落下破棄の高さ" en="Kill Z" es="Z de destrucción" zh="销毁高度" ko="킬 Z"/>
 [SceneComponentOrder(SceneComponentCategory.Gameplay,14)]
 public struct KillZ(){
     /// <summary>Pawnを破棄する高さ（m）。UEの既定KillZは-1048575 cm。</summary>
+    /// <name ja="高さ" en="Height" es="Altura" zh="高度" ko="높이"/>
+    /// <summary xml:lang="en">Height at which the Pawn is destroyed (m). The UE default KillZ is -1048575 cm.</summary>
+    /// <summary xml:lang="es">Altura a la que se destruye el Pawn (m). El KillZ por defecto de UE es -1048575 cm.</summary>
+    /// <summary xml:lang="zh">销毁 Pawn 的高度（m）。UE 默认 KillZ 为 -1048575 cm。</summary>
+    /// <summary xml:lang="ko">Pawn을 파괴하는 높이(m). UE의 기본 KillZ는 -1048575 cm입니다.</summary>
     public LogicalScalar Height=LogicalScalar.FromSingle(-10485.75f);
 }
 /// <summary>Pawnが<see cref="KillZ"/>より下へ落ち、ゲームを離れたことを示す。UEのPawnのOnDestroyedデリゲートに相当し、コントローラーが受けて再出現させる。</summary>

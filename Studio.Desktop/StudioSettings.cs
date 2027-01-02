@@ -104,6 +104,8 @@ internal static class StudioSettings{
         Save(AiServiceKey,Chosen.Service.Id);
     }
     /// <summary>画面の表示言語。</summary>
+    /// <summary>ノードと値の名前を API の名前（英語）で出すか。</summary>
+    internal static bool ApiNames{get=>Read()["apiNames"] is JsonValue Value&&Value.TryGetValue<bool>(out var On)&&On;set=>Save("apiNames",value);}
     internal static UiLanguage Language{
         get=>UiText.Parse(Text(Read()[LanguageKey]));
         set=>Save(LanguageKey,UiText.Code(value));

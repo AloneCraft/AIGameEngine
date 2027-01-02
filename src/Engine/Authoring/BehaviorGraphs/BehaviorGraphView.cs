@@ -20,7 +20,14 @@ public sealed record BehaviorNodeShape(string Word,string Label,BehaviorChildren
     public const string ActionKey="Action",StartKey="Start",GraphKey="Graph",TargetKey="Target",ConditionKey="Condition",WhenKey="When",AbortKey="Abort";
     private static readonly string[] Counts=["BehaviorCount.All","BehaviorCount.Any"];
     /// <summary>エンジンにある種類の全部。</summary>
-    public static IReadOnlyList<BehaviorNodeShape> All=>AllByLanguage[(int)global::AIGameEngine.Contracts.UiText.Current]??=CreateAll();
+    public static IReadOnlyList<BehaviorNodeShape> All{
+        get{
+            if(!global::AIGameEngine.Contracts.UiText.ApiNames){return AllByLanguage[(int)global::AIGameEngine.Contracts.UiText.Current]??=CreateAll();}
+            //API の名前で出すときは、C# に書く言葉と引数の名前にする。
+            return ApiAll??=[..CreateAll().Select(static Shape=>Shape with{Label=Shape.Word,Values=[..Shape.Values.Select(static Value=>Value with{Label=Value.Key})]})];
+        }
+    }
+    private static IReadOnlyList<BehaviorNodeShape>? ApiAll;
     private static readonly IReadOnlyList<BehaviorNodeShape>?[] AllByLanguage=new IReadOnlyList<BehaviorNodeShape>?[Enum.GetValues<global::AIGameEngine.Contracts.UiLanguage>().Length];
     private static IReadOnlyList<BehaviorNodeShape> CreateAll()=>[
         new("Sequence",T("順番","Sequence","Secuencia","顺序","순서"),BehaviorChildren.Many),
@@ -38,7 +45,13 @@ public sealed record BehaviorNodeShape(string Word,string Label,BehaviorChildren
         new("Graph",T("別のグラフ","Other graph","Otro grafo","其他图","다른 그래프"),BehaviorChildren.None,new BehaviorValueShape(GraphKey,T("グラフ","Graph","Grafo","图","그래프"),null)),
     ];
     /// <summary>どのノードにも付けられる条件。</summary>
-    public static IReadOnlyList<BehaviorValueShape> When=>WhenByLanguage[(int)global::AIGameEngine.Contracts.UiText.Current]??=CreateWhen();
+    public static IReadOnlyList<BehaviorValueShape> When{
+        get{
+            if(!global::AIGameEngine.Contracts.UiText.ApiNames){return WhenByLanguage[(int)global::AIGameEngine.Contracts.UiText.Current]??=CreateWhen();}
+            return ApiWhen??=[..CreateWhen().Select(static Value=>Value with{Label=Value.Key})];
+        }
+    }
+    private static IReadOnlyList<BehaviorValueShape>? ApiWhen;
     private static readonly IReadOnlyList<BehaviorValueShape>?[] WhenByLanguage=new IReadOnlyList<BehaviorValueShape>?[Enum.GetValues<global::AIGameEngine.Contracts.UiLanguage>().Length];
     private static IReadOnlyList<BehaviorValueShape> CreateWhen()=>[
         new(WhenKey,T("行う条件","Run condition","Condición de ejecución","执行条件","실행 조건"),""),

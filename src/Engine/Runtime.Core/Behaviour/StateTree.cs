@@ -15,9 +15,12 @@ namespace AIGameEngine.Runtime.Behaviour;
 /// </code>
 /// 入るときは上から順に、<c>enter</c> の条件が全部そろう最初の子を選ぶ。移る先（<c>to</c>）は、いちばん下の状態から親へ順に調べる。
 /// </summary>
+/// <name ja="状態木" en="State tree" es="Árbol de estados" zh="状态树" ko="스테이트 트리"/>
 [SceneComponentOrder(SceneComponentCategory.Gameplay,40)]
 public struct StateTree(){
+    /// <name ja="アセット" en="Asset" es="Asset" zh="资产" ko="애셋"/>
     public string Asset="";
+    /// <name ja="実行中" en="Running" es="En ejecución" zh="运行中" ko="실행 중"/>
     public bool Running=true;
 }
 /// <summary>保存に入れる、状態木の続き。書き方を決めてあるので、同じ続きからは同じ文字列になる。並びは <c>;</c> で区切り、中の <c>;</c> と <c>\</c> の前には <c>\</c> を置く。</summary>

@@ -10,20 +10,46 @@ namespace AIGameEngine.Runtime.Animation;
 /// の向きを維持したまま肩コントロール（<c>Ctrl_Shoulder_L</c> / <c>_R</c>）の位置へ移動し、前腕と手は剛体的に追従させる。3つのコントロールはリグから測定した基準姿勢（
 /// M0107）の頭と上腕に正確に一致するため、スケルトンの基準姿勢をコントロール位置の代わりに使う。
 /// </summary>
+/// <name ja="一人称の腕姿勢" en="First person pose" es="Pose en primera persona" zh="第一人称姿势" ko="1인칭 포즈"/>
 [SceneComponentOrder(SceneComponentCategory.Rendering,5)]
 public struct FirstPersonPose(){
+    /// <name ja="背骨の始まり" en="Spine start" es="Inicio de la columna" zh="脊柱起点" ko="척추 시작"/>
     public string SpineStart="spine_01";
+    /// <name ja="背骨の終わり" en="Spine end" es="Fin de la columna" zh="脊柱终点" ko="척추 끝"/>
     public string SpineEnd="spine_04";
+    /// <name ja="頭" en="Head" es="Cabeza" zh="头部" ko="머리"/>
     public string Head="head";
+    /// <name ja="左の上腕" en="Left upper arm" es="Brazo izquierdo" zh="左上臂" ko="왼쪽 위팔"/>
     public string UpperArmLeft="upperarm_l";
+    /// <name ja="右の上腕" en="Right upper arm" es="Brazo derecho" zh="右上臂" ko="오른쪽 위팔"/>
     public string UpperArmRight="upperarm_r";
     /// <summary><c>BodyOffset</c> コントロール。メッシュのモデル空間で背骨の末端を引く位置（m）。UE の値は (0, -3.586, 109.51) cm。</summary>
+    /// <name ja="胴体のオフセット" en="Body offset" es="Desplazamiento del cuerpo" zh="身体偏移" ko="몸통 오프셋"/>
+    /// <summary xml:lang="en">The <c>BodyOffset</c> control. Position (m) in mesh model space toward which the end of the spine is pulled. The UE value is (0, -3.586, 109.51) cm.</summary>
+    /// <summary xml:lang="es">El control <c>BodyOffset</c>. Posición (m) en el espacio del modelo de la malla hacia la que se tira el extremo de la columna. El valor de UE es (0, -3.586, 109.51) cm.</summary>
+    /// <summary xml:lang="zh"><c>BodyOffset</c> 控件。在网格模型空间中牵引脊柱末端的位置（m）。UE 的值为 (0, -3.586, 109.51) cm。</summary>
+    /// <summary xml:lang="ko"><c>BodyOffset</c> 컨트롤. 메시의 모델 공간에서 척추 끝을 당기는 위치(m). UE 값은 (0, -3.586, 109.51) cm입니다.</summary>
     public Logical.Vector3 BodyOffset=new(0f,1.0951f,0.03586f);
     /// <summary>FABRIK ノードの Weight。計算した背骨の姿勢でアニメーション姿勢を置き換える割合。</summary>
+    /// <name ja="背骨のウェイト" en="Spine weight" es="Peso de la columna" zh="脊柱权重" ko="척추 가중치"/>
+    /// <summary xml:lang="en">Weight of the FABRIK node: how much the computed spine pose replaces the animation pose.</summary>
+    /// <summary xml:lang="es">Weight del nodo FABRIK: proporción en que la pose calculada de la columna sustituye a la de la animación.</summary>
+    /// <summary xml:lang="zh">FABRIK 节点的 Weight。用计算出的脊柱姿势替换动画姿势的比例。</summary>
+    /// <summary xml:lang="ko">FABRIK 노드의 Weight. 계산한 척추 포즈로 애니메이션 포즈를 대체하는 비율.</summary>
     public float SpineWeight=0.5f;
     /// <summary>FABRIKノードのMaxIterations（最大反復回数）。</summary>
+    /// <name ja="最大反復回数" en="Max iterations" es="Iteraciones máximas" zh="最大迭代次数" ko="최대 반복 횟수"/>
+    /// <summary xml:lang="en">MaxIterations of the FABRIK node (maximum number of iterations).</summary>
+    /// <summary xml:lang="es">MaxIterations del nodo FABRIK (número máximo de iteraciones).</summary>
+    /// <summary xml:lang="zh">FABRIK 节点的 MaxIterations（最大迭代次数）。</summary>
+    /// <summary xml:lang="ko">FABRIK 노드의 MaxIterations(최대 반복 횟수).</summary>
     public int Iterations=10;
     /// <summary>FABRIK ノードの Precision（m）。UE の値は1 cm。</summary>
+    /// <name ja="精度" en="Precision" es="Precisión" zh="精度" ko="정밀도"/>
+    /// <summary xml:lang="en">Precision of the FABRIK node (m). The UE value is 1 cm.</summary>
+    /// <summary xml:lang="es">Precision del nodo FABRIK (m). El valor de UE es 1 cm.</summary>
+    /// <summary xml:lang="zh">FABRIK 节点的 Precision（m）。UE 的值为 1 cm。</summary>
+    /// <summary xml:lang="ko">FABRIK 노드의 Precision(m). UE 값은 1 cm입니다.</summary>
     public float Precision=0.01f;
 }
 public struct FirstPersonPoseRuntime:IRuntimeComponent<FirstPersonPose>{

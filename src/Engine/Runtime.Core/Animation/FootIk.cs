@@ -25,44 +25,124 @@ public readonly record struct FootSlipDiagnostics(float LeftSlipMeters,float Rig
 /// <see cref="TwoBoneIk"/>で各脚を解いて足をそれぞれのオフセット位置へ戻す。Control Rigでは全身IKノードで解くが、立っているキャラクターの脚にはそれ以上必要ない。
 /// ジョイント名はマネキンのものを使う。
 /// </summary>
+/// <name ja="足IK" en="Foot IK" es="IK de pies" zh="脚部IK" ko="발 IK"/>
 [SceneComponentOrder(SceneComponentCategory.Rendering,4)]
 public struct FootIk(){
+    /// <name ja="骨盤" en="Pelvis" es="Pelvis" zh="骨盆" ko="골반"/>
     public string Pelvis="pelvis";
+    /// <name ja="左の太もも" en="Left thigh" es="Muslo izquierdo" zh="左大腿" ko="왼쪽 허벅지"/>
     public string LeftThigh="thigh_l";
+    /// <name ja="左のすね" en="Left calf" es="Pantorrilla izquierda" zh="左小腿" ko="왼쪽 종아리"/>
     public string LeftCalf="calf_l";
+    /// <name ja="左足" en="Left foot" es="Pie izquierdo" zh="左脚" ko="왼발"/>
     public string LeftFoot="foot_l";
+    /// <name ja="左の母指球" en="Left ball" es="Antepié izquierdo" zh="左脚掌" ko="왼발 볼"/>
     public string LeftBall="ball_l";
+    /// <name ja="右の太もも" en="Right thigh" es="Muslo derecho" zh="右大腿" ko="오른쪽 허벅지"/>
     public string RightThigh="thigh_r";
+    /// <name ja="右のすね" en="Right calf" es="Pantorrilla derecha" zh="右小腿" ko="오른쪽 종아리"/>
     public string RightCalf="calf_r";
+    /// <name ja="右足" en="Right foot" es="Pie derecho" zh="右脚" ko="오른발"/>
     public string RightFoot="foot_r";
+    /// <name ja="右の母指球" en="Right ball" es="Antepié derecho" zh="右脚掌" ko="오른발 볼"/>
     public string RightBall="ball_r";
     /// <summary>メッシュ原点から上方へレイを開始する距離（m）。UEのルートボーンZ + 30 cm。</summary>
+    /// <name ja="トレース上端" en="Trace top" es="Inicio del trazado" zh="射线起始高度" ko="트레이스 상단"/>
+    /// <summary xml:lang="en">Distance above the mesh origin where the ray starts (m). UE root bone Z + 30 cm.</summary>
+    /// <summary xml:lang="es">Distancia por encima del origen de la malla donde empieza el rayo (m). Z del hueso raíz de UE + 30 cm.</summary>
+    /// <summary xml:lang="zh">射线起点在网格原点上方的距离（m）。UE 的根骨骼 Z + 30 cm。</summary>
+    /// <summary xml:lang="ko">메시 원점에서 위로 광선을 시작하는 거리(m). UE의 루트 본 Z + 30 cm.</summary>
     public float TraceTop=0.3f;
     /// <summary>メッシュ原点から下方へレイを終了する距離（m）。UEのルートボーンZ - 50 cm。</summary>
+    /// <name ja="トレース下端" en="Trace bottom" es="Fin del trazado" zh="射线结束深度" ko="트레이스 하단"/>
+    /// <summary xml:lang="en">Distance below the mesh origin where the ray ends (m). UE root bone Z - 50 cm.</summary>
+    /// <summary xml:lang="es">Distancia por debajo del origen de la malla donde termina el rayo (m). Z del hueso raíz de UE - 50 cm.</summary>
+    /// <summary xml:lang="zh">射线终点在网格原点下方的距离（m）。UE 的根骨骼 Z - 50 cm。</summary>
+    /// <summary xml:lang="ko">메시 원점에서 아래로 광선을 끝내는 거리(m). UE의 루트 본 Z - 50 cm.</summary>
     public float TraceBottom=0.5f;
     /// <summary>足首からつま先方向へレイを進める距離（m）。UEのメッシュ前方へ+5 cm。</summary>
+    /// <name ja="トレースの前方距離" en="Trace forward" es="Adelanto del trazado" zh="射线前移距离" ko="트레이스 전방 거리"/>
+    /// <summary xml:lang="en">Distance the ray is moved from the ankle toward the toes (m). +5 cm toward UE mesh forward.</summary>
+    /// <summary xml:lang="es">Distancia que se adelanta el rayo del tobillo hacia la punta del pie (m). +5 cm hacia delante de la malla de UE.</summary>
+    /// <summary xml:lang="zh">射线从脚踝向脚尖方向前移的距离（m）。UE 网格前方 +5 cm。</summary>
+    /// <summary xml:lang="ko">발목에서 발끝 방향으로 광선을 옮기는 거리(m). UE의 메시 전방으로 +5 cm.</summary>
     public float TraceForward=0.05f;
     /// <summary>UEのAlphaInterp速度（両方向）、毎秒。</summary>
+    /// <name ja="補間速度" en="Interpolation speed" es="Velocidad de interpolación" zh="插值速度" ko="보간 속도"/>
+    /// <summary xml:lang="en">UE AlphaInterp speed (both directions), per second.</summary>
+    /// <summary xml:lang="es">Velocidad AlphaInterp de UE (en ambos sentidos), por segundo.</summary>
+    /// <summary xml:lang="zh">UE 的 AlphaInterp 速度（双向），每秒。</summary>
+    /// <summary xml:lang="ko">UE의 AlphaInterp 속도(양방향), 초당.</summary>
     public float InterpolationSpeed=10f;
     /// <summary>接地中の足をワールド座標（動く床では床ローカル座標）に固定して滑りを防ぐ。</summary>
+    /// <name ja="足の固定" en="Foot lock" es="Bloqueo de pies" zh="脚部锁定" ko="발 고정"/>
+    /// <summary xml:lang="en">Fixes a planted foot in world coordinates (floor-local on moving floors) to stop sliding.</summary>
+    /// <summary xml:lang="es">Fija el pie apoyado en coordenadas del mundo (locales del suelo si se mueve) para evitar que resbale.</summary>
+    /// <summary xml:lang="zh">将着地的脚固定在世界坐标（移动地面则为地面局部坐标）上，防止打滑。</summary>
+    /// <summary xml:lang="ko">접지한 발을 월드 좌표(움직이는 바닥에서는 바닥 로컬 좌표)에 고정해 미끄러짐을 막습니다.</summary>
     public bool LockEnabled=true;
     /// <summary>接地区間の判定元。</summary>
+    /// <name ja="接地の判定元" en="Plant source" es="Origen del apoyo" zh="着地判定来源" ko="접지 판정 소스"/>
+    /// <summary xml:lang="en">Source used to decide planted intervals.</summary>
+    /// <summary xml:lang="es">Origen que decide los intervalos de apoyo.</summary>
+    /// <summary xml:lang="zh">着地区间的判定来源。</summary>
+    /// <summary xml:lang="ko">접지 구간의 판정 소스.</summary>
     public FootPlantSource PlantSource=FootPlantSource.Auto;
     /// <summary>自動判定で接地とみなす足首の水平速度上限（m/s）。</summary>
+    /// <name ja="接地とみなす速さ" en="Plant speed threshold" es="Umbral de velocidad de apoyo" zh="着地速度阈值" ko="접지 속도 한계"/>
+    /// <summary xml:lang="en">Maximum horizontal ankle speed (m/s) treated as planted by automatic detection.</summary>
+    /// <summary xml:lang="es">Velocidad horizontal máxima del tobillo (m/s) que la detección automática considera apoyo.</summary>
+    /// <summary xml:lang="zh">自动判定视为着地的脚踝水平速度上限（m/s）。</summary>
+    /// <summary xml:lang="ko">자동 판정에서 접지로 보는 발목의 수평 속도 상한(m/s).</summary>
     public float PlantSpeedThreshold=0.35f;
     /// <summary>自動判定で接地とみなす地面からの高さ上限（m）。</summary>
+    /// <name ja="接地とみなす高さ" en="Plant height threshold" es="Umbral de altura de apoyo" zh="着地高度阈值" ko="접지 높이 한계"/>
+    /// <summary xml:lang="en">Maximum height above ground (m) treated as planted by automatic detection.</summary>
+    /// <summary xml:lang="es">Altura máxima sobre el suelo (m) que la detección automática considera apoyo.</summary>
+    /// <summary xml:lang="zh">自动判定视为着地的离地高度上限（m）。</summary>
+    /// <summary xml:lang="ko">자동 판정에서 접지로 보는 지면으로부터의 높이 상한(m).</summary>
     public float PlantHeightThreshold=0.06f;
     /// <summary>ロック解除後に元のアニメ姿勢へ滑らかに戻す秒数。</summary>
+    /// <name ja="固定解除の秒数" en="Release blend time" es="Tiempo de liberación" zh="解锁混合时间" ko="고정 해제 블렌드 시간"/>
+    /// <summary xml:lang="en">Seconds to return smoothly to the original animation pose after unlocking.</summary>
+    /// <summary xml:lang="es">Segundos para volver suavemente a la pose original de la animación tras soltar el bloqueo.</summary>
+    /// <summary xml:lang="zh">解除锁定后平滑回到原动画姿势的秒数。</summary>
+    /// <summary xml:lang="ko">고정 해제 뒤 원래 애니메이션 포즈로 부드럽게 돌아가는 시간(초).</summary>
     public float ReleaseBlendSeconds=0.08f;
     /// <summary>ロック中に脚がこの比率以上に伸び切ったら強制解除する上限。</summary>
+    /// <name ja="脚の伸びの上限" en="Max stretch ratio" es="Estiramiento máximo" zh="最大拉伸比例" ko="최대 늘어남 비율"/>
+    /// <summary xml:lang="en">If the leg stretches to this ratio or more while locked, the lock is forcibly released.</summary>
+    /// <summary xml:lang="es">Si la pierna se estira hasta esta proporción o más mientras está bloqueada, se libera a la fuerza.</summary>
+    /// <summary xml:lang="zh">锁定中腿部伸直超过此比例时强制解除。</summary>
+    /// <summary xml:lang="ko">고정 중에 다리가 이 비율 이상 펴지면 강제로 해제합니다.</summary>
     public float MaxStretchRatio=0.98f;
     /// <summary>坂道・階段で地面の法線に合わせて足首を傾ける。</summary>
+    /// <name ja="地面の傾きに合わせる" en="Align to ground normal" es="Alinear con la normal del suelo" zh="对齐地面法线" ko="지면 법선에 정렬"/>
+    /// <summary xml:lang="en">Tilts the ankle to match the ground normal on slopes and stairs.</summary>
+    /// <summary xml:lang="es">Inclina el tobillo según la normal del suelo en pendientes y escaleras.</summary>
+    /// <summary xml:lang="zh">在坡道和楼梯上按地面法线倾斜脚踝。</summary>
+    /// <summary xml:lang="ko">경사로와 계단에서 지면 법선에 맞춰 발목을 기울입니다.</summary>
     public bool AlignToGroundNormal=true;
     /// <summary>足首を傾けられる最大角度（rad）。</summary>
+    /// <name ja="足首の最大傾斜" en="Max ankle slope" es="Inclinación máxima del tobillo" zh="脚踝最大倾角" ko="발목 최대 경사"/>
+    /// <summary xml:lang="en">Maximum angle the ankle can tilt (rad).</summary>
+    /// <summary xml:lang="es">Ángulo máximo que puede inclinarse el tobillo (rad).</summary>
+    /// <summary xml:lang="zh">脚踝可倾斜的最大角度（rad）。</summary>
+    /// <summary xml:lang="ko">발목을 기울일 수 있는 최대 각도(rad).</summary>
     public float MaxAnkleSlopeRadians=0.6f;
     /// <summary>ロック解除時にかかとから先に上がってつま先が残るロール制御を行う。</summary>
+    /// <name ja="つま先ロール" en="Toe roll" es="Giro sobre la puntera" zh="脚尖滚动" ko="발끝 롤"/>
+    /// <summary xml:lang="en">Rolls the foot on release so the heel lifts first and the toe stays.</summary>
+    /// <summary xml:lang="es">Controla el balanceo al soltar para que el talón se levante primero y quede la puntera.</summary>
+    /// <summary xml:lang="zh">解除锁定时进行滚动控制，脚跟先抬起、脚尖保留。</summary>
+    /// <summary xml:lang="ko">고정 해제 때 뒤꿈치가 먼저 들리고 발끝이 남는 롤 제어를 합니다.</summary>
     public bool ToeRollEnabled=true;
     /// <summary>実移動速度とアニメ基準速度の差に応じて歩幅を伸縮する強さ（0..1）。</summary>
+    /// <name ja="歩幅の伸縮の強さ" en="Stride warp strength" es="Intensidad de ajuste de zancada" zh="步幅扭曲强度" ko="보폭 워프 강도"/>
+    /// <summary xml:lang="en">Strength of stride scaling by the difference between actual speed and animation reference speed (0..1).</summary>
+    /// <summary xml:lang="es">Intensidad con la que la zancada se estira o acorta según la diferencia entre la velocidad real y la de referencia de la animación (0..1).</summary>
+    /// <summary xml:lang="zh">根据实际移动速度与动画基准速度之差伸缩步幅的强度（0..1）。</summary>
+    /// <summary xml:lang="ko">실제 이동 속도와 애니메이션 기준 속도의 차이에 따라 보폭을 늘이고 줄이는 강도(0..1).</summary>
     public float StrideWarpStrength=0.7f;
 }
 public struct FootIkRuntime:IRuntimeComponent<FootIk>{

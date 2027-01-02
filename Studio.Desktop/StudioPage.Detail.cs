@@ -63,7 +63,8 @@ public sealed partial class StudioPage{
         var Members=Component["members"] as JsonObject??new JsonObject();
         var Declared=this.Catalog?.Component(Type);
         var Body=new StackPanel{Spacing=UiScale.Gap};
-        var Card=new Expander{Header=Name,Content=Body,IsExpanded=Open||this.OpenParts.Contains(Name)};
+        var Card=new Expander{Header=new UiTitle(Name,Declared?.Label??ComponentCatalog.LabelOf(Type)),Content=Body,IsExpanded=Open||this.OpenParts.Contains(Name)};
+        Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(Card,Name);
         Card.RegisterPropertyChangedCallback(Expander.IsExpandedProperty,(_,_)=>{
             if(Card.IsExpanded){this.OpenParts.Add(Name);UiMotion.Enter(Body,SlideMs,-6);}else{this.OpenParts.Remove(Name);}
         });
@@ -82,7 +83,7 @@ public sealed partial class StudioPage{
             }
         }else{
             foreach(var Pair in Members.Where(Pair=>!Covered.Contains(Pair.Key))){
-                this.AddMember(Body,Type,Name,new FieldMember(Pair.Key,ComponentCatalog.Infer(Pair.Value),null,null),Members,Head);
+                this.AddMember(Body,Type,Name,ComponentCatalog.Undeclared(Type,Pair.Key,Pair.Value),Members,Head);
             }
         }
         if(Body.Children.Count==0){Body.Children.Add(Ui.Text(T("設定項目なし","No settings","Sin ajustes","无设置项","설정 항목 없음"),Quiet:true));}
@@ -153,7 +154,7 @@ public sealed partial class StudioPage{
         var Row=new Grid{ColumnSpacing=UiScale.Gap};
         Row.ColumnDefinitions.Add(new(){Width=new GridLength(2,GridUnitType.Star)});
         Row.ColumnDefinitions.Add(new(){Width=new GridLength(3,GridUnitType.Star)});
-        var Label=Ui.Line(FieldIcon(Type),Member.Name);
+        var Label=Ui.Line(FieldIcon(Type),Member.Label);
         Label.Margin=new Thickness(1+Depth*8,0,0,0);
         Label.Background=Ui.Brush("UiClear");
         ToolTipService.SetToolTip(Label,Describe(Member,Type,Value.Default(At)));
@@ -348,7 +349,7 @@ public sealed partial class StudioPage{
             Members=(Saved as JsonArray??[]).Select((Item,Index)=>new FieldMember("["+Index+"]",Type.Item??ComponentCatalog.Infer(Item),null,null)).ToArray();
         }
         var Inner=new StackPanel{Spacing=UiScale.Gap};
-        var Section=new Expander{Header=Member.Name,Content=Inner,IsExpanded=!this.FoldedGroups.Contains(Key),
+        var Section=new Expander{Header=new UiTitle(Member.Name,Member.Label),Content=Inner,IsExpanded=!this.FoldedGroups.Contains(Key),
             HeaderTemplate=(DataTemplate)this.Theme["UiGroupHeader"],Margin=new Thickness(Depth*8,0,0,0)};
         Section.RegisterPropertyChangedCallback(Expander.IsExpandedProperty,(_,_)=>{
             if(Section.IsExpanded){this.FoldedGroups.Remove(Key);UiMotion.Enter(Inner,SlideMs,-6);}else{this.FoldedGroups.Add(Key);}
@@ -367,8 +368,8 @@ public sealed partial class StudioPage{
                 this.FlushInspector();
                 if(this.ActiveNodeId is {} Id){this.ShowNode(Id);}
             }
-            var Grow=Ui.Button("plus",T($"{Member.Name} に追加",$"Add to {Member.Name}",$"Añadir a {Member.Name}",$"添加到 {Member.Name}",$"{Member.Name}에 추가"),()=>Change(List=>List.Add(List.Count>0?List[^1]?.DeepClone():NewItem(Type.Item))));
-            var Shrink=Ui.Button("minus",T($"{Member.Name} の末尾を削除",$"Remove last from {Member.Name}",$"Quitar el último de {Member.Name}",$"删除 {Member.Name} 末项",$"{Member.Name}의 끝 삭제"),()=>Change(List=>{if(List.Count>0){List.RemoveAt(List.Count-1);}}));
+            var Grow=Ui.Button("plus",T($"{Member.Label} に追加",$"Add to {Member.Label}",$"Añadir a {Member.Label}",$"添加到 {Member.Label}",$"{Member.Label}에 추가"),()=>Change(List=>List.Add(List.Count>0?List[^1]?.DeepClone():NewItem(Type.Item))));
+            var Shrink=Ui.Button("minus",T($"{Member.Label} の末尾を削除",$"Remove last from {Member.Label}",$"Quitar el último de {Member.Label}",$"删除 {Member.Label} 末项",$"{Member.Label}의 끝 삭제"),()=>Change(List=>{if(List.Count>0){List.RemoveAt(List.Count-1);}}));
             this.AddAction(Inner,Key+"/add",Grow,Head);
             this.AddAction(Inner,Key+"/remove",Shrink,Head);
         }
@@ -421,7 +422,7 @@ public sealed partial class StudioPage{
 
     private static string Describe(FieldMember Member,FieldType Type,JsonNode? Default){
         var Text=(Type.Name+" "+Member.Name).Trim();
-        if(Member.Summary is {} Summary){Text+="\n"+Summary;}
+        if(Member.Description is {} Summary){Text+="\n"+Summary;}
         if(Default==null){return Text;}
         return Text+T("\n既定値 ","\nDefault ","\nPredeterminado ","\n默认值 ","\n기본값 ")+Plain(Default);
         static string Plain(JsonNode Value)=>Value switch{

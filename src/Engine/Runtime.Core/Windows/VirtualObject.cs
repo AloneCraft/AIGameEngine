@@ -10,15 +10,30 @@ namespace AIGameEngine.Runtime.Windows;
 /// 画素の大きさは、半径 <see cref="RadiusMeters"/>（Entity の拡大を掛ける）の球の直径が画面で占める画素で、仮想ジオメトリと同じ式（<see cref="ScreenSizeMetric"/>）で測る。
 /// 段の境では <see cref="Hysteresis"/> 倍で行き来しない。上の段は、その段の子がすべて準備できたときだけ選ぶ。
 /// </summary>
+/// <name ja="画素サイズで切り替える物体" en="Virtual object" es="Objeto virtual" zh="虚拟对象" ko="가상 오브젝트"/>
 [SceneComponentOrder(SceneComponentCategory.Rendering,13)]
 public struct VirtualObject(){
     /// <summary>画素の大きさを測る球の半径（m、0 より大きい）。</summary>
+    /// <summary xml:lang="en">Radius of the sphere used to measure pixel size (m, greater than 0).</summary>
+    /// <summary xml:lang="es">Radio de la esfera con la que se mide el tamaño en píxeles (m, mayor que 0).</summary>
+    /// <summary xml:lang="zh">用于测量像素大小的球半径（米，大于 0）。</summary>
+    /// <summary xml:lang="ko">픽셀 크기를 재는 구의 반지름(m, 0보다 큼).</summary>
+    /// <name ja="判定の半径（m）" en="Bounds radius (m)" es="Radio de medición (m)" zh="测量半径（米）" ko="측정 반지름(m)"/>
     public float RadiusMeters=1f;
+    /// <name ja="段1へ上がる画素数" en="LOD 1 pixel size" es="Píxeles para nivel 1" zh="升至第1级像素数" ko="1단계 진입 픽셀"/>
     public float Enter1=0f;
+    /// <name ja="段2へ上がる画素数" en="LOD 2 pixel size" es="Píxeles para nivel 2" zh="升至第2级像素数" ko="2단계 진입 픽셀"/>
     public float Enter2=0f;
+    /// <name ja="段3へ上がる画素数" en="LOD 3 pixel size" es="Píxeles para nivel 3" zh="升至第3级像素数" ko="3단계 진입 픽셀"/>
     public float Enter3=0f;
+    /// <name ja="段4へ上がる画素数" en="LOD 4 pixel size" es="Píxeles para nivel 4" zh="升至第4级像素数" ko="4단계 진입 픽셀"/>
     public float Enter4=0f;
     /// <summary>段の境の幅（1 以上）。上がるには Enter × h 以上、下がるには Enter ÷ h 未満。</summary>
+    /// <summary xml:lang="en">Width of the level boundary (1 or more). Going up needs Enter × h or more; going down needs less than Enter ÷ h.</summary>
+    /// <summary xml:lang="es">Anchura del límite entre niveles (1 o más). Para subir hace falta Enter × h o más; para bajar, menos de Enter ÷ h.</summary>
+    /// <summary xml:lang="zh">级别边界的宽度（1 以上）。上升需要达到 Enter × h，下降需要低于 Enter ÷ h。</summary>
+    /// <summary xml:lang="ko">단계 경계의 폭(1 이상). 올라가려면 Enter × h 이상, 내려가려면 Enter ÷ h 미만.</summary>
+    /// <name ja="切り替えの余裕" en="Hysteresis" es="Histéresis" zh="滞后系数" ko="히스테리시스"/>
     public float Hysteresis=VirtualObjectSelector.DefaultHysteresis;
 }
 /// <summary>VirtualObject がうまく測れなかった理由（<see cref="VirtualObjectRuntime.Failure"/>）。測れない間は今の段を描き続ける。</summary>
@@ -45,10 +60,17 @@ public struct VirtualObjectRuntime:IRuntimeComponent<VirtualObject>{
 /// VirtualObject の段 1 つ（ADR-0100 決定 6、M0133）。<see cref="VirtualObject"/> を持つ Entity の直接の子に付ける。親の段がこの段のときだけ、この Entity と子孫のメッシュを描く
 /// （<see cref="MeshVisibility"/> より優先して隠す）。<see cref="Ready"/> が false の間、親はこの段へ上がらない（読み込み中の表現などをゲームが知らせる）。
 /// </summary>
+/// <name ja="仮想オブジェクトの段" en="Virtual object level" es="Nivel de objeto virtual" zh="虚拟对象级别" ko="가상 오브젝트 단계"/>
 [SceneComponentOrder(SceneComponentCategory.Rendering,14)]
 public struct VirtualObjectLevel(){
     /// <summary>段の番号（0 がいちばん粗い）。</summary>
+    /// <summary xml:lang="en">Level number (0 is the coarsest).</summary>
+    /// <summary xml:lang="es">Número de nivel (0 es el más burdo).</summary>
+    /// <summary xml:lang="zh">级别编号（0 最粗糙）。</summary>
+    /// <summary xml:lang="ko">단계 번호(0이 가장 거침).</summary>
+    /// <name ja="段の番号" en="Level" es="Nivel" zh="级别编号" ko="단계 번호"/>
     public int Level=0;
+    /// <name ja="準備完了" en="Ready" es="Listo" zh="准备就绪" ko="준비 완료"/>
     public bool Ready=true;
 }
 /// <summary><see cref="VirtualObjectLevel"/> の実行時の状態。<see cref="Shown"/> はこのフレームに描くか。</summary>

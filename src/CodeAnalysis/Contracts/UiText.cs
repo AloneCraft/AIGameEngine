@@ -10,6 +10,9 @@ public static class UiText{
 
     public static UiLanguage Current{get;set;}
 
+    /// <summary>ノードと値の名前を、訳さずに API の名前（英語）で出す。リファレンスと見比べるときに使う。</summary>
+    public static bool ApiNames{get;set;}
+
     public static string T(string Japanese,string English,string Spanish,string Chinese,string Korean){
         switch(Current){
             case UiLanguage.English:return English;

@@ -8,9 +8,12 @@ namespace AIGameEngine.Runtime.Windows;
 /// 布・水面・煙を押しのける丸い形。物理の <c>Collider</c> とは別で、見た目の計算だけが使う。物理の物を布や水にも効かせるときは、両方を付ける。
 /// <see cref="HalfHeight"/> が 0 なら球、正なら +U に沿ったカプセル。
 /// </summary>
+/// <name ja="やわらかい当たり形状" en="Soft collider" es="Colisionador blando" zh="软体碰撞体" ko="소프트 콜라이더"/>
 [SceneComponentOrder(SceneComponentCategory.Rendering,12)]
 public struct SoftCollider(){
+    /// <name ja="半径" en="Radius" es="Radio" zh="半径" ko="반지름"/>
     public float Radius=0.5f;
+    /// <name ja="半分の高さ" en="Half height" es="Media altura" zh="半高" ko="절반 높이"/>
     public float HalfHeight=0f;
 }
 public struct SoftColliderRuntime:IRuntimeComponent<SoftCollider>{

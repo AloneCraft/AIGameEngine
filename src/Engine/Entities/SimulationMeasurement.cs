@@ -17,6 +17,7 @@ public readonly record struct SimulationTickHash(ulong Tick,string Hash);
 /// 要約値の計算はキャッシュの中身を変えるので、時間を測る実行とは分ける。
 /// フレームごとの細かい記録は <see cref="FrameRecorder"/> に渡す。
 /// </summary>
+/// <name ja="シミュレーション測定" en="Simulation measurement" es="Medición de simulación" zh="模拟测量" ko="시뮬레이션 측정"/>
 public sealed class SimulationMeasurement(bool MeasuresTimes,bool HashesTicks,FrameRecorder?Recorder=null){
     /// <summary>区間ごとの時間を書き出すファイル。</summary>
     public const string TimingsVariable="CGE_SYSTEM_TIMINGS";
@@ -59,8 +60,11 @@ public sealed class SimulationMeasurement(bool MeasuresTimes,bool HashesTicks,Fr
         return Timings is null&&Hashes is null&&Profile is null?null:new SimulationMeasurement(Timings,Hashes,Profile);
     }
 
+    /// <name ja="時間を測る" en="Measure times" es="Medir tiempos" zh="测量时间" ko="시간 측정"/>
     public bool MeasuresTimes{get;}=MeasuresTimes;
+    /// <name ja="ティックの要約値を取る" en="Hash ticks" es="Hash de ticks" zh="计算 Tick 哈希" ko="틱 해시 계산"/>
     public bool HashesTicks{get;}=HashesTicks;
+    /// <name ja="フレーム記録器" en="Frame recorder" es="Grabador de fotogramas" zh="帧记录器" ko="프레임 기록기"/>
     public FrameRecorder?Recorder{get;}=Recorder;
     public int Ticks{get;private set;}
     public IReadOnlyList<SimulationTickHash>Hashes=>this.TickHashes;

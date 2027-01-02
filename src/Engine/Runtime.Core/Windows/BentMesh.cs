@@ -9,26 +9,64 @@ public enum BendAxis:byte{R,U,F}
 /// 1 つの形を、始めと終わりの点・進み方で決まる曲線に沿って曲げて描く（UE の Spline Mesh）。管、つる、しっぽ、道など。<see cref="StaticMesh"/> の代わりに付ける。
 /// 値を変えると、次のフレームに形を作り直す。材質は <see cref="MeshMaterials"/> で替えられる。当たり判定は付かない。
 /// </summary>
+/// <name ja="曲げたメッシュ" en="Bent mesh" es="Malla curvada" zh="弯曲网格体" ko="구부린 메시"/>
 [SceneComponentOrder(SceneComponentCategory.Rendering,12)]
 public struct BentMesh(){
     /// <summary>形の素材。アプリケーションのベースディレクトリからの相対パス。</summary>
+    /// <summary xml:lang="en">Shape asset. Path relative to the application base directory.</summary>
+    /// <summary xml:lang="es">Recurso de forma. Ruta relativa al directorio base de la aplicación.</summary>
+    /// <summary xml:lang="zh">形状资产。相对应用程序基目录的路径。</summary>
+    /// <summary xml:lang="ko">형태 애셋. 애플리케이션 기본 디렉터리 기준 상대 경로.</summary>
+    /// <name ja="形の素材" en="Mesh asset" es="Recurso de malla" zh="网格体资产" ko="메시 애셋"/>
     public string AssetPath=string.Empty;
     /// <summary>曲線に沿わせる軸。形のこの向きの端から端までが、曲線の始めから終わりまでになる。</summary>
+    /// <summary xml:lang="en">Axis to follow the curve. The shape from end to end in this direction spans the curve from start to end.</summary>
+    /// <summary xml:lang="es">Eje que sigue la curva. La forma de un extremo a otro en esta dirección cubre la curva de principio a fin.</summary>
+    /// <summary xml:lang="zh">沿曲线的轴。形状在此方向上的两端对应曲线的起点到终点。</summary>
+    /// <summary xml:lang="ko">곡선을 따르는 축. 이 방향의 끝에서 끝까지가 곡선의 시작부터 끝이 됩니다.</summary>
+    /// <name ja="曲線に沿わせる軸" en="Forward axis" es="Eje de avance" zh="前向轴" ko="전방 축"/>
     public BendAxis Axis=BendAxis.R;
+    /// <name ja="始点" en="Start position" es="Posición inicial" zh="起点位置" ko="시작 위치"/>
     public Logical.Vector3 Start=Logical.Vector3.Zero;
     /// <summary>始めの点での進み方（曲線全体を 1 とした速さ）。</summary>
+    /// <summary xml:lang="en">Direction of travel at the start point (speed with the whole curve as 1).</summary>
+    /// <summary xml:lang="es">Avance en el punto inicial (velocidad con la curva completa como 1).</summary>
+    /// <summary xml:lang="zh">起点处的行进方式（以整条曲线为 1 的速度）。</summary>
+    /// <summary xml:lang="ko">시작점에서의 진행 방식(곡선 전체를 1로 한 속도).</summary>
+    /// <name ja="始点の進み方" en="Start tangent" es="Tangente inicial" zh="起点切线" ko="시작 탄젠트"/>
     public Logical.Vector3 StartTangent=new(1,0,0);
+    /// <name ja="終点" en="End position" es="Posición final" zh="终点位置" ko="끝 위치"/>
     public Logical.Vector3 End=new(1,0,0);
+    /// <name ja="終点の進み方" en="End tangent" es="Tangente final" zh="终点切线" ko="끝 탄젠트"/>
     public Logical.Vector3 EndTangent=new(1,0,0);
     /// <summary>断面の上の向き。曲線の進む向きと平行にしない。</summary>
+    /// <summary xml:lang="en">Upward direction of the cross section. Do not make it parallel to the curve direction.</summary>
+    /// <summary xml:lang="es">Dirección superior de la sección. No la haga paralela al avance de la curva.</summary>
+    /// <summary xml:lang="zh">截面的上方向。不要与曲线行进方向平行。</summary>
+    /// <summary xml:lang="ko">단면의 위 방향. 곡선 진행 방향과 평행하지 않게 합니다.</summary>
+    /// <name ja="断面の上向き" en="Up direction" es="Dirección arriba" zh="上方向" ko="위쪽 방향"/>
     public Logical.Vector3 Up=new(0,1,0);
     /// <summary>断面の、横と縦の大きさ。</summary>
+    /// <summary xml:lang="en">Horizontal and vertical size of the cross section.</summary>
+    /// <summary xml:lang="es">Tamaño horizontal y vertical de la sección.</summary>
+    /// <summary xml:lang="zh">截面的横向与纵向大小。</summary>
+    /// <summary xml:lang="ko">단면의 가로와 세로 크기.</summary>
+    /// <name ja="始点の幅" en="Start width" es="Ancho inicial" zh="起点宽度" ko="시작 너비"/>
     public float StartWidth=1f;
+    /// <name ja="始点の高さ" en="Start height" es="Alto inicial" zh="起点高度" ko="시작 높이"/>
     public float StartHeight=1f;
+    /// <name ja="終点の幅" en="End width" es="Ancho final" zh="终点宽度" ko="끝 너비"/>
     public float EndWidth=1f;
+    /// <name ja="終点の高さ" en="End height" es="Alto final" zh="终点高度" ko="끝 높이"/>
     public float EndHeight=1f;
     /// <summary>進む向きのまわりの、断面の回り方。</summary>
+    /// <summary xml:lang="en">Rotation of the cross section around the travel direction.</summary>
+    /// <summary xml:lang="es">Giro de la sección alrededor de la dirección de avance.</summary>
+    /// <summary xml:lang="zh">截面绕行进方向的旋转。</summary>
+    /// <summary xml:lang="ko">진행 방향을 중심으로 한 단면의 회전.</summary>
+    /// <name ja="始点の回り" en="Start roll" es="Alabeo inicial" zh="起点翻滚" ko="시작 롤"/>
     [Angle(AngleUnit.Radians)]public float StartRoll=0f;
+    /// <name ja="終点の回り" en="End roll" es="Alabeo final" zh="终点翻滚" ko="끝 롤"/>
     [Angle(AngleUnit.Radians)]public float EndRoll=0f;
 }
 /// <summary>どの値から <see cref="BentMesh"/> の形を作ったか。</summary>

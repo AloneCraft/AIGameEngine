@@ -1,4 +1,10 @@
 namespace AIGameEngine.Numerics;
+/// <name ja="回転" en="Rotation" es="Rotación" zh="旋转" ko="회전"/>
+/// <name of="R" ja="R" en="R" es="R" zh="R" ko="R"/>
+/// <name of="U" ja="U" en="U" es="U" zh="U" ko="U"/>
+/// <name of="F" ja="F" en="F" es="F" zh="F" ko="F"/>
+/// <name of="W" ja="W" en="W" es="W" zh="W" ko="W"/>
+/// <name of="EulerRuf" ja="オイラー角" en="Euler angles" es="Ángulos de Euler" zh="欧拉角" ko="오일러 각"/>
 public readonly record struct LogicalQuaternion(LogicalScalar R,LogicalScalar U,LogicalScalar F,LogicalScalar W){
     public LogicalQuaternion([AIGameEngine.Contracts.Angle(AIGameEngine.Contracts.AngleUnit.Radians)]Logical.Vector3 EulerRuf):this(FromEulerRuf(EulerRuf),0){}
     private LogicalQuaternion(LogicalQuaternion Value,byte _):this(Value.R,Value.U,Value.F,Value.W){}

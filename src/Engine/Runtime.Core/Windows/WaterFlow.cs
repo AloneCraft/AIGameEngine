@@ -15,33 +15,93 @@ public enum WaterFlowEdge:byte{
 /// <summary>
 /// 水が流れる四角い範囲。Entity の場所が範囲の中心で、+U が上。底は、真下か真上にある地形の高さになる。地形が無い所の底は、Entity の高さになる。
 /// </summary>
+/// <name ja="流れる水" en="Water flow" es="Agua corriente" zh="流动水体" ko="흐르는 물"/>
 [SceneComponentOrder(SceneComponentCategory.Rendering,20)]
 public struct WaterFlow(){
     /// <summary>範囲の、R 方向と F 方向の大きさ（m）。</summary>
+    /// <summary xml:lang="en">Size of the area in the R and F directions (m).</summary>
+    /// <summary xml:lang="es">Tamaño de la zona en las direcciones R y F (m).</summary>
+    /// <summary xml:lang="zh">区域在 R 方向和 F 方向的大小（米）。</summary>
+    /// <summary xml:lang="ko">범위의 R 방향과 F 방향 크기(m).</summary>
+    /// <name ja="幅（m）" en="Width (m)" es="Anchura (m)" zh="宽度（米）" ko="너비(m)"/>
     public LogicalScalar Width=LogicalScalar.FromInt64(16);
+    /// <name ja="奥行き（m）" en="Length (m)" es="Longitud (m)" zh="长度（米）" ko="길이(m)"/>
     public LogicalScalar Length=LogicalScalar.FromInt64(16);
     /// <summary>マスの大きさ（m）。小さいほど細かく、重い。</summary>
+    /// <summary xml:lang="en">Cell size (m). Smaller is finer and heavier.</summary>
+    /// <summary xml:lang="es">Tamaño de celda (m). Cuanto menor, más detalle y más coste.</summary>
+    /// <summary xml:lang="zh">网格大小（米）。越小越精细，开销越大。</summary>
+    /// <summary xml:lang="ko">셀 크기(m). 작을수록 세밀하고 무겁다.</summary>
+    /// <name ja="マスの大きさ（m）" en="Cell size (m)" es="Tamaño de celda (m)" zh="网格大小（米）" ko="셀 크기(m)"/>
     public LogicalScalar CellSize=LogicalScalar.FromRatio(1,4);
     /// <summary>想定する一番深い水（m）。これより深くても動くが、流れの速さが頭打ちになる。</summary>
+    /// <summary xml:lang="en">Deepest water expected (m). It still works deeper, but the flow speed levels off.</summary>
+    /// <summary xml:lang="es">Profundidad máxima prevista (m). Funciona con más, pero la velocidad del flujo se estanca.</summary>
+    /// <summary xml:lang="zh">预期的最大水深（米）。更深也能运行，但流速会达到上限。</summary>
+    /// <summary xml:lang="ko">예상하는 가장 깊은 수심(m). 더 깊어도 동작하지만 흐름 속도가 한계에 달한다.</summary>
+    /// <name ja="想定の最大水深（m）" en="Maximum depth (m)" es="Profundidad máxima (m)" zh="最大水深（米）" ko="최대 수심(m)"/>
     public LogicalScalar MaximumDepth=LogicalScalar.FromInt64(2);
     /// <summary>true なら、始めに <see cref="StartLevel"/> の高さまで水を張る。</summary>
+    /// <summary xml:lang="en">If true, water is filled up to the height of <see cref="StartLevel"/> at the start.</summary>
+    /// <summary xml:lang="es">Si es true, al inicio se llena de agua hasta la altura de <see cref="StartLevel"/>.</summary>
+    /// <summary xml:lang="zh">为 true 时，开始时注水到 <see cref="StartLevel"/> 的高度。</summary>
+    /// <summary xml:lang="ko">true이면 시작할 때 <see cref="StartLevel"/> 높이까지 물을 채운다.</summary>
+    /// <name ja="始めから水を張る" en="Starts with water" es="Empieza con agua" zh="初始有水" ko="시작 시 물 채움"/>
     public bool StartsWithWater=false;
     /// <summary>始めの水面の高さ（m）。Entity の高さが 0。</summary>
+    /// <summary xml:lang="en">Initial water surface height (m). The Entity height is 0.</summary>
+    /// <summary xml:lang="es">Altura inicial de la superficie (m). La altura de la Entity es 0.</summary>
+    /// <summary xml:lang="zh">初始水面高度（米）。Entity 的高度为 0。</summary>
+    /// <summary xml:lang="ko">시작 수면 높이(m). Entity의 높이가 0.</summary>
+    /// <name ja="始めの水位（m）" en="Start water level (m)" es="Nivel inicial (m)" zh="初始水位（米）" ko="초기 수위(m)"/>
     public LogicalScalar StartLevel=LogicalScalar.Zero;
     /// <summary>底のざらつき。大きいほど遅く、深く流れる。浅い所ほど強く効く。</summary>
+    /// <summary xml:lang="en">Roughness of the bed. Larger flows slower and deeper. Stronger effect in shallow places.</summary>
+    /// <summary xml:lang="es">Rugosidad del fondo. Cuanto mayor, fluye más lento y profundo. Afecta más en zonas poco profundas.</summary>
+    /// <summary xml:lang="zh">底部粗糙度。越大流动越慢、越深。浅处影响更强。</summary>
+    /// <summary xml:lang="ko">바닥의 거칠기. 클수록 느리고 깊게 흐른다. 얕은 곳일수록 강하게 작용한다.</summary>
+    /// <name ja="底の摩擦" en="Bed friction" es="Fricción del fondo" zh="底部摩擦" ko="바닥 마찰"/>
     public LogicalScalar Friction=LogicalScalar.FromRatio(1,100);
     /// <summary>水の重さ（kg/m³ を 1000 で割った値）。大きいほど物が浮きやすい。流れ方は変わらない。</summary>
+    /// <summary xml:lang="en">Weight of water (kg/m³ divided by 1000). Larger makes objects float more easily. The flow does not change.</summary>
+    /// <summary xml:lang="es">Peso del agua (kg/m³ dividido por 1000). Cuanto mayor, más flotan los objetos. El flujo no cambia.</summary>
+    /// <summary xml:lang="zh">水的重量（kg/m³ 除以 1000）。越大物体越容易浮起。流动方式不变。</summary>
+    /// <summary xml:lang="ko">물의 무게(kg/m³를 1000으로 나눈 값). 클수록 물체가 뜨기 쉽다. 흐름은 달라지지 않는다.</summary>
+    /// <name ja="水の密度" en="Density" es="Densidad" zh="密度" ko="밀도"/>
     public LogicalScalar Density=LogicalScalar.One;
     /// <summary>物が水から受ける抵抗（1 秒あたり）。大きいほど、物が早く流れの速さに近づく。</summary>
+    /// <summary xml:lang="en">Resistance objects receive from water (per second). Larger makes objects approach the flow speed sooner.</summary>
+    /// <summary xml:lang="es">Resistencia que el agua ejerce sobre los objetos (por segundo). Cuanto mayor, antes alcanzan la velocidad del flujo.</summary>
+    /// <summary xml:lang="zh">物体受到的水阻力（每秒）。越大物体越快接近流速。</summary>
+    /// <summary xml:lang="ko">물체가 물에서 받는 저항(초당). 클수록 빨리 흐름 속도에 가까워진다.</summary>
+    /// <name ja="水の抵抗" en="Drag" es="Resistencia" zh="阻力" ko="항력"/>
     public LogicalScalar Drag=LogicalScalar.FromInt64(2);
     /// <summary>この層の物を、底や壁として扱う。床に着いた物の上には水が乗り、床から浮いた物の下には水が通る。選んだ物は、この水には浮かない。</summary>
+    /// <summary xml:lang="en">Treats objects in these layers as bed or walls. Water rides on objects resting on the floor and passes under floating ones. Selected objects do not float on this water.</summary>
+    /// <summary xml:lang="es">Trata los objetos de estas capas como fondo o paredes. El agua pasa por encima de los apoyados en el suelo y por debajo de los separados de él. Los elegidos no flotan en esta agua.</summary>
+    /// <summary xml:lang="zh">将这些层的物体视为底部或墙。水漫过着地的物体上方，从悬空物体下方流过。所选物体不会在此水中漂浮。</summary>
+    /// <summary xml:lang="ko">이 레이어의 물체를 바닥이나 벽으로 다룬다. 바닥에 닿은 물체 위로 물이 올라타고, 뜬 물체 아래로는 물이 지난다. 선택한 물체는 이 물에 뜨지 않는다.</summary>
+    /// <name ja="せき止めるレイヤー" en="Blocking layers" es="Capas que bloquean" zh="阻挡层" ko="막는 레이어"/>
     public PhysicsLayerMask Blocks;
     /// <summary>この層の物を、浮かせて流す。</summary>
+    /// <summary xml:lang="en">Floats and carries objects in these layers.</summary>
+    /// <summary xml:lang="es">Hace flotar y arrastra los objetos de estas capas.</summary>
+    /// <summary xml:lang="zh">使这些层的物体漂浮并随水流动。</summary>
+    /// <summary xml:lang="ko">이 레이어의 물체를 띄워 흘려보낸다.</summary>
+    /// <name ja="流す対象レイヤー" en="Affected layers" es="Capas afectadas" zh="作用层" ko="영향 레이어"/>
     public PhysicsLayerMask Affects=PhysicsLayerMask.All;
     /// <summary>-R、+R、-F、+F の辺。</summary>
+    /// <summary xml:lang="en">Edges at -R, +R, -F, +F.</summary>
+    /// <summary xml:lang="es">Bordes en -R, +R, -F y +F.</summary>
+    /// <summary xml:lang="zh">-R、+R、-F、+F 的边。</summary>
+    /// <summary xml:lang="ko">-R, +R, -F, +F의 가장자리.</summary>
+    /// <name ja="左の辺（-R）" en="Left edge (-R)" es="Borde izquierdo (-R)" zh="左侧边（-R）" ko="왼쪽 가장자리(-R)"/>
     public WaterFlowEdge LeftEdge=WaterFlowEdge.Wall;
+    /// <name ja="右の辺（+R）" en="Right edge (+R)" es="Borde derecho (+R)" zh="右侧边（+R）" ko="오른쪽 가장자리(+R)"/>
     public WaterFlowEdge RightEdge=WaterFlowEdge.Wall;
+    /// <name ja="後ろの辺（-F）" en="Back edge (-F)" es="Borde trasero (-F)" zh="后侧边（-F）" ko="뒤쪽 가장자리(-F)"/>
     public WaterFlowEdge BackEdge=WaterFlowEdge.Wall;
+    /// <name ja="前の辺（+F）" en="Front edge (+F)" es="Borde delantero (+F)" zh="前侧边（+F）" ko="앞쪽 가장자리(+F)"/>
     public WaterFlowEdge FrontEdge=WaterFlowEdge.Wall;
 }
 /// <summary><see cref="WaterFlow"/> の水の正本。並べ方は計算の都合で決まる。読むときは <see cref="WaterFlows.TryRead"/> を使う。</summary>
@@ -52,11 +112,22 @@ public struct WaterFlowState:IRuntimeComponent<WaterFlow>{
     public Fixed64[]?SpeedF;
 }
 /// <summary>水を足す所。<see cref="WaterFlow"/> の範囲の中に置く。範囲が上下に重なる所では、高さが一番近い範囲へ入る。</summary>
+/// <name ja="水源" en="Water source" es="Fuente de agua" zh="水源" ko="수원"/>
 [SceneComponentOrder(SceneComponentCategory.Rendering,21)]
 public struct WaterSource(){
     /// <summary>1 秒に足す量（m³）。負なら吸い込む。</summary>
+    /// <summary xml:lang="en">Amount added per second (m³). Negative sucks water in.</summary>
+    /// <summary xml:lang="es">Cantidad añadida por segundo (m³). Si es negativa, absorbe.</summary>
+    /// <summary xml:lang="zh">每秒增加的量（m³）。负值则吸走。</summary>
+    /// <summary xml:lang="ko">1초에 더하는 양(m³). 음수면 빨아들인다.</summary>
+    /// <name ja="流量（m³/秒）" en="Flow rate (m³/s)" es="Caudal (m³/s)" zh="流量（m³/秒）" ko="유량(m³/초)"/>
     public LogicalScalar Rate=LogicalScalar.FromRatio(1,10);
     /// <summary>水が出る丸い所の半径（m）。</summary>
+    /// <summary xml:lang="en">Radius of the circle where water comes out (m).</summary>
+    /// <summary xml:lang="es">Radio del círculo por el que sale el agua (m).</summary>
+    /// <summary xml:lang="zh">出水圆形区域的半径（米）。</summary>
+    /// <summary xml:lang="ko">물이 나오는 둥근 곳의 반지름(m).</summary>
+    /// <name ja="半径（m）" en="Radius (m)" es="Radio (m)" zh="半径（米）" ko="반지름(m)"/>
     public LogicalScalar Radius=LogicalScalar.FromRatio(1,2);
 }
 /// <summary>

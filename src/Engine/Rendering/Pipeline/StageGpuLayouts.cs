@@ -192,16 +192,32 @@ public enum StageDrawFlags:uint{
     MorePieceValues=16,
 }
 /// <summary>頂点の追加の値（Stage シェーダーの <c>VertexExtras</c>、t31）の 1 件。並びは、形の頂点と同じ。</summary>
+/// <name ja="頂点の追加値" en="Extra vertex data" es="Datos extra de vértice" zh="顶点附加数据" ko="정점 추가 데이터"/>
 [StructLayout(LayoutKind.Sequential)]
 public struct StageVertexExtra{
+    /// <name ja="色" en="Color" es="Color" zh="颜色" ko="색"/>
     public Vector4 Color;
+    /// <name ja="UV1" en="UV1" es="UV1" zh="UV1" ko="UV1"/>
     public Vector2 Uv1;
+    /// <name ja="UV2" en="UV2" es="UV2" zh="UV2" ko="UV2"/>
     public Vector2 Uv2;
+    /// <name ja="UV3" en="UV3" es="UV3" zh="UV3" ko="UV3"/>
     public Vector2 Uv3;
     /// <summary>頂点の数。最初の 1 件だけに、描画器が書く。</summary>
+    /// <name ja="頂点数" en="Vertex count" es="Número de vértices" zh="顶点数" ko="정점 수"/>
+    /// <summary xml:lang="en">Number of vertices. The renderer writes it only into the first entry.</summary>
+    /// <summary xml:lang="es">Número de vértices. El renderizador lo escribe solo en la primera entrada.</summary>
+    /// <summary xml:lang="zh">顶点数。仅由渲染器写入第一条。</summary>
+    /// <summary xml:lang="ko">정점 수. 첫 번째 항목에만 렌더러가 씁니다.</summary>
     public uint VertexCount;
     /// <summary>1 個ごとの乱数（0～1）と 4 つの値。<see cref="StageMeshCreateInfo.HasPieces"/> の形だけが使い、材質の計算の <c>PieceRandom</c>、<c>PieceValues</c> になる。</summary>
+    /// <name ja="乱数" en="Random" es="Aleatorio" zh="随机数" ko="랜덤"/>
+    /// <summary xml:lang="en">Per-piece random number (0 to 1) and four values. Used only by shapes with <see cref="StageMeshCreateInfo.HasPieces"/>; they become <c>PieceRandom</c> and <c>PieceValues</c> in material computation.</summary>
+    /// <summary xml:lang="es">Número aleatorio por pieza (de 0 a 1) y cuatro valores. Solo los usan las formas con <see cref="StageMeshCreateInfo.HasPieces"/> y pasan a ser <c>PieceRandom</c> y <c>PieceValues</c> en el cálculo del material.</summary>
+    /// <summary xml:lang="zh">每个部件的随机数（0～1）和 4 个值。仅带 <see cref="StageMeshCreateInfo.HasPieces"/> 的形状使用，在材质计算中成为 <c>PieceRandom</c>、<c>PieceValues</c>。</summary>
+    /// <summary xml:lang="ko">조각별 난수(0~1)와 4개의 값. <see cref="StageMeshCreateInfo.HasPieces"/> 모양만 쓰며, 머티리얼 계산의 <c>PieceRandom</c>, <c>PieceValues</c>가 됩니다.</summary>
     public float Random;
+    /// <name ja="個別の値" en="Piece values" es="Valores por pieza" zh="部件数值" ko="조각 값"/>
     public Vector4 Values;
     /// <summary>1 個ごとの値の 2～4 組目だけを入れた 1 件。</summary>
     public static StageVertexExtra More(Vector4 Second,Vector4 Third,Vector4 Fourth)=>new(){Color=Second,Uv1=new(Third.X,Third.Y),Uv2=new(Third.Z,Third.W),Values=Fourth};

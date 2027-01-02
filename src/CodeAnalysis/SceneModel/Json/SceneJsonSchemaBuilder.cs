@@ -132,10 +132,12 @@ internal static class SceneJsonSchemaBuilder{
                 var Schema=ValueSchema(Member.Type,Compilation,Definitions,Defined);
                 Properties.Add(MemberKey,Annotated(AngleNote(Member.Symbol) is {Length:>0}Note?Described(Schema,Note.TrimEnd()):Schema,Member.Symbol,MemberKey));
             }
-            Definitions.Add(Key,SceneJsonOut.Object(Multiline:true)
+            var Definition=SceneJsonOut.Object(Multiline:true)
                 .Add("type",SceneJsonOut.String("object"))
                 .Add("additionalProperties",SceneJsonOut.Boolean(false))
-                .Add("properties",Properties));
+                .Add("properties",Properties);
+            AddNames(Definition,CommentOf(Type),Type);
+            Definitions.Add(Key,Definition);
         }
         return SceneJsonOut.Object().Add("$ref",SceneJsonOut.String("#/definitions/"+Key));
     }
@@ -144,7 +146,11 @@ internal static class SceneJsonSchemaBuilder{
     /// JSON の名前と違うときの C# の名前、<c>x-angle</c> は角度の C# 側の単位。既定値（<c>default</c>）は、ビルド後に <c>Cge scene-schema</c> が足す。
     /// </summary>
     private static SceneJsonOut Annotated(SceneJsonOut Schema,ISymbol Symbol,string Key){
-        if(SummaryOf(Symbol) is {Length:>0}Summary){Schema.Add("x-summary",SceneJsonOut.String(Summary));}
+        var Comment=CommentOf(Symbol);
+        var Summary=Clean(System.Text.RegularExpressions.Regex.Match(Comment,"<summary>(.*?)</summary>",System.Text.RegularExpressions.RegexOptions.Singleline).Groups[1].Value);
+        if(Summary.Length>0){Schema.Add("x-summary",SceneJsonOut.String(Summary));}
+        AddTranslatedNames(Schema,Comment,Symbol);
+        AddTexts(Schema,"x-summaries",Comment,"<summary\\s+xml:lang=\"(ja|en|es|zh|ko)\"\\s*>(.*?)</summary>");
         if(Key!=Symbol.Name){Schema.Add("x-member",SceneJsonOut.String(Symbol.Name));}
         if(SceneJsonSceneAnalyzer.AngleUnitOf(Symbol) is {}Unit){
             Schema.Add("x-angle",SceneJsonOut.String(Unit==SceneAngleUnit.Radians?"radians":"degrees"));
@@ -152,10 +158,54 @@ internal static class SceneJsonSchemaBuilder{
         return Schema;
     }
     /// <summary>
-    /// C# の <c>summary</c> を 1 行の文にする。ゲームは XML 文書を出力しない設定でビルドするため、コンパイラーは説明文を普通のコメントとして扱う。
+    /// 値の表示名を足す。コンストラクターの引数で出る値は、同じ名前のメンバーの説明コメントを読む。コメントを持てない値は、型の説明コメントの <c>of</c> を読む。
+    /// </summary>
+    private static void AddTranslatedNames(SceneJsonOut Schema,string Comment,ISymbol Symbol){
+        var Named=Symbol;
+        if(Symbol is IParameterSymbol&&Symbol.ContainingType is {} Type){
+            var Member=Type.GetMembers().FirstOrDefault(Candidate=>Candidate is IFieldSymbol or IPropertySymbol&&string.Equals(Candidate.Name,Symbol.Name,StringComparison.OrdinalIgnoreCase));
+            if(Member is not null){
+                Named=Member;
+                Comment=CommentOf(Member);
+            }
+        }
+        //自分のコメントに名前がなければ、型のコメントから of が一致するものだけを読む。型自身の名前は付けない。
+        if(!Comment.Contains("<name")){
+            if(Named.ContainingType is not {} Owner){return;}
+            Comment=CommentOf(Owner);
+            if(!Comment.Contains("of=\""+Named.Name+"\"")){return;}
+        }
+        AddNames(Schema,Comment,Named);
+    }
+    /// <summary>
+    /// 表示名を足す。1 つの宣言に値が複数あるときは <c>&lt;name of="値の名前" …/&gt;</c> で分ける。<c>of</c> のないものは、その宣言そのものの名前。
+    /// </summary>
+    private static void AddNames(SceneJsonOut Schema,string Comment,ISymbol Symbol){
+        var Own=string.Empty;
+        foreach(System.Text.RegularExpressions.Match Match in System.Text.RegularExpressions.Regex.Matches(Comment,"<name\\s([^>]*?)/>",System.Text.RegularExpressions.RegexOptions.Singleline)){
+            var Of=System.Text.RegularExpressions.Regex.Match(Match.Groups[1].Value,"\\bof\\s*=\\s*\"([^\"]*)\"").Groups[1].Value;
+            if(Of==Symbol.Name){
+                Own=Match.Groups[1].Value;
+                break;
+            }
+            if(Of.Length==0){Own=Match.Groups[1].Value;}
+        }
+        AddTexts(Schema,"x-names",Own,"\\b(ja|en|es|zh|ko)\\s*=\\s*\"([^\"]*)\"");
+    }
+    /// <summary>言語ごとの文を、言語の短い名前を鍵にして足す。1 つ目の組が言語、2 つ目の組が文。</summary>
+    private static void AddTexts(SceneJsonOut Schema,string Key,string Source,string Pattern){
+        var Texts=SceneJsonOut.Object();
+        var Added=new HashSet<string>(StringComparer.Ordinal);
+        foreach(System.Text.RegularExpressions.Match Match in System.Text.RegularExpressions.Regex.Matches(Source,Pattern,System.Text.RegularExpressions.RegexOptions.Singleline)){
+            if(Added.Add(Match.Groups[1].Value)){Texts.Add(Match.Groups[1].Value,SceneJsonOut.String(Clean(Match.Groups[2].Value)));}
+        }
+        if(Added.Count>0){Schema.Add(Key,Texts);}
+    }
+    /// <summary>
+    /// 宣言の説明コメントを読む。ゲームは XML 文書を出力しない設定でビルドするため、コンパイラーは説明文を普通のコメントとして扱う。
     /// その場合は宣言の前にあるコメントから読む。
     /// </summary>
-    private static string SummaryOf(ISymbol Symbol){
+    private static string CommentOf(ISymbol Symbol){
         var Text=Symbol.GetDocumentationCommentXml()??string.Empty;
         if(Text.Length==0){
             var Declaration=Symbol.DeclaringSyntaxReferences.FirstOrDefault()?.GetSyntax()
@@ -164,7 +214,10 @@ internal static class SceneJsonSchemaBuilder{
             Text=string.Join("\n",Declaration.GetLeadingTrivia().ToFullString().Split('\n')
                 .Select(static Line=>Line.Trim()).Where(static Line=>Line.StartsWith("///",StringComparison.Ordinal)).Select(static Line=>Line.Substring(3)));
         }
-        var Summary=System.Text.RegularExpressions.Regex.Match(Text,"<summary>(.*?)</summary>",System.Text.RegularExpressions.RegexOptions.Singleline).Groups[1].Value;
+        return Text;
+    }
+    /// <summary>説明コメントの中身を 1 行の文にする。</summary>
+    private static string Clean(string Summary){
         // <see cref="T:Name.Space.Type"/> は、最後の名前だけを残す。
         Summary=System.Text.RegularExpressions.Regex.Replace(Summary,"<[a-z]+ (?:cref|langword|name|href)=\"(?:[^\"]*[.:])?([^\".:]+)\"\\s*/>","$1");
         Summary=System.Text.RegularExpressions.Regex.Replace(Summary,"<[^>]+>",string.Empty);

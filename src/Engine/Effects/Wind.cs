@@ -17,16 +17,38 @@ public enum WindShape:byte{
 }
 
 /// <summary>見た目の物に吹く風の源。物理の剛体は押さない。視覚効果の段は、<see cref="Wind"/> で受ける。</summary>
+/// <name ja="風の源" en="Wind source" es="Fuente de viento" zh="风源" ko="바람 소스"/>
 [SceneComponentOrder(SceneComponentCategory.Rendering,16)]
 public struct WindSource(){
+    /// <name ja="形状" en="Shape" es="Forma" zh="形状" ko="형태"/>
     public WindShape Shape=WindShape.Everywhere;
     /// <summary>風の速さ（m/s）。</summary>
+    /// <name ja="風速" en="Wind speed" es="Velocidad del viento" zh="风速" ko="풍속"/>
+    /// <summary xml:lang="en">Wind speed (m/s).</summary>
+    /// <summary xml:lang="es">Velocidad del viento (m/s).</summary>
+    /// <summary xml:lang="zh">风速（m/s）。</summary>
+    /// <summary xml:lang="ko">바람의 속도(m/s).</summary>
     public float Speed=3f;
     /// <summary>届く半径（m）。<see cref="WindShape.Everywhere"/> では使わない。</summary>
+    /// <name ja="半径" en="Radius" es="Radio" zh="半径" ko="반경"/>
+    /// <summary xml:lang="en">Reach radius (m). Not used with <see cref="WindShape.Everywhere"/>.</summary>
+    /// <summary xml:lang="es">Radio de alcance (m). No se usa con <see cref="WindShape.Everywhere"/>.</summary>
+    /// <summary xml:lang="zh">作用半径（m）。<see cref="WindShape.Everywhere"/> 时不使用。</summary>
+    /// <summary xml:lang="ko">닿는 반경(m). <see cref="WindShape.Everywhere"/>에서는 쓰지 않습니다.</summary>
     public float Radius=5f;
     /// <summary>乱れの強さ（速さに対する割合）。</summary>
+    /// <name ja="乱れの強さ" en="Gust strength" es="Intensidad de ráfagas" zh="阵风强度" ko="돌풍 세기"/>
+    /// <summary xml:lang="en">Strength of turbulence (relative to speed).</summary>
+    /// <summary xml:lang="es">Intensidad de la turbulencia (proporción respecto a la velocidad).</summary>
+    /// <summary xml:lang="zh">紊乱强度（相对于风速的比例）。</summary>
+    /// <summary xml:lang="ko">난류의 세기(속도에 대한 비율).</summary>
     public float Gust=0.4f;
     /// <summary>乱れの大きさ（m）。</summary>
+    /// <name ja="乱れの大きさ" en="Gust size" es="Tamaño de ráfagas" zh="阵风尺寸" ko="돌풍 크기"/>
+    /// <summary xml:lang="en">Size of turbulence (m).</summary>
+    /// <summary xml:lang="es">Tamaño de la turbulencia (m).</summary>
+    /// <summary xml:lang="zh">紊乱尺寸（m）。</summary>
+    /// <summary xml:lang="ko">난류의 크기(m).</summary>
     public float GustSize=3f;
 }
 

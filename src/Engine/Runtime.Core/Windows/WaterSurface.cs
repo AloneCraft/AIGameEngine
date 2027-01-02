@@ -8,22 +8,56 @@ namespace AIGameEngine.Runtime.Windows;
 /// 四角い水面。Entity の場所が、静かなときの水面の中心で、+U が上。<see cref="SoftCollider"/> が水面を横切ると波が立ち、縁ではね返る。
 /// 物理の剛体は、水面より下の体積だけ浮く力と抵抗を受ける（<see cref="Waters"/>）。浮く力は、波ではなく静かな水面から決めるので、同じ入力からは同じ動きになる。
 /// </summary>
+/// <name ja="水面" en="Water surface" es="Superficie de agua" zh="水面" ko="수면"/>
 [SceneComponentOrder(SceneComponentCategory.Rendering,14)]
 public struct WaterSurface(){
+    /// <name ja="幅（m）" en="Width (m)" es="Anchura (m)" zh="宽度（米）" ko="너비(m)"/>
     public LogicalScalar Width=LogicalScalar.FromInt64(4);
+    /// <name ja="奥行き（m）" en="Length (m)" es="Longitud (m)" zh="长度（米）" ko="길이(m)"/>
     public LogicalScalar Length=LogicalScalar.FromInt64(4);
     /// <summary>この深さまで、浮く力が働く（m）。</summary>
+    /// <summary xml:lang="en">Buoyancy acts down to this depth (m).</summary>
+    /// <summary xml:lang="es">La flotación actúa hasta esta profundidad (m).</summary>
+    /// <summary xml:lang="zh">浮力作用到此深度为止（米）。</summary>
+    /// <summary xml:lang="ko">이 깊이까지 부력이 작용한다(m).</summary>
+    /// <name ja="浮力の深さ（m）" en="Buoyancy depth (m)" es="Profundidad de flotación (m)" zh="浮力深度（米）" ko="부력 깊이(m)"/>
     public LogicalScalar Depth=LogicalScalar.FromInt64(2);
     /// <summary>水の重さ（kg/m³ を 1000 で割った値）。大きいほど浮きやすい。</summary>
+    /// <summary xml:lang="en">Weight of water (kg/m³ divided by 1000). Larger floats more easily.</summary>
+    /// <summary xml:lang="es">Peso del agua (kg/m³ dividido por 1000). Cuanto mayor, más se flota.</summary>
+    /// <summary xml:lang="zh">水的重量（kg/m³ 除以 1000）。越大越容易浮起。</summary>
+    /// <summary xml:lang="ko">물의 무게(kg/m³를 1000으로 나눈 값). 클수록 뜨기 쉽다.</summary>
+    /// <name ja="水の密度" en="Density" es="Densidad" zh="密度" ko="밀도"/>
     public LogicalScalar Density=LogicalScalar.One;
     /// <summary>水の抵抗（1 秒あたり）。</summary>
+    /// <summary xml:lang="en">Water resistance (per second).</summary>
+    /// <summary xml:lang="es">Resistencia del agua (por segundo).</summary>
+    /// <summary xml:lang="zh">水的阻力（每秒）。</summary>
+    /// <summary xml:lang="ko">물의 저항(초당).</summary>
+    /// <name ja="水の抵抗" en="Drag" es="Resistencia" zh="阻力" ko="항력"/>
     public LogicalScalar Drag=LogicalScalar.FromInt64(2);
     /// <summary>長い辺の点の数（8～160）。</summary>
+    /// <summary xml:lang="en">Number of points on the long side (8 to 160).</summary>
+    /// <summary xml:lang="es">Número de puntos del lado largo (8 a 160).</summary>
+    /// <summary xml:lang="zh">长边的点数（8～160）。</summary>
+    /// <summary xml:lang="ko">긴 변의 점 수(8～160).</summary>
+    /// <name ja="長辺の点の数" en="Points on long side" es="Puntos del lado largo" zh="长边点数" ko="긴 변의 점 수"/>
     public int Points=96;
     /// <summary>波の伝わる速さ（m/s）と、静まる速さ（1 秒あたり）。</summary>
+    /// <summary xml:lang="en">Wave propagation speed (m/s) and calming speed (per second).</summary>
+    /// <summary xml:lang="es">Velocidad de propagación de las olas (m/s) y de calma (por segundo).</summary>
+    /// <summary xml:lang="zh">波的传播速度（米/秒）和平息速度（每秒）。</summary>
+    /// <summary xml:lang="ko">파도가 전해지는 속도(m/s)와 잦아드는 속도(초당).</summary>
+    /// <name ja="波の速さ（m/s）" en="Wave speed (m/s)" es="Velocidad de ola (m/s)" zh="波速（米/秒）" ko="파도 속도(m/s)"/>
     public float WaveSpeed=2.2f;
+    /// <name ja="波の静まる速さ" en="Wave damping" es="Amortiguación de olas" zh="波浪衰减" ko="파도 감쇠"/>
     public float Calming=0.5f;
     /// <summary>いつも立っている、さざ波の高さ（m）。</summary>
+    /// <summary xml:lang="en">Height of the ripples that are always present (m).</summary>
+    /// <summary xml:lang="es">Altura de los rizos que siempre están presentes (m).</summary>
+    /// <summary xml:lang="zh">始终存在的涟漪高度（米）。</summary>
+    /// <summary xml:lang="ko">항상 일고 있는 잔물결의 높이(m).</summary>
+    /// <name ja="さざ波の高さ（m）" en="Ripple height (m)" es="Altura de rizos (m)" zh="涟漪高度（米）" ko="잔물결 높이(m)"/>
     public float Ripple=0.008f;
 }
 public struct WaterSurfaceRuntime:IRuntimeComponent<WaterSurface>{

@@ -1,3 +1,4 @@
+using AIGameEngine.Contracts;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using static AIGameEngine.Contracts.UiText;
@@ -27,11 +28,24 @@ public sealed record FieldType(FieldKind Kind,string Name,IReadOnlyList<string> 
     /// <summary>数値を 1 個だけ持つ型。<c>Illuminance</c> の <c>Lux</c> のように、名前が単位を表す。</summary>
     public bool IsUnit=>this.Kind==FieldKind.Group&&this.Members.Count==1&&this.Members[0].Type.IsNumber;
     public bool IsNumber=>this.Kind is FieldKind.Number or FieldKind.Integer;
+    /// <summary>型の説明コメントの <c>name</c> に書いた、言語ごとの表示名。</summary>
+    public IReadOnlyDictionary<string,string>? Names{get;init;}
+    /// <summary>画面に出す型の名前。</summary>
+    public string Label=>ComponentCatalog.Translated(this.Names)??this.Name;
 }
 
 /// <summary>部品や型が持つ 1 つの値。</summary>
 /// <param name="Default">C# の既定値。分からないときは null。</param>
-public sealed record FieldMember(string Name,FieldType Type,string? Summary,JsonNode? Default);
+public sealed record FieldMember(string Name,FieldType Type,string? Summary,JsonNode? Default){
+    /// <summary>説明コメントの <c>name</c> に書いた、言語ごとの表示名。</summary>
+    public IReadOnlyDictionary<string,string>? Names{get;init;}
+    /// <summary>説明コメントの <c>summary xml:lang</c> に書いた、言語ごとの説明。</summary>
+    public IReadOnlyDictionary<string,string>? Summaries{get;init;}
+    /// <summary>画面に出す名前。訳がなければ英語、英語もなければ API の名前。</summary>
+    public string Label=>ComponentCatalog.Translated(this.Names)??this.Name;
+    /// <summary>画面に出す説明。訳がなければ英語、英語もなければ言語を指定していない説明。</summary>
+    public string? Description=>ComponentCatalog.Pick(this.Summaries)??this.Summary;
+}
 
 /// <summary>
 /// ゲームのビルドが C# の型から作る <c>.cge/scene.schema.json</c> を読み、部品の値の名前、順序、種類、既定値を引く。
@@ -69,6 +83,17 @@ public sealed class ComponentCatalog{
         return new(Definitions,Types.Select(Type=>(string)Type!).ToHashSet(StringComparer.Ordinal));
     }
 
+    /// <summary>今の表示言語の表示名。API の名前で出すとき、訳がないときは null。</summary>
+    internal static string? Translated(IReadOnlyDictionary<string,string>? Names)=>UiText.ApiNames?null:Pick(Names);
+
+    /// <summary>今の表示言語の文。日本語以外で訳がなければ英語。</summary>
+    internal static string? Pick(IReadOnlyDictionary<string,string>? Values){
+        if(Values==null){return null;}
+        if(Values.TryGetValue(UiText.Code(UiText.Current),out var Value)){return Value;}
+        if(UiText.Current!=UiLanguage.Japanese&&Values.TryGetValue(UiText.Code(UiLanguage.English),out var English)){return English;}
+        return null;
+    }
+
     /// <summary>ゲームで使える部品の型名。</summary>
     public IEnumerable<string> ComponentNames=>this.Names.Order(StringComparer.Ordinal);
 
@@ -77,6 +102,15 @@ public sealed class ComponentCatalog{
         if(!this.Names.Contains(FullName)){return null;}
         return this.Resolve(TypeKey+FullName);
     }
+
+    /// <summary>型の一覧にない部品の、画面に出す名前。エンジンの部品は訳を出す。</summary>
+    public static string LabelOf(string FullName)=>Translated(EngineComments.TypeNames(FullName))??FullName[(FullName.LastIndexOf('.')+1)..];
+
+    /// <summary>型の一覧にない部品の値。種類は保存された値から推測し、エンジンの部品は訳を付ける。</summary>
+    public static FieldMember Undeclared(string FullName,string Member,JsonNode? Value)=>new(Member,Infer(Value),null,null){
+        Names=EngineComments.MemberNames(FullName,Member),
+        Summaries=EngineComments.MemberSummaries(FullName,Member),
+    };
 
     /// <summary>
     /// 保存された値から種類を推測する。まだビルドしていないゲームと、C# から消えた値に使う。
@@ -100,12 +134,22 @@ public sealed class ComponentCatalog{
         if(!this.Reading.Add(Key)||this.Definitions[Key]?["properties"] is not JsonObject Properties){
             return new(FieldKind.Unknown,Name,[],[]);
         }
+        //ゲームの型の訳は型の一覧に、エンジンの型の訳はエンジンの説明コメントにある。
+        var FullName=Key.StartsWith(TypeKey,StringComparison.Ordinal)?Key[TypeKey.Length..]:Key;
         var Members=Properties.Select(Pair=>new FieldMember(Pair.Key,this.Read(Pair.Value),
-            (string?)Pair.Value?["x-summary"],Pair.Value?["default"])).ToArray();
+            (string?)Pair.Value?["x-summary"],Pair.Value?["default"]){
+            Names=Texts(Pair.Value?["x-names"])??EngineComments.MemberNames(FullName,(string?)Pair.Value?["x-member"]??Pair.Key),
+            Summaries=Texts(Pair.Value?["x-summaries"])??EngineComments.MemberSummaries(FullName,(string?)Pair.Value?["x-member"]??Pair.Key),
+        }).ToArray();
         this.Reading.Remove(Key);
-        var Made=new FieldType(FieldKind.Group,Name,[],Members);
+        var Made=new FieldType(FieldKind.Group,Name,[],Members){Names=Texts(this.Definitions[Key]?["x-names"])??EngineComments.TypeNames(FullName)};
         this.Cache[Key]=Made;
         return Made;
+    }
+
+    private static IReadOnlyDictionary<string,string>? Texts(JsonNode? Value){
+        if(Value is not JsonObject Object){return null;}
+        return Object.ToDictionary(static Pair=>Pair.Key,static Pair=>(string)Pair.Value!,StringComparer.Ordinal);
     }
 
     private FieldType Read(JsonNode? Schema){

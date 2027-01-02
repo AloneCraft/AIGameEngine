@@ -5,8 +5,10 @@ namespace AIGameEngine.Runtime.Windows;
 /// ゲームの C# が作り続ける音を鳴らす。<see cref="Name"/> は <see cref="Audio.AddProgram"/> で登録した名前。
 /// 音量・場所・高さ・鳴らす、止めるは、同じ Entity の <see cref="AudioSource"/> が決める。
 /// </summary>
+/// <name ja="プログラムの音" en="Sound program" es="Sonido programado" zh="程序声音" ko="프로그램 사운드"/>
 [SceneComponentOrder(SceneComponentCategory.Audio,12)]
 public struct SoundProgram(){
+    /// <name ja="名前" en="Name" es="Nombre" zh="名称" ko="이름"/>
     public string Name="";
 }
 [SystemPhase(SystemPhase.Presentation)]

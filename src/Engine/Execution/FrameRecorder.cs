@@ -22,6 +22,9 @@ internal enum FrameRecordKind:byte{
 /// 直近のフレームの細かい時間の記録（診断用）。決まった大きさの置き場を輪のように上書きするので、場所の名前が出そろった後は確保をしない。
 /// スレッドごとに置き場を分け、自分の置き場にだけ書く。入っていないときの手間は、null かどうかを見るだけ。
 /// </summary>
+/// <name ja="フレーム記録器" en="Frame recorder" es="Grabador de fotogramas" zh="帧记录器" ko="프레임 기록기"/>
+/// <name of="FrameCapacity" ja="残すフレーム数" en="Frame capacity" es="Capacidad de fotogramas" zh="帧容量" ko="프레임 용량"/>
+/// <name of="RecordCapacity" ja="残す記録の件数" en="Record capacity" es="Capacidad de registros" zh="记录容量" ko="기록 용량"/>
 public sealed class FrameRecorder{
     public const string Schema="cge-profile/1";
     /// <summary>これより短い隙間しかない同じ仕事は、1 件にまとめる。</summary>

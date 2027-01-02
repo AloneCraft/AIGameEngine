@@ -18,19 +18,35 @@ namespace AIGameEngine.Runtime.Behaviour;
 /// <c>property</c> は position（親から見た m）、rotation（R・U・F の軸の回転数）、scale、color、emissive、light（明るさ。lm）、fov（回転数）、morph、visible、clip、camera、event、effect（視覚効果の時刻。秒。<see cref="Effects.EffectClock"/> に書く）。
 /// <c>ease</c> は、その点へ向かう間の進み方：linear（既定）、smooth（なめらかに発進して止まる）、in、out、step（着くまで変わらない）。
 /// </summary>
+/// <name ja="シーケンス" en="Sequence" es="Secuencia" zh="序列" ko="시퀀스"/>
 [SceneComponentOrder(SceneComponentCategory.Gameplay,41)]
 public struct Sequence(){
+    /// <name ja="時間割" en="Timeline asset" es="Asset de línea de tiempo" zh="时间轴资产" ko="타임라인 애셋"/>
     public string Asset="";
+    /// <name ja="再生中" en="Playing" es="Reproduciendo" zh="播放中" ko="재생 중"/>
     public bool Playing=true;
+    /// <name ja="ループ" en="Loop" es="Bucle" zh="循环" ko="루프"/>
     public bool Loop=false;
     /// <summary>今の時刻（秒）。書き換えると、その時刻へ飛ぶ。</summary>
+    /// <name ja="再生時刻" en="Time" es="Tiempo" zh="时间" ko="시간"/>
+    /// <summary xml:lang="en">Current time (seconds). Writing it jumps to that time.</summary>
+    /// <summary xml:lang="es">Tiempo actual (segundos). Al cambiarlo salta a ese instante.</summary>
+    /// <summary xml:lang="zh">当前时刻（秒）。改写后跳到该时刻。</summary>
+    /// <summary xml:lang="ko">현재 시각(초). 바꾸면 그 시각으로 건너뜁니다.</summary>
     public LogicalScalar Time=LogicalScalar.Zero;
     /// <summary>1 が元の速さ。負なら逆に流す。</summary>
+    /// <name ja="再生速度" en="Play rate" es="Velocidad de reproducción" zh="播放速率" ko="재생 속도"/>
+    /// <summary xml:lang="en">1 is the original speed. Negative plays backwards.</summary>
+    /// <summary xml:lang="es">1 es la velocidad original. Un valor negativo va hacia atrás.</summary>
+    /// <summary xml:lang="zh">1 为原速。负数则倒放。</summary>
+    /// <summary xml:lang="ko">1이 원래 속도. 음수면 거꾸로 재생합니다.</summary>
     public LogicalScalar Speed=LogicalScalar.One;
 }
 /// <summary><see cref="Sequence"/> の時間割から選べるようにする名前。<see cref="SequenceRole"/> で相手を決めていない役では、同じ名前の物がいっしょに動く。</summary>
+/// <name ja="シーケンスの対象" en="Sequence target" es="Objetivo de secuencia" zh="序列目标" ko="시퀀스 대상"/>
 [SceneComponentOrder(SceneComponentCategory.Gameplay,42)]
 public struct SequenceTarget(){
+    /// <name ja="名前" en="Name" es="Nombre" zh="名称" ko="이름"/>
     public string Name="";
 }
 public struct SequenceRuntime:IRuntimeComponent<Sequence>{

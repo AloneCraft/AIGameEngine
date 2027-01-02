@@ -117,27 +117,35 @@ public sealed class MouseAttribute:Attribute{
 public sealed class PointerAttribute:Attribute{
 }
 /// <summary>2軸の状態値。Xは右、Yは前(スティックを倒した向き)。長さは1を超えうる(キーの斜めなど)ので、使う側が丸める。</summary>
+/// <name ja="スティック" en="Stick" es="Stick" zh="摇杆" ko="스틱"/>
 public readonly struct Stick(float X,float Y){
+    /// <name ja="X" en="X" es="X" zh="X" ko="X"/>
     public readonly float X=X;
+    /// <name ja="Y" en="Y" es="Y" zh="Y" ko="Y"/>
     public readonly float Y=Y;
 }
 /// <summary>
 /// このフレームに視点を回す量(turns)。Xは右へ、Yは上へ。マウスは移動量、スティックは倒した量にフレーム時間を掛けた値で、
 /// 単位の違いはここで吸収されるので、使う側はそのまま視点に足せばよい。
 /// </summary>
+/// <name ja="視点操作" en="Look" es="Mirar" zh="视角" ko="시점"/>
 public readonly struct Look(float X,float Y){
     /// <summary>マウス1カウントあたりの回転量(turns)。UEの既定値(感度0.07、入力スケール2.5)から推定した0.175度。</summary>
     public const float MouseTurnsPerCount=0.175f/360f;
     /// <summary>スティックを全部倒したときの回転速度(turns/秒)。UEの毎フレーム2.5度(60Hz)の時間基準で150度/秒。</summary>
     public const float StickTurnsPerSecond=150f/360f;
+    /// <name ja="横の回転量" en="Yaw amount" es="Giro horizontal" zh="水平转动量" ko="좌우 회전량"/>
     public readonly float X=X;
+    /// <name ja="縦の回転量" en="Pitch amount" es="Giro vertical" zh="垂直转动量" ko="상하 회전량"/>
     public readonly float Y=Y;
 }
 /// <summary>
 /// 1軸のアナログ値(-1から1)。キーは押している間±1、トリガーは0から1、スティックの片方の軸は-1から1。
 /// 複数の割り当ては足し合わせてから-1から1に丸める(WとUpを同時に押しても2にならない)。
 /// </summary>
+/// <name ja="軸入力" en="Axis" es="Eje" zh="轴" ko="축"/>
 public readonly struct Axis(float Value){
+    /// <name ja="値" en="Value" es="Valor" zh="值" ko="값"/>
     public readonly float Value=Value;
     /// <summary>割り当ての合計から作る。-1から1に丸め、NaNと無限大は0にする(壊れた入力で車やカメラが飛ばないように)。</summary>
     public static Axis FromSum(float Sum)=>new(float.IsFinite(Sum)?Math.Clamp(Sum,-1f,1f):0f);
@@ -150,10 +158,15 @@ public readonly struct Axis(float Value){
 /// 離したフレームはそれまで押していた時間(UEのElapsedSecondsに当たる。短押しと長押しの判定に使う)、それ以外は0。
 /// 時間は各フレームの経過時間(0.1秒で頭打ち)の足し算なので、実時間の秒と同じ単位で、自動実行でも決定的。
 /// </summary>
+/// <name ja="ボタン" en="Button" es="Botón" zh="按钮" ko="버튼"/>
 public readonly struct Button(bool Held,bool Pressed,bool Released,float HeldSeconds=0f){
+    /// <name ja="押している" en="Held" es="Mantenido" zh="按住" ko="누르고 있음"/>
     public readonly bool Held=Held;
+    /// <name ja="押した" en="Pressed" es="Pulsado" zh="按下" ko="눌림"/>
     public readonly bool Pressed=Pressed;
+    /// <name ja="離した" en="Released" es="Soltado" zh="松开" ko="뗌"/>
     public readonly bool Released=Released;
+    /// <name ja="押していた秒数" en="Held seconds" es="Segundos mantenido" zh="按住秒数" ko="누른 시간(초)"/>
     public readonly float HeldSeconds=HeldSeconds;
     /// <summary>
     /// 離したフレームで、押していた時間が<paramref name="Seconds"/>より短いとき true(短押し)。ちょうど同じ長さは false(長押し側。UEの<c>ElapsedSeconds &lt; PressedThreshold</c>と同じ厳密な比較)。
@@ -165,8 +178,12 @@ public readonly struct Button(bool Held,bool Pressed,bool Released,float HeldSec
 /// 画面上のポインターの位置。<see cref="X"/>と<see cref="Y"/>はクライアント領域の左上を0、右下を1とした割合。
 /// <see cref="Inside"/>はカーソルが領域の中にあるとき true。3Dの位置(ピック)は<c>Picking</c>サービスが求める。
 /// </summary>
+/// <name ja="ポインター" en="Pointer" es="Puntero" zh="指针" ko="포인터"/>
 public readonly struct Pointer(float X,float Y,bool Inside){
+    /// <name ja="X" en="X" es="X" zh="X" ko="X"/>
     public readonly float X=X;
+    /// <name ja="Y" en="Y" es="Y" zh="Y" ko="Y"/>
     public readonly float Y=Y;
+    /// <name ja="領域内" en="Inside" es="Dentro" zh="在区域内" ko="영역 안"/>
     public readonly bool Inside=Inside;
 }

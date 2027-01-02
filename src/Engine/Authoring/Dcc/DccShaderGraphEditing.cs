@@ -1,3 +1,4 @@
+using AIGameEngine.Contracts;
 using static AIGameEngine.Contracts.UiText;
 
 namespace AIGameEngine.Authoring.Dcc;
@@ -25,6 +26,28 @@ public sealed partial class DccShaderGraphRecipe{
         DccShaderNodeKind.Lerp=>"混ぜる",
         _=>"出力"
     };
+
+    /// <summary>画面に出すノードの種類の名前。</summary>
+    public static string NameOf(DccShaderNodeKind Kind){
+        if(UiText.ApiNames){return Kind.ToString();}
+        switch(Kind){
+            case DccShaderNodeKind.ColorConstant:return T("色","Color","Color","颜色","색");
+            case DccShaderNodeKind.Fresnel:return T("縁の光","Rim light","Luz de borde","边缘光","가장자리 빛");
+            case DccShaderNodeKind.SimplexNoise:return T("ノイズ","Noise","Ruido","噪声","노이즈");
+            case DccShaderNodeKind.TimeScroll:return T("流れる位置","Scrolling UV","UV en movimiento","流动坐标","흐르는 좌표");
+            case DccShaderNodeKind.GradientRamp:return T("2 色の間","Two-color ramp","Rampa de dos colores","双色渐变","두 색 사이");
+            case DccShaderNodeKind.Multiply:return T("掛ける","Multiply","Multiplicar","相乘","곱하기");
+            case DccShaderNodeKind.Add:return T("足す","Add","Sumar","相加","더하기");
+            case DccShaderNodeKind.Lerp:return T("混ぜる","Mix","Mezclar","混合","섞기");
+            default:return T("出力","Output","Salida","输出","출력");
+        }
+    }
+
+    /// <summary>画面に出すノードの名前。初めの名前のままなら今の言語にし、付け直した名前はそのまま出す。</summary>
+    public static string DisplayTitle(DccShaderNode Node){
+        var Default=Node.Title==TitleOf(Node.Kind)||Node.Kind==DccShaderNodeKind.MasterOutput&&Node.Title=="マスター出力";
+        return Default?NameOf(Node.Kind):Node.Title;
+    }
 
     /// <summary>まだどこにもつながないノードを足す。</summary>
     public DccShaderNode AddNode(DccShaderNodeKind Kind){

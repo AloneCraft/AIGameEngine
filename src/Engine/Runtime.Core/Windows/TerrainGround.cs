@@ -11,32 +11,74 @@ namespace AIGameEngine.Runtime.Windows;
 /// 地形を盛る・ならす・塗る丸い筆。<see cref="Terrain"/> の直接の子に置く。場所を動かすと、地形の形・色・当たりも変わる。
 /// 色は、地形の <see cref="Terrain.VirtualTexture"/> が true のときだけ見える。
 /// </summary>
+/// <name ja="地形ブラシ" en="Landscape brush" es="Pincel de paisaje" zh="地形笔刷" ko="랜드스케이프 브러시"/>
 [SceneComponentOrder(SceneComponentCategory.Rendering,16)]
 public struct TerrainBrush(){
     /// <summary>筆の半径（m）。</summary>
+    /// <summary xml:lang="en">Brush radius (m).</summary>
+    /// <summary xml:lang="es">Radio del pincel (m).</summary>
+    /// <summary xml:lang="zh">笔刷半径（米）。</summary>
+    /// <summary xml:lang="ko">브러시 반지름(m).</summary>
+    /// <name ja="半径（m）" en="Radius (m)" es="Radio (m)" zh="半径（米）" ko="반지름(m)"/>
     public float Radius=8f;
     /// <summary>縁をぼかす割合（0～1）。</summary>
+    /// <summary xml:lang="en">Fraction of the edge that is feathered (0 to 1).</summary>
+    /// <summary xml:lang="es">Proporción del borde que se difumina (0 a 1).</summary>
+    /// <summary xml:lang="zh">边缘柔化的比例（0～1）。</summary>
+    /// <summary xml:lang="ko">가장자리를 흐리게 하는 비율(0～1).</summary>
+    /// <name ja="減衰" en="Falloff" es="Atenuación" zh="衰减" ko="감쇠"/>
     public float Falloff=0.6f;
     /// <summary>盛る高さ（m）。負なら掘る。</summary>
+    /// <summary xml:lang="en">Height to raise (m). Negative digs.</summary>
+    /// <summary xml:lang="es">Altura que se eleva (m). Si es negativa, excava.</summary>
+    /// <summary xml:lang="zh">抬升高度（米）。负值则挖掘。</summary>
+    /// <summary xml:lang="ko">쌓는 높이(m). 음수면 판다.</summary>
+    /// <name ja="盛り上げ高さ（m）" en="Raise height (m)" es="Altura de elevación (m)" zh="抬升高度（米）" ko="올림 높이(m)"/>
     public float Raise=0f;
     /// <summary>true なら、盛る代わりに、この Entity の高さへならす。</summary>
+    /// <summary xml:lang="en">If true, flattens to the height of this Entity instead of raising.</summary>
+    /// <summary xml:lang="es">Si es true, en lugar de elevar, nivela a la altura de esta Entity.</summary>
+    /// <summary xml:lang="zh">为 true 时不抬升，而是平整到此 Entity 的高度。</summary>
+    /// <summary xml:lang="ko">true이면 쌓는 대신 이 Entity의 높이로 평탄하게 한다.</summary>
+    /// <name ja="平坦化" en="Flatten" es="Aplanar" zh="平整" ko="평탄화"/>
     public bool Flatten=false;
     /// <summary>塗る濃さ（0～1）。</summary>
+    /// <summary xml:lang="en">Paint strength (0 to 1).</summary>
+    /// <summary xml:lang="es">Intensidad de la pintura (0 a 1).</summary>
+    /// <summary xml:lang="zh">绘制的浓度（0～1）。</summary>
+    /// <summary xml:lang="ko">칠하는 진하기(0～1).</summary>
+    /// <name ja="塗りの濃さ" en="Paint strength" es="Intensidad de pintura" zh="绘制强度" ko="페인트 강도"/>
     public float Paint=0f;
+    /// <name ja="色 R" en="Color R" es="Color R" zh="颜色 R" ko="색 R"/>
     public float ColorR=0.2f;
+    /// <name ja="色 G" en="Color G" es="Color G" zh="颜色 G" ko="색 G"/>
     public float ColorG=0.35f;
+    /// <name ja="色 B" en="Color B" es="Color B" zh="颜色 B" ko="색 B"/>
     public float ColorB=0.12f;
     /// <summary>重ねる順番。小さい順に効く。</summary>
+    /// <summary xml:lang="en">Layering order. Applied from smallest.</summary>
+    /// <summary xml:lang="es">Orden de superposición. Se aplican de menor a mayor.</summary>
+    /// <summary xml:lang="zh">叠加顺序。从小到大依次生效。</summary>
+    /// <summary xml:lang="ko">겹치는 순서. 작은 것부터 적용된다.</summary>
+    /// <name ja="重ね順" en="Order" es="Orden" zh="叠加顺序" ko="적용 순서"/>
     public int Order=0;
 }
 /// <summary>
 /// 地形を、剛体と歩くキャラクターがぶつかる物にする。<see cref="Terrain"/> と同じ Entity に付ける。動く物の近くのマスだけを、いちばん細かい段の形で作る。
 /// </summary>
+/// <name ja="地形コリジョン" en="Landscape collision" es="Colisión de paisaje" zh="地形碰撞" ko="랜드스케이프 콜리전"/>
 [SceneComponentOrder(SceneComponentCategory.Spatial,23)]
 public struct TerrainCollider(){
     /// <summary>動く物からこの距離（m）までの地面を用意する。</summary>
+    /// <summary xml:lang="en">Prepares ground up to this distance (m) from moving objects.</summary>
+    /// <summary xml:lang="es">Prepara el suelo hasta esta distancia (m) de los objetos en movimiento.</summary>
+    /// <summary xml:lang="zh">为运动物体周围此距离（米）内的地面做准备。</summary>
+    /// <summary xml:lang="ko">움직이는 물체에서 이 거리(m)까지의 지면을 준비한다.</summary>
+    /// <name ja="当たりの範囲（m）" en="Collision distance (m)" es="Distancia de colisión (m)" zh="碰撞范围（米）" ko="충돌 거리(m)"/>
     public float Distance=24f;
+    /// <name ja="物理レイヤー" en="Physics layer" es="Capa física" zh="物理层" ko="물리 레이어"/>
     public PhysicsLayer Layer=default;
+    /// <name ja="物理マテリアル" en="Physics material" es="Material físico" zh="物理材质" ko="피지컬 머티리얼"/>
     public PhysicsMaterial Material=new();
 }
 /// <summary><see cref="TerrainCollider"/> の実行時の状態。</summary>
