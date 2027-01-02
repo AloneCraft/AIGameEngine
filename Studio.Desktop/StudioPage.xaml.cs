@@ -6,6 +6,7 @@ using AIGameEngine.Editor;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Media.Animation;
+using static AIGameEngine.Contracts.UiText;
 
 namespace AIGameEngine.Studio;
 
@@ -39,6 +40,7 @@ public sealed partial class StudioPage:Page{
         this.InitializeDcc();
         this.InitializeContent();
         this.InitializeHome();
+        this.InitializeLanguage();
         this.ShowDocks();
         //開けないゲームを自動で選ぶと、何も操作していないのにエラーが出るので、前に開いたゲームか、開ける最初のゲームを選ぶ。
         if(InitialGame is null){
@@ -86,7 +88,7 @@ public sealed partial class StudioPage:Page{
         //地図は別の画面で保存する。地図が未保存の間は「すべて保存済み」と出さない。
         var Map=this.MapEditor is {HasUnsaved:true};
         Ui.SetIcon(this.SavedStatus,Unsaved||Map?"save":"check");
-        Ui.SetLabel(this.SavedStatus,Unsaved?"未保存":Map?"地図が未保存":"すべて保存済み");
+        Ui.SetLabel(this.SavedStatus,Unsaved?T("未保存","Unsaved","Sin guardar","未保存","저장 안 됨"):Map?T("地図が未保存","Map unsaved","Mapa sin guardar","地图未保存","지도 저장 안 됨"):T("すべて保存済み","All saved","Todo guardado","已全部保存","모두 저장됨"));
     }
 
     public void Stop(){

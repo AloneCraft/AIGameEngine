@@ -1,0 +1,48 @@
+{
+  "feature": "studio.language",
+  "purpose": "Studio の作者が、画面の表示言語を日本語・英語・スペイン語・中国語（簡体字）・韓国語から選べる。次に起動しても同じ言語で出る",
+  "outOfScope": [
+    "ゲーム画面の UI の翻訳（ui.localization の仕事）",
+    "この段では、上の帯・メニュー・窓のタブ名より内側の画面の翻訳"
+  ],
+  "invariants": [
+    "API の名前（型名、値の名前、コードで使う名前）は翻訳しない",
+    "保存するファイルの中身は、表示言語で変わらない",
+    "画面の余白と行の高さを広げない"
+  ],
+  "oracle": [
+    "5 言語それぞれで、指定した訳と言語名がそのまま返ること",
+    "言語を選んだ後の Studio の画面写真と、起動し直した後の画面写真"
+  ],
+  "needsAuthor": [],
+  "documents": [
+    "Document/エディタ/画面設計/lv2.md"
+  ],
+  "sources": [
+    "src/CodeAnalysis/Contracts/UiText.cs"
+  ],
+  "frozen": [
+    "tests/Engine.Tests/Authoring/UiTextSpec.cs"
+  ],
+  "checks": [
+    {
+      "id": "build",
+      "stage": 1,
+      "purpose": "試験のビルドが通る",
+      "run": ["dotnet","build","tests/Engine.Tests/Engine.Tests.csproj","--nologo","-m:4","-nodeReuse:false"],
+      "timeoutSeconds": 900,
+      "minTests": 0,
+      "startsFailing": false
+    },
+    {
+      "id": "text",
+      "stage": 2,
+      "purpose": "選んだ言語の訳と言語名が返る",
+      "run": ["dotnet","test","tests/Engine.Tests/Engine.Tests.csproj","--no-build","--nologo","--filter","FullyQualifiedName~UiTextSpec","--logger","trx;LogFileName={trx}"],
+      "timeoutSeconds": 300,
+      "minTests": 5,
+      "needs": ["build"],
+      "startsFailing": true
+    }
+  ]
+}

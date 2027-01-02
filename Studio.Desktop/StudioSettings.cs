@@ -9,7 +9,7 @@ namespace AIGameEngine.Studio;
 internal static class StudioSettings{
     private const string TextPercentKey="textPercent",MotionKey="motion",GameViewKey="gameView",EffectsKey="viewEffects",
         DocksKey="docks",PresetKey="dockPreset",MyPresetsKey="dockPresets",HomeKey="startAtHome",GameKey="lastGame",SpeedKey="cameraSpeed",TileKey="contentTile",FavoritesKey="contentFavorites",CollectionsKey="contentCollections",
-        AiServiceKey="aiService",AiChoicesKey="aiConnections";
+        AiServiceKey="aiService",AiChoicesKey="aiConnections",LanguageKey="language";
     /// <summary>試験では <c>AIGE_STUDIO_SETTINGS</c> で保存先を分ける。</summary>
     private static string FileName=>Environment.GetEnvironmentVariable("AIGE_STUDIO_SETTINGS") is {Length:>0} Named?Named:
         Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"AIGameEngine","studio-settings.json");
@@ -102,6 +102,11 @@ internal static class StudioSettings{
         All[Chosen.Service.Id]=new JsonObject{["model"]=Chosen.Model,["effort"]=Chosen.Effort,["address"]=Chosen.Address};
         Save(AiChoicesKey,All);
         Save(AiServiceKey,Chosen.Service.Id);
+    }
+    /// <summary>画面の表示言語。</summary>
+    internal static UiLanguage Language{
+        get=>UiText.Parse(Text(Read()[LanguageKey]));
+        set=>Save(LanguageKey,UiText.Code(value));
     }
     private static string? Text(JsonNode? Item)=>Item is JsonValue Value&&Value.TryGetValue<string>(out var Found)?Found:null;
     /// <summary>コンテンツブラウザのお気に入り。ゲームごとに持つ。</summary>

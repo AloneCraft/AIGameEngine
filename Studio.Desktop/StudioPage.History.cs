@@ -2,6 +2,7 @@ using AIGameEngine.Authoring;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Automation;
 using Microsoft.UI.Xaml.Controls;
+using static AIGameEngine.Contracts.UiText;
 
 namespace AIGameEngine.Studio;
 
@@ -37,7 +38,7 @@ public sealed partial class StudioPage{
         this.UndoMenuItem.IsEnabled=History?.CanUndo==true;
         this.RedoMenuItem.IsEnabled=History?.CanRedo==true;
         var RedoCount=History!=null?Math.Max(0,History.Entries.Count-1-History.Cursor):0;
-        Ui.SetLabel(this.HistoryButton,UndoCount>0?$"履歴 ({UndoCount})":"履歴");
+        Ui.SetLabel(this.HistoryButton,UndoCount>0?T($"履歴 ({UndoCount})",$"History ({UndoCount})",$"Historial ({UndoCount})",$"历史 ({UndoCount})",$"기록 ({UndoCount})"):T("履歴","History","Historial","历史","기록"));
         var Tip=UndoCount>0||RedoCount>0
             ?$"変更履歴（戻す: {UndoCount} / やり直す: {RedoCount}） · Ctrl+Z / Ctrl+Y"
             :"変更履歴（Ctrl+Z / Ctrl+Y）";

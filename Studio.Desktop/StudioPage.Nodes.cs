@@ -2,6 +2,7 @@ using AIGameEngine.Authoring;
 using Microsoft.UI.Xaml.Automation;
 using Microsoft.UI.Xaml.Input;
 using Windows.System;
+using static AIGameEngine.Contracts.UiText;
 
 namespace AIGameEngine.Studio;
 
@@ -132,9 +133,9 @@ public sealed partial class StudioPage{
         this.ShowNodeCount();
     }
     private void ShowNodeCount(){
-        var Text=this.NodeRows.Count+" アクター";
-        if(this.FindNode(this.ActiveNodeId)!=null){Text+="（1 選択）";}
-        if(this.HiddenIds.Count>0){Text+=$"・{this.HiddenIds.Count} 非表示";}
+        var Text=T($"{this.NodeRows.Count} アクター",$"{this.NodeRows.Count} actors",$"{this.NodeRows.Count} actores",$"{this.NodeRows.Count} 个 Actor",$"액터 {this.NodeRows.Count}개");
+        if(this.FindNode(this.ActiveNodeId)!=null){Text+=T("（1 選択）"," (1 selected)"," (1 seleccionado)","（已选 1）"," (1개 선택)");}
+        if(this.HiddenIds.Count>0){Text+=T($"・{this.HiddenIds.Count} 非表示",$" · {this.HiddenIds.Count} hidden",$" · {this.HiddenIds.Count} ocultos",$"・{this.HiddenIds.Count} 个隐藏",$" · {this.HiddenIds.Count}개 숨김");}
         this.NodeCount.Text=Text;
     }
 

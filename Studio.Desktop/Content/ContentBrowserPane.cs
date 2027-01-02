@@ -5,6 +5,7 @@ using Microsoft.UI.Xaml.Input;
 using Windows.ApplicationModel.DataTransfer;
 using Windows.System;
 using Windows.UI.Core;
+using static AIGameEngine.Contracts.UiText;
 
 namespace AIGameEngine.Studio;
 
@@ -120,20 +121,20 @@ public sealed partial class ContentBrowserPane:Grid{
     internal void Rebuild(){
         this.Tools.Children.Clear();
         this.Tools.ColumnDefinitions.Clear();
-        var Add=Ui.Button("plus","追加");
+        var Add=Ui.Button("plus",T("追加","Add","Añadir","添加","추가"));
         Add.Click+=(_,_)=>this.AddWanted(Add);
-        this.Back=Ui.IconButton("back","戻る",()=>this.Step(this.Trail.Back));
-        this.Forward=Ui.IconButton("forward","進む",()=>this.Step(this.Trail.Forward));
+        this.Back=Ui.IconButton("back",T("戻る","Back","Atrás","后退","뒤로"),()=>this.Step(this.Trail.Back));
+        this.Forward=Ui.IconButton("forward",T("進む","Forward","Adelante","前进","앞으로"),()=>this.Step(this.Trail.Forward));
         this.Lock=new ToggleButton{IsChecked=this.Locked};
         Ui.SetIcon(this.Lock,"lock");
-        AutomationProperties.SetName(this.Lock,"場所を固定");
-        ToolTipService.SetToolTip(this.Lock,"ファイルを開いても、ここで見ているフォルダーを変えない");
+        AutomationProperties.SetName(this.Lock,T("場所を固定","Lock location","Fijar ubicación","锁定位置","위치 고정"));
+        ToolTipService.SetToolTip(this.Lock,T("ファイルを開いても、ここで見ているフォルダーを変えない","Keep this folder even when a file is opened","Mantener esta carpeta aunque se abra un archivo","打开文件时不改变这里显示的文件夹","파일을 열어도 여기 폴더를 바꾸지 않음"));
         this.Lock.Click+=(_,_)=>this.Locked=this.Lock.IsChecked==true;
-        var Gear=Ui.IconButton("gear","コンテンツブラウザの設定");
+        var Gear=Ui.IconButton("gear",T("コンテンツブラウザの設定","Content browser settings","Ajustes del explorador de contenido","内容浏览器设置","콘텐츠 브라우저 설정"));
         Gear.Click+=(_,_)=>this.ShowOptions(Gear);
         Put(Add);
-        Put(Ui.Button("import","インポート",()=>this.ImportWanted()));
-        Put(Ui.Button("save","すべて保存",()=>this.SaveWanted()));
+        Put(Ui.Button("import",T("インポート","Import","Importar","导入","가져오기"),()=>this.ImportWanted()));
+        Put(Ui.Button("save",T("すべて保存","Save all","Guardar todo","全部保存","모두 저장"),()=>this.SaveWanted()));
         Put(new Border{Style=Ui.Style("UiBarDivider")});
         Put(this.Back);
         Put(this.Forward);
@@ -148,7 +149,7 @@ public sealed partial class ContentBrowserPane:Grid{
         this.Main.RowDefinitions.Add(new());
         this.Main.RowDefinitions.Add(new(){Height=GridLength.Auto});
         var Bar=new Grid{ColumnSpacing=2,Padding=new(4,0,4,4)};
-        this.Filter=Ui.Button("filter","フィルター");
+        this.Filter=Ui.Button("filter",T("フィルター","Filter","Filtro","筛选","필터"));
         this.Filter.Click+=(_,_)=>this.ShowFilters();
         this.Search=new TextBox{Text=this.Query};
         this.Search.TextChanged+=(_,_)=>{
@@ -156,7 +157,7 @@ public sealed partial class ContentBrowserPane:Grid{
             this.Query=this.Search.Text;
             this.ShowItems();
         };
-        var Order=Ui.IconButton("sort","並べ替え");
+        var Order=Ui.IconButton("sort",T("並べ替え","Sort","Ordenar","排序","정렬"));
         Order.Click+=(_,_)=>this.ShowOrder(Order);
         Bar.ColumnDefinitions.Add(new(){Width=GridLength.Auto});
         Bar.ColumnDefinitions.Add(new());
@@ -222,12 +223,12 @@ public sealed partial class ContentBrowserPane:Grid{
             foreach(var Step in this.Library.Crumbs(this.Library.Nearest(this.Trail.Current))){
                 if(this.Crumbs.Children.Count>0){this.Crumbs.Children.Add(new UiIcon("right"){Foreground=Ui.Brush("UiSub")});}
                 var Label=new Button{Content=Step.Name,Style=Ui.Style("UiQuiet")};
-                AutomationProperties.SetName(Label,Step.Name+" へ移動");
+                AutomationProperties.SetName(Label,T($"{Step.Name} へ移動",$"Go to {Step.Name}",$"Ir a {Step.Name}",$"前往 {Step.Name}",$"{Step.Name}(으)로 이동"));
                 Label.Click+=(_,_)=>this.Go(Step.Path);
                 this.Crumbs.Children.Add(Label);
             }
         }
-        var Hint="検索 "+this.PlaceName;
+        var Hint=T($"検索 {this.PlaceName}",$"Search {this.PlaceName}",$"Buscar en {this.PlaceName}",$"搜索 {this.PlaceName}",$"{this.PlaceName} 검색");
         this.Search.PlaceholderText=Hint;
         AutomationProperties.SetName(this.Search,Hint);
     }
@@ -244,19 +245,19 @@ public sealed partial class ContentBrowserPane:Grid{
             Panel.Children.Add(Item);
         }
         Panel.Children.Add(Ui.Divider());
-        Panel.Children.Add(Ui.Button("close","絞り込みをやめる",()=>{
+        Panel.Children.Add(Ui.Button("close",T("絞り込みをやめる","Clear filters","Quitar filtros","清除筛选","필터 해제"),()=>{
             this.Types.Clear();
             foreach(var Item in Panel.Children.OfType<CheckBox>()){Item.IsChecked=false;}
             this.ShowItems();
         }));
         Ui.Flyout(new ScrollViewer{Content=Panel,MaxHeight=UiScale.Size(460)}).ShowAt(this.Filter);
     }
-    private void ShowOrder(FrameworkElement Anchor)=>this.ShowChoices(Anchor,[("名前",!this.ByType,()=>this.ByType=false),("種類",this.ByType,()=>this.ByType=true)],this.ShowItems);
+    private void ShowOrder(FrameworkElement Anchor)=>this.ShowChoices(Anchor,[(T("名前","Name","Nombre","名称","이름"),!this.ByType,()=>this.ByType=false),(T("種類","Type","Tipo","类型","종류"),this.ByType,()=>this.ByType=true)],this.ShowItems);
     private void ShowOptions(FrameworkElement Anchor){
         var Size=this.TileSize;
         this.ShowChoices(Anchor,[
-            ("小さいタイル",Size==0,()=>this.Resize(0)),("中くらいのタイル",Size==1,()=>this.Resize(1)),("大きいタイル",Size==2,()=>this.Resize(2)),
-            ("フォルダーのタイルを出す",!this.HideFolders,()=>this.HideFolders^=true),("左の列を出す",!this.HideSide,()=>this.HideSide^=true),
+            (T("小さいタイル","Small tiles","Mosaicos pequeños","小图标","작은 타일"),Size==0,()=>this.Resize(0)),(T("中くらいのタイル","Medium tiles","Mosaicos medianos","中图标","중간 타일"),Size==1,()=>this.Resize(1)),(T("大きいタイル","Large tiles","Mosaicos grandes","大图标","큰 타일"),Size==2,()=>this.Resize(2)),
+            (T("フォルダーのタイルを出す","Show folder tiles","Mostrar carpetas como mosaicos","显示文件夹图标","폴더 타일 표시"),!this.HideFolders,()=>this.HideFolders^=true),(T("左の列を出す","Show left column","Mostrar columna izquierda","显示左栏","왼쪽 열 표시"),!this.HideSide,()=>this.HideSide^=true),
         ],()=>{
             this.ShowSide();
             this.ShowItems();

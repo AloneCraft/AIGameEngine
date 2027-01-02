@@ -1,0 +1,18 @@
+{
+  "mode": "new",
+  "files": {
+    "features/studio.language/feature.json": "590a29e0d3d61bdfa927d5dd0d0d8dd7aeeb1043568c713ca0f21892bbd3efe4",
+    "tests/Engine.Tests/Authoring/UiTextSpec.cs": "6dda0afc9e011476b463d318d5c2b2a63c64771bcb496268e31a3a8ee9ed55e0"
+  },
+  "history": [
+    {
+      "utc": "2027-01-02T08:02:46Z",
+      "mode": "new",
+      "reason": "最初の固定",
+      "changedFiles": [
+        "features/studio.language/feature.json",
+        "tests/Engine.Tests/Authoring/UiTextSpec.cs"
+      ]
+    }
+  ]
+}
