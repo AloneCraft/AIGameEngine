@@ -108,6 +108,7 @@ internal sealed partial class DccRigPane:UserControl{
         this.PreviewHost.PointerMoved+=this.OnDragged;
         this.PreviewHost.PointerReleased+=(_,_)=>this.DragFrom=null;
         this.PreviewHost.PointerCaptureLost+=(_,_)=>this.DragFrom=null;
+        OwnWheel.Mark(this.PreviewHost);
         this.PreviewHost.PointerWheelChanged+=(_,Args)=>{
             this.Zoom=Math.Clamp(this.Zoom*(Args.GetCurrentPoint(this.PreviewHost).Properties.MouseWheelDelta>0?0.88f:1.14f),0.2f,2.5f);
             this.Dirty=true;

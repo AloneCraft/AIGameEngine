@@ -181,14 +181,18 @@
                         <ScrollViewer Grid.Row="2" Background="{StaticResource UiPanel}" Padding="1" VerticalScrollBarVisibility="Auto">
                             <StackPanel Spacing="2">
                                 <!-- ルーラー・カメラカット帯・キーフレーム視覚タイムライン -->
-                                <Border x:Name="TimelineVisualHost" Background="{StaticResource UiVoid}" BorderBrush="{StaticResource UiHover}" BorderThickness="1" MinHeight="180"/>
-                                <StackPanel x:Name="TimelineTracks" Spacing="2"/>
+                                <Grid>
+                                    <Border x:Name="TimelineVisualHost" Background="{StaticResource UiVoid}" BorderBrush="{StaticResource UiHover}" BorderThickness="1"/>
+                                    <!-- 絵の行と同じ高さの、役と項目の行 -->
+                                    <StackPanel x:Name="TimelineTracks" HorizontalAlignment="Left" VerticalAlignment="Top"/>
+                                    <TextBlock x:Name="TimelineEmptyHint" Foreground="{StaticResource UiSub}" TextWrapping="Wrap" HorizontalAlignment="Center" VerticalAlignment="Center" IsHitTestVisible="False" Text="{ui:Tr Ja='アウトライナーから、動かす物をここへ落としてください。',En='Drop the object to animate here from the Outliner.',Es='Suelta aquí desde el esquema el objeto que quieras animar.',Zh='请从大纲把要移动的对象拖到这里。',Ko='움직일 오브젝트를 아웃라이너에서 여기로 끌어다 놓으세요.'}"/>
+                                </Grid>
                             </StackPanel>
                         </ScrollViewer>
                         <!-- 選んだキー、カット、合図、音の編集（選んだときだけ出す） -->
                         <ScrollViewer x:Name="TimelineSelectionHost" Grid.Row="3" Visibility="Collapsed" Background="{StaticResource UiCell}" Padding="1" HorizontalScrollMode="Auto" HorizontalScrollBarVisibility="Hidden" VerticalScrollBarVisibility="Disabled"/>
                         <Border Grid.Row="4" Background="{StaticResource UiPanel}" Padding="1">
-                            <TextBlock x:Name="TimelineSummary" Foreground="{StaticResource UiSub}" TextWrapping="Wrap" Text="{ui:Tr Ja='目盛りを押すと時刻が動きます。キー、カット、合図、音は、押すと下で直せます。',En='Click the ruler to move in time. Click a key, cut, cue or sound to edit it below.',Es='Haz clic en la regla para moverte en el tiempo. Haz clic en una clave, corte, señal o sonido para editarlo abajo.',Zh='单击刻度移动时间。单击关键帧、镜头、事件或声音可在下方修改。',Ko='눈금을 눌러 시각을 이동합니다. 키·컷·신호·소리를 누르면 아래에서 고칠 수 있습니다.'}"/>
+                            <TextBlock x:Name="TimelineSummary" Foreground="{StaticResource UiSub}" TextWrapping="Wrap" Text="{ui:Tr Ja='①アウトライナーから物を落とす　②時刻を選んで、物を動かす　③行の ◇ を押す',En='1. Drop an object from the Outliner　2. Pick a time and move it　3. Press ◇ on its row',Es='1. Suelta un objeto del esquema　2. Elige un instante y muévelo　3. Pulsa ◇ en su fila',Zh='①从大纲拖入对象　②选择时刻并移动对象　③按该行的 ◇',Ko='① 아웃라이너에서 오브젝트 끌어다 놓기　② 시각을 골라 움직이기　③ 행의 ◇ 누르기'}"/>
                         </Border>
                     </Grid>
                     <Grid ui:DockHost.Pane="source" ui:DockHost.Title="{ui:Tr Ja='コード・グラフ',En='Code / Graph',Es='Código / Grafo',Zh='代码/图表',Ko='코드·그래프'}" ui:DockHost.Icon="code" ui:DockHost.Tab="SourceTab" x:Name="SourceDock" RowSpacing="2" Background="{StaticResource UiVoid}">
@@ -291,13 +295,14 @@
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/>
                                 <ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/>
-                                <ColumnDefinition Width="Auto"/>
+                                <ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/>
                             </Grid.ColumnDefinitions>
+                            <Button x:Name="AddSequenceButton" Grid.Column="1" Style="{StaticResource UiCompactIcon}" ui:Ui.Icon="timeline" AutomationProperties.Name="{ui:Tr Ja='演出を追加',En='Add sequence',Es='Añadir secuencia',Zh='添加演出',Ko='연출 추가'}" ToolTipService.ToolTip="{ui:Tr Ja='演出（シーケンサー）をシーンに足し、タイムラインで開く',En='Add a sequence to the scene and open it in the timeline',Es='Añadir una secuencia a la escena y abrirla en la línea de tiempo',Zh='向场景添加演出（定序器）并在时间轴中打开',Ko='씬에 연출(시퀀서)을 추가하고 타임라인에서 열기'}" Click="AddSequence"/>
                             <Button x:Name="AddNodeButton" ui:Ui.Icon="plus" ui:Ui.Label="{ui:Tr Ja='追加',En='Add',Es='Añadir',Zh='添加',Ko='추가'}" ToolTipService.ToolTip="{ui:Tr Ja='選んでいる物の下に、空の物を追加',En='Add an empty object under the selection',Es='Añadir un objeto vacío bajo el seleccionado',Zh='在所选对象下添加空对象',Ko='선택한 오브젝트 아래에 빈 오브젝트 추가'}" Click="AddEmptyNode"/>
-                            <Button x:Name="DuplicateNodeButton" Grid.Column="1" Style="{StaticResource UiCompactIcon}" ui:Ui.Icon="copy" AutomationProperties.Name="{ui:Tr Ja='複製',En='Duplicate',Es='Duplicar',Zh='复制',Ko='복제'}" ToolTipService.ToolTip="{ui:Tr Ja='選択中の物を複製',En='Duplicate selected object',Es='Duplicar el objeto seleccionado',Zh='复制所选对象',Ko='선택한 오브젝트 복제'}" Visibility="Collapsed" Click="DuplicateSelectedNode"/>
-                            <Button x:Name="RemoveNodeButton" Grid.Column="2" Style="{StaticResource UiCompactIcon}" ui:Ui.Icon="trash" AutomationProperties.Name="{ui:Tr Ja='削除',En='Delete',Es='Eliminar',Zh='删除',Ko='삭제'}" ToolTipService.ToolTip="{ui:Tr Ja='選択中の物を削除',En='Delete selected object',Es='Eliminar el objeto seleccionado',Zh='删除所选对象',Ko='선택한 오브젝트 삭제'}" Visibility="Collapsed" Click="RemoveSelectedNode"/>
-                            <Button x:Name="AddComponentButton" Grid.Column="3" Style="{StaticResource UiCompactIcon}" ui:Ui.Icon="sliders" AutomationProperties.Name="{ui:Tr Ja='部品を追加',En='Add component',Es='Añadir componente',Zh='添加组件',Ko='컴포넌트 추가'}" ToolTipService.ToolTip="{ui:Tr Ja='選択中の物に部品を追加',En='Add a component to the selected object',Es='Añadir un componente al objeto seleccionado',Zh='给所选对象添加组件',Ko='선택한 오브젝트에 컴포넌트 추가'}" Visibility="Collapsed" Click="ChooseComponent"/>
-                            <Button x:Name="SceneMoreButton" Grid.Column="4" Style="{StaticResource UiCompactIcon}" ui:Ui.Icon="more" AutomationProperties.Name="{ui:Tr Ja='場面と物の操作',En='Scene and object actions',Es='Acciones de escena y objetos',Zh='场景与对象操作',Ko='씬·오브젝트 작업'}" ToolTipService.ToolTip="{ui:Tr Ja='新しい場面・起動順・素材・部品を外す',En='New scene, boot order, assets, remove component',Es='Nueva escena, orden de arranque, recursos, quitar componente',Zh='新建场景、启动顺序、素材、移除组件',Ko='새 씬·시작 순서·에셋·컴포넌트 제거'}" Click="OpenSceneMoreMenu"/>
+                            <Button x:Name="DuplicateNodeButton" Grid.Column="2" Style="{StaticResource UiCompactIcon}" ui:Ui.Icon="copy" AutomationProperties.Name="{ui:Tr Ja='複製',En='Duplicate',Es='Duplicar',Zh='复制',Ko='복제'}" ToolTipService.ToolTip="{ui:Tr Ja='選択中の物を複製',En='Duplicate selected object',Es='Duplicar el objeto seleccionado',Zh='复制所选对象',Ko='선택한 오브젝트 복제'}" Visibility="Collapsed" Click="DuplicateSelectedNode"/>
+                            <Button x:Name="RemoveNodeButton" Grid.Column="3" Style="{StaticResource UiCompactIcon}" ui:Ui.Icon="trash" AutomationProperties.Name="{ui:Tr Ja='削除',En='Delete',Es='Eliminar',Zh='删除',Ko='삭제'}" ToolTipService.ToolTip="{ui:Tr Ja='選択中の物を削除',En='Delete selected object',Es='Eliminar el objeto seleccionado',Zh='删除所选对象',Ko='선택한 오브젝트 삭제'}" Visibility="Collapsed" Click="RemoveSelectedNode"/>
+                            <Button x:Name="AddComponentButton" Grid.Column="4" Style="{StaticResource UiCompactIcon}" ui:Ui.Icon="sliders" AutomationProperties.Name="{ui:Tr Ja='部品を追加',En='Add component',Es='Añadir componente',Zh='添加组件',Ko='컴포넌트 추가'}" ToolTipService.ToolTip="{ui:Tr Ja='選択中の物に部品を追加',En='Add a component to the selected object',Es='Añadir un componente al objeto seleccionado',Zh='给所选对象添加组件',Ko='선택한 오브젝트에 컴포넌트 추가'}" Visibility="Collapsed" Click="ChooseComponent"/>
+                            <Button x:Name="SceneMoreButton" Grid.Column="5" Style="{StaticResource UiCompactIcon}" ui:Ui.Icon="more" AutomationProperties.Name="{ui:Tr Ja='場面と物の操作',En='Scene and object actions',Es='Acciones de escena y objetos',Zh='场景与对象操作',Ko='씬·오브젝트 작업'}" ToolTipService.ToolTip="{ui:Tr Ja='新しい場面・起動順・素材・部品を外す',En='New scene, boot order, assets, remove component',Es='Nueva escena, orden de arranque, recursos, quitar componente',Zh='新建场景、启动顺序、素材、移除组件',Ko='새 씬·시작 순서·에셋·컴포넌트 제거'}" Click="OpenSceneMoreMenu"/>
                         </Grid>
                     </Grid>
                     <ScrollViewer ui:DockHost.Pane="details" ui:DockHost.Title="{ui:Tr Ja='詳細',En='Details',Es='Detalles',Zh='详情',Ko='디테일'}" ui:DockHost.Icon="sliders" ui:DockHost.Tab="DetailTab" x:Name="ComponentView" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" HorizontalScrollMode="Disabled">
@@ -626,6 +631,7 @@
         <StackPanel x:Name="SceneAddMenu" Spacing="2" Background="{StaticResource UiVoid}" Padding="1" HorizontalAlignment="Left" VerticalAlignment="Top" Visibility="Collapsed">
             <Button Style="{StaticResource UiMenuItem}" ui:Ui.Icon="plus" ui:Ui.Label="{ui:Tr Ja='空の物を追加',En='Add empty object',Es='Añadir objeto vacío',Zh='添加空对象',Ko='빈 오브젝트 추가'}" Click="AddEmptyNode"/>
             <Button x:Name="AddFloorButton" Style="{StaticResource UiMenuItem}" ui:Ui.Icon="floor" ui:Ui.Label="{ui:Tr Ja='床を追加',En='Add floor',Es='Añadir suelo',Zh='添加地面',Ko='바닥 추가'}" Click="AddFloor"/>
+            <Button Style="{StaticResource UiMenuItem}" ui:Ui.Icon="timeline" ui:Ui.Label="{ui:Tr Ja='演出を追加',En='Add sequence',Es='Añadir secuencia',Zh='添加演出',Ko='연출 추가'}" Click="AddSequence"/>
         </StackPanel>
         <!-- シーン階層の「…」メニュー（たまに使う場面・素材・部品削除操作を集約） -->
         <StackPanel x:Name="SceneMoreMenu" Spacing="2" Background="{StaticResource UiVoid}" Padding="1" HorizontalAlignment="Left" VerticalAlignment="Top" Visibility="Collapsed">

@@ -5,7 +5,7 @@
 - 入力が変われば、その入力だけ作り直す。
 - 読めない入力があっても、ほかの入力の結果と、知らせの順序は変わらない。
 
-使い方: python tests/model_content_smoke.py（先に tools/Cge、tools/Cook.Cli、src/Import を Release で組み立てる）
+使い方: python tests/model_content_smoke.py（先に dotnet build tools/SdkTool/SdkTool.csproj で道具を組み立てる）
 """
 import json
 import shutil
@@ -15,9 +15,8 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 MODELS = ROOT / "tests" / "ColliderSyncProbe" / "Assets"
-CGE = ROOT / "tools/Cge/bin/Release/net10.0/Cge.dll"
-COOK = ROOT / "tools/Cook.Cli/bin/Release/net10.0/Cook.Cli.dll"
-IMPORT = ROOT / "src/Import/bin/Release/net10.0/Import.dll"
+CGE = COOK = ROOT / "tools/SdkTool/bin/Debug/net10.0/Cge.dll"
+IMPORT = CGE.with_name("Engine.dll")
 
 
 def compile_models(project: Path) -> tuple[dict, list[str]]:

@@ -45,6 +45,13 @@
   ],
   "checks": [
     {
+      "id": "build-tool",
+      "stage": 1,
+      "purpose": "焼き込みの道具を今のソースから組み立てる。古い道具が残ると、ゲーム側の焼き込みが作り直されない",
+      "run": ["dotnet", "build", "Studio.Desktop/Studio.Desktop.csproj", "--nologo", "-m:4", "-nodeReuse:false"],
+      "timeoutSeconds": 1800
+    },
+    {
       "id": "build-probe",
       "stage": 1,
       "timeoutSeconds": 1800,
@@ -92,6 +99,7 @@
     {
       "id": "shape",
       "needs": [
+        "build-tool",
         "build-probe",
         "build-game"
       ],
@@ -331,6 +339,7 @@
     {
       "id": "float-game",
       "needs": [
+        "build-tool",
         "build-probe",
         "build-game"
       ],
@@ -469,6 +478,7 @@
     {
       "id": "panel",
       "needs": [
+        "build-tool",
         "build-probe",
         "build-look"
       ],
@@ -518,6 +528,7 @@
     {
       "id": "image",
       "needs": [
+        "build-tool",
         "build-probe",
         "build-look"
       ],

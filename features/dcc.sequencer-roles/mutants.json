@@ -1,0 +1,64 @@
+[
+  {
+    "id": "same-mark",
+    "breaks": "同じ名前の物に、同じ目印を付ける",
+    "file": "src/Engine/Authoring/Dcc/DccTimelineRoles.cs",
+    "find": "        if(Marks.Contains(Role)){\n            Role=Free(Role);",
+    "replace": "        if(Marks.Contains(Role)){\n            Note=\"\";",
+    "caughtBy": [
+      "roles",
+      "screen"
+    ]
+  },
+  {
+    "id": "turn-around",
+    "breaks": "回転が、遠い周で回る",
+    "file": "src/Engine/Authoring/Dcc/DccTimelineRoles.cs",
+    "find": "360*Math.Round((Near-Turn[Axis])/360)",
+    "replace": "0*Near",
+    "caughtBy": [
+      "roles"
+    ]
+  },
+  {
+    "id": "one-axis",
+    "breaks": "1 つの軸のキーだけが動く",
+    "file": "src/Engine/Authoring/Dcc/DccTimelineRoles.cs",
+    "find": "if(Split(Tracks[Track].TargetPath) is not {} Place){return [(Track,Key)];}",
+    "replace": "if(Split(Tracks[Track].TargetPath) is not {} Place||Key>=0){return [(Track,Key)];}",
+    "caughtBy": [
+      "roles",
+      "screen"
+    ]
+  },
+  {
+    "id": "lost-roles",
+    "breaks": "キーのない役が、保存で消える",
+    "file": "src/Engine/Authoring/Dcc/DccTimelineDocument.cs",
+    "find": "            return this.Roles;",
+    "replace": "            return null;",
+    "caughtBy": [
+      "roles"
+    ]
+  },
+  {
+    "id": "draft-into-scene",
+    "breaks": "動かした値が、シーンの初期値に混ざる",
+    "file": "Studio.Desktop/StudioPage.Dcc.Timeline.Draft.cs",
+    "find": "||!DccTimelineRoles.HasKeys(this.Timeline,Role,Member)",
+    "replace": "||DccTimelineRoles.HasKeys(this.Timeline,Role,Member)",
+    "caughtBy": [
+      "screen"
+    ]
+  },
+  {
+    "id": "no-drop",
+    "breaks": "落としても受け取らない",
+    "file": "Studio.Desktop/StudioPage.Dcc.Timeline.Roles.cs",
+    "find": "        Args.AcceptedOperation=DataPackageOperation.Link;",
+    "replace": "        Args.AcceptedOperation=DataPackageOperation.None;",
+    "caughtBy": [
+      "screen"
+    ]
+  }
+]

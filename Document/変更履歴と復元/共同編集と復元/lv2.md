@@ -29,7 +29,7 @@
 
 ## 現行の編集経路
 
-- Windows 版は [AI の応答待ちにページを無効化](../../../Studio.Desktop/StudioPage.xaml.cs#L234)する。採用対象のファイルの版が変わっていれば[一括保存を中止](../../../Authoring/GameWorkspace.cs#L208)する。
+- Windows 版は [AI の応答待ちにページを無効化](../../../Studio.Desktop/StudioPage.xaml.cs#L234)する。採用対象のファイルの版が変わっていれば[一括保存を中止](../../../src/Engine/Authoring/GameWorkspace.cs)する。
 - Web 版は[本文の編集](../../../Studio.Desktop/BrowserFilesPane.xaml.cs#L115)と[ギズモの反映](../../../Studio.Desktop/BrowserFilesPane.Scene.cs#L78)を制限する。編集中の全文や保存版が変わった場合は[提案の再作成を求める](../../../Studio.Desktop/BrowserFilesPane.Ai.cs#L49)。
 
 以上はソース上の確認。両版で同じシーン内の独立した変更を自動統合するには、待機中の入力処理とファイル単位の判定の両方を見直す必要がある。

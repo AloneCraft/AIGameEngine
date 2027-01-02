@@ -47,6 +47,7 @@ public sealed partial class StudioPage{
             this.Nodes.UpdateLayout();
             this.Nodes.ScrollIntoView(First);
         }
+        if(this.Docks.IsShown(TimelinePane)){this.RefreshTimelineView();}
     }
 
     private NodeRow BuildNodeRow(SceneEntry Entry,int Depth,string Icon,string Type,bool HasChildren){
@@ -312,6 +313,7 @@ public sealed partial class StudioPage{
             AutomationProperties.SetName(Node.Row,Name);
             this.EntityTitle.Text=Name;
             this.ShowUnsaved();
+            if(this.Docks.IsShown(TimelinePane)){this.RefreshTimelineView();}
             this.Status.Text="名前を "+Name+" に変えました";
         };
         void Finish(bool Keep,bool Back){

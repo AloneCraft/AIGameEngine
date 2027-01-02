@@ -113,6 +113,8 @@ public sealed class RuntimeAutomation{
     public string?ReportPath{get;}
     public int PresentedFrames{get;private set;}
     public bool Completed=>this.PresentedFrames>=this.ExitAfterFrames;
+    /// <summary>自動で動かすように指定されているか。</summary>
+    internal static bool Requested=>!string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable(FramesVariable));
     public static RuntimeAutomation?FromEnvironment(){
         var FramesText=Environment.GetEnvironmentVariable(FramesVariable);
         if(string.IsNullOrWhiteSpace(FramesText)){
@@ -357,6 +359,8 @@ public sealed class RuntimeAutomation{
         Writer.WriteBoolean("softShadows",this.ShadowSettings.SoftShadows);
         Writer.WriteNumber("sourceAngularDiameterDegrees",this.ShadowSettings.SourceAngularDiameterDegrees);
         Writer.WriteNumber("maximumSoftShadowRadiusMeters",this.ShadowSettings.MaximumSoftShadowRadiusMeters);
+        Writer.WriteNumber("cascadeDistanceMeters",this.ShadowSettings.CascadeDistanceMeters);
+        Writer.WriteNumber("cascadeResolution",this.ShadowSettings.CascadeResolution);
         Writer.WriteNumber("requested",this.VirtualShadows.Requested);
         Writer.WriteNumber("resident",this.VirtualShadows.Resident);
         Writer.WriteNumber("rendered",this.VirtualShadows.Rendered);

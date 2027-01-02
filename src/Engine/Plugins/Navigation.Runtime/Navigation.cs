@@ -44,7 +44,7 @@ public sealed class Navigator{
         try{
             if(RuntimePlatformRegistry.Current.IsPortable){
                 Path="Cge.Navigation."+Id+NavigationDefaults.Extension;
-                using var Embedded=RuntimeResourceLoader.OpenEmbedded(Path,typeof(Navigator).Assembly);
+                using var Embedded=RuntimeResourceLoader.OpenEmbedded(Path);
                 if(Embedded is null){throw new FileNotFoundException("Missing navigation mesh resource: "+Path);}
                 using var Stream=new MemoryStream();
                 Embedded.CopyTo(Stream);

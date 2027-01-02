@@ -39,6 +39,6 @@ internal static class ModelProjectCommands{
                 LastKnownGood=Result.Index.Entries.Count(static Entry=>Entry.LastKnownGood),Rebuilt=Result.Compilation?.Rebuilt.Length,Reused=Result.Compilation?.Reused.Length}));
             return Result.Succeeded?0:1;
         }catch(OperationCanceledException){Console.Error.WriteLine("IMP802: model project preparation cancelled.");return 1;}
-        catch(Exception Error)when(Error is IOException or ArgumentException or JsonException or UnauthorizedAccessException){Console.Error.WriteLine(Error.Message);return 1;}
+        catch(Exception Error)when(Error is IOException or InvalidDataException or ArgumentException or JsonException or UnauthorizedAccessException){Console.Error.WriteLine(Error.Message);return 1;}
     }
 }

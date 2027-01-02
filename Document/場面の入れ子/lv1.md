@@ -43,7 +43,7 @@ Unreal Engine の Blueprint は「場面 1 個と C# 1 個」に当たる。Godo
 
 ## 経路の地図と割れた形
 
-経路の地図（`.cgenav`）と割れた形（`.cgefracture`）を作る道具も、置いた場面をビルドと同じ規則で展開してから読む。場面を読む調理処理は、ファイルを直接読まずに [`CookScenes`](../../src/Cooking/CookScenes.cs) を使う。
+経路の地図（`.cgenav`）と割れた形（`.cgefracture`）を作る道具も、置いた場面をビルドと同じ規則で展開してから読む。場面を読む調理処理は、ファイルを直接読まずに [`CookScenes`](../../src/Engine/Cooking/CookScenes.cs) を使う。
 
 - 同じ名前のファイルを、置いた側と部品の場面の両方が作るときは、置いた側だけが書く。周りの物と、置いたときに変えた値を知っているのは、置いた側だけだからである。
 - 部品の場面が起動シーン（`startupOrder` つき）なら、部品の側も書く。名前が同じだと上書きし合うので、`Id` や `FractureAsset` を分ける。

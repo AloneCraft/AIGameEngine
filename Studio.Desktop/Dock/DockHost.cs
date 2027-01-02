@@ -129,6 +129,10 @@ public sealed partial class DockHost:Panel{
             this.Windows.FirstOrDefault(Window=>Window.Panes.Contains(Float.Tabs.Active))?.MoveTo(Float);
         }
     }
+    /// <summary>窓を、別の窓の隣か、同じ組のタブへ移す。</summary>
+    internal void Place(string Pane,string Beside,DockSide Side)=>this.Change(this.Layout.Dock(Pane,Beside,Side));
+    /// <summary>窓のある場所の幅。開いていないか、浮いていれば 0。</summary>
+    internal double WidthOf(string Pane)=>this.Arrangement.Places.FirstOrDefault(Place=>!Place.Floating&&Place.Tabs.Panes.Contains(Pane))?.Area.Width??0;
     internal bool HasOutside=>this.Layout.Floats.Any(static Float=>Float.Outside);
     /// <summary>外へ出した窓を、すべて Studio の中へ戻す。</summary>
     internal void BringIn()=>this.Change(this.Layout.BringIn(this.Guide,this.Full));

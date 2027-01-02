@@ -4,7 +4,6 @@
     after every property, so they must not use the CgePlugin* properties that each plugin overwrites.
   -->
   <ItemGroup>
-    <Reference Include="Liquid.Runtime" HintPath="$(CgeEngineRoot)modules\Liquid.Runtime.dll" Condition="'$(CgeEngineMode)' == 'Package'" />
     <AdditionalFiles Include="$(MSBuildThisFileDirectory)Liquid.cgeplugin" />
   </ItemGroup>
 </Project>

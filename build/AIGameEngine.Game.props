@@ -52,6 +52,8 @@
     <!-- ADR-0079: a project plugin's files come in through its <Name>.plugin.items (Game.targets), not the SDK's default globs:
          its Library and Cook modules are separate assemblies and must not compile into the game. -->
     <DefaultItemExcludes>$(DefaultItemExcludes);Plugins\**</DefaultItemExcludes>
+    <!-- ゲームの下に別のプロジェクト（規則だけのライブラリなど）があると、その obj の生成ファイルまで拾ってしまう。SDK が除くのは、ゲーム自身の obj と bin だけである。 -->
+    <DefaultItemExcludes>$(DefaultItemExcludes);*\**\obj\**;*\**\bin\**</DefaultItemExcludes>
   </PropertyGroup>
 
   <PropertyGroup>
@@ -74,6 +76,8 @@
     <AssemblyName Condition="'$(AssemblyName)' == ''">$(MSBuildProjectName)</AssemblyName>
     <AssemblyName>$([System.Text.RegularExpressions.Regex]::Replace('$(AssemblyName)', '[^A-Za-z0-9_.-]', '_'))</AssemblyName>
     <DefineConstants>$(DefineConstants);CGE_PLATFORM_ANDROID</DefineConstants>
+    <!-- ブラウザー版と同じ。Microsoft.AspNetCore.App には、Android 用の実行環境も無い。 -->
+    <DisableTransitiveFrameworkReferences>true</DisableTransitiveFrameworkReferences>
     <!-- "Android" names the solution platform, not a CPU; the compiler accepts only CPU names. The APK carries both
          android-arm64 and android-x64. -->
     <PlatformTarget Condition="'$(Platform)' == 'Android'">AnyCPU</PlatformTarget>
@@ -141,9 +145,6 @@
     <ProjectReference Include="$(CgeEngineSourceRoot)Runtime.Android\Runtime.Android.csproj" Condition="'$(CgePlatform)' == 'Android'" />
     <ProjectReference Include="$(CgeEngineSourceRoot)Engine\Engine.csproj" />
   </ItemGroup>
-  <ItemGroup Condition="'$(CgeEngineMode)' == 'Package' and ('$(CgePlatform)' == 'Browser' or '$(CgePlatform)' == 'Android')">
-    <Reference Include="Runtime.$(CgePlatform)" HintPath="$(CgeEngineRoot)modules\Runtime.$(CgePlatform).dll" />
-  </ItemGroup>
 
   <ItemGroup Condition="'$(CgeIncludeDefaultStageShaders)' == 'true'">
     <CgeShaderGraph Include="$(CgeEngineShaderRoot)Stage.cgeshadergraph" />
@@ -152,6 +153,8 @@
     <CgeShaderSubgraph Include="$(CgeEngineShaderRoot)Pcss.cgesubgraph" />
     <CgeShaderSubgraph Include="$(CgeEngineShaderRoot)Aces.cgesubgraph" />
     <CgeShaderSubgraph Include="$(CgeEngineShaderRoot)Depth.cgesubgraph" />
+    <!-- 下のシェーダーが取り込むファイル。変わったら、全部を翻訳し直す。 -->
+    <CgeShaderInclude Include="$(CgeEngineShaderRoot)**\*.hlsli" />
     <CgeComputeShader Include="$(CgeEngineShaderRoot)Atmosphere.hlsl" />
     <CgeComputeShader Include="$(CgeEngineShaderRoot)GlobalIllumination.hlsl" />
     <CgeComputeShader Include="$(CgeEngineShaderRoot)AmbientOcclusion.hlsl" />
@@ -180,7 +183,7 @@
   <!-- Material programs: each Assets\**\*.cgesurface is compiled with the Stage shader (AIGameEngine.ShaderGraph.targets). *.hlsl under Assets may be included by them. -->
   <ItemGroup Condition="'$(CgeIncludeDefaultStageShaders)' == 'true'">
     <CgeMaterialProgram Include="Assets\**\*.cgesurface" Exclude="Assets\Editor\**" />
-    <CgeMaterialProgramInclude Include="Assets\**\*.hlsl" Exclude="Assets\Editor\**" />
+    <CgeMaterialProgramInclude Include="Assets\**\*.hlsl;Assets\**\*.hlsli" Exclude="Assets\Editor\**" />
     <!-- Compute programs: each Assets\**\*.cgecompute is compiled on its own; it may include the same *.hlsl files. -->
     <CgeComputeProgram Include="Assets\**\*.cgecompute" Exclude="Assets\Editor\**" />
   </ItemGroup>

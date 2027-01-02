@@ -21,14 +21,14 @@ public sealed class ModelContentCompiler(ContentAddressedStore Store,string Stat
         try{
             var Sources=Inputs.OrderBy(I=>I.SourceUri,StringComparer.Ordinal).ToArray();
             if(Sources.Select(I=>I.SourceUri).Distinct(StringComparer.Ordinal).Count()!=Sources.Length||Sources.Select(I=>I.AssetId).Distinct().Count()!=Sources.Length){throw new InvalidDataException("IMP010: duplicate source URI or asset identity.");}
-            var HadIndex=File.Exists(this.IndexPath);
-            var Previous=HadIndex?ModelContentIndex.Read(await File.ReadAllBytesAsync(this.IndexPath,CancellationToken)):new ModelContentIndex([]);
+            var Previous=File.Exists(this.IndexPath)?await ModelContentCatalog.ReadAsync(this.IndexPath,CancellationToken):new ModelContentIndex([]);
             var Prepared=new List<PreparedModelSource>();
             var Failed=new HashSet<string>(StringComparer.Ordinal);
             var Diagnostics=ImmutableArray.CreateBuilder<ImportDiagnostic>();
             // 準備は並列に進め、結果は入力の順に並べる。準備した中身はすぐ保管庫へ書き、入力の数が増えてもメモリに溜めない。
             var Values=new PreparedModelSource?[Sources.Length];
             var Errors=new string?[Sources.Length];
+            long Count=0;
             using(var Large=new SemaphoreSlim(1,1)){
                 await Parallel.ForEachAsync(Enumerable.Range(0,Sources.Length),new ParallelOptions{MaxDegreeOfParallelism=Concurrency,CancellationToken=CancellationToken},async(Index,Token)=>{
                     var Source=Sources[Index];
@@ -37,10 +37,14 @@ public sealed class ModelContentCompiler(ContentAddressedStore Store,string Stat
                     try{
                         var Value=await Source.Prepare(Token);
                         if(Value.AssetId!=Source.AssetId||Value.SourceUri!=Source.SourceUri){throw new InvalidDataException("IMP902: prepared source identity differs from its request.");}
+                        // 目録に書けない物は、全部を書き終えてからではなく、ここで断る。
+                        _=new ModelContentIndex(Rows(Value)).Write();
                         Values[Index]=await ModelArtifactPreparation.StoreAsync(this.ArtifactStore,Value,Token);
                     }catch(OperationCanceledException){throw;}
                     catch(Exception Error) when(Error is IOException or InvalidDataException or ArgumentException){Errors[Index]=Error.Message;}
                     finally{if(IsLarge){Large.Release();}}
+                    // ゲーム全体で多すぎれば、残りを準備しても無駄になる。分かった時点で全体を止める。
+                    if(Values[Index] is{}Ready){ModelContentIndex.Require("ゲーム全体のモデルの中身の数",Interlocked.Add(ref Count,Ready.Artifacts.Length),ModelContentIndex.MaximumEntries);}
                 });
             }
             for(var Position=0;Position<Sources.Length;Position++){
@@ -55,11 +59,7 @@ public sealed class ModelContentCompiler(ContentAddressedStore Store,string Stat
                 return new(false,Previous,Diagnostics.ToImmutable(),Compilation);
             }
             var Entries=new List<ModelContentEntry>();
-            foreach(var Source in Prepared){
-                foreach(var Artifact in Source.Artifacts){
-                    Entries.Add(new(Source.SourceUri,Source.AssetId.ToString(),Artifact.Name,Artifact.Kind,new AssetUri(Artifact.Key).ToString(),Artifact.Reference.ContentHash.ToString(),Artifact.Address.ToString(),Artifact.EnvelopeBytes,false));
-                }
-            }
+            foreach(var Source in Prepared){Entries.AddRange(Rows(Source));}
             foreach(var Group in Previous.Entries.Where(E=>Failed.Contains(E.SourceUri)).GroupBy(static Entry=>Entry.SourceUri)){
                 var Input=Sources.Single(S=>S.SourceUri==Group.Key);
                 var Retained=Group.Where(Entry=>Input.AssetId.ToString()==Entry.Asset).ToArray();
@@ -73,19 +73,12 @@ public sealed class ModelContentCompiler(ContentAddressedStore Store,string Stat
             }
             var Index=new ModelContentIndex(Entries);
             Compilation=new(Compilation.Status,Compilation.Rebuilt,Compilation.Reused,new ContentArtifactIndex(Index.Entries.Select(Publication)),Compilation.Error);
-            Directory.CreateDirectory(Path.GetDirectoryName(this.IndexPath)!);
-            var Temporary=this.IndexPath+"."+Guid.NewGuid().ToString("N")+".tmp";
-            try{
-                var Bytes=Index.Write();
-                CancellationToken.ThrowIfCancellationRequested();
-                if(!HadIndex||!Bytes.AsSpan().SequenceEqual(Previous.Write())){
-                    await File.WriteAllBytesAsync(Temporary,Bytes,CancellationToken);
-                    CancellationToken.ThrowIfCancellationRequested();File.Move(Temporary,this.IndexPath,true);
-                }
-            }finally{if(File.Exists(Temporary)){File.Delete(Temporary);}}
+            _=await ModelContentCatalog.WriteAsync(this.IndexPath,Index,CancellationToken);
             return new(Failed.Count==0,Index,Diagnostics.ToImmutable(),Compilation);
         }finally{this.Gate.Release();}
     }
+    private static IEnumerable<ModelContentEntry>Rows(PreparedModelSource Source)=>Source.Artifacts.Select(Artifact=>new ModelContentEntry(Source.SourceUri,Source.AssetId.ToString(),Artifact.Name,Artifact.Kind,
+        new AssetUri(Artifact.Key).ToString(),Artifact.Reference.ContentHash.ToString(),Artifact.Address.ToString(),Artifact.EnvelopeBytes,false));
     private static PublishedContentArtifact Publication(ModelContentEntry Entry){
         _=AssetUri.TryParse(Entry.Uri,out var Uri,out _);_=Hash256.TryParse(Entry.Hash,out var Hash);_=Hash256.TryParse(Entry.Address,out var Address);
         return new(new(Uri.Key,Hash),Address);

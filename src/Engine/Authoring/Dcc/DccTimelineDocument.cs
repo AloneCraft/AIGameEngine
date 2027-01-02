@@ -20,6 +20,8 @@ public sealed class DccTimelineSound{
 internal sealed class DccTimelineFile{
     public string SequenceId{get;set;}="";
     public long LengthTicks{get;set;}=180;
+    /// <summary>役の一覧。なければ書かない。役のない古いファイルでは、キーの名前が役になる。</summary>
+    public List<DccTimelineRole>? Roles{get;set;}
     public List<DccScalarTrack> ScalarTracks{get;set;}=[];
     public List<DccMotionNotify> Notifies{get;set;}=[];
     public List<DccCameraCut> CameraCuts{get;set;}=[];
@@ -37,6 +39,8 @@ public sealed class DccTimelineDocument{
     public const int TickRate=60;
 
     public DccSequenceAsset Sequence{get;set;}=new(){SequenceId="演出",LengthTicks=180};
+    /// <summary>演出に出る役。古いファイルの役も含めて知るときは <see cref="DccTimelineRoles.Of"/> を使う。</summary>
+    public List<DccTimelineRole> Roles{get;}=[];
     public List<DccCameraCut> CameraCuts{get;}=[];
     public List<DccTimelineSound> Sounds{get;}=[];
     public Dictionary<string,DccVfxRecipe> VfxRecipes{get;}=new(StringComparer.Ordinal);
@@ -53,9 +57,17 @@ public sealed class DccTimelineDocument{
         this.Sequence=new(){SequenceId=Name.Trim(),LengthTicks=this.Sequence.LengthTicks,ScalarTracks=this.Sequence.ScalarTracks,Notifies=this.Sequence.Notifies};
     }
 
+    private List<DccTimelineRole>? RolesToWrite{
+        get{
+            if(this.Roles.Count==0){return null;}
+            return this.Roles;
+        }
+    }
+
     public string ToJson()=>JsonSerializer.Serialize(new DccTimelineFile{
         SequenceId=this.Sequence.SequenceId,
         LengthTicks=this.Sequence.LengthTicks,
+        Roles=this.RolesToWrite,
         ScalarTracks=this.Sequence.ScalarTracks,
         Notifies=this.Sequence.Notifies,
         CameraCuts=this.CameraCuts,
@@ -70,11 +82,13 @@ public sealed class DccTimelineDocument{
         if(File_==null||string.IsNullOrWhiteSpace(File_.SequenceId)){throw new InvalidDataException("演出の編集データではありません。");}
         if(File_.LengthTicks<=0){throw new InvalidDataException("演出の長さが 0 以下です。");}
         if(File_.ScalarTracks.Any(static Track=>string.IsNullOrWhiteSpace(Track.TargetPath)||Track.Keys.Any(static Key=>!double.IsFinite(Key.Value)))){throw new InvalidDataException("キーの中身が正しくありません。");}
+        if(File_.Roles?.Any(static Role=>string.IsNullOrWhiteSpace(Role?.Name))==true){throw new InvalidDataException("名前のない役があります。");}
         var Result=new DccTimelineDocument{
             Sequence=new(){SequenceId=File_.SequenceId,LengthTicks=File_.LengthTicks,ScalarTracks=File_.ScalarTracks,Notifies=File_.Notifies},
             VideoWidth=File_.VideoWidth,
             VideoHeight=File_.VideoHeight
         };
+        Result.Roles.AddRange((File_.Roles??[]).DistinctBy(static Role=>Role.Name));
         // 古いデータには重なったカットがある。後から足した方を見せる。
         foreach(var Cut in File_.CameraCuts){DccTimelineEdits.InsertCut(Result.CameraCuts,Cut);}
         Result.Sounds.AddRange(File_.Sounds);

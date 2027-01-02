@@ -2,7 +2,8 @@ using System.Text.Json;
 namespace AIGameEngine.Authoring;
 
 /// <summary>記録したフレーム 1 つ。時間はミリ秒。</summary>
-public sealed record ProfileFrame(int Index,double Start,double Milliseconds,int Ticks);
+/// <param name="Allocated">全部のスレッドが確保したバイト数。確保を数えていない古い記録は null。</param>
+public sealed record ProfileFrame(int Index,double Start,double Milliseconds,int Ticks,long? Allocated=null);
 
 /// <summary>測った場所の名前。<paramref name="Parent"/> は、含んでいる区間の番号。なければ -1。</summary>
 public sealed record ProfileSection(int Id,int Parent,string Group,string Name,bool Waits,string? SerialReason);
@@ -41,7 +42,7 @@ public sealed record ProfileRecording(int Workers,int PhysicalCores,int LogicalP
             [..Root.GetProperty("sections").EnumerateArray().Select(static S=>new ProfileSection(S.GetProperty("id").GetInt32(),S.GetProperty("parent").GetInt32(),
                 S.GetProperty("group").GetString()!,S.GetProperty("name").GetString()!,S.TryGetProperty("waits",out _),
                 S.TryGetProperty("serialReason",out var Reason)?Reason.GetString():null))],
-            [..Root.GetProperty("frames").EnumerateArray().Select(static F=>new ProfileFrame(F[0].GetInt32(),Milliseconds(F[1]),Milliseconds(F[2]),F[3].GetInt32()))],
+            [..Root.GetProperty("frames").EnumerateArray().Select(static F=>new ProfileFrame(F[0].GetInt32(),Milliseconds(F[1]),Milliseconds(F[2]),F[3].GetInt32(),F.GetArrayLength()>4?F[4].GetInt64():null))],
             [..Root.GetProperty("lanes").EnumerateArray().Select(static L=>new ProfileLane(L.GetProperty("name").GetString()!,
                 [..L.GetProperty("records").EnumerateArray().Select(static R=>new ProfileRecord(R[0].GetInt32(),(ProfileKind)R[1].GetInt32(),R[2].GetInt32(),
                     Milliseconds(R[3]),Milliseconds(R[4]),R[5].GetInt32(),R[6].GetInt32(),R[7].GetInt32()))]))]);
@@ -119,7 +120,10 @@ public sealed record ProfileRow(string Group,string Name,string? Parent,bool IsL
 /// <param name="SameScene">1 本と複数本で、どのフレームもティックの数と件数が同じだったか。</param>
 /// <param name="Serial">1 本で動いた処理。時間の長い順。</param>
 public sealed record ProfileReport(int Workers,int Frames,double Ticks,double Milliseconds,double WaitMilliseconds,double? SingleMilliseconds,Scaling? Scaling,double SerialMilliseconds,
-    double? ReferenceSpeedup,double? WholeLimitIfAllSplit,bool? SameScene,ProfileRow[] Rows,ProfileRow[] Serial);
+    double? ReferenceSpeedup,double? WholeLimitIfAllSplit,bool? SameScene,ProfileRow[] Rows,ProfileRow[] Serial){
+    /// <summary>1 フレームに確保したバイト数の平均。繰り返しのうち、平均の少ない方。確保を数えていない古い記録は null。</summary>
+    public double? AllocatedBytes{get;init;}
+}
 
 /// <summary>記録から、場所ごとと全体の並列化率を求める。</summary>
 public static class ProfileAnalysis{
@@ -224,7 +228,7 @@ public static class ProfileAnalysis{
         double? AllSplit=Reference is {} Rate?Whole/(Whole-Splittable+Splittable/Rate):null;
         bool? Same=One.Length==0?null:Shared.All(Index=>One.Concat(Many).Select(T=>Fingerprint(T.Frames[Index])).Distinct().Count()==1);
         return new(Workers,Shared.Length,Shared.Average(Index=>Many[0].Frames[Index].Frame.Ticks),Whole,Sum(Many,Wait),WholeSingle,WholeSingle is {} Base?Scaling.Measure(Base,Whole,Workers):null,
-            Math.Max(0,Whole-SplitTime),Reference,AllSplit,Same,[..Rows],Serial);
+            Math.Max(0,Whole-SplitTime),Reference,AllSplit,Same,[..Rows],Serial){AllocatedBytes=Many.Min(T=>Shared.Average(Index=>(double?)T.Frames[Index].Frame.Allocated))};
     }
 
     private static string Fingerprint((ProfileFrame Frame,Dictionary<Key,Cell> Cells) Frame)=>

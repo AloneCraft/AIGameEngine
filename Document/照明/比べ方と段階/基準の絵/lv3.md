@@ -8,9 +8,9 @@
 
 | 物 | 場所 |
 | --- | --- |
-| 絵を作り、差を測る道具 | [`tests/GiReference`](../../../../tests/GiReference/Program.cs) |
-| 試験 | [`tests/GiReferenceTests`](../../../../tests/GiReferenceTests/Analytic.cs) |
-| 比べる場面の一覧 | [`list.json`](../../../../tests/GiReference/Scenes/list.json) |
+| 絵を作り、差を測る道具 | [`tests/Engine.Tests/GiReferenceRunner`](../../../../tests/Engine.Tests/GiReferenceRunner/Program.cs) |
+| 試験 | [`tests/Engine.Tests/GiReference`](../../../../tests/Engine.Tests/GiReference/Analytic.cs) |
+| 比べる場面の一覧 | [`list.json`](../../../../tests/Engine.Tests/GiReferenceRunner/Scenes/list.json) |
 | 作った絵 | `.artifacts/gi-reference`。大きいので、リポジトリには入れない |
 
 ## 使い方

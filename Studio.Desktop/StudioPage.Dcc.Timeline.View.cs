@@ -21,10 +21,10 @@ public sealed partial class StudioPage{
     private bool TimelineScrubbing;
     private TimelineItem? TimelineSelection;
     private bool DraggingTimelineItem,TimelineItemMoved;
-    private const float TimelineLabelWidth=126f;
+    /// <summary>ドラッグしているキーを、今どの時刻に見せているか。離すまでキーは動かさない。</summary>
+    private long? TimelineDragTick;
     private const float TimelineRulerHeight=24f;
     private const float TimelineCutHeight=22f;
-    private const float TimelineRowHeight=28f;
 
     private void InitializeVisualTimeline(){
         this.TimelineVisualImage=new Image{Stretch=Stretch.Fill,HorizontalAlignment=HorizontalAlignment.Stretch,VerticalAlignment=VerticalAlignment.Stretch};
@@ -36,6 +36,7 @@ public sealed partial class StudioPage{
         this.TimelineVisualHost.PointerCaptureLost+=(_,_)=>this.FinishTimelineDrag();
         this.TimelineVisualHost.PointerMoved+=this.TimelinePointerMoved;
         this.TimelineVisualHost.PointerReleased+=this.TimelinePointerReleased;
+        this.InitializeTimelineDrop();
         foreach(var (Label,_,_) in VideoSizes){this.TimelineSizeBox.Items.Add(Label);}
     }
 
@@ -57,6 +58,7 @@ public sealed partial class StudioPage{
             this.SelectInTimeline(Found);
             this.DraggingTimelineItem=Found.Kind!=TimelineItemKind.Cut;
             this.TimelineItemMoved=false;
+            this.TimelineDragTick=null;
             return;
         }
         this.TimelineScrubbing=true;
@@ -71,6 +73,13 @@ public sealed partial class StudioPage{
             return;
         }
         // 動かす間は絵だけを替える。離した所で、並べ直して決める。
+        if(this.TimelineSelection is {Kind:TimelineItemKind.Key} Key){
+            if((this.TimelineDragTick??this.TickOf(Key))==Tick){return;}
+            this.TimelineDragTick=Tick;
+            this.TimelineItemMoved=Tick!=this.TickOf(Key);
+            this.RedrawVisualTimeline();
+            return;
+        }
         if(this.TimelineSelection is {} Item&&this.TickOf(Item)!=Tick){
             this.PutTick(Item,Tick);
             this.TimelineItemMoved=true;
@@ -87,7 +96,11 @@ public sealed partial class StudioPage{
         this.TimelineScrubbing=false;
         if(!this.DraggingTimelineItem){return;}
         this.DraggingTimelineItem=false;
-        if(this.TimelineItemMoved&&this.TimelineSelection is {} Item){this.SettleTick(Item);}
+        var Tick=this.TimelineDragTick;
+        this.TimelineDragTick=null;
+        if(!this.TimelineItemMoved||this.TimelineSelection is not {} Item){return;}
+        if(Item.Kind==TimelineItemKind.Key){this.MoveKeys(Item,Tick!.Value);}
+        else{this.SettleTick(Item);}
     }
 
     private long TickOf(TimelineItem Item){
@@ -101,10 +114,6 @@ public sealed partial class StudioPage{
 
     private void PutTick(TimelineItem Item,long Tick){
         switch(Item.Kind){
-            case TimelineItemKind.Key:
-                var Keys=this.TimelineSequence.ScalarTracks[Item.Index].Keys;
-                Keys[Item.Key]=Keys[Item.Key] with{Tick=Tick};
-                break;
             case TimelineItemKind.Notify:
                 this.TimelineSequence.Notifies[Item.Index]=this.TimelineSequence.Notifies[Item.Index] with{Tick=Tick};
                 break;
@@ -117,18 +126,20 @@ public sealed partial class StudioPage{
 
     /// <summary>動かした物を時刻の順に並べ直す。同じ時刻にあった同じ物は、動かした方に置き換える。</summary>
     private void SettleTick(TimelineItem Item){
-        if(Item.Kind==TimelineItemKind.Key){
-            var Track=this.TimelineSequence.ScalarTracks[Item.Index];
-            var Moved=Track.Keys[Item.Key];
-            Track.Keys.RemoveAt(Item.Key);
-            var (Index,Key)=DccTimelineEdits.SetKey(this.TimelineSequence,Track.TargetPath,Moved.Tick,Moved.Value);
-            this.TimelineSelection=new(TimelineItemKind.Key,Index,Key);
-        }else if(Item.Kind==TimelineItemKind.Notify){
+        if(Item.Kind==TimelineItemKind.Notify){
             var Moved=this.TimelineSequence.Notifies[Item.Index];
             this.TimelineSequence.Notifies.RemoveAt(Item.Index);
             this.TimelineSelection=new(TimelineItemKind.Notify,DccTimelineEdits.AddNotify(this.TimelineSequence,Moved));
         }
         this.TimelineEdited("時刻を移動");
+    }
+
+    /// <summary>軸のある項目は、3 つの軸のキーを一緒に動かす。</summary>
+    private void MoveKeys(TimelineItem Item,long Tick){
+        var (Track,Key)=DccTimelineRoles.Move(this.Timeline,DccTimelineRoles.Together(this.Timeline,Item.Index,Item.Key),Tick);
+        this.TimelineSelection=new(TimelineItemKind.Key,Track,Key);
+        this.TimelineEdited("キーの時刻を移動");
+        this.SetTimelineTick(Tick);
     }
 
     private long PositionXToTick(float X,float TotalWidth){
@@ -151,16 +162,12 @@ public sealed partial class StudioPage{
             return new(TimelineItemKind.Cut,Cut);
         }
         var Row=(int)((Y-TimelineRulerHeight-TimelineCutHeight)/TimelineRowHeight);
-        var Tracks=this.TimelineSequence.ScalarTracks;
-        if(Row<Tracks.Count){
-            var Key=Nearest(Tracks[Row].Keys.Select(static Entry=>Entry.Tick));
-            if(Key<0){return null;}
-            return new(TimelineItemKind.Key,Row,Key);
-        }
-        if(Row==Tracks.Count){
-            var Notify=Nearest(this.TimelineSequence.Notifies.Select(static Entry=>Entry.Tick));
+        if(Row<this.TimelineRows.Count){return this.HitRow(this.TimelineRows[Row],Nearest);}
+        if(Row==this.TimelineRows.Count){
+            var Flags=this.PlainNotifies();
+            var Notify=Nearest(Flags.Select(static Entry=>Entry.Tick));
             if(Notify<0){return null;}
-            return new(TimelineItemKind.Notify,Notify);
+            return new(TimelineItemKind.Notify,Flags[Notify].Index);
         }
         var Sound=Nearest(this.Timeline.Sounds.Select(static Entry=>Entry.StartTick));
         if(Sound<0){return null;}
@@ -177,11 +184,39 @@ public sealed partial class StudioPage{
         }
     }
 
+    /// <summary>行の中で押したキー。役の行では、その時刻にある最初の項目のキーを選ぶ。</summary>
+    private TimelineItem? HitRow(DccTimelineRow Row,Func<IEnumerable<long>,int> Nearest){
+        var Ticks=this.TicksOf(Row);
+        var Found=Nearest(Ticks);
+        if(Found<0){return null;}
+        var Tick=Ticks[Found];
+        IEnumerable<DccTimelineRow> Rows=[Row];
+        if(Row.Item.Length==0){Rows=this.TimelineRows.Where(Each=>Each.Role==Row.Role&&Each.Item.Length>0);}
+        foreach(var Each in Rows){
+            foreach(var Track in Each.Tracks){
+                var Key=this.TimelineSequence.ScalarTracks[Track].Keys.FindIndex(Entry=>Entry.Tick==Tick);
+                if(Key>=0){return new(TimelineItemKind.Key,Track,Key);}
+            }
+            if(Each.Item==DccTimelineRoles.ClipItem&&Each.Role.Length>0){
+                var Clip=this.TimelineSequence.Notifies.FindIndex(Entry=>Entry.Tick==Tick&&Entry.Name==DccTimelineRuntime.ClipPrefix+Each.Role);
+                if(Clip>=0){return new(TimelineItemKind.Notify,Clip);}
+            }
+        }
+        return null;
+    }
+
+    /// <summary>「合図」の行に出す合図。動きのファイルは、役の下の行に出す。</summary>
+    private List<(long Tick,string Name,int Index)> PlainNotifies()=>[..this.TimelineSequence.Notifies.Select(static (Entry,Index)=>(Entry.Tick,Name:NotifyLabel(Entry),Index))
+        .Where(Entry=>!this.TimelineSequence.Notifies[Entry.Index].Name.StartsWith(DccTimelineRuntime.ClipPrefix,StringComparison.Ordinal))];
+
     private void RedrawVisualTimeline(){
         if(this.TimelineVisualImage==null){return;}
-        var Tracks=this.TimelineSequence.ScalarTracks;
+        var Rows=this.TimelineRows.Count;
+        // 何もないときは、落とす場所の案内が入る高さにする。
+        var Blank=0f;
+        if(Rows==0){Blank=TimelineRowHeight*2;}
         var Width=this.TimelineDrawWidth;
-        var Height=(int)Math.Ceiling(TimelineRulerHeight+TimelineCutHeight+(Tracks.Count+2)*TimelineRowHeight+8);
+        var Height=(int)Math.Ceiling(TimelineRulerHeight+TimelineCutHeight+(Rows+2)*TimelineRowHeight+Blank);
         this.TimelineVisualHost.Height=Height+2;
         using var Bitmap=DccPreview.Bitmap(this.TimelineVisualImage,Width,Height);
         using var Canvas=DccPreview.Canvas(Bitmap,Width);
@@ -192,15 +227,15 @@ public sealed partial class StudioPage{
         this.DrawRuler(Pen,Width,Height);
         this.DrawCuts(Pen,Width);
         var Top=TimelineRulerHeight+TimelineCutHeight;
-        for(var Index=0;Index<Tracks.Count;Index++){
-            this.DrawKeys(Pen,Index,Top+Index*TimelineRowHeight,Width);
+        for(var Index=0;Index<Rows;Index++){
+            this.DrawKeys(Pen,this.TimelineRows[Index],Top+Index*TimelineRowHeight,Width);
         }
-        Top+=Tracks.Count*TimelineRowHeight;
-        Pen.Text("合図",8,Top+18,Quiet:true);
-        this.DrawFlags(Pen,TimelineItemKind.Notify,[..this.TimelineSequence.Notifies.Select(static Entry=>(Entry.Tick,NotifyLabel(Entry)))],Top,Width);
+        Top+=Rows*TimelineRowHeight+Blank;
+        Pen.Text("合図",8,Top+TimelineRowHeight*.5f+4,Quiet:true);
+        this.DrawFlags(Pen,TimelineItemKind.Notify,this.PlainNotifies(),Top,Width);
         Canvas.DrawLine(0,Top+TimelineRowHeight,Width,Top+TimelineRowHeight,Pen.Grid);
-        Pen.Text("音",8,Top+TimelineRowHeight+18,Quiet:true);
-        this.DrawFlags(Pen,TimelineItemKind.Sound,[..this.Timeline.Sounds.Select(static Entry=>(Entry.StartTick,Entry.Name))],Top+TimelineRowHeight,Width);
+        Pen.Text("音",8,Top+TimelineRowHeight*1.5f+4,Quiet:true);
+        this.DrawFlags(Pen,TimelineItemKind.Sound,[..this.Timeline.Sounds.Select(static (Entry,Index)=>(Entry.StartTick,Entry.Name,Index))],Top+TimelineRowHeight,Width);
         var Head=this.TickToPositionX(this.TimelineTick,Width);
         Canvas.DrawLine(Head,0,Head,Height,Pen.Head);
         Pen.Shape(Pen.Head,null,(Head-6,0),(Head+6,0),(Head,9));
@@ -240,23 +275,27 @@ public sealed partial class StudioPage{
         }
     }
 
-    private void DrawKeys(TimelinePen Pen,int Track,float Top,int Width){
+    private void DrawKeys(TimelinePen Pen,DccTimelineRow Row,float Top,int Width){
         var Middle=Top+TimelineRowHeight*0.5f;
-        var Entry=this.TimelineSequence.ScalarTracks[Track];
+        var IsRole=Row.Item.Length==0;
         Pen.Canvas.DrawLine(0,Top+TimelineRowHeight,Width,Top+TimelineRowHeight,Pen.Grid);
-        Pen.Canvas.Save();
-        Pen.Canvas.ClipRect(new(0,Top,TimelineLabelWidth-2,Top+TimelineRowHeight));
-        Pen.Text(TrackLabel(Entry.TargetPath),8,Middle+4);
-        Pen.Canvas.Restore();
-        if(Entry.Keys.Count>=2){
-            Pen.Canvas.DrawLine(this.TickToPositionX(Entry.Keys.Min(static Key=>Key.Tick),Width),Middle,this.TickToPositionX(Entry.Keys.Max(static Key=>Key.Tick),Width),Middle,Pen.Curve);
-        }
-        for(var Index=0;Index<Entry.Keys.Count;Index++){
-            var X=this.TickToPositionX(Entry.Keys[Index].Tick,Width);
-            var (Size,Paint)=(5.5f,Pen.Key);
-            if(this.TimelineSelection==new TimelineItem(TimelineItemKind.Key,Track,Index)){(Size,Paint)=(7f,Pen.Chosen);}
+        var Ticks=this.TicksOf(Row);
+        if(Ticks.Count>=2){Pen.Canvas.DrawLine(this.TickToPositionX(Ticks[0],Width),Middle,this.TickToPositionX(Ticks[^1],Width),Middle,Pen.Curve);}
+        long? Chosen=null;
+        if(!IsRole&&this.TimelineSelection is {} Item&&this.IsInTimeline(Item)&&this.IsInRow(Item,Row)){Chosen=this.TickOf(Item);}
+        foreach(var Tick in Ticks){
+            var (Shown,Size,Paint)=(Tick,TimelineRowHeight*.26f,Pen.Key);
+            // 役の行は、中の項目のキーがある時刻を小さく示す。
+            if(IsRole){(Size,Paint)=(TimelineRowHeight*.17f,Pen.Curve);}
+            if(Tick==Chosen){(Shown,Size,Paint)=(this.TimelineDragTick??Tick,TimelineRowHeight*.34f,Pen.Chosen);}
+            var X=this.TickToPositionX(Shown,Width);
             Pen.Shape(Paint,Pen.KeyEdge,(X,Middle-Size),(X+Size,Middle),(X,Middle+Size),(X-Size,Middle));
         }
+    }
+
+    private bool IsInRow(TimelineItem Item,DccTimelineRow Row){
+        if(Item.Kind==TimelineItemKind.Key){return Row.Tracks.Contains(Item.Index);}
+        return Item.Kind==TimelineItemKind.Notify&&Row.Item==DccTimelineRoles.ClipItem&&this.TimelineSequence.Notifies[Item.Index].Name==DccTimelineRuntime.ClipPrefix+Row.Role;
     }
 
     /// <summary>字幕は、名前の代わりに文を見せる。</summary>
@@ -266,19 +305,19 @@ public sealed partial class StudioPage{
     }
 
     /// <summary>旗と名前。次の旗までに入らない名前は切る。</summary>
-    private void DrawFlags(TimelinePen Pen,TimelineItemKind Kind,IReadOnlyList<(long Tick,string Name)> Entries,float Top,int Width){
+    private void DrawFlags(TimelinePen Pen,TimelineItemKind Kind,IReadOnlyList<(long Tick,string Name,int Index)> Entries,float Top,int Width){
         for(var Index=0;Index<Entries.Count;Index++){
             var X=this.TickToPositionX(Entries[Index].Tick,Width);
             var Paint=Pen.Flag;
-            if(this.TimelineSelection==new TimelineItem(Kind,Index)){Paint=Pen.Chosen;}
-            Pen.Canvas.DrawRect(X-2,Top+6,4,14,Paint);
+            if(this.TimelineSelection==new TimelineItem(Kind,Entries[Index].Index)){Paint=Pen.Chosen;}
+            Pen.Canvas.DrawRect(X-2,Top+3,4,TimelineRowHeight-6,Paint);
             var Together=Entries.Where(Entry=>Entry.Tick==Entries[Index].Tick).ToList();
             if(Together[0]!=Entries[Index]){continue;}
             var Right=(float)Width;
             foreach(var Next in Entries){if(Next.Tick>Entries[Index].Tick){Right=Math.Min(Right,this.TickToPositionX(Next.Tick,Width)-3);}}
             Pen.Canvas.Save();
             Pen.Canvas.ClipRect(new(X+4,Top,Math.Max(X+4,Right),Top+TimelineRowHeight));
-            Pen.Text(string.Join(" / ",Together.Select(static Entry=>Entry.Name).Distinct()),X+5,Top+17,Paint:Paint);
+            Pen.Text(string.Join(" / ",Together.Select(static Entry=>Entry.Name).Distinct()),X+5,Top+TimelineRowHeight*.5f+4,Paint:Paint);
             Pen.Canvas.Restore();
         }
     }

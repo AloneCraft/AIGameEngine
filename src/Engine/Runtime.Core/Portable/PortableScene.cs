@@ -59,10 +59,10 @@ public sealed class PortableScene{
         }
     }
 
-    public static void OpenContent(string Root,System.Reflection.Assembly?ResourceAssembly=null){
+    public static void OpenContent(string Root){
         var Models=Path.Combine(Root,"Content","Models");
         Directory.CreateDirectory(Models);
-        using var Archive=RuntimeResourceLoader.OpenEmbedded("Cge.Models.zip",ResourceAssembly);
+        using var Archive=RuntimeResourceLoader.OpenEmbedded("Cge.Models.zip");
         if(Archive!=null){
             RuntimePlatformRegistry.Current.ExtractModelArchive(Archive,Models);
         }
@@ -110,7 +110,7 @@ public sealed class PortableScene{
         if(string.IsNullOrEmpty(PathName)){return;}
         this.Add(Entity,Host,this.GetModel(PathName));
     }
-    internal void PrepareModel(ModelAsset Asset){
+    public void PrepareModel(ModelAsset Asset){
         if(!string.IsNullOrEmpty(Asset.Path)){this.GetModel(Asset.Path);}
     }
     private Part[] GetModel(string PathName){

@@ -5,6 +5,7 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
     <IsPackable>false</IsPackable>
+    <CgeGenerateEcs>false</CgeGenerateEcs>
     <!-- 元の試験は、出力先から上へたどってゲームの場所を探す。 -->
     <OutputPath>..\..\Games\灯守の旅\obj\採点\</OutputPath>
   </PropertyGroup>
@@ -16,7 +17,6 @@
   <ItemGroup>
     <Using Include="Xunit" />
     <ProjectReference Include="..\..\src\Engine\Engine.csproj" />
-    <ProjectReference Include="..\..\Authoring\Authoring.csproj" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="../../Games/灯守の旅/ルール/灯守の旅.ルール.csproj" />

@@ -35,6 +35,16 @@
 
 **ローカルエディタとの同期**　同じプロジェクトを Web 版とローカル版の間で同期できる。同期のタイミングと、双方で同じ箇所を編集した場合の扱いは未決。
 
+## Web サイトへの公開
+
+`https://alonecraft.com/AIGameEngine/` は、サイトのリポジトリ `AloneCraft/AloneCraft.github.io` が Cloudflare で配る。そのリポジトリの `.github/workflows/deploy.yml` が、このリポジトリの決まったコミット（`ref`）からブラウザー版 Studio を発行する。新しい版を公開するときは、このリポジトリを push してから、`ref` をそのコミットに替える。このリポジトリの GitHub Pages は使わない。
+
+ブラウザー版はエンジン本体も参照する。ASP.NET の実行部品がないので、`StudioBrowser=true` のときは、その参照と MCP の起動部分を外す。デスクトップ専用の画面のファイルを足したら、[プロジェクト](../../../Studio.Desktop/Studio.Desktop.csproj)のブラウザー版の除外にも足す。配信先は 1 ファイル 25 MB までなので、`PublishTrimmed=false` は付けない（付けると超える）。手元では次で、サイトと同じ指定の物を作れる。
+
+```powershell
+dotnet publish Studio.Desktop/Studio.Desktop.csproj -c Release -p:StudioBrowser=true -f net10.0-browserwasm -p:WasmShellWebAppBasePath=/AIGameEngine/ -o .artifacts/studio-browser
+```
+
 ## 現行版との関係
 
 現行の [ブラウザー内の保存処理](../../../Studio.Desktop/wwwroot/studio-storage.js) にはフォルダーの取り込みとソースの ZIP 書き出しがある。[シーン編集画面](../../../Studio.Desktop/BrowserFilesPane.Scene.cs) では 3D 表示やギズモ操作を扱う。保存していない編集があると、ファイル名の横に「未保存」と出し、タブを閉じる前にブラウザーが確かめる。[Web 向けゲームの発行と起動](../../../Studio.Desktop/StudioPage.LiveBrowser.cs) はデスクトップ版に処理がある。
@@ -50,7 +60,7 @@
 1. Windows で、エンジンのフォルダーから束を作る。`Games` の外にあるゲームは `--games PATH` を付ける。
 
    ```powershell
-   dotnet run --project tools/GameHarness -- browser-kit ゲーム名
+   dotnet Studio.Desktop/bin/Debug/Studio.Desktop.dll --game-harness browser-kit ゲーム名
    ```
 
 2. ブラウザー版 Studio の「フォルダーを取り込む」で、そのゲームのフォルダーを選ぶ。束も一緒に入る。取り込み直すと束だけが新しくなり、編集したファイルは上書きしない。
@@ -74,7 +84,7 @@
 
 ### 仕組み
 
-[束](../../../tools/GameCompiler/KitFormat.cs)は、ゲームの `.cge/browser-kit` に置く `kit.json`（目次）と `kit.bin`（中身）の 2 つである。発行したページと、コンパイルの材料（参照する dll、生成器、C#、シーン、設定）を持つ。
+[束](../../../src/Engine/Authoring/CompilerCore/KitFormat.cs)は、ゲームの `.cge/browser-kit` に置く `kit.json`（目次）と `kit.bin`（中身）の 2 つである。発行したページと、コンパイルの材料（参照する dll、生成器、C#、シーン、設定）を持つ。
 
 束をゲームごとに持つのは、素材がゲームの dll に埋め込まれるためである。Studio に共通の土台を 1 つ付けても、素材のあるゲームは動かせない。素材を dll の外へ出せば、共通の土台を配れる見込みがあるが、エンジン全体の素材の読み方が変わる。
 
@@ -86,7 +96,7 @@
 守ること。
 
 - ブラウザーの .NET では、`MetadataUpdater.IsSupported` を見て判断しない。違いを当てられるときも、偽を返す。当てられなければ `ApplyUpdate` が例外を出す。
-- 束の中のファイルを替えたら、`dotnet.js` の中の印（SHA-256）も替える。合わないと、ブラウザーは理由を出さずに取得を失敗させる。
+- 束の中のファイルを替えたら、`dotnet.js` の中の印（SHA-256）も替える。合わないと、ブラウザーは理由を出さずに取得を失敗させる。印は、文字の並びで探さず、JSON として読んで替える。印の中の `+` が `\u002B` と書かれることがあるためである。
 - Service Worker を使うので、Studio は HTTPS か `localhost` で配る。
 
 ### 測った値
@@ -116,6 +126,12 @@
 
 ```powershell
 node tests/browser_studio_run_smoke.mjs <Studio の wwwroot> <束のあるゲーム> <ブラウザー> <記録先> <変更の JSON>
+```
+
+[`studio_play_worker_smoke.mjs`](../../../tests/studio_play_worker_smoke.mjs) は、作り直した dll を配る部分だけを、ブラウザーなしで確かめる。1 秒ほどで終わる。
+
+```powershell
+node tests/studio_play_worker_smoke.mjs
 ```
 
 確かめていないこと: Edge 以外のブラウザー、本物の GPU、TopDown 以外のゲーム、公開したサーバーからの配信、スマートフォン。

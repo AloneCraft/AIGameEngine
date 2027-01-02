@@ -234,7 +234,11 @@ internal sealed class EnvironmentCollection{
             this.InvalidReason=nameof(LumenSettings);
             Lumen=null;
         }
-        var Shadows=this.DirectionalShadows is DirectionalShadowRendering Policy?new AIGameEngine.Rendering.DirectionalShadowSettings(Policy.Mode,Policy.PageBudget,Policy.Compare,Policy.SoftShadows,Policy.SourceAngularDiameterDegrees,Policy.MaximumSoftShadowRadiusMeters):(AIGameEngine.Rendering.DirectionalShadowSettings?)null;
+        var Shadows=this.DirectionalShadows is DirectionalShadowRendering Policy?new AIGameEngine.Rendering.DirectionalShadowSettings(Policy.Mode,Policy.PageBudget,Policy.Compare,Policy.SoftShadows,Policy.SourceAngularDiameterDegrees,Policy.MaximumSoftShadowRadiusMeters,Policy.CascadeDistanceMeters,Policy.CascadeResolution):(AIGameEngine.Rendering.DirectionalShadowSettings?)null;
+        if(Shadows is {IsValid:false}){
+            this.InvalidReason=nameof(DirectionalShadowRendering);
+            Shadows=null;
+        }
         return new EnvironmentLightingSettings(Atmosphere,Sky,Fog,this.Exposure(),ToneMapperValue,Bloom,SunRadius,GlobalIllumination,AmbientOcclusion,Clouds,Sphere,DistanceField,Lumen,Shadows,Effects:this.ScreenEffects(),AmbientImage:this.Ambient(),Fxaa:Post?.AntiAliasing==AntiAliasingMethod.Fxaa);
     }
     /// <summary>編集画面で切っている効果を外す。</summary>

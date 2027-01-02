@@ -87,8 +87,13 @@ public sealed partial class StudioPage:Page{
         this.UnsavedMark.Visibility=Unsaved?Visibility.Visible:Visibility.Collapsed;
         //地図は別の画面で保存する。地図が未保存の間は「すべて保存済み」と出さない。
         var Map=this.MapEditor is {HasUnsaved:true};
-        Ui.SetIcon(this.SavedStatus,Unsaved||Map?"save":"check");
-        Ui.SetLabel(this.SavedStatus,Unsaved?T("未保存","Unsaved","Sin guardar","未保存","저장 안 됨"):Map?T("地図が未保存","Map unsaved","Mapa sin guardar","地图未保存","지도 저장 안 됨"):T("すべて保存済み","All saved","Todo guardado","已全部保存","모두 저장됨"));
+        var Sequence=this.Dcc.TimelineBar is {IsChanged:true};
+        var (Icon,Label)=("check",T("すべて保存済み","All saved","Todo guardado","已全部保存","모두 저장됨"));
+        if(Sequence){(Icon,Label)=("save",T("演出が未保存","Sequence unsaved","Secuencia sin guardar","演出未保存","연출 저장 안 됨"));}
+        if(Map){(Icon,Label)=("save",T("地図が未保存","Map unsaved","Mapa sin guardar","地图未保存","지도 저장 안 됨"));}
+        if(Unsaved){(Icon,Label)=("save",T("未保存","Unsaved","Sin guardar","未保存","저장 안 됨"));}
+        Ui.SetIcon(this.SavedStatus,Icon);
+        Ui.SetLabel(this.SavedStatus,Label);
     }
 
     public void Stop(){
@@ -305,7 +310,15 @@ public sealed partial class StudioPage:Page{
             this.Status.Text=Map.Report;
             return;
         }
+        //「演出が未保存」を押したときは、まだ置いていない演出も保存する。
+        if(ReferenceEquals(Sender,this.SavedStatus)&&!this.HasChanges&&this.Dcc.TimelineBar is {IsChanged:true}){
+            this.SaveTimeline();
+            return;
+        }
+        var Placed=this.SavePlacedTimeline();
+        var Reason=this.Status.Text;
         this.Save();
+        if(!Placed){this.Status.Text="シーンは保存しましたが、演出は保存できませんでした。"+Reason;}
     });
     private async void UseEngineSource(object Sender,RoutedEventArgs Args){
         try{

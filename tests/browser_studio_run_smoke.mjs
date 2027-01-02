@@ -1,6 +1,6 @@
 // ブラウザー版 Studio の「実行」を、画面の操作で通す。
 // 開く → 実行 → シーンを変えて実行 → C# を変えて実行 → 誤りのある C# → 組み込めない変更 → 束のないプロジェクト。
-// ゲームは、束（dotnet run --project tools/GameHarness -- browser-kit ゲーム名）を作ったフォルダーを渡す。フォルダーの中は読むだけ。
+// ゲームは、束（dotnet Studio.Desktop/bin/Debug/Studio.Desktop.dll --game-harness browser-kit ゲーム名）を作ったフォルダーを渡す。フォルダーの中は読むだけ。
 import {spawn} from "node:child_process";
 import {createServer} from "node:http";
 import {mkdtemp,mkdir,readFile,rm,stat,writeFile} from "node:fs/promises";
@@ -143,7 +143,7 @@ try{
         const opened=new Promise(done=>chooser=done);
         await until("作業フォルダー",60,()=>shown("ブラウザーの作業フォルダーを開きました"));
         // メニューの中は、読み上げ用の部品に出ない。ファイルを選ぶ窓も、本物の操作でないと開かない。左上の「…」と、その 2 番目を押す。
-        for(const [x,y] of [[261,91],[254,166]]){
+        for(const [x,y] of [[269,64],[248,118]]){
             for(const type of ["mouseMoved","mousePressed","mouseReleased"]){
                 await send("Input.dispatchMouseEvent",{type,x,y,button:type==="mouseMoved"?"none":"left",buttons:type==="mousePressed"?1:0,clickCount:1});
                 await delay(200);
@@ -159,6 +159,8 @@ try{
     await play("変更なしで実行",async()=>{
         before=await objects();
         if(before.length===0)throw Error("ゲームが何も描いていません。");
+        const missing=lines.find(line=>line.includes("could not be read"));
+        if(missing)throw Error("ゲームの素材を読めません。"+missing);
         return {objects:before.length};
     });
     await change(changes.scene);

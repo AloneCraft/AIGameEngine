@@ -1,12 +1,12 @@
 {
   "mode": "existing",
   "files": {
-    "features/fluid.look/feature.json": "ddfd4f34c0f4f161c0b72fa80961cc712cff6ffc46a51ba8c2e590d99a13b386",
-    "tests/EngineProbe/LookProbe.cs": "fdea04608b8443adab07727ba3391f31fc86ff2d77991af23555b1b5f625a89b",
-    "tests/WaterBodyProbe/LookGame.cs": "dccd1e9c42b253f8cddb61b5e95b65055a121767fc62f22d2960438ab3c6470e",
-    "tests/WaterLookProbe/Probe.cs": "f4c965c5b2fd629e69fd701a023d568b05f15d9bd8dc9296b1742f1bb2500fff",
-    "tests/WaterLookProbe/Scenes/Lvl_WaterLookProbe.json": "fd6b32a26b2f979d46221ac98334b6aaadaab7fb03396e08c3a23677c20e546d",
-    "tests/WaterLookProbe/Scenes/ProbeGameMode.json": "5dcb5079f13d4d599b7d87f3c427684abaeb228cae5700056d2e244df367645e"
+    "features/fluid.look/feature.json": "7e670fc20f76c13fe18644fd691c682e993efd6b5befb683c4f2860613e56750",
+    "tests/Engine.Tests/EngineProbe/LookProbe.cs": "fdea04608b8443adab07727ba3391f31fc86ff2d77991af23555b1b5f625a89b",
+    "tests/WaterBodyProbe/LookGame.cs": "1385b32eaf66101a97e3af34c75e8bc97a33aa05012e8637c0cc4c20f1fb8d61",
+    "tests/WaterLookProbe/Probe.cs": "214ef26f0cb62947c1f52760f932ae2e95cecb3e8e9e6777d0b2fff5b2f2920a",
+    "tests/WaterLookProbe/Scenes/Lvl_WaterLookProbe.json": "c67a2890b204606626fa74aad0ac541a4a193951fe469c00e0a3cbae601096fc",
+    "tests/WaterLookProbe/Scenes/ProbeGameMode.json": "73dcb57575afb26d047841b67639d818595497303b97c0b27a7b42fe2ad5955b"
   },
   "history": [
     {
@@ -15,6 +15,20 @@
       "reason": "見た目の作り方を画像で比べながら決めたため、段階 6 の実装は検査と並べて書いた。検査が正しいことは、壊した実装 17 件を全部見つけることで確かめる",
       "changedFiles": [
         "features/fluid.look/feature.json",
+        "tests/EngineProbe/LookProbe.cs",
+        "tests/WaterBodyProbe/LookGame.cs",
+        "tests/WaterLookProbe/Probe.cs",
+        "tests/WaterLookProbe/Scenes/Lvl_WaterLookProbe.json",
+        "tests/WaterLookProbe/Scenes/ProbeGameMode.json"
+      ]
+    },
+    {
+      "utc": "2027-01-02T02:22:18Z",
+      "mode": "existing",
+      "reason": "2026-12-29・30 の整理で、名前空間、書式、ファイルの置き場所が変わった。合格の線は変えていない。利用者の了承済み（2027-01-01）。利用者の了承済み（2027-01-02）。古い焼き込みの道具が残ると壊した実装を見逃すため、道具を組み立てる検査を足し、焼き直しの条件も直した。",
+      "changedFiles": [
+        "features/fluid.look/feature.json",
+        "tests/Engine.Tests/EngineProbe/LookProbe.cs",
         "tests/EngineProbe/LookProbe.cs",
         "tests/WaterBodyProbe/LookGame.cs",
         "tests/WaterLookProbe/Probe.cs",

@@ -11,14 +11,10 @@
     A target's Condition is evaluated before its DependsOnTargets run, so the conditions on the scenes found by a target sit on the tasks.
   -->
   <ItemGroup>
-    <Reference Include="Destruction.Core" HintPath="$(CgeEngineRoot)modules\Destruction.Core.dll" Condition="'$(CgeEngineMode)' == 'Package'" />
-    <Reference Include="Destruction.Runtime" HintPath="$(CgeEngineRoot)modules\Destruction.Runtime.dll" Condition="'$(CgeEngineMode)' == 'Package'" />
     <AdditionalFiles Include="$(MSBuildThisFileDirectory)Destruction.cgeplugin" />
   </ItemGroup>
   <PropertyGroup>
     <CgeDestructionCookProject>$(MSBuildThisFileDirectory)Cook\Destruction.Cook.csproj</CgeDestructionCookProject>
-    <!-- PackageMode: the SDK package carries the built Cook module next to its sources; SourceMode builds it (_CgeBuildDestructionTools). -->
-    <CgeDestructionCookModule Condition="'$(CgeEngineMode)' == 'Package'">$(MSBuildThisFileDirectory)Cook\lib\Destruction.Cook.dll</CgeDestructionCookModule>
   </PropertyGroup>
 
   <Target Name="_CgeFindDestructionScenes" Condition="'$(DesignTimeBuild)' != 'true'">
@@ -45,27 +41,25 @@
     </ItemGroup>
   </Target>
 
-  <Target Name="_CgeBuildDestructionTools" DependsOnTargets="_CgeFindDestructionScenes;_CgeEnsureCgeTool" Condition="'$(DesignTimeBuild)' != 'true' and '$(CgeEngineMode)' != 'Package'">
+  <Target Name="_CgeBuildDestructionTools" DependsOnTargets="_CgeFindDestructionScenes;_CgeEnsureCgeTool" Condition="'$(DesignTimeBuild)' != 'true'">
     <PropertyGroup Condition="'@(CgeDestructionScene)' != ''">
       <CgeCookCli>$(CgeToolDll)</CgeCookCli>
       <CgeDestructionCookModule>$([System.IO.Path]::GetDirectoryName('$(CgeToolDll)'))\Engine.dll</CgeDestructionCookModule>
-      <CgeDestructionCookArgs>--cooker Fracture</CgeDestructionCookArgs>
-      <CgeDestructionCookCommand>dotnet &quot;$(CgeCookCli)&quot; --cook</CgeDestructionCookCommand>
     </PropertyGroup>
   </Target>
 
   <Target Name="_CgeRunDestructionCook" DependsOnTargets="_CgeFindDestructionScenes;_CgeBuildDestructionTools" Condition="'$(DesignTimeBuild)' != 'true'"
-          Inputs="@(AdditionalFiles);$(CgeCookCli);$(CgeDestructionCookModule)" Outputs="$(CgeDestructionCookDirectory).stamp">
+          Inputs="@(AdditionalFiles);$(CgeCookCli);$(CgeToolCodeDlls);$(CgeDestructionCookModule)" Outputs="$(CgeDestructionCookDirectory).stamp">
     <PropertyGroup>
-      <CgeDestructionCookCommand Condition="'$(CgeDestructionCookCommand)' == ''">dotnet &quot;$(CgeCookCli)&quot;</CgeDestructionCookCommand>
+      <CgeDestructionCookCommand Condition="'$(CgeDestructionCookCommand)' == ''">dotnet &quot;$(CgeCookCli)&quot; --cook</CgeDestructionCookCommand>
     </PropertyGroup>
     <RemoveDir Condition="'@(CgeDestructionScene)' != ''" Directories="$(CgeDestructionCookDirectory)" />
     <MakeDir Condition="'@(CgeDestructionScene)' != ''" Directories="$(CgeDestructionCookDirectory)" />
     <!-- One process cooks every scene: starting it and reading the scenes that others place costs more than most cooks. -->
     <WriteLinesToFile Condition="'@(CgeDestructionScene)' != ''" File="$(CgeDestructionCookDirectory).scenes.txt" Lines="@(CgeDestructionScene->'%(FullPath)')" Overwrite="true" />
-    <Exec Condition="'@(CgeDestructionScene)' != ''" Command="$(CgeDestructionCookCommand) cook &quot;$(CgeDestructionCookModule)&quot; &quot;@$(CgeDestructionCookDirectory).scenes.txt&quot; &quot;$(CgeDestructionCookDirectory)&quot; --project &quot;$(MSBuildProjectDirectory)&quot; $(CgeDestructionCookArgs)" />
+    <Exec Condition="'@(CgeDestructionScene)' != ''" Command="$(CgeDestructionCookCommand) cook &quot;$(CgeDestructionCookModule)&quot; &quot;@$(CgeDestructionCookDirectory).scenes.txt&quot; &quot;$(CgeDestructionCookDirectory)&quot; --project &quot;$(MSBuildProjectDirectory)&quot; --cooker Fracture" />
     <!-- Studio runs the same command again when only scenes changed (Authoring/BakeCommand.cs): the tool, the module, the output directory, "each" (one run per scene) or "list" (one run with @list.txt) as the Exec above does, then the other arguments. -->
-    <WriteLinesToFile Condition="'@(CgeDestructionScene)' != ''" File="$(CgeDestructionCookDirectory).command.txt" Lines="$(CgeCookCli);$(CgeDestructionCookModule);$(CgeDestructionCookDirectory);list;--project;$(MSBuildProjectDirectory)" Overwrite="true" />
+    <WriteLinesToFile Condition="'@(CgeDestructionScene)' != ''" File="$(CgeDestructionCookDirectory).command.txt" Lines="$(CgeCookCli);$(CgeDestructionCookModule);$(CgeDestructionCookDirectory);list;--project;$(MSBuildProjectDirectory);--cooker;Fracture" Overwrite="true" />
     <Touch Files="$(CgeDestructionCookDirectory).stamp" AlwaysCreate="true" Time="$(_CgeDestructionCookStarted)" />
   </Target>
 

@@ -1,0 +1,68 @@
+name: リリース
+
+# 版のタグを送るか、タグを指定して手で始めると、Windows 版 Studio の ZIP と SDK のパッケージを付けたリリースを作り、
+# パッケージは GitHub Packages にも送る。
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 版のタグ
+        required: true
+
+permissions:
+  contents: write
+  packages: write
+
+jobs:
+  release:
+    runs-on: windows-latest
+    env:
+      TAG: ${{ inputs.tag || github.ref_name }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.TAG }}
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: global.json
+      # タグと版の番号がずれたまま配らないようにする。
+      - name: 版の番号を確かめる
+        shell: pwsh
+        run: |
+          $version = ([xml](Get-Content -Raw build/AIGameEngine.Version.props)).Project.PropertyGroup.AigeSdkVersion
+          if ("v$version" -ne $env:TAG) { throw "タグ $env:TAG と版 $version が合いません。" }
+          "VERSION=$version" | Out-File -Append $env:GITHUB_ENV
+      - name: SDK のパッケージを作る
+        run: dotnet pack packaging/Sdk/Sdk.csproj -c Release
+      - name: Windows 版の Studio を発行する
+        run: dotnet publish Studio.Desktop/Studio.Desktop.csproj -c Release -f net10.0-desktop -r win-x64 --self-contained false -p:DebugType=none -o .artifacts/studio-windows
+      - name: Studio を 1 つの ZIP にする
+        shell: pwsh
+        run: Compress-Archive -Path .artifacts/studio-windows/* -DestinationPath ".artifacts/AIGameEngine-Studio-$env:TAG-win-x64.zip"
+      - name: GitHub Packages へ送る
+        shell: pwsh
+        run: dotnet nuget push ".artifacts/packages/AIGameEngine.Sdk.$env:VERSION.nupkg" --source "https://nuget.pkg.github.com/$env:GITHUB_REPOSITORY_OWNER/index.json" --api-key "${{ secrets.GITHUB_TOKEN }}" --skip-duplicate
+      - name: リリースを作る
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          $notes = @"
+          Windows 版の Studio です。
+
+          使うには .NET 10 SDK と、このリリースの Source code（エンジンのソース）が要ります。
+          ソースを展開したフォルダーの中に ZIP を展開して、Studio.Desktop.exe を開きます。
+
+          SDK のパッケージ（AIGameEngine.Sdk）は、Windows のゲームを作るための物です。ゲームの csproj に次を書きます。
+
+              <TargetFramework>net10.0-windows10.0.19041</TargetFramework>
+              <RuntimeIdentifier>win-x64</RuntimeIdentifier>
+              <PackageReference Include="AIGameEngine.Sdk" Version="$env:VERSION" />
+
+          GitHub Packages から取るには、GitHub のトークン（read:packages）が要ります。下の nupkg を置いたフォルダーを、NuGet の取得元にしても使えます。
+
+          ブラウザー版: https://alonecraft.com/AIGameEngine/
+          "@
+          gh release create $env:TAG ".artifacts/AIGameEngine-Studio-$env:TAG-win-x64.zip" ".artifacts/packages/AIGameEngine.Sdk.$env:VERSION.nupkg" --title "AIGameEngine $env:TAG" --notes $notes --prerelease

@@ -9,6 +9,7 @@ namespace AIGameEngine.Studio;
 public sealed partial class StudioPage{
     /// <summary>今見せている物。<c>Base</c> は元のシーンの文、<c>Applied</c> は時刻の値を入れた文、<c>Expanded</c> はそれを展開した文。</summary>
     private (string Base,string Applied,string Expanded)? TimelineInScene;
+    private Document? TimelineGizmoScene;
     private bool TimelineShowing,TimelineShowAgain;
     /// <summary>カットのカメラで見る前の視点。</summary>
     private (Vector3 Position,float Yaw,float Pitch)? ViewBeforeCut;
@@ -56,8 +57,10 @@ public sealed partial class StudioPage{
         }
         var Directory=this.Workspace.GameDirectory(Name);
         var Assets=this.Workspace.TemplateAssetDirectory(Name);
-        // 裏で計算する間に編集されてもよいように、写しを使う。
-        var (Json,Tick,Edited)=(DccTimelineRuntime.Export(this.Timeline).Json,this.TimelineTick,DccTimelineDocument.ReadJson(this.Timeline.ToJson()).Sequence);
+        // 裏で計算する間に編集されてもよいように、写しを使う。まだキーにしていない値は、写しだけに入れる。
+        var Shown=this.TimelineWith(this.GatherDrafts(Scene));
+        this.ShowTimelineValues();
+        var (Json,Tick,Edited)=(DccTimelineRuntime.Export(Shown).Json,this.TimelineTick,DccTimelineDocument.ReadJson(Shown.ToJson()).Sequence);
         // ゲームと同じ表示が出ている間は、軽い表示の形を作らない。
         var Light=this.RunningView==null||this.ViewHidden;
         var (Moment,Expanded,Geometry)=await Task.Run(()=>{
@@ -70,12 +73,19 @@ public sealed partial class StudioPage{
         // 待つ間にシーンを直したか、ゲームを替えた。直した値を見せるため、時刻の値は出さない。
         if(this.ViewportDocument!=Scene){return;}
         this.TimelineInScene=(Scene.Text,Moment.SceneText,Expanded);
+        this.TimelineGizmoScene=Scene with{Text=Moment.SceneText};
         if(Geometry!=null){this.NavigationPreview.ShowScene(Geometry,false);}
+        else if(this.DragGizmo==null){this.NavigationPreview.Preview(null);}
         this.LookThroughCut(Moment.Camera);
         this.ShowTimelineLook(DccLookdevScene.Timeline(Moment.Values));
         this.ApplyLook();
         this.ShowFeel(Moment.Feel);
-        this.NavigationPreview.Invalidate();
+        this.DrawGizmo();
+    }
+
+    /// <summary>シーンを直した後に、時刻の値をもう一度重ねる。タイムラインを見せていなければ、直した値のままにする。</summary>
+    private void ShowTimelineAfterEdit(){
+        if(this.TimelineSyncToggle.IsChecked==true&&!this.Timeline.IsEmpty&&this.Docks.IsShown(TimelinePane)){this.ShowTimelineInScene();}
     }
 
     private void LookThroughCut((Vector3 Position,Quaternion Rotation,float FovDegrees)? Camera){
@@ -102,6 +112,7 @@ public sealed partial class StudioPage{
         this.ShowTimelineLook(null);
         if(this.TimelineInScene==null){return;}
         this.TimelineInScene=null;
+        this.TimelineGizmoScene=null;
         this.ApplyLook();
         if(this.SceneGeometry!=null){this.NavigationPreview.ShowScene(this.SceneGeometry,false);}
         this.NavigationPreview.Invalidate();

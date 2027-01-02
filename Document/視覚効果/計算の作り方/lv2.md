@@ -177,7 +177,7 @@ Fx.Size.At(Spark.Age/Spark.Life,Spark.Share)                            // Share
 | --- | --- | --- | --- |
 | Windows | HLSL | D3D12 の混ぜる表面 | `src/Windows/Graphics/StageEffects.cs` |
 | ブラウザー | WGSL | WebGPU。`effects.wgsl` | `src/Runtime.Browser/BrowserEffects.cs`、`wwwroot/effects.js` |
-| Android | GLSL ES 3.1 | GL ES 3.0 | `src/Runtime.Android/Effects/AndroidEffects.cs` |
+| Android | GLSL ES 3.1 | GL ES 3.0 | `tests/Engine.Tests/AndroidEffectsProbe/AndroidEffects.cs`（Android 版も同じファイルをコンパイルする） |
 | 計算機能のない Android | 頂点の計算（GLSL ES 3.0） | GL ES 3.0 | 同上 |
 
 - 計算の順番は `EffectSchedule` の 1 か所だけにある。ブラウザーと Android は `PortableEffects` を共有し、命令の出し方だけが違う。
@@ -200,7 +200,7 @@ public static EffectSprite Draw(in Fly Fly)=>…;
 - 段は、この段と描く段だけにする。ほかの粒を読めず、出来事からも生まれない。
 - 足りないときは、大切な物の粒を先に出す。
 
-Windows の試験は、GPU のドライバーが出す OpenGL ES 3.1 で `AndroidEffects` を直接動かす（[`AndroidDevice.cs`](../../../tests/粒のテスト/道具/AndroidDevice.cs)）。NVIDIA の GPU で確かめた（2026-12-26）。このとき、煙と水の箱が消える不具合が 1 つ見つかった。平行投影かどうかを条件の式で選ぶと、ドライバーが最初の翻訳だけ間違える。同じ意味の `mix` に替えて直した。
+Windows の試験は、GPU のドライバーが出す OpenGL ES 3.1 で `AndroidEffects` を直接動かす（[`AndroidDevice.cs`](../../../tests/Engine.Tests/AndroidGl/AndroidDevice.cs)）。NVIDIA の GPU で確かめた（2026-12-26）。このとき、煙と水の箱が消える不具合が 1 つ見つかった。平行投影かどうかを条件の式で選ぶと、ドライバーが最初の翻訳だけ間違える。同じ意味の `mix` に替えて直した。
 
 Android の実機では、まだ動かしていない。`GameSurface.cs` への組み込みは、この環境でコンパイルできず、確かめていない。
 
@@ -274,8 +274,8 @@ public static EffectFog Shown(in Air Cell,…)=>…;
 
 | プラグイン | 部品 | できること |
 | --- | --- | --- |
-| [`Smoke`](../../../plugins/Smoke/Runtime/Smoke.cs) | `Smoke`、`SmokeSource` | 流れる煙と炎。物をよけ、風に流れる。火の粉が流れに乗り、煙を残す |
-| [`Liquid`](../../../plugins/Liquid/Runtime/Liquid.cs) | `Liquid`、`LiquidSource` | 器にためる水、注ぐ水。物の当たりにぶつかる |
+| [`Smoke`](../../../src/Engine/Plugins/Smoke.Runtime/Smoke.cs) | `Smoke`、`SmokeSource` | 流れる煙と炎。物をよけ、風に流れる。火の粉が流れに乗り、煙を残す |
+| [`Liquid`](../../../src/Engine/Plugins/Liquid.Runtime/Liquid.cs) | `Liquid`、`LiquidSource` | 器にためる水、注ぐ水。物の当たりにぶつかる |
 
 できないこと：
 
@@ -298,7 +298,7 @@ public static EffectFog Shown(in Air Cell,…)=>…;
 - **時計を付けた物は、1 つごとに自分の置き場と写しを持つ。** たくさんの物に付けると、GPU のメモリーが足りなくなる。
 - 番号と時刻だけで決まる粒は、記録を使わず、今の値で描く。
 
-Studio のタイムラインの画面はまだない。時刻は、部品の値かシーケンサーのファイルで決める。
+時刻は、部品の値か、Studio のタイムラインの「効果の時刻」の行で決める。シーケンサーのファイルに書いてもよい。
 
 ## 書き方（採用案）
 
@@ -397,7 +397,7 @@ Houdini の「点、面、全体が値を持つ」形を、型の付いた 4 種
 ```
 
 - 一定の値、範囲、曲線、曲線の範囲は、どれもこの形になる。種類を変えても、GPU の計算を作り直さない。
-- [Niagara の取り込み](../../../tools/UnrealImport/Niagara.cs)も値を T と R の関数で読み、同じ形へ移す（事実）。
+- [Niagara の取り込み](../../../src/Engine/Tools/UnrealImport/Niagara.cs)も値を T と R の関数で読み、同じ形へ移す（事実）。
 - T と R で表せない動きは、C# の式で書く。
 
 ## 変換（採用案）
@@ -413,7 +413,7 @@ Houdini の「点、面、全体が値を持つ」形を、型の付いた 4 種
 
 次の所では、3 のまとめを切る。隣の粒や格子を読む前、格子に足した値を読む前、並べ替えの前後。
 
-**置き場所**　変換器 `src/Kernels` は .NET Standard 2.0 の共通ライブラリなので、ソース生成器と `tools/Cge` の両方から使える。HLSL は、今の材質の計算と同じ道具で翻訳する。WGSL と GLSL は文字のまま渡せるので、別の翻訳の道具が要らない。
+**置き場所**　変換器 `src/Kernels` は .NET Standard 2.0 の共通ライブラリなので、ソース生成器と `tools/SdkTool` の両方から使える。HLSL は、今の材質の計算と同じ道具で翻訳する。WGSL と GLSL は文字のまま渡せるので、別の翻訳の道具が要らない。
 
 ### 環境ごとの実行
 

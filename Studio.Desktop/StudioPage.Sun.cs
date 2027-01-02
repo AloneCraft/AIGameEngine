@@ -83,7 +83,7 @@ public sealed partial class StudioPage{
             (Dx,Dy,UsedLock)=this.NavigationPreview.ConsumeCursorLockDelta(this.SunCursorOwner);
             if(UsedLock&&Dx==0&&Dy==0){return true;}
         }
-        if(this.SunFrom is {} From&&this.SceneGeometry?.SkySun is {} Sun&&this.CreateGizmo(this.ViewportDocument,Sun) is {} Scene){
+        if(this.SunFrom is {} From&&this.SceneGeometry?.SkySun is {} Sun&&this.CreateGizmo(this.GizmoScene,Sun) is {} Scene){
             if(!UsedLock){(Dx,Dy)=((float)(At.X-From.X),(float)(At.Y-From.Y));}
             this.SunTurn+=new Vector2(Dx,Dy)*SunTurnPerPixel;
             if(Scene.TurnLight(Sun,this.SunTurn.X,this.SunTurn.Y) is {} Turned){

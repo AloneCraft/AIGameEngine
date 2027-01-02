@@ -81,7 +81,7 @@ public sealed partial class ViewportCheckPage{
         switch(Answer.GetProperty("state").GetString()){
             case "nokit":
                 this.PlayStatus.Text=Project+" には、ブラウザーで動かすための束がありません。";
-                this.ShowPlayLog("Windows で、エンジンのフォルダーから「dotnet run --project tools/GameHarness -- browser-kit ゲーム名」を実行して束を作り、「フォルダーを取り込む」でプロジェクトを取り込み直してください。\n編集したファイルは、取り込み直しても上書きされません。");
+                this.ShowPlayLog("Windows で、エンジンのフォルダーから「dotnet Studio.Desktop/bin/Debug/Studio.Desktop.dll --game-harness browser-kit ゲーム名」を実行して束を作り、「フォルダーを取り込む」でプロジェクトを取り込み直してください。\n編集したファイルは、取り込み直しても上書きされません。");
                 return;
             case "stale":
                 this.PlayStatus.Text="束を作り直さないと動かせない変更があります。古い版は動かしません。";

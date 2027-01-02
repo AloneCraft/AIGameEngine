@@ -22,6 +22,11 @@ internal static partial class ModelCacheCleanup{
             foreach(var Record in Directory.EnumerateFiles(ContentDirectory,"*.json")
                 .Concat(Directory.EnumerateFiles(Cache,"model-state-*.json"))
                 .Concat(Directory.EnumerateDirectories(Cache,"prepared-*").SelectMany(static Folder=>Directory.EnumerateFiles(Folder,"*.json")))){AddAddresses(Record,Used);}
+            // 一覧は、元のファイルごとの目録を番地で指す。今も使う目録と、書かれたばかりの目録にある番地も、使用中とみなす。
+            Used.UnionWith(ModelContentCatalog.PartAddresses(Previous));
+            var Parts=Path.Combine(ContentDirectory,ModelContentCatalog.PartFolder);
+            RemoveFiles(Parts,"*.json",Used,Now-Settled,SearchOption.TopDirectoryOnly);
+            if(Directory.Exists(Parts)){foreach(var Part in Directory.EnumerateFiles(Parts,"*.json")){AddAddresses(Part,Used);}}
             RemoveFiles(Path.Combine(ContentDirectory,"objects"),"*.cgea",Used,Now-Settled);
             var Documents=Path.Combine(Cache,"ir-cache");
             if(!Directory.Exists(Documents)){return;}

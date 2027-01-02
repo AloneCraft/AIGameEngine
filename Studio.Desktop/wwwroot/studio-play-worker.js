@@ -57,10 +57,13 @@ async function serve(url){
     if(kit.plan.assembly){
         if(name===kit.plan.assembly)return new Response(await file(kit.made,"game.dll"),{headers});
         if(name==="_framework/dotnet.js"){
-            // 読み込む側は、dll の中身をこの一覧の印と比べる。
-            const start=await new Response(body(kit,entry)).text();
-            if(!start.includes(kit.plan.was))throw new Error("束の一覧に、ゲームの dll がありません。");
-            return new Response(start.replace(kit.plan.was,kit.plan.hash),{headers});
+            // 読み込む側は、dll の中身をこの一覧の印と比べる。一覧は JSON として読む。印の「+」は \u002B とも書けるので、文字のまま探すと見つからないことがある。
+            const start=await new Response(body(kit,entry)).text(),mark="/*json-start*/";
+            const from=start.indexOf(mark)+mark.length,to=start.indexOf("/*json-end*/"),list=JSON.parse(start.slice(from,to));
+            const game=list.resources.assembly.find(item=>"_framework/"+item.name===kit.plan.assembly);
+            if(!game)throw new Error("束の一覧に、ゲームの dll がありません。");
+            game.hash=kit.plan.hash;
+            return new Response(start.slice(0,from)+JSON.stringify(list)+start.slice(to),{headers});
         }
     }
     return new Response(body(kit,entry),{headers});
@@ -73,7 +76,8 @@ function begin(plan){
     const print=console.error;
     // 例外が付いていれば、ゲームが止まった。文だけなら、動いているゲームが書いた注意。
     console.error=(...parts)=>{print(...parts);tell("log",{stopped:parts.some(part=>part?.stack),text:parts.map(text).join(" ")});};
-    addEventListener("error",event=>tell("log",{stopped:true,text:text(event.error??event.message)}));
+    // ファイルを読めなかった知らせは、その script にだけ届く。途中で受け取らないと、読み込み中のまま止まって見える。
+    addEventListener("error",event=>tell("log",{stopped:true,text:event.target===window?text(event.error??event.message):"ゲームのファイルを読めませんでした。"+(event.target.src??"")}),true);
     addEventListener("unhandledrejection",event=>tell("log",{stopped:true,text:text(event.reason)}));
     globalThis.aigeLive={async prepare(runtime){
         if(plan.kind!=="delta")return;

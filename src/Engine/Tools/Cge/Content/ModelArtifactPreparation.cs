@@ -54,13 +54,15 @@ public static class ModelArtifactPreparation{
         var Errors=ModelImportPipeline.ValidateEngine(Document).Where(D=>D.Severity==ImportSeverity.Error).ToArray();
         if(Errors.Length!=0){throw new InvalidDataException(string.Join(Environment.NewLine,Errors.Select(D=>D.ToString())));}
         if(!AssetId.IsValid){throw new ArgumentException("A valid asset identity is required.",nameof(AssetId));}
+        var Supplied=Resources?.ToArray()??[];
+        RequireCount(Document,Supplied.Length);
         var Provenance=new ArtifactProvenance(ToolVersion,Document.Provenance.SourceUri,SourceHash,Document.Provenance.ImporterIdentity,OptionsHash);
         var Artifacts=new List<PreparedModelArtifact>();
         var ByKey=new Dictionary<AssetKey,PreparedModelArtifact>();
         AssetArtifactReference?LicenseReference=null;
         var License=Document.Provenance.License;
         LicenseReference=Leaf(SubAssetKind.License,string.Empty,ContentArtifactKind.License,ModelArtifactCodec.WriteLicense(new(License.Kind,License.Confirmed,License.Credit,License.SourceUrl,License.Restrictions))).Reference;
-        foreach(var Resource in Resources??[]){
+        foreach(var Resource in Supplied){
             var Checked=Validate(Resource.Key,Resource.Name,Resource.Envelope,Provenance);
             if(Checked!=Resource&&(!Checked.Reference.Equals(Resource.Reference)||Checked.Address!=Resource.Address||Checked.Kind!=Resource.Kind||!Checked.Dependencies.SequenceEqual(Resource.Dependencies))){throw new InvalidDataException("IMP902: prepared resource metadata does not match its envelope.");}
             Add(Checked);
@@ -113,9 +115,13 @@ public static class ModelArtifactPreparation{
         var RootArtifact=Validate(RootKey,Model.Name,ContentArtifactCodec.Write(new(ContentArtifactKind.Model,Provenance,Artifacts.Select(A=>A.Reference),ModelArtifactCodec.WriteModel(Model))),Provenance);
         Add(RootArtifact);
         foreach(var Artifact in Artifacts){
+            if(Artifact.Dependencies.IsEmpty){continue;}
+            // 中身を読むのは 1 個につき 1 回だけ。依存先ごとに読み直すと、部品の数の 2 乗の時間がかかる。
+            if(!ContentArtifactCodec.TryRead(Artifact.Envelope,out var Decoded,out _)||Decoded is null){throw new InvalidDataException("IMP902: prepared dependency hash is inconsistent.");}
+            var Declared=Decoded.Dependencies.ToHashSet();
             foreach(var Dependency in Artifact.Dependencies){
                 if(!ByKey.TryGetValue(Dependency,out var Target)){throw new InvalidDataException("IMP902: prepared dependency is missing.");}
-                if(!ContentArtifactCodec.TryRead(Artifact.Envelope,out var Decoded,out _)||Decoded is null||!Decoded.Dependencies.Contains(Target.Reference)){throw new InvalidDataException("IMP902: prepared dependency hash is inconsistent.");}
+                if(!Declared.Contains(Target.Reference)){throw new InvalidDataException("IMP902: prepared dependency hash is inconsistent.");}
             }
         }
         var Nodes=Artifacts.Select(A=>{
@@ -135,6 +141,9 @@ public static class ModelArtifactPreparation{
             return Result;
         }
     }
+    /// <summary>作る中身の数が目録の上限に収まるかを、作り始める前に調べる。2 は、モデル自身と利用条件の分。</summary>
+    internal static void RequireCount(InterchangeDocument Document,int Resources)=>
+        ModelContentIndex.RequireSource(Document.Provenance.SourceUri,2L+Resources+Document.Meshes.Length+Document.Skeletons.Length+Document.Clips.Length);
     public static PreparedModelArtifact Validate(AssetKey Key,string Name,byte[]Envelope,ArtifactProvenance Provenance){
         if(!Key.IsValid||!ContentArtifactCodec.TryRead(Envelope,out var Artifact,out var Error)||Artifact is null){throw new InvalidDataException("IMP902: invalid prepared envelope.");}
         if(Artifact.Provenance!=Provenance||!Envelope.AsSpan().SequenceEqual(ContentArtifactCodec.Write(Artifact))){throw new InvalidDataException("IMP902: resource envelope is noncanonical or has inconsistent provenance.");}

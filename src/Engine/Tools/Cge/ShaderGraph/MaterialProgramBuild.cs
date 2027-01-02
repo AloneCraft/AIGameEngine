@@ -6,7 +6,7 @@ using AIGameEngine.ShaderArtifacts;
 namespace AIGameEngine.ShaderGraph.Cli;
 /// <summary>
 /// 材質の計算（<see cref="MaterialProgramDocument"/>）を、Stage のシェーダーにつないで翻訳する。
-/// 一覧の 1 行は「計算のファイル|成果物のファイル」。中身も Stage のシェーダーも変わっていない物は飛ばす。
+/// 一覧の 1 行は「計算のファイル|成果物のファイル」。中身、Stage のシェーダー、入口の一覧が変わっていない物は飛ばす。
 /// </summary>
 [System.Runtime.Versioning.SupportedOSPlatform("windows6.1")]
 internal static class MaterialProgramBuild{
@@ -39,7 +39,7 @@ internal static class MaterialProgramBuild{
         var Version=CompilerVersion+(Debug?"-Debug":"-Release");
         var Hash=Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(Source)));
         var Abi=ShaderArtifactAbi.GetHash(ShaderArtifactTargetKind.MaterialProgram);
-        if(IsCurrent(ArtifactPath,Abi,Hash,Version)){return false;}
+        if(IsCurrent(ArtifactPath,Abi,Hash,Version,Document.Entries().Select(static Contract=>Contract.LogicalName))){return false;}
         _=Directory.CreateDirectory(Path.GetDirectoryName(ArtifactPath)!);
         // シェーダーの翻訳器は、英数字のほかの文字があるファイル名を読めない。素材の名前は使わない。
         var HlslPath=Path.Combine(Path.GetDirectoryName(ArtifactPath)!,Guid.NewGuid().ToString("N")+".hlsl");
@@ -74,10 +74,11 @@ internal static class MaterialProgramBuild{
         ShaderGraphCli.WriteAtomicBytes(ArtifactPath,Buffer.ToArray());
         return true;
     }
-    private static bool IsCurrent(string ArtifactPath,string Abi,string Hash,string Version){
+    private static bool IsCurrent(string ArtifactPath,string Abi,string Hash,string Version,IEnumerable<string>EntryNames){
         if(!File.Exists(ArtifactPath)){return false;}
         using var Stream=File.OpenRead(ArtifactPath);
         return ShaderArtifactSerializer.TryRead(Stream,ShaderArtifactTargetKind.MaterialProgram,Abi,out var Artifact,out _)&&Artifact is not null
-            &&Artifact.SemanticHash==Hash&&Artifact.CompilerProvenance.CompilerVersion==Version;
+            &&Artifact.SemanticHash==Hash&&Artifact.CompilerProvenance.CompilerVersion==Version
+            &&Artifact.Entries.Select(static Entry=>Entry.LogicalName).Order(StringComparer.Ordinal).SequenceEqual(EntryNames.Order(StringComparer.Ordinal));
     }
 }

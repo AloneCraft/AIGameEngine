@@ -1,0 +1,121 @@
+{
+  "feature": "dcc.sequencer-roles",
+  "purpose": "シーケンサーの使い方を 3 手にする。アウトライナーから物を落とし、時刻を選んで動かし、行の ◇ を押す。演出はシーンの物としてアウトライナーに出て、選ぶと開く",
+  "outOfScope": [
+    "役に別の物を割り当て直す画面、条件で探す役、ゲームから渡す役",
+    "自作の部品の値のキー",
+    "記録中の自動のキー",
+    "インスペクターで打った値を、初期値に混ぜない仕組み",
+    "ブラウザー版のシーケンサー"
+  ],
+  "invariants": [
+    "落としただけではキーを作らず、親子と初期値を変えない。増えるのは目印だけ",
+    "同じ名前の物が複数あっても、落とした物だけが動く",
+    "物の名前を変えても、同じ役のまま動く",
+    "3D 画面で動かした値は、◇ を押すまでは仮の値で、シーンの初期値に混ざらない",
+    "ほかの物を選んでも、編集中の演出は替わらない。保存していない変更を、黙って捨てない",
+    "役の一覧がない古い演出のファイルを、そのまま開ける"
+  ],
+  "oracle": [
+    "扉の高さを 1 秒で 0 m、3 秒で 3 m にすると、2 秒で 1.5 m になるという手計算",
+    "目印を外した後のシーンを、元のシーンの JSON と比べる",
+    "保存した時間割を、ゲームと同じ読み手で読む",
+    "Studio の画面を、マウスの入力と部品の操作で使い、行、シーン、ファイルの中身を読む"
+  ],
+  "needsAuthor": [],
+  "documents": [
+    "Document/シーケンサー/lv1.md",
+    "Document/シーケンサー/編集状態と評価/lv2.md",
+    "Document/シーケンサー/選択と入力/lv2.md",
+    "Document/DCC統合/使い方/lv2.md"
+  ],
+  "sources": [
+    "src/Engine/Authoring/Dcc/DccTimelineRoles.cs",
+    "src/Engine/Authoring/Dcc/DccTimelineDocument.cs",
+    "Studio.Desktop/StudioPage.Dcc.Timeline.Roles.cs",
+    "Studio.Desktop/StudioPage.Dcc.Timeline.View.cs",
+    "Studio.Desktop/StudioPage.Dcc.Timeline.Draft.cs"
+  ],
+  "frozen": [
+    "tests/Engine.Tests/Authoring/DccTimelineRolesSpec.cs",
+    "Studio.Desktop/Probe/SequencerProbe.cs"
+  ],
+  "checks": [
+    {
+      "id": "build-tests",
+      "stage": 1,
+      "purpose": "役の処理の試験のビルドが通る",
+      "run": [
+        "dotnet",
+        "build",
+        "tests/Engine.Tests/Engine.Tests.csproj",
+        "--nologo",
+        "-m:4",
+        "-nodeReuse:false"
+      ],
+      "timeoutSeconds": 900
+    },
+    {
+      "id": "build-studio",
+      "stage": 1,
+      "purpose": "Studio と、画面を操作する検査のビルドが通る",
+      "run": [
+        "dotnet",
+        "build",
+        "Studio.Desktop/Probe/StudioDesktopProbe.csproj",
+        "-p:StudioSkipMcp=true",
+        "--nologo",
+        "-m:4",
+        "-nodeReuse:false"
+      ],
+      "timeoutSeconds": 900
+    },
+    {
+      "id": "roles",
+      "stage": 2,
+      "purpose": "役を入れる、外す、並べる、今の値をキーにする、保存して戻す",
+      "needs": [
+        "build-tests"
+      ],
+      "run": [
+        "dotnet",
+        "test",
+        "tests/Engine.Tests/Engine.Tests.csproj",
+        "--no-build",
+        "--nologo",
+        "--filter",
+        "FullyQualifiedName~DccTimelineRolesSpec",
+        "--logger",
+        "trx;LogFileName={trx}"
+      ],
+      "timeoutSeconds": 300,
+      "minTests": 7,
+      "startsFailing": true
+    },
+    {
+      "id": "screen",
+      "stage": 2,
+      "purpose": "Studio の画面で、演出を足し、物を落とし、動かし、◇ を押し、保存し、別の演出へ移って戻る",
+      "needs": [
+        "build-studio"
+      ],
+      "run": [
+        "dotnet",
+        "Studio.Desktop/Probe/bin/Debug/net10.0-desktop/StudioDesktopProbe.dll",
+        "--sequencer={measure}"
+      ],
+      "timeoutSeconds": 240,
+      "startsFailing": true,
+      "expect": [
+        {
+          "measure": "passed",
+          "value": 10
+        },
+        {
+          "measure": "failed",
+          "value": 0
+        }
+      ]
+    }
+  ]
+}

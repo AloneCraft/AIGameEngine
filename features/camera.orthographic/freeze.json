@@ -1,15 +1,15 @@
 {
   "mode": "existing",
   "files": {
-    "features/camera.orthographic/feature.json": "f22eaadec597df46ce4ae73872bfbfe2819785cd9f8bddb9a011b203c270251e",
-    "features/camera.orthographic/perspective.png": "c5d53db7a20b02e627f54a80714b02c0db6041bc1850758ba13550a0620d55e8",
-    "tests/CameraProbe/Probe.cs": "18a42e5766cc02aed14325533b95b8d1cecbe26edfcc721981e80ffd54611c59",
-    "tests/CameraProbe/Scenes/Lvl_CameraProbe.json": "cb73c16e0daf863c6391a4a57309dcaca202960e45e36b5720513bff25fbb229",
-    "tests/CameraProbe/Scenes/ProbeGameMode.json": "546c888d8106df0b18e58e339651631568ba0c654ae38bfb78063dcef67b395c",
-    "tests/ECSのテスト/OrthographicCameraSpec.cs": "fef134298ce2f6fa093dd5583ad32bc9baae871619ff8bf66fb6c13d06a1e49b",
-    "tests/EngineProbe/BrowserCapture.cs": "88155eba184d8a0ffb9ed546d000d228594bcdf680b4ff74553bf2278981b9d8",
-    "tests/EngineProbe/CameraProbe.cs": "9cadfb1c6a6a970e67ea36a13796214dcf518ace2abb56df503ff82d432061b2",
-    "tests/EngineProbe/PngImage.cs": "172ec781073be6173f9b697e87f1b73cda5dbf23fa463a14b9d9e49ca861eaec"
+    "features/camera.orthographic/feature.json": "6a9cf07da07efbef3ac3d5ca0750671a4ef4803d53b2a8349f672f228d44ddef",
+    "features/camera.orthographic/perspective.png": "20732fba875c24521369dbccb6467702fafd3bd7d17cde8408ea8331a4a905ce",
+    "tests/CameraProbe/Probe.cs": "77016a32c55c8bf8124d18d9597f102ea77b023a8b72ec953e0f695c227485ec",
+    "tests/CameraProbe/Scenes/Lvl_CameraProbe.json": "cb94ef1039150c1be9fcc1fd9a88d0fd469ae0f1e5be50d6b1e29e3b1b9f1c44",
+    "tests/CameraProbe/Scenes/ProbeGameMode.json": "15bc30d3dc8c63d657e2f0b1bbd113d3f2afc6813a5932875e618a579962183f",
+    "tests/Engine.Tests/Ecs/OrthographicCameraSpec.cs": "37da4a793f2817319873b48ab92677d08d5977fd3f7928ce0ceff9ca24ef2c54",
+    "tests/Engine.Tests/EngineProbe/BrowserCapture.cs": "88a4ca4550ed63eb2865145d9a2610864029bf8af9b46c0cde608b1699128bd3",
+    "tests/Engine.Tests/EngineProbe/CameraProbe.cs": "5d019bea4d1f9a6c8407c6e1d73c5a5bb0a809a65d1748cb88dc22fb7e871e4a",
+    "tests/Engine.Tests/ProbeShared/PngImage.cs": "172ec781073be6173f9b697e87f1b73cda5dbf23fa463a14b9d9e49ca861eaec"
   },
   "history": [
     {
@@ -55,6 +55,26 @@
       "reason": "Web 版の撮影で、測定が強制終了されると画面に出さないブラウザーが残り、CPU を使い続ける不具合を直した。BrowserCapture.cs で、ブラウザーを Windows のジョブに入れ、測定と一緒に必ず終わるようにした。撮り方、判定、期待値は変えていない。利用者の承認あり。",
       "changedFiles": [
         "tests/EngineProbe/BrowserCapture.cs"
+      ]
+    },
+    {
+      "utc": "2027-01-01T16:05:19Z",
+      "mode": "existing",
+      "reason": "2026-12-29・30 の整理で、名前空間、書式、ファイルの置き場所が変わった。合格の線は変えていない。利用者の了承済み（2027-01-01）。縁ならし（TAA）が既定になった（66beff40）ため、この検査の場面では AntiAliasing を None にした。透視の見本を撮り直した。違いは影になる面の明るさだけ",
+      "changedFiles": [
+        "features/camera.orthographic/feature.json",
+        "features/camera.orthographic/perspective.png",
+        "tests/CameraProbe/Probe.cs",
+        "tests/CameraProbe/Scenes/Lvl_CameraProbe.json",
+        "tests/CameraProbe/Scenes/ProbeGameMode.json",
+        "tests/ECSのテスト/OrthographicCameraSpec.cs",
+        "tests/Engine.Tests/Ecs/OrthographicCameraSpec.cs",
+        "tests/Engine.Tests/EngineProbe/BrowserCapture.cs",
+        "tests/Engine.Tests/EngineProbe/CameraProbe.cs",
+        "tests/Engine.Tests/ProbeShared/PngImage.cs",
+        "tests/EngineProbe/BrowserCapture.cs",
+        "tests/EngineProbe/CameraProbe.cs",
+        "tests/EngineProbe/PngImage.cs"
       ]
     }
   ]

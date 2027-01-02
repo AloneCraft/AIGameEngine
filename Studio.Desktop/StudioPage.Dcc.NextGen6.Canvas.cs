@@ -50,6 +50,7 @@ internal sealed partial class DccNextGenSuitePane{
             this.DragFrom=null;
             this.QuestLink=null;
         };
+        OwnWheel.Mark(Frame);
         Frame.PointerWheelChanged+=(_,Args)=>{
             if(this.ActiveMode!=0){return;}
             this.ZoomQuest(PlaceOf(Args,Frame),Args.GetCurrentPoint(Frame).Properties.MouseWheelDelta);

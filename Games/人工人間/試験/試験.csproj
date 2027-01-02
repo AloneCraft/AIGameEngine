@@ -18,10 +18,7 @@
 
   <ItemGroup>
     <!-- 生成されたループを、社会.csproj と同じ取り込み方で、この試験の中にも作る。 -->
-    <ProjectReference Include="..\..\..\src\Contracts\Contracts.csproj" />
     <ProjectReference Include="..\..\..\src\Engine\Engine.csproj" />
-    <ProjectReference Include="..\..\..\src\Execution\Execution.csproj" />
-    <ProjectReference Include="..\..\..\src\Numerics\Numerics.csproj" />
   </ItemGroup>
   <PropertyGroup>
     <!-- 実行時の部品のうち Simulation だけを使う。 -->

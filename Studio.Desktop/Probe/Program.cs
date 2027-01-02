@@ -138,6 +138,14 @@ internal static class Program{
                 .UseHeadless(Host=>Host.WithSize(1700,900)).Build().Run();
             return Environment.ExitCode;
         }
+        // シーケンサーを、画面の操作だけで使う。--sequencer=<結果を書くファイル>
+        const string SequencerOption="--sequencer=";
+        if(Args.FirstOrDefault(Arg=>Arg.StartsWith(SequencerOption,StringComparison.Ordinal)) is {} Sequencer){
+            SequencerProbe.Prepare(Options.Games);
+            UnoPlatformHostBuilder.Create().App(()=>new SequencerProbe(Options,Output,Sequencer[SequencerOption.Length..]))
+                .UseHeadless(Host=>Host.WithSize(1700,950)).Build().Run();
+            return Environment.ExitCode;
+        }
         // 「ゲームと同じ表示」を確かめる。シーンを一時的に書き換えてビルドするので、試験用のゲームを渡す。最後に元へ戻す。
         // 表示の試験（--studio-game-view=）、その中のドラッグだけの短い試験（--studio-game-drag=）、時間のかかるビルドの試験（--studio-game-build=）、その中の「実行」だけの短い試験（--studio-game-run=）、ブラウザーでの「実行」の試験（--studio-browser-run=）を分ける。同じゲームで同時には動かさない。
         const string ViewOption="--studio-game-view=",DragOption="--studio-game-drag=",ViewBuildOption="--studio-game-build=",RunOption="--studio-game-run=",BrowserOption="--studio-browser-run=";

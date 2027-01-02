@@ -139,7 +139,7 @@ public sealed class StageLightSubmissions{
     public void Plan(in StageLightPlanInputs Inputs){
         this.PlanDirectional();
         if(this.CascadeDirectionTowardLight is Vector3 Direction){
-            DirectionalShadowCascades.BuildInto(Inputs.InvertibleViewProjection,Inputs.CameraPosition,Direction,this.CascadeStorage,Anchor:Inputs.ShadowAnchor);
+            DirectionalShadowCascades.BuildInto(Inputs.InvertibleViewProjection,Inputs.CameraPosition,Direction,this.CascadeStorage,Inputs.CascadeDistanceMeters,Inputs.ShadowAnchor,Inputs.CascadeResolution);
             this.Cascades=this.CascadeStorage;
         }
         this.PlanLocal(Inputs.ViewProjection,Inputs.Width,Inputs.Height,Inputs.TileCountX,Inputs.TileCountY,Inputs.TileSizePixels,Inputs.LightsIndirectly);
@@ -546,4 +546,7 @@ public sealed class StageLightSubmissions{
 /// <param name="TileCountY">Forward+ の縦のタイル数。</param>
 /// <param name="TileSizePixels">Forward+ のタイルの一辺（ピクセル）。</param>
 /// <param name="LightsIndirectly">描画物の発光が、間接光でも数えられるか。null なら間接光は動いていない。</param>
-public readonly record struct StageLightPlanInputs(Matrix4x4 ViewProjection,Matrix4x4 InvertibleViewProjection,Vector3 CameraPosition,int Width,int Height,int TileCountX,int TileCountY,int TileSizePixels,Func<int,Vector3,bool>?LightsIndirectly=null,VirtualShadowAnchor ShadowAnchor=default);
+/// <param name="ShadowAnchor">影の升目を世界に固定する位置。</param>
+/// <param name="CascadeDistanceMeters">段付きの影が届く距離（m）。</param>
+/// <param name="CascadeResolution">段付きの影の 1 段の縦と横の画素の数。</param>
+public readonly record struct StageLightPlanInputs(Matrix4x4 ViewProjection,Matrix4x4 InvertibleViewProjection,Vector3 CameraPosition,int Width,int Height,int TileCountX,int TileCountY,int TileSizePixels,Func<int,Vector3,bool>?LightsIndirectly=null,VirtualShadowAnchor ShadowAnchor=default,float CascadeDistanceMeters=DirectionalShadowCascades.DefaultMaxDistanceMeters,int CascadeResolution=DirectionalShadowCascades.ResolutionPixels);

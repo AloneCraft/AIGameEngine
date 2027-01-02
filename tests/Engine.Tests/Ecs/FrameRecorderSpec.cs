@@ -68,6 +68,23 @@ public sealed class FrameRecorderSpec{
             using var Json=Read(Recorder);
             Assert.Equal([7,8,9],Json.RootElement.GetProperty("frames").EnumerateArray().Select(static F=>F[0].GetInt32()));
             Assert.All(Records(Json).GroupBy(static R=>R[0].GetInt32()),static Frame=>Assert.Equal(5,Frame.Count()));
+            {
+                //フレームの中で確保した量を、そのフレームに書く。外で確保した分は入れない
+                FrameRecorder Counting=new();
+                var Kept=new byte[3][];
+                for(var Frame=0;Frame<3;Frame++){
+                    Counting.BeginFrame();
+                    if(Frame==1){Kept[Frame]=new byte[1_000_000];}
+                    Counting.EndFrame();
+                    if(Frame==1){Kept[2]=new byte[1_000_000];}
+                }
+                using var Counted=Read(Counting);
+                long[]Sizes=[..Counted.RootElement.GetProperty("frames").EnumerateArray().Select(static F=>F[4].GetInt64())];
+                Assert.InRange(Sizes[0],0,900_000);
+                Assert.InRange(Sizes[1],1_000_000,1_900_000);
+                Assert.InRange(Sizes[2],0,900_000);
+                GC.KeepAlive(Kept);
+            }
             //名前が出そろった後は確保しない
             var Before=GC.GetAllocatedBytesForCurrentThread();
             Fill(100);
