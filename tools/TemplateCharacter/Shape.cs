@@ -16,10 +16,12 @@ internal static class Shapes{
     };
 
     /// <summary>両端の太さが違う棒。</summary>
-    public static Shape Cone(Vector3 A,Vector3 B,float RadiusA,float RadiusB)=>Point=>{
-        var Along=Vector3.Clamp(new(Vector3.Dot(Point-A,B-A)/MathF.Max((B-A).LengthSquared(),1e-9f)),Vector3.Zero,Vector3.One).X;
+    public static Shape Cone(Vector3 A,Vector3 B,float RadiusA,float RadiusB)=>Point=>ConeDistance(Point,A,B,RadiusA,RadiusB);
+
+    public static float ConeDistance(Vector3 Point,Vector3 A,Vector3 B,float RadiusA,float RadiusB){
+        var Along=Math.Clamp(Vector3.Dot(Point-A,B-A)/MathF.Max((B-A).LengthSquared(),1e-9f),0,1);
         return (Point-Vector3.Lerp(A,B,Along)).Length()-(RadiusA+(RadiusB-RadiusA)*Along);
-    };
+    }
 
     public static Shape Box(Vector3 Center,Vector3 Half,float Round,Quaternion Turn)=>Point=>{
         var Local=Vector3.Abs(Vector3.Transform(Point-Center,Quaternion.Conjugate(Turn)))-Half+new Vector3(Round);
@@ -57,6 +59,7 @@ internal static class Shapes{
         return Point=>Vector3.Dot(Point-Origin,Direction);
     }
 
+    /// <summary>形をなじませながら1つにつなぐ。</summary>
     public static Shape Join(float Blend,params Shape[] Parts)=>Point=>{
         var Distance=Parts[0](Point);
         for(var Index=1;Index<Parts.Length;Index++){
@@ -65,10 +68,16 @@ internal static class Shapes{
         return Distance;
     };
 
+    /// <summary>2つの形が重なる所だけを残す。</summary>
     public static Shape Both(Shape A,Shape B,float Blend)=>Point=>-Soft(-A(Point),-B(Point),Blend);
 
+    /// <summary>面の外側を、順に切り落とす。</summary>
+    public static Shape Trim(Shape A,float Blend,params Shape[] Planes)=>Planes.Aggregate(A,(Rest,Plane)=>Both(Rest,Plane,Blend));
+
+    /// <summary>A から B をくり抜く。</summary>
     public static Shape Cut(Shape A,Shape B,float Blend)=>Point=>-Soft(-A(Point),B(Point),Blend);
 
+    /// <summary>表面を外へ太らせる。負の値ならやせる。</summary>
     public static Shape Grow(Shape A,float Amount)=>Point=>A(Point)-Amount;
 
     private static float Soft(float A,float B,float Blend){
