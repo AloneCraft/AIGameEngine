@@ -1,5 +1,6 @@
 using System.Numerics;
 using System.Text;
+using static AIGameEngine.Contracts.UiText;
 
 namespace AIGameEngine.Authoring.Dcc;
 
@@ -17,7 +18,7 @@ public static partial class DccAssetBridge{
         var Files=new DccOutputFiles(GameDirectory,Full);
         Files.RequireOwn(Model,Files.HasRecipe);
         var Mesh=Recipe.BuildMesh();
-        if(Mesh.TriangleCount==0){throw new InvalidOperationException("形が残っていません。削りすぎた所を戻してください。");}
+        if(Mesh.TriangleCount==0){throw new InvalidOperationException(T("形が残っていません。削りすぎた所を戻してください。","No shape remains. Restore the areas that were carved too much.","No queda ninguna forma. Restaura las zonas talladas en exceso.","形状已不存在。请恢复削减过多的部分。","남은 형태가 없습니다. 너무 많이 깎은 부분을 되돌리세요."));}
         WriteGlb(ForGame(Mesh),Path.Combine(GameDirectory,Model));
         Files.SaveRecipe(Recipe.ToJson(),[Model]);
         return new DccSavedAssetResult(DccShapeRecipe.Folder+"/"+Stem+DccShapeRecipe.Suffix,Full,[Model]);

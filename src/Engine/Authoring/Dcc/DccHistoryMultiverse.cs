@@ -1,4 +1,5 @@
 using System.Text.Json;
+using static AIGameEngine.Contracts.UiText;
 
 namespace AIGameEngine.Authoring.Dcc;
 
@@ -85,25 +86,25 @@ public sealed class DccHistoryTree{
 
     private DccHistoryTree(string ActiveNodeId,int NextSequence,IEnumerable<DccHistoryNode> Nodes){
         foreach(var Node in Nodes){
-            if(Node?.State?.Sections==null||Node.Children==null||Node.Changes==null||!this.NodeMap.TryAdd(Node.NodeId,Node)){throw new InvalidDataException("履歴の記録が壊れています。");}
+            if(Node?.State?.Sections==null||Node.Children==null||Node.Changes==null||!this.NodeMap.TryAdd(Node.NodeId,Node)){throw new InvalidDataException(T("履歴の記録が壊れています。","The history record is corrupted.","El registro del historial está dañado.","历史记录已损坏。","기록이 손상되었습니다."));}
         }
         if(ActiveNodeId==null||!this.NodeMap.ContainsKey(ActiveNodeId)){
             throw new InvalidDataException($"History JSON current node '{ActiveNodeId}' does not exist.");
         }
         var Roots=this.NodeMap.Values.Where(static Node=>Node.ParentId==null).ToArray();
-        if(Roots.Length!=1){throw new InvalidDataException("履歴の始まりが 1 つではありません。");}
+        if(Roots.Length!=1){throw new InvalidDataException(T("履歴の始まりが 1 つではありません。","The history does not have exactly one start.","El historial no tiene un único punto de partida.","历史的起点不是 1 个。","기록의 시작이 하나가 아닙니다."));}
         this.RootId=Roots[0].NodeId;
         // 親と子のつながりが、始まりから全部をちょうど 1 回ずつ通ることを確かめる。
         var Seen=new HashSet<string>(StringComparer.Ordinal);
         var Waiting=new Stack<string>([this.RootId]);
         while(Waiting.TryPop(out var Id)){
-            if(!Seen.Add(Id)){throw new InvalidDataException("履歴のつながりが輪になっています。");}
+            if(!Seen.Add(Id)){throw new InvalidDataException(T("履歴のつながりが輪になっています。","The history links form a loop.","Los enlaces del historial forman un bucle.","历史的关联形成了环。","기록의 연결이 고리를 이룹니다."));}
             foreach(var Child in this.NodeMap[Id].Children){
-                if(Child==null||!this.NodeMap.TryGetValue(Child,out var Found)||Found.ParentId!=Id){throw new InvalidDataException("履歴のつながりが切れています。");}
+                if(Child==null||!this.NodeMap.TryGetValue(Child,out var Found)||Found.ParentId!=Id){throw new InvalidDataException(T("履歴のつながりが切れています。","The history links are broken.","Los enlaces del historial están rotos.","历史的关联已断开。","기록의 연결이 끊겼습니다."));}
                 Waiting.Push(Child);
             }
         }
-        if(Seen.Count!=this.NodeMap.Count){throw new InvalidDataException("履歴のつながりが切れています。");}
+        if(Seen.Count!=this.NodeMap.Count){throw new InvalidDataException(T("履歴のつながりが切れています。","The history links are broken.","Los enlaces del historial están rotos.","历史的关联已断开。","기록의 연결이 끊겼습니다."));}
         this.ActiveNodeId=ActiveNodeId;
         this.NextSequence=Math.Max(NextSequence,1+this.NodeMap.Keys.Max(NumberOf));
     }

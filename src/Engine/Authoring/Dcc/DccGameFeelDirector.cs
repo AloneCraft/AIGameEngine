@@ -1,4 +1,5 @@
 using System.Text.Json;
+using static AIGameEngine.Contracts.UiText;
 
 namespace AIGameEngine.Authoring.Dcc;
 
@@ -32,7 +33,7 @@ public sealed class DccGameFeelRecipe{
     public static DccGameFeelRecipe ReadJson(string Json){
         var Recipe=JsonSerializer.Deserialize(Json,DccRecipeJsonContext.Default.DccGameFeelRecipe);
         if(Recipe is null||string.IsNullOrWhiteSpace(Recipe.Name)){
-            throw new InvalidDataException("手触りの設定ではありません。");
+            throw new InvalidDataException(T("手触りの設定ではありません。","These are not game-feel settings.","No son ajustes de sensación de juego.","不是手感设置。","손맛 설정이 아닙니다."));
         }
         return Recipe;
     }

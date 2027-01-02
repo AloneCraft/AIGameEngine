@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Numerics;
 using System.Text.Json;
+using static AIGameEngine.Contracts.UiText;
 
 namespace AIGameEngine.Authoring.Dcc;
 
@@ -30,7 +31,7 @@ public sealed class DccLookdevSettings{
     public static DccLookdevSettings ReadJson(string Json){
         var Settings=JsonSerializer.Deserialize(Json,DccRecipeJsonContext.Default.DccLookdevSettings);
         if(Settings is null||string.IsNullOrWhiteSpace(Settings.Name)){
-            throw new InvalidDataException("天候の設定ではありません。");
+            throw new InvalidDataException(T("天候の設定ではありません。","These are not weather settings.","No son ajustes de clima.","不是天气设置。","날씨 설정이 아닙니다."));
         }
         return Settings;
     }

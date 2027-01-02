@@ -1,6 +1,7 @@
 using System.Text;
 using System.Text.Json;
 using System.Text.RegularExpressions;
+using static AIGameEngine.Contracts.UiText;
 
 namespace AIGameEngine.Authoring.Dcc;
 
@@ -218,7 +219,7 @@ internal sealed partial class DccHistory{
         var Found=new Slot{First=Stamp,Now=Stamp,Clean=Stamp};
         if(Open?.IsBeingEdited(Target)==true){
             Found.Stop=DccRestoreState.Edited;
-            Found.Note="画面で直している途中です。保存してから、もう一度戻してください";
+            Found.Note=T("画面で直している途中です。保存してから、もう一度戻してください","Being edited on screen. Save, then revert again","Se está editando en pantalla. Guarda y vuelve a restaurar","正在界面中编辑。请保存后再次还原","화면에서 편집 중입니다. 저장한 뒤 다시 되돌리세요");
         }
         return Found;
     }
@@ -227,11 +228,11 @@ internal sealed partial class DccHistory{
         var (Expected,Result)=(Step.Expected,Step.Result);
         if(this.Same(Step.Change.Path,File_.Now,Result)){return;}
         if(Result!=null&&!this.Store.Has(Result)){
-            (File_.Stop,File_.Note)=(DccRestoreState.NoCopy,"前の中身の控えがありません");
+            (File_.Stop,File_.Note)=(DccRestoreState.NoCopy,T("前の中身の控えがありません","There is no backup of the previous content","No hay copia del contenido anterior","没有之前内容的备份","이전 내용의 백업이 없습니다"));
             return;
         }
         if(File_.Now!=null&&!this.Store.Has(File_.Now)){
-            (File_.Stop,File_.Note)=(DccRestoreState.NoCopy,"今の中身が大きすぎて控えを取れないため、書き換えません");
+            (File_.Stop,File_.Note)=(DccRestoreState.NoCopy,T("今の中身が大きすぎて控えを取れないため、書き換えません","The current content is too large to back up, so it is not rewritten","El contenido actual es demasiado grande para copiarlo, así que no se reescribe","当前内容过大无法备份，因此不改写","현재 내용이 너무 커서 백업할 수 없으므로 고치지 않습니다"));
             return;
         }
         if(this.Same(Step.Change.Path,File_.Now,Expected)){
@@ -247,9 +248,9 @@ internal sealed partial class DccHistory{
             return;
         }
         (File_.Stop,File_.Note)=(DccRestoreState.Edited,File_.Now switch{
-            null=>"記録の後に消してあるので、そのままにします",
-            _ when Expected==null=>"同じ名前の別のファイルがあるので、残します",
-            _=>"記録の後に手で直してあるので、残します",
+            null=>T("記録の後に消してあるので、そのままにします","Deleted after the record, so it is left as is","Se borró después del registro, así que se deja como está","记录之后已删除，因此保持原样","기록 이후에 삭제되어 그대로 둡니다"),
+            _ when Expected==null=>T("同じ名前の別のファイルがあるので、残します","Another file with the same name exists, so it is kept","Hay otro archivo con el mismo nombre, así que se conserva","存在同名的其他文件，因此保留","같은 이름의 다른 파일이 있어 남깁니다"),
+            _=>T("記録の後に手で直してあるので、残します","Edited by hand after the record, so it is kept","Se modificó a mano después del registro, así que se conserva","记录之后已手动修改，因此保留","기록 이후 손으로 수정되어 남깁니다"),
         });
     }
 
@@ -263,7 +264,7 @@ internal sealed partial class DccHistory{
                 File_.Clean=this.Store.PutText(Clean.Text);
                 File_.HasHandEdit=true;
             }
-            if(!IsForced){File_.Note="置いた後に変えてある物は、シーンに残します: "+string.Join("、",Merged.Conflicts.Take(5))+(Merged.Conflicts.Count>5?$" ほか {Merged.Conflicts.Count-5} 個":"");}
+            if(!IsForced){File_.Note=T("置いた後に変えてある物は、シーンに残します: ","Items changed after placement are kept in the scene: ","Los objetos modificados tras colocarlos se conservan en la escena: ","放置后修改过的物体保留在场景中：","배치한 뒤 바꾼 물체는 씬에 남깁니다: ")+string.Join(T("、",", ",", ","、",", "),Merged.Conflicts.Take(5))+(Merged.Conflicts.Count>5?T($" ほか {Merged.Conflicts.Count-5} 個",$" and {Merged.Conflicts.Count-5} more",$" y {Merged.Conflicts.Count-5} más",$" 另有 {Merged.Conflicts.Count-5} 个",$" 외 {Merged.Conflicts.Count-5}개"):"");}
         }
         File_.Now=this.Store.PutText(Merged.Text);
         return true;
@@ -298,7 +299,7 @@ internal sealed partial class DccHistory{
             if(!Removed.Any(Path_=>this.IsUsed(Path_,Slots[Path_].First!,Scenes))){continue;}
             foreach(var Path_ in Removed){
                 var File_=Slots[Path_];
-                (File_.Now,File_.Stop,File_.Note)=(File_.First,DccRestoreState.InUse,"シーンでまだ使っているので、残します");
+                (File_.Now,File_.Stop,File_.Note)=(File_.First,DccRestoreState.InUse,T("シーンでまだ使っているので、残します","Still used in a scene, so it is kept","Aún se usa en una escena, así que se conserva","场景仍在使用，因此保留","씬에서 아직 사용 중이라 남깁니다"));
             }
         }
     }

@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Text;
+using static AIGameEngine.Contracts.UiText;
 
 namespace AIGameEngine.Authoring.Dcc;
 
@@ -14,8 +15,8 @@ public static class DccBossSource{
 
     public static string Write(DccBossPatternRecipe Recipe){
         ArgumentNullException.ThrowIfNull(Recipe);
-        if(string.IsNullOrWhiteSpace(Recipe.Name)){throw new InvalidOperationException("ボスの名前を入れてください。");}
-        if(Recipe.Phases.Count==0){throw new InvalidOperationException("体力の段階を 1 つ以上作ってください。");}
+        if(string.IsNullOrWhiteSpace(Recipe.Name)){throw new InvalidOperationException(T("ボスの名前を入れてください。","Enter the boss name.","Escribe el nombre del jefe.","请输入首领名称。","보스 이름을 입력하세요."));}
+        if(Recipe.Phases.Count==0){throw new InvalidOperationException(T("体力の段階を 1 つ以上作ってください。","Create at least one health phase.","Crea al menos una fase de vida.","请至少创建一个生命阶段。","체력 단계를 1개 이상 만드세요."));}
         var Code=new StringBuilder("namespace DccTools;\n");
         Code.Append("internal static class ").Append(DccQuestSource.RegisterType(Recipe.Name,"Boss")).Append("{\n");
         Code.Append("    [System.Runtime.CompilerServices.ModuleInitializer]\n    internal static void Register()=>BossPatterns.Add(new(");
@@ -35,7 +36,7 @@ public static class DccBossSource{
     }
 
     private static string Number(float Value){
-        if(!float.IsFinite(Value)){throw new InvalidOperationException("数として使えない値があります。");}
+        if(!float.IsFinite(Value)){throw new InvalidOperationException(T("数として使えない値があります。","There is a value that cannot be used as a number.","Hay un valor que no se puede usar como número.","存在不能作为数值使用的值。","수로 사용할 수 없는 값이 있습니다."));}
         return Value.ToString("0.####",CultureInfo.InvariantCulture)+"f";
     }
 

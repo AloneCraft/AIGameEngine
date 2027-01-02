@@ -1,4 +1,5 @@
 using AIGameEngine.SceneAnalysis.Json;
+using static AIGameEngine.Contracts.UiText;
 
 namespace AIGameEngine.Authoring;
 
@@ -19,7 +20,7 @@ public static class SceneComposition{
     public static string Expand(string Text,IEnumerable<KeyValuePair<string,string>> Scenes){
         if(!UsesScenes(Text)){return Text;}
         try{return SceneJsonComposer.ComposeText(Text,SceneJsonLibrary.Build(Scenes),static(_,_,_)=>{});}
-        catch(SceneJsonException Error){throw new InvalidDataException("場面の JSON を読めません。"+Error.Message,Error);}
+        catch(SceneJsonException Error){throw new InvalidDataException(T("場面の JSON を読めません。","Cannot read the scene part JSON.","No se puede leer el JSON de la parte de escena.","无法读取场面的 JSON。","장면 JSON을 읽을 수 없습니다.")+Error.Message,Error);}
     }
     /// <summary>展開した物の id から、元の場面に書いてある物の id を求める。</summary>
     public static string Placed(string Id){

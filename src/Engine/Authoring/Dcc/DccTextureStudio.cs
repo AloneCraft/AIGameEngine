@@ -1,5 +1,6 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using static AIGameEngine.Contracts.UiText;
 
 namespace AIGameEngine.Authoring.Dcc;
 
@@ -37,7 +38,7 @@ public sealed class DccTextureStudioRecipe{
     public static DccTextureStudioRecipe ReadJson(string Json){
         ArgumentNullException.ThrowIfNull(Json);
         return JsonSerializer.Deserialize(Json,DccRecipeJsonContext.Default.DccTextureStudioRecipe)
-            ??throw new InvalidDataException("画像の編集データではありません。");
+            ??throw new InvalidDataException(T("画像の編集データではありません。","This is not image edit data.","No son datos de edición de imágenes.","这不是图像编辑数据。","이미지 편집 데이터가 아닙니다."));
     }
 
     public static DccTextureStudioRecipe CreatePreset(string Preset,string? Name=null){
@@ -64,7 +65,7 @@ public sealed class DccTextureStudioRecipe{
                 Kind=DccTextureKind.StoneBrick,Resolution=64,NormalStrength=2.6f,BaseRoughness=0.72f,
                 PrimaryHex="#727684",SecondaryHex="#393C46"
             },
-            _=>throw new ArgumentException($"画像の見本「{Preset}」はありません。使える見本: stone, wood, grass, nineslice")
+            _=>throw new ArgumentException(T($"画像の見本「{Preset}」はありません。使える見本: stone, wood, grass, nineslice",$"There is no image sample “{Preset}”. Available samples: stone, wood, grass, nineslice",$"No existe la muestra de imagen «{Preset}». Muestras disponibles: stone, wood, grass, nineslice",$"没有图像样本“{Preset}”。可用样本：stone, wood, grass, nineslice",$"이미지 견본 ‘{Preset}’이(가) 없습니다. 사용할 수 있는 견본: stone, wood, grass, nineslice"))
         };
     }
 }
@@ -87,7 +88,7 @@ public static class DccTextureStudioEngine{
         ArgumentNullException.ThrowIfNull(Recipe);
         var Size=Recipe.Resolution;
         if(Size is <DccTextureStudioRecipe.MinResolution or >DccTextureStudioRecipe.MaxResolution){
-            throw new InvalidOperationException($"画像の大きさは {DccTextureStudioRecipe.MinResolution} から {DccTextureStudioRecipe.MaxResolution} までです。");
+            throw new InvalidOperationException(T($"画像の大きさは {DccTextureStudioRecipe.MinResolution} から {DccTextureStudioRecipe.MaxResolution} までです。",$"Image size must be from {DccTextureStudioRecipe.MinResolution} to {DccTextureStudioRecipe.MaxResolution}.",$"El tamaño de la imagen debe estar entre {DccTextureStudioRecipe.MinResolution} y {DccTextureStudioRecipe.MaxResolution}.",$"图像大小须在 {DccTextureStudioRecipe.MinResolution} 到 {DccTextureStudioRecipe.MaxResolution} 之间。",$"이미지 크기는 {DccTextureStudioRecipe.MinResolution}부터 {DccTextureStudioRecipe.MaxResolution}까지입니다."));
         }
         var Slice=Recipe.SliceFor(Size);
         var Albedo=new byte[Size*Size*4];
@@ -210,10 +211,10 @@ public static class DccTextureStudioEngine{
         }
         var SeamError=DiffSum/(Math.Max(1,Samples)*255f);
         var IsSeamless=SeamError<0.12f;
-        var Edges="継ぎ目は目立ちません";
-        if(!IsSeamless){Edges="継ぎ目が見えるかもしれません";}
-        if(Recipe.Kind==DccTextureKind.OrnateUiNineSlice){Edges=$"四隅 {Slice} 画素は伸ばさない枠";}
-        var Summary=$"「{Recipe.Name}」{Size}×{Size} · {Edges}（端の色の差 {SeamError:P0}）";
+        var Edges=T("継ぎ目は目立ちません","Seams are not noticeable","Las uniones no se notan","接缝不明显","이음새가 눈에 띄지 않습니다");
+        if(!IsSeamless){Edges=T("継ぎ目が見えるかもしれません","Seams may be visible","Puede que se vean las uniones","接缝可能可见","이음새가 보일 수 있습니다");}
+        if(Recipe.Kind==DccTextureKind.OrnateUiNineSlice){Edges=T($"四隅 {Slice} 画素は伸ばさない枠",$"Corner frame of {Slice} px not stretched",$"Marco de esquinas de {Slice} px sin estirar",$"四角 {Slice} 像素不拉伸的边框",$"네 모서리 {Slice}픽셀은 늘리지 않는 틀");}
+        var Summary=T($"「{Recipe.Name}」{Size}×{Size} · {Edges}（端の色の差 {SeamError:P0}）",$"“{Recipe.Name}” {Size}×{Size} · {Edges} (edge color difference {SeamError:P0})",$"«{Recipe.Name}» {Size}×{Size} · {Edges} (diferencia de color en bordes {SeamError:P0})",$"“{Recipe.Name}”{Size}×{Size} · {Edges}（边缘色差 {SeamError:P0}）",$"‘{Recipe.Name}’ {Size}×{Size} · {Edges}(가장자리 색 차이 {SeamError:P0})");
         return new DccGeneratedTextureSet(Size,Size,Albedo,Normal,Roughness,SeamError,IsSeamless,Summary);
     }
 }

@@ -1,5 +1,6 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using static AIGameEngine.Contracts.UiText;
 
 namespace AIGameEngine.Compiler;
 
@@ -32,7 +33,7 @@ public sealed record KitIndex(int Version,string Game,KitEntry[] Pages,string[] 
     public const string GameRoot="/game/";
     public string Write()=>JsonSerializer.Serialize(this,KitJson.Default.KitIndex);
     public static KitIndex Read(string Text)=>JsonSerializer.Deserialize(Text,KitJson.Default.KitIndex) is {Version:CurrentVersion} Found?Found
-        :throw new InvalidDataException("この束は、版が合わないので使えません。今のエンジンで作り直してください。");
+        :throw new InvalidDataException(T("この束は、版が合わないので使えません。今のエンジンで作り直してください。","This bundle's version does not match. Rebuild it with the current engine.","La versión de este paquete no coincide. Vuelve a crearlo con el motor actual.","此包版本不符，无法使用。请用当前引擎重新生成。","이 묶음은 버전이 맞지 않아 쓸 수 없습니다. 지금 엔진으로 다시 만드세요."));
 }
 [JsonSerializable(typeof(KitIndex))]
 internal sealed partial class KitJson:JsonSerializerContext;

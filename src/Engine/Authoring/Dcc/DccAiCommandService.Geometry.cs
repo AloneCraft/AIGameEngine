@@ -1,4 +1,5 @@
 using System.Numerics;
+using static AIGameEngine.Contracts.UiText;
 
 namespace AIGameEngine.Authoring.Dcc;
 
@@ -16,8 +17,8 @@ public static partial class DccAiCommandService{
         DccOpenScenePlacer? OpenScene=null){
         ArgumentNullException.ThrowIfNull(Workspace);
         ArgumentException.ThrowIfNullOrWhiteSpace(GameName);
-        if(!(Scale>=0.25f&&Scale<=4f)){throw new ArgumentOutOfRangeException(nameof(Scale),$"大きさは 0.25 から 4 までです。指定された値: {Scale}");}
-        if(!(Blend>=0.02f&&Blend<=0.6f)){throw new ArgumentOutOfRangeException(nameof(Blend),$"なじませる幅は 0.02 から 0.6 までです。指定された値: {Blend}");}
+        if(!(Scale>=0.25f&&Scale<=4f)){throw new ArgumentOutOfRangeException(nameof(Scale),T($"大きさは 0.25 から 4 までです。指定された値: {Scale}",$"Size must be 0.25 to 4. Given: {Scale}",$"El tamaño va de 0.25 a 4. Valor indicado: {Scale}",$"大小范围为 0.25 到 4。指定的值: {Scale}",$"크기는 0.25에서 4까지입니다. 지정한 값: {Scale}"));}
+        if(!(Blend>=0.02f&&Blend<=0.6f)){throw new ArgumentOutOfRangeException(nameof(Blend),T($"なじませる幅は 0.02 から 0.6 までです。指定された値: {Blend}",$"Blend width must be 0.02 to 0.6. Given: {Blend}",$"El ancho de fusión va de 0.02 a 0.6. Valor indicado: {Blend}",$"融合宽度范围为 0.02 到 0.6。指定的值: {Blend}",$"섞는 폭은 0.02에서 0.6까지입니다. 지정한 값: {Blend}"));}
         var GameDir=Workspace.GameDirectory(GameName);
         var Recipe=new DccShapeRecipe{
             Name=FreeShapeName(GameDir,DccAssetBridge.SanitizeFileStem(AssetName,"dcc_model")),
@@ -44,7 +45,7 @@ public static partial class DccAiCommandService{
         }
         var Colliders=0;
         if(PlacedScene!=null){Colliders=1;}
-        var Summary=$"3D モデルを作りました: {Model}（{Recipe.BaseShape}、{Mesh.TriangleCount} 三角形）。続きは Studio の粘土で「{Recipe.Name}」を開いて直せます"+PlacedText(PlaceInScene,PlacedScene);
+        var Summary=T($"3D モデルを作りました: {Model}（{Recipe.BaseShape}、{Mesh.TriangleCount} 三角形）。続きは Studio の粘土で「{Recipe.Name}」を開いて直せます",$"Created a 3D model: {Model} ({Recipe.BaseShape}, {Mesh.TriangleCount} triangles). To keep editing, open “{Recipe.Name}” in Studio's Clay",$"Modelo 3D creado: {Model} ({Recipe.BaseShape}, {Mesh.TriangleCount} triángulos). Para seguir, abre «{Recipe.Name}» en Arcilla de Studio",$"已生成 3D 模型: {Model}（{Recipe.BaseShape}，{Mesh.TriangleCount} 个三角形）。可在 Studio 的黏土中打开“{Recipe.Name}”继续修改",$"3D 모델을 만들었습니다: {Model} ({Recipe.BaseShape}, 삼각형 {Mesh.TriangleCount}개). 이어서 Studio의 점토에서 ‘{Recipe.Name}’을(를) 열어 고칠 수 있습니다")+PlacedText(PlaceInScene,PlacedScene);
         return new DccAiGeometryResult(Model,Recipe.Name,Recipe.BaseShape,Mesh.Positions.Length,Mesh.TriangleCount,
             (Mesh.TriangleCount+127)/128,Colliders,PlacedScene,PlacedId,Revision,Summary);
     }
@@ -57,7 +58,7 @@ public static partial class DccAiCommandService{
         if(Key=="hollow"){return "hollow_box";}
         if(Key.Length==0){return "smooth_union";}
         if(DccShapeRecipe.BaseShapes.Contains(Key)){return Key;}
-        throw new ArgumentException($"形「{ShapeKind}」はありません。使える形: {string.Join(", ",DccShapeRecipe.BaseShapes)}");
+        throw new ArgumentException(T($"形「{ShapeKind}」はありません。使える形: {string.Join(", ",DccShapeRecipe.BaseShapes)}",$"There is no shape “{ShapeKind}”. Available shapes: {string.Join(", ",DccShapeRecipe.BaseShapes)}",$"No existe la forma «{ShapeKind}». Formas disponibles: {string.Join(", ",DccShapeRecipe.BaseShapes)}",$"没有形状“{ShapeKind}”。可用的形状: {string.Join(", ",DccShapeRecipe.BaseShapes)}",$"‘{ShapeKind}’ 형태는 없습니다. 사용할 수 있는 형태: {string.Join(", ",DccShapeRecipe.BaseShapes)}"));
     }
 
     internal static (decimal R,decimal U,decimal F) PlaceOf(Vector3 Anchor)=>

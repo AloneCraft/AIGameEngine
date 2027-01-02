@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Text.Json;
 using System.Text.Json.Nodes;
+using static AIGameEngine.Contracts.UiText;
 namespace AIGameEngine.Authoring;
 
 internal sealed record 試遊条件(int Frames,string Input,ReportExpectation[] Expect,float CursorX=0.5f,float CursorY=0.5f,string Adapter=Playtest.Hardware);
@@ -13,7 +14,7 @@ internal static class 試遊{
         if(Scenario.Expect.Length==0||Scenario.Expect.Any(C=>C==null||string.IsNullOrWhiteSpace(C.Path)
             ||C.Path.Split('.').Any(string.IsNullOrEmpty)||C.Op is not ("eq" or "ge" or "le")
             ||C.Op!="eq"&&C.Value.ValueKind!=JsonValueKind.Number)){
-            throw new InvalidDataException("expect には 1 件以上の比較条件が必要です。数値には ge、le も使えます。");
+            throw new InvalidDataException(T("expect には 1 件以上の比較条件が必要です。数値には ge、le も使えます。","expect needs at least one comparison condition. ge and le are also available for numbers.","expect necesita al menos una condición. Para números también se admiten ge y le.","expect 至少需要 1 个比较条件。数值也可用 ge、le。","expect에는 비교 조건이 1개 이상 필요합니다. 숫자에는 ge, le도 쓸 수 있습니다."));
         }
         foreach(var Entry in Scenario.Input.Split(';',StringSplitOptions.TrimEntries|StringSplitOptions.RemoveEmptyEntries)){
             var Parts=Entry.Split('@');
@@ -21,7 +22,7 @@ internal static class 試遊{
             if(Parts.Length!=2||string.IsNullOrWhiteSpace(Parts[0])||Interval.Length!=2
                 ||!int.TryParse(Interval[0],out var Start)||!int.TryParse(Interval[1],out var End)
                 ||Start<0||Start>=End||End>Scenario.Frames){
-                throw new InvalidDataException("入力は再生区間内で指定してください。例 MouseLeft@1-2");
+                throw new InvalidDataException(T("入力は再生区間内で指定してください。例 MouseLeft@1-2","Specify inputs within the playback range. Example: MouseLeft@1-2","Indique las entradas dentro del intervalo de reproducción. Ejemplo: MouseLeft@1-2","输入请指定在播放区间内。例：MouseLeft@1-2","입력은 재생 구간 안에서 지정하세요. 예: MouseLeft@1-2"));
             }
         }
         var Before=版一覧(Workspace,Game);

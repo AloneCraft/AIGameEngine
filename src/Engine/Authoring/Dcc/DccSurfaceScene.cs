@@ -1,5 +1,6 @@
 using System.Text.Json;
 using System.Text.Json.Nodes;
+using static AIGameEngine.Contracts.UiText;
 
 namespace AIGameEngine.Authoring.Dcc;
 
@@ -90,10 +91,10 @@ public static class DccSurfaceScene{
         var Look=JsonNode.Parse(File.ReadAllText(Path.Combine(GameDirectory,MaterialPath)))!.AsObject();
         var Scene=JsonNode.Parse(Doc.Text)!.AsObject();
         var Chosen=SceneEditing.Walk(Scene["root"]!.AsObject()).Select(static Entry=>Entry.Node).FirstOrDefault(Node=>(string?)Node["id"]==NodeId)
-            ??throw new InvalidOperationException("選んだ物が、シーンにありません。");
+            ??throw new InvalidOperationException(T("選んだ物が、シーンにありません。","The selected object is not in the scene.","El objeto seleccionado no está en la escena.","所选对象不在场景中。","선택한 것이 씬에 없습니다."));
         var Targets=new List<JsonObject>{Chosen};
         if(!HasShape(Chosen)){Targets=[..SceneEditing.Walk(Chosen).Select(static Entry=>Entry.Node).Where(HasShape)];}
-        if(Targets.Count==0){throw new InvalidOperationException("選んだ物には形がありません。モデルか、箱や球などの形を選んでください。");}
+        if(Targets.Count==0){throw new InvalidOperationException(T("選んだ物には形がありません。モデルか、箱や球などの形を選んでください。","The selected object has no shape. Select a model or a shape such as a box or sphere.","El objeto seleccionado no tiene forma. Elija un modelo o una forma como una caja o esfera.","所选对象没有形状。请选择模型或长方体、球体等形状。","선택한 것에 형태가 없습니다. 모델이나 상자, 구 같은 형태를 고르세요."));}
         foreach(var Target in Targets){
             var Parts=0;
             if(SceneEditing.MembersOf(Target,SurfaceType)==null){Parts=PartsOf(GameDirectory,Target);}

@@ -1,6 +1,7 @@
 using System.Text;
 using System.Text.Json;
 using System.Text.Json.Nodes;
+using static AIGameEngine.Contracts.UiText;
 
 namespace AIGameEngine.Authoring;
 
@@ -15,7 +16,7 @@ public sealed partial class GameWorkspace{
     }
 
     public JsonNode ReadDataAsset(string Game,string Relative)=>
-        JsonNode.Parse(File.ReadAllText(this.DataAssetPath(Game,Relative)))??throw new InvalidDataException("素材が空です。");
+        JsonNode.Parse(File.ReadAllText(this.DataAssetPath(Game,Relative)))??throw new InvalidDataException(T("素材が空です。","The asset is empty.","El recurso está vacío.","素材为空。","에셋이 비어 있습니다."));
 
     public void SaveDataAsset(string Game,string Relative,JsonNode Data){
         var PathName=this.DataAssetPath(Game,Relative);
@@ -29,7 +30,7 @@ public sealed partial class GameWorkspace{
         var PathName=Path.GetFullPath(Path.Combine(Root,Relative));
         if(!PathName.StartsWith(Path.Combine(Root,"Assets")+Path.DirectorySeparatorChar,StringComparison.OrdinalIgnoreCase)
             ||!PathName.EndsWith(".json",StringComparison.OrdinalIgnoreCase)){
-            throw new ArgumentException("ゲームの Assets 以下の JSON を指定してください。");
+            throw new ArgumentException(T("ゲームの Assets 以下の JSON を指定してください。","Specify a JSON file under the game's Assets.","Indica un JSON dentro de Assets del juego.","请指定游戏 Assets 下的 JSON。","게임의 Assets 아래에 있는 JSON을 지정하세요."));
         }
         return PathName;
     }

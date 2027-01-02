@@ -1,3 +1,4 @@
+using static AIGameEngine.Contracts.UiText;
 namespace AIGameEngine.Authoring.Dcc;
 
 public static partial class DccAiCommandService{
@@ -16,10 +17,10 @@ public static partial class DccAiCommandService{
         DccOpenScenePlacer? OpenScene=null){
         ArgumentNullException.ThrowIfNull(Workspace);
         ArgumentException.ThrowIfNullOrWhiteSpace(GameName);
-        if(Size is <8 or >64){throw new ArgumentException($"ドット絵の大きさは 8 から 64 までです。指定された値: {Size}");}
+        if(Size is <8 or >64){throw new ArgumentException(T($"ドット絵の大きさは 8 から 64 までです。指定された値: {Size}",$"Pixel art size must be 8 to 64. Given: {Size}",$"El tamaño del pixel art va de 8 a 64. Valor indicado: {Size}",$"像素画大小范围为 8 到 64。指定的值: {Size}",$"도트 그림 크기는 8에서 64까지입니다. 지정한 값: {Size}"));}
         var Shape="gem";
         if(!string.IsNullOrWhiteSpace(Motif)){Shape=Motif.Trim().ToLowerInvariant();}
-        if(!Motifs.Contains(Shape)){throw new ArgumentException($"柄「{Motif}」はありません。使える柄: {string.Join(", ",Motifs)}");}
+        if(!Motifs.Contains(Shape)){throw new ArgumentException(T($"柄「{Motif}」はありません。使える柄: {string.Join(", ",Motifs)}",$"There is no motif “{Motif}”. Available motifs: {string.Join(", ",Motifs)}",$"No existe el motivo «{Motif}». Motivos disponibles: {string.Join(", ",Motifs)}",$"没有图案“{Motif}”。可用的图案: {string.Join(", ",Motifs)}",$"‘{Motif}’ 무늬는 없습니다. 사용할 수 있는 무늬: {string.Join(", ",Motifs)}"));}
         var GameDir=Workspace.GameDirectory(GameName);
         var Name=FreePixelName(GameDir,DccAssetBridge.SanitizeFileStem(AssetName,"dcc_sprite"));
         var Color=DccColor.Parse(ColorHex);
@@ -35,7 +36,7 @@ public static partial class DccAiCommandService{
         var Saved=DccAssetBridge.SavePixelAsset(GameDir,Recipe);
         string? PlacedScene=null;
         if(PlaceInScene){PlacedScene=PlaceInto(Workspace,GameName,ScenePath,Doc=>DccSurfaceScene.PlaceSprite(Doc,Name,Saved.RelativePath,Recipe),OpenScene);}
-        var Summary=$"ドット絵を作りました: {Saved.RelativePath}（{Shape}、{Size}×{Size} 点、色 {DccColor.ToHex(Color)}）。Studio のドット絵で「{Name}」を開くと続きから直せます"+PlacedText(PlaceInScene,PlacedScene);
+        var Summary=T($"ドット絵を作りました: {Saved.RelativePath}（{Shape}、{Size}×{Size} 点、色 {DccColor.ToHex(Color)}）。Studio のドット絵で「{Name}」を開くと続きから直せます",$"Created pixel art: {Saved.RelativePath} ({Shape}, {Size}×{Size} px, color {DccColor.ToHex(Color)}). Open “{Name}” in Studio's Pixel Art to keep editing",$"Pixel art creado: {Saved.RelativePath} ({Shape}, {Size}×{Size} px, color {DccColor.ToHex(Color)}). Abre «{Name}» en Pixel Art de Studio para seguir",$"已生成像素画: {Saved.RelativePath}（{Shape}，{Size}×{Size} 点，颜色 {DccColor.ToHex(Color)}）。在 Studio 的像素画中打开“{Name}”可继续修改",$"도트 그림을 만들었습니다: {Saved.RelativePath} ({Shape}, {Size}×{Size}점, 색 {DccColor.ToHex(Color)}). Studio의 도트 그림에서 ‘{Name}’을(를) 열면 이어서 고칠 수 있습니다")+PlacedText(PlaceInScene,PlacedScene);
         return new DccAiSpriteResult(Saved.RelativePath,Name,Shape,Size,Size,Summary);
     }
 
@@ -53,7 +54,7 @@ public static partial class DccAiCommandService{
         Recipe.Resolution=Resolution;
         var Set=DccTextureStudioEngine.Generate(Recipe);
         var Saved=DccAssetBridge.SaveTextureStudioAsset(GameDir,Recipe,Set);
-        var Summary=$"画像を作りました: {Set.Summary}。ゲームで使うファイル: {Saved.SidecarRelativePaths[^1]}";
+        var Summary=T($"画像を作りました: {Set.Summary}。ゲームで使うファイル: {Saved.SidecarRelativePaths[^1]}",$"Created an image: {Set.Summary}. File used by the game: {Saved.SidecarRelativePaths[^1]}",$"Imagen creada: {Set.Summary}. Archivo que usa el juego: {Saved.SidecarRelativePaths[^1]}",$"已生成图像: {Set.Summary}。游戏使用的文件: {Saved.SidecarRelativePaths[^1]}",$"이미지를 만들었습니다: {Set.Summary}. 게임에서 쓰는 파일: {Saved.SidecarRelativePaths[^1]}");
         return new DccAiTextureStudioResult(Saved.RelativePath,Saved.SidecarRelativePaths,Name,Recipe.Kind.ToString(),Set.SeamError,Set.IsSeamless,Summary);
     }
 

@@ -2,6 +2,7 @@ using System.Diagnostics;
 using System.Text;
 using System.Text.Json;
 using AIGameEngine.Authoring;
+using static AIGameEngine.Contracts.UiText;
 
 namespace AIGameEngine.Editor;
 
@@ -28,7 +29,7 @@ internal static class AiChat{
 
     internal static async Task<AiReply> Send(AiRequest Request,Action<AiStep> Report,CancellationToken Token){
         var Info=Prepare(Request,FindProgram(Request.Connection.Service.Runner),ServerArguments(Request));
-        using var Child=Process.Start(Info)??throw new IOException(Request.Connection.Service.Title+" を起動できません。");
+        using var Child=Process.Start(Info)??throw new IOException(Request.Connection.Service.Title+T(" を起動できません。"," could not be started."," no se pudo iniciar."," 无法启动。","을(를) 시작할 수 없습니다."));
         using var Stopping=Child.KillWith(Token);
         var Errors=Child.StandardError.ReadToEndAsync(CancellationToken.None);
         var Transcript=new AiTranscript(Request.Connection.Service.Runner,Report);
@@ -53,7 +54,7 @@ internal static class AiChat{
     }
 
     /// <summary>相手のエラー文にキーが入っていても、画面と記録には出さない。</summary>
-    private static string Hide(string Text,string? Key)=>string.IsNullOrEmpty(Key)?Text:Text.Replace(Key,"（キー）",StringComparison.Ordinal);
+    private static string Hide(string Text,string? Key)=>string.IsNullOrEmpty(Key)?Text:Text.Replace(Key,T("（キー）","(key)","(clave)","（密钥）","(키)"),StringComparison.Ordinal);
 
     private static string[] ServerArguments(AiRequest Request){
         var (Options,BaseDir)=(Request.Workspace,AppContext.BaseDirectory);
@@ -62,7 +63,7 @@ internal static class AiChat{
             var Config=typeof(AiChat).Assembly.GetCustomAttributes(typeof(System.Reflection.AssemblyConfigurationAttribute),false).OfType<System.Reflection.AssemblyConfigurationAttribute>().FirstOrDefault()?.Configuration??"Debug";
             Host=Path.Combine(Options.Engine,"Studio.Desktop","bin",Config,"Studio.Desktop.dll");
         }
-        if(!File.Exists(Host)){throw new FileNotFoundException("MCP サーバー（Studio.Desktop.dll）をビルドしてください。",Host);}
+        if(!File.Exists(Host)){throw new FileNotFoundException(T("MCP サーバー（Studio.Desktop.dll）をビルドしてください。","Build the MCP server (Studio.Desktop.dll).","Compile el servidor MCP (Studio.Desktop.dll).","请构建 MCP 服务器（Studio.Desktop.dll）。","MCP 서버(Studio.Desktop.dll)를 빌드하세요."),Host);}
         var Args=new List<string>{Host,"--mcp","--engine",Options.Engine,"--games",Options.Games};
         if(Options.Assets!=null){Args.AddRange(["--assets",Options.Assets]);}
         if(Request.StudioPipe!=null){Args.AddRange(["--studio-pipe",Request.StudioPipe]);}
@@ -214,6 +215,6 @@ internal static class AiChat{
         var Folders=(Environment.GetEnvironmentVariable("PATH")??"").Split(Path.PathSeparator,StringSplitOptions.RemoveEmptyEntries|StringSplitOptions.TrimEntries)
             .Concat(Places.Select(Place=>Path.Combine(Profile,Place)));
         return Folders.Select(Folder=>Path.Combine(Folder,Name)).FirstOrDefault(File.Exists)
-            ??throw new FileNotFoundException($"{Title}（{Name}）が見つかりません。この接続先を使うには、{Title} を入れてください。");
+            ??throw new FileNotFoundException(T($"{Title}（{Name}）が見つかりません。この接続先を使うには、{Title} を入れてください。",$"{Title} ({Name}) was not found. To use this connection, install {Title}.",$"No se encontró {Title} ({Name}). Para usar esta conexión, instale {Title}.",$"找不到 {Title}（{Name}）。要使用此连接，请安装 {Title}。",$"{Title}({Name})을(를) 찾을 수 없습니다. 이 연결을 쓰려면 {Title}을(를) 설치하세요."));
     }
 }

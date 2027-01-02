@@ -1,5 +1,7 @@
 using System.Text.Json;
 using AIGameEngine.Core;
+using static AIGameEngine.Contracts.UiText;
+
 namespace AIGameEngine.Ui;
 /// <summary>見た目ファイルに書いた値 1 つ。<see cref="Location"/> は、その値を決めた行。</summary>
 /// <param name="Json"><c>$名前</c> を値に直した後の JSON。</param>
@@ -57,7 +59,8 @@ public sealed partial class UiLook{
     public const string Extension=".cgeuitheme";
     /// <summary>もう使えない、前の形式の名前。黙って無視せず、直し方を付けて断る。</summary>
     internal const string OldSchema="cge-ui-theme/1";
-    internal const string OldMessage=$"前の形式 {OldSchema} は使えない。",OldFix=$"{Schema} の形に書き直す。項目ごとの移し方は、エンジンの Document/ゲーム画面のUI/前の部品から移す/lv2.md。";
+    internal static string OldMessage=>T($"前の形式 {OldSchema} は使えない。",$"The old format {OldSchema} cannot be used.",$"El formato antiguo {OldSchema} no se puede usar.",$"旧格式 {OldSchema} 无法使用。",$"이전 형식 {OldSchema}은(는) 사용할 수 없습니다.");
+    internal static string OldFix=>T($"{Schema} の形に書き直す。項目ごとの移し方は、エンジンの Document/ゲーム画面のUI/前の部品から移す/lv2.md。",$"Rewrite it in the {Schema} format. See the engine document Document/ゲーム画面のUI/前の部品から移す/lv2.md.",$"Reescríbalo en el formato {Schema}. Consulte Document/ゲーム画面のUI/前の部品から移す/lv2.md.",$"请改写为 {Schema} 格式。各项迁移方法见 Document/ゲーム画面のUI/前の部品から移す/lv2.md。",$"{Schema} 형식으로 다시 작성하세요. Document/ゲーム画面のUI/前の部品から移す/lv2.md 참고.");
     /// <summary>前の形式なら、<c>schema</c> の場所。</summary>
     internal static SourceLocation?OldAt(UiJsonNode Json){
         if(Json.Find("schema") is {Kind:JsonValueKind.String,Text:OldSchema}Written){return Written.Location;}

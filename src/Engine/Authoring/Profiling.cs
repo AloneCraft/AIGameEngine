@@ -1,4 +1,5 @@
 using System.Text.Json;
+using static AIGameEngine.Contracts.UiText;
 namespace AIGameEngine.Authoring;
 
 /// <param name="Frames">動かすフレームの数（20～600）。</param>
@@ -29,19 +30,19 @@ public static class Profiling{
     private const string WorkersVariable="CGE_WORKER_THREADS";
 
     public static Task<ProfileResult> Run(GameWorkspace Workspace,string Game,JsonElement Request,CancellationToken Token)=>
-        Run(Workspace,Game,Request.Deserialize<ProfileRequest>(GameDevelopment.Json)??throw new InvalidDataException("測定の条件が必要です。"),Token);
+        Run(Workspace,Game,Request.Deserialize<ProfileRequest>(GameDevelopment.Json)??throw new InvalidDataException(T("測定の条件が必要です。","Measurement conditions are required.","Se necesitan las condiciones de medición.","需要测量条件。","측정 조건이 필요합니다.")),Token);
 
     public static async Task<ProfileResult> Run(GameWorkspace Workspace,string Game,ProfileRequest Request,CancellationToken Token,Action<string>? Progress=null){
-        if(Request.Frames is <20 or >600){throw new InvalidDataException("frames は 20～600 で指定してください。");}
-        if(Request.Repeats is <1 or >5){throw new InvalidDataException("repeats は 1～5 で指定してください。");}
-        if(Request.Workers is <1 or >1024){throw new InvalidDataException("workers は 1～1024 で指定してください。");}
-        if(Request.TicksPerFrame is <1 or >8){throw new InvalidDataException("ticksPerFrame は 1～8 で指定してください。");}
+        if(Request.Frames is <20 or >600){throw new InvalidDataException(T("frames は 20～600 で指定してください。","Specify frames from 20 to 600.","Indique frames entre 20 y 600.","frames 请指定 20～600。","frames는 20~600으로 지정하세요."));}
+        if(Request.Repeats is <1 or >5){throw new InvalidDataException(T("repeats は 1～5 で指定してください。","Specify repeats from 1 to 5.","Indique repeats entre 1 y 5.","repeats 请指定 1～5。","repeats는 1~5로 지정하세요."));}
+        if(Request.Workers is <1 or >1024){throw new InvalidDataException(T("workers は 1～1024 で指定してください。","Specify workers from 1 to 1024.","Indique workers entre 1 y 1024.","workers 请指定 1～1024。","workers는 1~1024로 지정하세요."));}
+        if(Request.TicksPerFrame is <1 or >8){throw new InvalidDataException(T("ticksPerFrame は 1～8 で指定してください。","Specify ticksPerFrame from 1 to 8.","Indique ticksPerFrame entre 1 y 8.","ticksPerFrame 请指定 1～8。","ticksPerFrame은 1~8로 지정하세요."));}
         var Skip=Request.SkipFrames??Request.Frames/3;
-        if(Skip<0||Skip>=Request.Frames){throw new InvalidDataException("skipFrames は frames より小さくしてください。");}
+        if(Skip<0||Skip>=Request.Frames){throw new InvalidDataException(T("skipFrames は frames より小さくしてください。","skipFrames must be smaller than frames.","skipFrames debe ser menor que frames.","skipFrames 须小于 frames。","skipFrames는 frames보다 작아야 합니다."));}
         //選んだレベルがないときは、ビルドの前に断る。
         var Level=ProfileLevels.Choose(Workspace,Game,Request.Level);
         // 最適化しない版では、計算の重さの割合が変わる。
-        Progress?.Invoke("測るためのゲームを作っています（最適化したビルド。初回は数分かかります）…");
+        Progress?.Invoke(T("測るためのゲームを作っています（最適化したビルド。初回は数分かかります）…","Building the game for measurement (optimized build; the first time takes a few minutes)…","Compilando el juego para medir (optimizado; la primera vez tarda unos minutos)…","正在构建用于测量的游戏（优化构建，首次需要几分钟）…","측정용 게임을 만드는 중(최적화 빌드, 처음에는 몇 분 걸림)…"));
         var Build=await Workspace.BuildRelease(Game,Token);
         if(Build.ExitCode!=0){throw new InvalidOperationException(Build.Output);}
         var Folder=Directory.CreateDirectory(Path.Combine(ProfilesFolder(Workspace,Game),DateTime.Now.ToString("yyyyMMdd-HHmmss")+"-"+Guid.NewGuid().ToString("N")[..6])).FullName;
@@ -50,18 +51,18 @@ public static class Profiling{
             foreach(var Single in Request.Compare?new[]{true,false}:[false]){
                 //中止した後で、次のゲームを起動しない。
                 Token.ThrowIfCancellationRequested();
-                Progress?.Invoke($"作ったゲームを窓を出さずに動かして、{(Single?"計算を 1 本のスレッドにした場合":"計算を複数のスレッドに分けた場合")}を測っています（{Repeat}/{Request.Repeats} 回目）…");
+                Progress?.Invoke(T($"作ったゲームを窓を出さずに動かして、{(Single?T("計算を 1 本のスレッドにした場合","the case with computation on one thread","el caso con el cálculo en 1 hilo","单线程计算的情况","계산을 스레드 1개로 한 경우"):T("計算を複数のスレッドに分けた場合","the case with computation split across threads","el caso con el cálculo en varios hilos","多线程分担计算的情况","계산을 여러 스레드로 나눈 경우"))}を測っています（{Repeat}/{Request.Repeats} 回目）…",$"Running the built game without a window and measuring {(Single?T("計算を 1 本のスレッドにした場合","the case with computation on one thread","el caso con el cálculo en 1 hilo","单线程计算的情况","계산을 스레드 1개로 한 경우"):T("計算を複数のスレッドに分けた場合","the case with computation split across threads","el caso con el cálculo en varios hilos","多线程分担计算的情况","계산을 여러 스레드로 나눈 경우"))} (run {Repeat}/{Request.Repeats})…",$"Ejecutando el juego sin ventana y midiendo {(Single?T("計算を 1 本のスレッドにした場合","the case with computation on one thread","el caso con el cálculo en 1 hilo","单线程计算的情况","계산을 스레드 1개로 한 경우"):T("計算を複数のスレッドに分けた場合","the case with computation split across threads","el caso con el cálculo en varios hilos","多线程分担计算的情况","계산을 여러 스레드로 나눈 경우"))} (vez {Repeat}/{Request.Repeats})…",$"正在无窗口运行已构建的游戏并测量{(Single?T("計算を 1 本のスレッドにした場合","the case with computation on one thread","el caso con el cálculo en 1 hilo","单线程计算的情况","계산을 스레드 1개로 한 경우"):T("計算を複数のスレッドに分けた場合","the case with computation split across threads","el caso con el cálculo en varios hilos","多线程分担计算的情况","계산을 여러 스레드로 나눈 경우"))}（第 {Repeat}/{Request.Repeats} 次）…",$"만든 게임을 창 없이 실행해 {(Single?T("計算を 1 本のスレッドにした場合","the case with computation on one thread","el caso con el cálculo en 1 hilo","单线程计算的情况","계산을 스레드 1개로 한 경우"):T("計算を複数のスレッドに分けた場合","the case with computation split across threads","el caso con el cálculo en varios hilos","多线程分担计算的情况","계산을 여러 스레드로 나눈 경우"))}를 측정하는 중({Repeat}/{Request.Repeats}회)…"));
                 var Output=Path.Combine(Folder,$"{(Single?"single":"parallel")}-{Repeat}.json");
                 Dictionary<string,string> Variables=new(){[ProfileVariable]=Output,[TicksVariable]=Request.TicksPerFrame.ToString(System.Globalization.CultureInfo.InvariantCulture)};
                 foreach(var (Name,Value) in Level.Variables){Variables[Name]=Value;}
                 if(Single){Variables[WorkersVariable]="1";}
                 else if(Request.Workers is {} Workers){Variables[WorkersVariable]=Workers.ToString(System.Globalization.CultureInfo.InvariantCulture);}
                 await Playtest.Run(Workspace,Game,Request.Frames,Request.Input,Request.CursorX,Request.CursorY,Request.Adapter,Release:true,Variables,Token);
-                if(!File.Exists(Output)){throw new IOException("記録が書き出されませんでした。ゲームのエンジンの版が古いと、記録できません。");}
+                if(!File.Exists(Output)){throw new IOException(T("記録が書き出されませんでした。ゲームのエンジンの版が古いと、記録できません。","No record was written. Games with an old engine version cannot record.","No se escribió el registro. Los juegos con un motor antiguo no pueden registrar.","未写出记录。游戏的引擎版本过旧时无法记录。","기록이 작성되지 않았습니다. 게임의 엔진 버전이 오래되면 기록할 수 없습니다."));}
                 (Single?One:Many).Add(Output);
             }
         }
-        Progress?.Invoke("測った記録をまとめています…");
+        Progress?.Invoke(T("測った記録をまとめています…","Summarizing the measured records…","Resumiendo los registros medidos…","正在汇总测量记录…","측정 기록을 정리하는 중…"));
         var Report=ProfileAnalysis.Analyze([..Many.Select(LoadRecording)],[..One.Select(LoadRecording)],Skip);
         var Evidence=Path.Combine(Folder,"result.json");
         ProfileResult Result=new(ProfileText.Summary(Report),Evidence,[..Many],[..One],Skip,Report){Level=Level.Name,Scenes=Level.Scenes,Input=Request.Input};
@@ -90,7 +91,7 @@ public static class Profiling{
     /// <summary>保存した結果を読む。フォルダーごと移した後でも、記録は結果の隣から探す。</summary>
     public static ProfileResult Load(string Evidence){
         using var Document=JsonDocument.Parse(File.ReadAllBytes(Evidence));
-        var Result=Document.RootElement.GetProperty("result").Deserialize<ProfileResult>(ReportJson)??throw new InvalidDataException("測定の結果がありません。");
+        var Result=Document.RootElement.GetProperty("result").Deserialize<ProfileResult>(ReportJson)??throw new InvalidDataException(T("測定の結果がありません。","There are no measurement results.","No hay resultados de medición.","没有测量结果。","측정 결과가 없습니다."));
         var Folder=Path.GetDirectoryName(Path.GetFullPath(Evidence))!;
         //入力を結果に持たない古い記録は、一緒に保存した測定の条件から読む。レベルは記録がないので、空のままにする。
         if(Result.Input is null&&Document.RootElement.TryGetProperty("request",out var Asked)&&Asked.TryGetProperty("input",out var Given)){Result=Result with{Input=Given.GetString()};}

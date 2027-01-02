@@ -1,4 +1,5 @@
 using System.Text.Json;
+using static AIGameEngine.Contracts.UiText;
 namespace AIGameEngine.Authoring;
 
 /// <summary>記録したフレーム 1 つ。時間はミリ秒。</summary>
@@ -36,7 +37,7 @@ public sealed record ProfileRecording(int Workers,int PhysicalCores,int LogicalP
     public static ProfileRecording Parse(ReadOnlyMemory<byte> Json){
         using var Document=JsonDocument.Parse(Json);
         var Root=Document.RootElement;
-        if(Root.GetProperty("schema").GetString()!=Schema){throw new InvalidDataException("この形式の記録は読めません。");}
+        if(Root.GetProperty("schema").GetString()!=Schema){throw new InvalidDataException(T("この形式の記録は読めません。","Cannot read records in this format.","No se pueden leer registros de este formato.","无法读取此格式的记录。","이 형식의 기록은 읽을 수 없습니다."));}
         static double Milliseconds(JsonElement Value)=>Value.GetInt64()/1e6;
         return new(Root.GetProperty("workers").GetInt32(),Root.GetProperty("physicalCores").GetInt32(),Root.GetProperty("logicalProcessors").GetInt32(),
             [..Root.GetProperty("sections").EnumerateArray().Select(static S=>new ProfileSection(S.GetProperty("id").GetInt32(),S.GetProperty("parent").GetInt32(),
@@ -149,11 +150,11 @@ public static class ProfileAnalysis{
     /// <param name="Single">1 本で動かした記録。</param>
     /// <param name="SkipFrames">準備とみなして除く、最初のフレームの数。</param>
     public static ProfileReport Analyze(IReadOnlyList<ProfileRecording> Parallel,IReadOnlyList<ProfileRecording>? Single=null,int SkipFrames=0){
-        if(Parallel.Count==0){throw new ArgumentException("記録がありません。",nameof(Parallel));}
+        if(Parallel.Count==0){throw new ArgumentException(T("記録がありません。","There is no record.","No hay ningún registro.","没有记录。","기록이 없습니다."),nameof(Parallel));}
         var Many=Parallel.Select(Tabulate).ToArray();
         var One=Single is {Count:>0}?Single.Select(Tabulate).ToArray():[];
         var Shared=Many[0].Frames.Keys.Where(Index=>Index>=SkipFrames&&Many.All(T=>T.Frames.ContainsKey(Index))&&One.All(T=>T.Frames.ContainsKey(Index))).Order().ToArray();
-        if(Shared.Length==0){throw new InvalidDataException("比べられるフレームがありません。");}
+        if(Shared.Length==0){throw new InvalidDataException(T("比べられるフレームがありません。","There are no frames to compare.","No hay fotogramas comparables.","没有可比较的帧。","비교할 수 있는 프레임이 없습니다."));}
         var Order=Many.Concat(One).SelectMany(static T=>T.Order).Distinct().ToArray();
 
         double Sum(Table[] Tables,Func<(ProfileFrame Frame,Dictionary<Key,Cell> Cells),double> Value)=>Shared.Sum(Index=>Tables.Min(T=>Value(T.Frames[Index])))/Shared.Length;
@@ -180,10 +181,10 @@ public static class ProfileAnalysis{
             var Reason=Cells[0].SerialReason;
             string? Note=null;
             if(OneWorkers>1){
-                Note=$"1 本の設定でも {OneWorkers} 本で動いたので、並列化率を求められません。";
+                Note=T($"1 本の設定でも {OneWorkers} 本で動いたので、並列化率を求められません。",$"It ran on {OneWorkers} threads even with the one-thread setting, so the parallel fraction cannot be computed.",$"Con la opción de 1 hilo se ejecutó en {OneWorkers} hilos, así que no se puede calcular la fracción paralela.",$"即使设为 1 个线程也用了 {OneWorkers} 个线程运行，无法求并行化率。",$"1개 설정에서도 {OneWorkers}개로 동작해 병렬화율을 구할 수 없습니다.");
                 OneTime=null;
             }else if(!Key.IsLoop&&Used==1&&!Cells[0].Waits){
-                Note=Reason is not null?SerialText.Translate(Reason):Key.Name=="(構造変更)"?"作成、削除、部品の付け外しは、順番を守るため 1 本で行います。":null;
+                Note=Reason is not null?SerialText.Translate(Reason):Key.Name=="(構造変更)"?T("作成、削除、部品の付け外しは、順番を守るため 1 本で行います。","Creating, deleting and adding or removing components run on one thread to keep order.","Crear, borrar y poner o quitar componentes usa 1 hilo para mantener el orden.","创建、删除和组件增减为保持顺序只用 1 个线程。","생성, 삭제, 부품 추가·제거는 순서를 지키려고 1개로 처리합니다."):null;
             }
             var Busy=Average(static C=>C.Busy);
             Scaling? Measured=null,Estimated=null;
@@ -210,11 +211,11 @@ public static class ProfileAnalysis{
             double? Estimate=null;
             var Note=Row.Note;
             if(Parents.Contains((Row.Group,Row.Name))){
-                Note=(Note is null?"":Note+" ")+"中の処理を除いた時間です。";
+                Note=(Note is null?"":Note+" ")+T("中の処理を除いた時間です。","This time excludes inner processing.","Tiempo sin contar el proceso interno.","这是去除内部处理后的时间。","내부 처리를 뺀 시간입니다.");
             }else if(Row.Rows<=Row.Calls){
-                Note=(Note is null?"":Note+" ")+(Row.Rows==0?Row.Name.StartsWith('(')?"件数は数えていません。":"行を回さないか、今は行がありません。":"1 件しかないので、分けても速くなりません。");
+                Note=(Note is null?"":Note+" ")+(Row.Rows==0?Row.Name.StartsWith('(')?T("件数は数えていません。","Rows are not counted.","No se cuentan las filas.","未统计件数。","건수를 세지 않았습니다."):T("行を回さないか、今は行がありません。","Does not loop over rows, or has none now.","No recorre filas, o ahora no hay ninguna.","不遍历行，或当前没有行。","행을 돌지 않거나 지금은 행이 없습니다."):T("1 件しかないので、分けても速くなりません。","Only 1 item, so splitting would not be faster.","Solo hay 1 elemento; dividir no acelera.","只有 1 个，拆分也不会更快。","1건뿐이라 나눠도 빨라지지 않습니다."));
             }else if(Row.Milliseconds/Math.Max(1,Row.Calls)<ShortestSplitMilliseconds){
-                Note=(Note is null?"":Note+" ")+"1 回が短いので、分けると待ち合わせの手間に負けます。";
+                Note=(Note is null?"":Note+" ")+T("1 回が短いので、分けると待ち合わせの手間に負けます。","Each call is short, so splitting loses to the synchronization cost.","Cada llamada es corta; dividir cuesta más que la espera.","单次很短，拆分会输给同步开销。","1회가 짧아 나누면 대기 비용에 밀립니다.");
             }else if(Reference is {} Speedup){
                 Estimate=Whole/(Whole-Own+Own/Math.Min(Speedup,Row.Rows/Math.Max(1,Row.Calls)));
             }
@@ -291,15 +292,15 @@ public static class ProfileAnalysis{
 
 /// <summary>生成器が出した「1 本で動く理由」（SYSGEN046）を、画面に出す日本語にする。</summary>
 public static class SerialText{
-    private static readonly (string Pattern,string Text)[] Known=[
-        ("takes 'ref State'","`ref State` を受け取り、世界全体を変えられるため。読むだけなら `in State` にします"),
-        ("which all rows share","全部の行で共有する部品 {0} を受け取るため。イベントで送り、受け取る側で使います"),
-        ("which other rows can reach","ほかの行からも届く {0} に書くため。自分の行の部品だけに書くか、イベントで送ります"),
-        ("which reaches the whole World","世界全体に届く {0} を使うため。ほかの Entity は State.World.TryGetComponent で読みます"),
-        ("which the generator cannot check","安全かどうかを確かめられない {0} を使うため。その処理を別のシステムへ分けます"),
-        ("which depends on the thread's culture","文字列を作る {0} を使うため。別のシステムへ分けます"),
-        ("also reads it from other entities","{0} を書きながら、ほかの Entity からも読むため"),
-        ("does not reference the engine's Execution library","エンジンの Execution を参照していないため")
+    private static (string Pattern,string Text)[] Known=>[
+        ("takes 'ref State'",T("`ref State` を受け取り、世界全体を変えられるため。読むだけなら `in State` にします","It takes `ref State` and can change the whole world. Use `in State` if it only reads","Recibe `ref State` y puede cambiar todo el mundo. Si solo lee, use `in State`","接收 `ref State`，可修改整个世界。若只读请用 `in State`","`ref State`를 받아 세계 전체를 바꿀 수 있기 때문입니다. 읽기만 하면 `in State`로 하세요")),
+        ("which all rows share",T("全部の行で共有する部品 {0} を受け取るため。イベントで送り、受け取る側で使います","It receives the component {0} shared by all rows. Send it as an event and use it on the receiving side","Recibe el componente {0} compartido por todas las filas. Envíelo como evento y úselo en el receptor","接收所有行共享的组件 {0}。请用事件发送，在接收侧使用","모든 행이 공유하는 부품 {0}을(를) 받기 때문입니다. 이벤트로 보내 받는 쪽에서 쓰세요")),
+        ("which other rows can reach",T("ほかの行からも届く {0} に書くため。自分の行の部品だけに書くか、イベントで送ります","It writes to {0}, which other rows can reach. Write only to this row's components, or send an event","Escribe en {0}, accesible desde otras filas. Escriba solo en los componentes de su fila o envíe un evento","写入其他行也能访问的 {0}。请只写本行组件，或用事件发送","다른 행에서도 닿는 {0}에 쓰기 때문입니다. 자기 행의 부품에만 쓰거나 이벤트로 보내세요")),
+        ("which reaches the whole World",T("世界全体に届く {0} を使うため。ほかの Entity は State.World.TryGetComponent で読みます","It uses {0}, which reaches the whole world. Read other entities with State.World.TryGetComponent","Usa {0}, que alcanza todo el mundo. Lea otras entidades con State.World.TryGetComponent","使用可访问整个世界的 {0}。其他 Entity 请用 State.World.TryGetComponent 读取","세계 전체에 닿는 {0}을(를) 쓰기 때문입니다. 다른 Entity는 State.World.TryGetComponent로 읽으세요")),
+        ("which the generator cannot check",T("安全かどうかを確かめられない {0} を使うため。その処理を別のシステムへ分けます","It uses {0}, whose safety cannot be verified. Move that work into another system","Usa {0}, cuya seguridad no se puede comprobar. Lleve ese trabajo a otro sistema","使用了无法确认是否安全的 {0}。请将该处理拆到另一个系统","안전한지 확인할 수 없는 {0}을(를) 쓰기 때문입니다. 그 처리를 다른 시스템으로 나누세요")),
+        ("which depends on the thread's culture",T("文字列を作る {0} を使うため。別のシステムへ分けます","It uses {0}, which builds strings. Move it into another system","Usa {0}, que crea cadenas. Llévelo a otro sistema","使用了生成字符串的 {0}。请拆到另一个系统","문자열을 만드는 {0}을(를) 쓰기 때문입니다. 다른 시스템으로 나누세요")),
+        ("also reads it from other entities",T("{0} を書きながら、ほかの Entity からも読むため","It writes {0} while also reading it from other entities","Escribe {0} y a la vez lo lee desde otras entidades","写入 {0} 的同时还从其他 Entity 读取","{0}을(를) 쓰면서 다른 Entity에서도 읽기 때문입니다")),
+        ("does not reference the engine's Execution library",T("エンジンの Execution を参照していないため","It does not reference the engine's Execution","No hace referencia a Execution del motor","未引用引擎的 Execution","엔진의 Execution을 참조하지 않기 때문입니다"))
     ];
 
     public static string Translate(string Message)=>string.Join(" ",Message.Split('\n',StringSplitOptions.RemoveEmptyEntries).Select(Line=>{

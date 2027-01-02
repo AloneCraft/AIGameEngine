@@ -3,6 +3,7 @@ using System.Security.Cryptography;
 using System.Text;
 using System.Text.RegularExpressions;
 using AIGameEngine.Compiler;
+using static AIGameEngine.Contracts.UiText;
 
 namespace AIGameEngine.Authoring;
 
@@ -37,7 +38,7 @@ public sealed partial class LiveCompiler:IDisposable{
     /// <summary>1 つの頼み。返事は、番号と送った先の両方が合うときだけ渡す。</summary>
     private sealed record Ask(int Id,Process To,bool Ahead,TaskCompletionSource<(CompileReply,LiveAssembly?)> Answer);
     /// <summary>コンパイラーが返事の前に終わった。起動し直せば続けられる。</summary>
-    private sealed class CompilerEndedException():IOException("コンパイラーが途中で終わりました。もう一度実行してください。");
+    private sealed class CompilerEndedException():IOException(T("コンパイラーが途中で終わりました。もう一度実行してください。","The compiler ended unexpectedly. Run it again.","El compilador terminó antes de tiempo. Vuelva a ejecutarlo.","编译器中途结束。请重新运行。","컴파일러가 도중에 끝났습니다. 다시 실행하세요."));
     /// <summary><see cref="Child"/>、<see cref="Waiting"/>、<see cref="Ended"/> を守る。</summary>
     private readonly Lock Gate=new();
     private Process? Child;
@@ -172,7 +173,7 @@ public sealed partial class LiveCompiler:IDisposable{
                 var Info=new ProcessStartInfo("dotnet"){UseShellExecute=false,CreateNoWindow=true,RedirectStandardInput=true,RedirectStandardOutput=true,WorkingDirectory=Path.GetDirectoryName(this.Tool)!};
                 Info.ArgumentList.Add(this.Tool);
                 if(string.Equals(Path.GetFileNameWithoutExtension(this.Tool),"Studio.Desktop",StringComparison.OrdinalIgnoreCase)){Info.ArgumentList.Add("--game-compiler");}
-                var Made=Process.Start(Info)??throw new IOException("コンパイラーを起動できません。");
+                var Made=Process.Start(Info)??throw new IOException(T("コンパイラーを起動できません。","Cannot start the compiler.","No se puede iniciar el compilador.","无法启动编译器。","컴파일러를 시작할 수 없습니다."));
                 this.Child=Made;
                 _=Task.Run(()=>this.Read(Made));
             }
@@ -254,7 +255,7 @@ public sealed partial class LiveCompiler:IDisposable{
         }
     }
     private static LiveAssembly Assemble(byte[][] Blobs)=>new(Blobs[0],Blobs[1],Blobs.Length>2?new(Blobs[2],Blobs[3],Blobs[4]):null);
-    internal const string TypesFailure="部品の既定値を読めませんでした。部品のコンストラクターか初期値に、終わらない処理があります。詳細の欄は、前の一覧のままです。";
+    internal static string TypesFailure=>T("部品の既定値を読めませんでした。部品のコンストラクターか初期値に、終わらない処理があります。詳細の欄は、前の一覧のままです。","Could not read the default values of components. A constructor or initializer never finishes. The Details panel keeps the previous list.","No se pudieron leer los valores predeterminados de los componentes. Un constructor o inicializador no termina. El panel Detalles conserva la lista anterior.","无法读取组件默认值。某个构造函数或初始值存在不会结束的处理。详细信息面板保留之前的列表。","컴포넌트의 기본값을 읽지 못했습니다. 생성자나 초기값에 끝나지 않는 처리가 있습니다. 상세 패널은 이전 목록을 유지합니다.");
     /// <summary>先回りの仕事を、人が待ち始めた。その人の頼みが来るまで、優先度を下げない。</summary>
     public void Hurry(){
         lock(this.Gate){
@@ -330,7 +331,7 @@ public sealed partial class LiveCompiler:IDisposable{
             foreach(var Item in GameWorkspace.BrowserLiveSettings){Info.ArgumentList.Add(Item);}
         }
         lock(this.Marking){File.Delete(Mark);}
-        using var Active=Process.Start(Info)??throw new IOException("dotnet を起動できません。");
+        using var Active=Process.Start(Info)??throw new IOException(T("dotnet を起動できません。","Cannot start dotnet.","No se puede iniciar dotnet.","无法启动 dotnet。","dotnet을 시작할 수 없습니다."));
         using var Stopping=Active.KillWith(Token);
         var (Output,Error)=(Active.StandardOutput.ReadToEndAsync(CancellationToken.None),Active.StandardError.ReadToEndAsync(CancellationToken.None));
         try{await Active.WaitForExitAsync(Token);}
@@ -338,8 +339,8 @@ public sealed partial class LiveCompiler:IDisposable{
             if(!Active.HasExited){Active.Kill(true);}
             throw;
         }
-        if(Active.ExitCode!=0||!File.Exists(Lines)){throw new CompilerSettingsException("コンパイルの設定を取り出せません。\n"+await Output+await Error);}
-        if(await Task.Run(()=>this.Missing(File.ReadLines(Lines)),Token) is {} Gone){throw new CompilerSettingsException("コンパイルに使うファイルがありません。 "+Gone);}
+        if(Active.ExitCode!=0||!File.Exists(Lines)){throw new CompilerSettingsException(T("コンパイルの設定を取り出せません。\n","Cannot get the compile settings.\n","No se pueden obtener los ajustes de compilación.\n","无法取得编译设置。\n","컴파일 설정을 가져올 수 없습니다.\n")+await Output+await Error);}
+        if(await Task.Run(()=>this.Missing(File.ReadLines(Lines)),Token) is {} Gone){throw new CompilerSettingsException(T("コンパイルに使うファイルがありません。 ","A file used for compiling is missing. ","Falta un archivo usado para compilar. ","缺少编译用的文件。","컴파일에 쓰는 파일이 없습니다. ")+Gone);}
         lock(this.Marking){File.WriteAllText(Mark,Key);}
     }
     /// <summary>

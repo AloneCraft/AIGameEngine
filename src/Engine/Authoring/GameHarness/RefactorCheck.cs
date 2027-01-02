@@ -5,6 +5,7 @@ using System.Text.Encodings.Web;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using System.Xml.Linq;
+using static AIGameEngine.Contracts.UiText;
 
 namespace AIGameEngine.Authoring;
 
@@ -87,7 +88,7 @@ internal static class ゲームの試験{
                 RedirectStandardOutput=true,RedirectStandardError=true,StandardOutputEncoding=Encoding.UTF8,StandardErrorEncoding=Encoding.UTF8};
             Info.Environment["DOTNET_CLI_FORCE_UTF8_ENCODING"]="1";
             foreach(var Arg in new[]{"test",PathName,"--nologo","-nodeReuse:false","--logger","trx;LogFilePrefix=result","--results-directory",Results,"--collect","Code Coverage;Format=cobertura"}){Info.ArgumentList.Add(Arg);}
-            using var Child=Process.Start(Info)??throw new IOException("dotnet を起動できません。");
+            using var Child=Process.Start(Info)??throw new IOException(T("dotnet を起動できません。","Cannot start dotnet.","No se puede iniciar dotnet.","无法启动 dotnet。","dotnet을 시작할 수 없습니다."));
             using var Ending=CancellationTokenSource.CreateLinkedTokenSource(Token);
             Ending.CancelAfter(Limit);
             using var Stopping=Child.KillWith(Ending.Token);
@@ -98,7 +99,7 @@ internal static class ゲームの試験{
                 if(!Child.HasExited){Child.Kill(true);}
                 await Child.WaitForExitAsync(CancellationToken.None);
                 Token.ThrowIfCancellationRequested();
-                return new([],$"{Limit.TotalMinutes} 分たっても終わりませんでした。");
+                return new([],T($"{Limit.TotalMinutes} 分たっても終わりませんでした。",$"It did not finish after {Limit.TotalMinutes} minutes.",$"No terminó tras {Limit.TotalMinutes} minutos.",$"过了 {Limit.TotalMinutes} 分钟仍未结束。",$"{Limit.TotalMinutes}분이 지나도 끝나지 않았습니다."));
             }
             //この道具は Microsoft.NET.Test.Sdk に付いてくる。使えない環境では試験だけが動き、記録は残らない
             var Lines=整理の範囲.読む(Root,Directory.GetFiles(Results,"*.cobertura.xml",SearchOption.AllDirectories));
@@ -138,7 +139,7 @@ internal static class 整理の確認{
 
     internal static async Task<RefactorStart> 始める(GameWorkspace Workspace,string Game,整理条件 Request,動かし方 Tools){
         if(Request.Build is not ("auto" or "none" or "Windows" or "Android" or "Browser")){
-            throw new ArgumentException("build は auto、none、Windows、Android、Browser から選んでください。");
+            throw new ArgumentException(T("build は auto、none、Windows、Android、Browser から選んでください。","Choose build from auto, none, Windows, Android or Browser.","Elija build entre auto, none, Windows, Android o Browser.","build 请从 auto、none、Windows、Android、Browser 中选择。","build는 auto, none, Windows, Android, Browser 중에서 고르세요."));
         }
         var Root=Workspace.GameDirectory(Game);
         var Target=Request.Build;
@@ -154,13 +155,13 @@ internal static class 整理の確認{
         var Unverified=比べないもの(Target,Projects,Others,Scenarios);
         RefactorStart Stop(params string[] Problems)=>new(false,Problems,0,0,Unverified);
         if(Target=="none"&&Projects.Length==0&&Scenarios.Length==0){
-            return Stop("比べるものがありません。整理の前に、今の動きを固定する試験か試遊の条件を用意してください。");
+            return Stop(T("比べるものがありません。整理の前に、今の動きを固定する試験か試遊の条件を用意してください。","There is nothing to compare. Before refactoring, prepare tests or playtest conditions that pin down the current behavior.","No hay nada que comparar. Antes de reorganizar, prepare pruebas o condiciones de juego que fijen el comportamiento actual.","没有可比较的内容。整理前请准备固定当前行为的测试或试玩条件。","비교할 것이 없습니다. 정리 전에 현재 동작을 고정하는 테스트나 시연 조건을 준비하세요."));
         }
         var Files=ゲームの試験.版一覧(Root,Projects);
         var Warnings=new Dictionary<string,int>();
         if(Target!="none"){
             var Built=await Tools.Build(Target);
-            if(Built.ExitCode!=0){return Stop("ビルドが通りません。"+誤り(Built));}
+            if(Built.ExitCode!=0){return Stop(T("ビルドが通りません。","The build does not pass.","La compilación falla.","构建未通过。","빌드가 통과하지 못합니다.")+誤り(Built));}
             Warnings=警告(Built,Root);
         }
         var Tests=new Dictionary<string,string[]>();
@@ -172,11 +173,11 @@ internal static class 整理の確認{
             Covered.Add(Result.Lines);
             var Failed=Result.Cases.Where(Case=>Case.EndsWith("\tFailed",StringComparison.Ordinal)).Select(名前).ToArray();
             if(Result.Failure!=null){
-                Problems.Add($"{Project} を動かせません。{Result.Failure}");
+                Problems.Add(T($"{Project} を動かせません。{Result.Failure}",$"Cannot run {Project}. {Result.Failure}",$"No se puede ejecutar {Project}. {Result.Failure}",$"无法运行 {Project}。{Result.Failure}",$"{Project}을(를) 실행할 수 없습니다. {Result.Failure}"));
             }else if(Failed.Length>0){
-                Problems.Add($"{Project} の {Failed.Length} 件が、整理の前から不合格です。{string.Join('、',Failed.Take(10))}");
+                Problems.Add(T($"{Project} の {Failed.Length} 件が、整理の前から不合格です。{string.Join('、',Failed.Take(10))}",$"{Failed.Length} items of {Project} fail since before refactoring. {string.Join('、',Failed.Take(10))}",$"{Failed.Length} elementos de {Project} ya fallaban antes de reorganizar. {string.Join('、',Failed.Take(10))}",$"{Project} 的 {Failed.Length} 项在整理前就不合格。{string.Join('、',Failed.Take(10))}",$"{Project}의 {Failed.Length}건이 정리 전부터 불합격입니다. {string.Join('、',Failed.Take(10))}"));
             }else if(!Result.Cases.Any(Case=>Case.EndsWith("\tPassed",StringComparison.Ordinal))){
-                Problems.Add($"{Project} に、合格した試験が 1 件もありません。");
+                Problems.Add(T($"{Project} に、合格した試験が 1 件もありません。",$"{Project} has no passing test at all.",$"{Project} no tiene ninguna prueba superada.",$"{Project} 中没有任何通过的测试。",$"{Project}에 통과한 테스트가 하나도 없습니다."));
             }
         }
         if(Problems.Count>0){return Stop([..Problems]);}
@@ -184,14 +185,14 @@ internal static class 整理の確認{
         var Plays=new List<試遊の記録>();
         for(var At=0;At<Scenarios.Length;At++){
             var First=await Tools.Play(Scenarios[At]);
-            if(!First.Passed){return Stop(試遊名(At)+"が、整理の前から条件に合いません。"+理由(First));}
+            if(!First.Passed){return Stop(試遊名(At)+T("が、整理の前から条件に合いません。"," does not meet the conditions even before refactoring."," no cumple las condiciones ya antes de reorganizar.","在整理前就不符合条件。","이(가) 정리 전부터 조건에 맞지 않습니다.")+理由(First));}
             var Second=await Tools.Play(Scenarios[At]);
-            if(!Second.Passed){return Stop(試遊名(At)+"の 2 回目が条件に合いません。結果が毎回変わる試遊では比べられません。"+理由(Second));}
+            if(!Second.Passed){return Stop(試遊名(At)+T("の 2 回目が条件に合いません。結果が毎回変わる試遊では比べられません。"," fails the conditions on the second run. Playtests with varying results cannot be compared."," no cumple las condiciones la segunda vez. No se pueden comparar pruebas con resultados variables.","第 2 次不符合条件。结果每次变化的试玩无法比较。","의 2번째가 조건에 맞지 않습니다. 결과가 매번 바뀌는 시연은 비교할 수 없습니다.")+理由(Second));}
             var Unstable=値を比べる(First,Second,[]).Select(Item=>Item.Path);
             Plays.Add(new(First.Report,First.Image,[..Unstable]));
         }
         if(!同じ版(Sources,試遊.版一覧(Workspace,Game))||!同じ版(Files,ゲームの試験.版一覧(Root,Projects))){
-            return Stop("記録を取る間にソースが変わりました。編集を止めて、もう一度始めてください。");
+            return Stop(T("記録を取る間にソースが変わりました。編集を止めて、もう一度始めてください。","The source changed while recording. Stop editing and start again.","El código cambió durante el registro. Deje de editar y empiece de nuevo.","记录期间源代码发生了变化。请停止编辑后重新开始。","기록하는 동안 소스가 바뀌었습니다. 편집을 멈추고 다시 시작하세요."));
         }
         var Text=JsonSerializer.Serialize(new 記録(Target,Scenarios,Sources,Files,Warnings,Tests,[..Plays],Code,通った範囲(Covered)),書き方);
         await File.WriteAllTextAsync(保存先(Root),Text);
@@ -200,12 +201,12 @@ internal static class 整理の確認{
 
     internal static async Task<RefactorResult> 比べる(GameWorkspace Workspace,string Game,動かし方 Tools){
         var Root=Workspace.GameDirectory(Game);
-        if(!File.Exists(保存先(Root))){throw new InvalidOperationException("整理の前の記録がありません。コードを変える前に refactor-start で記録してください。");}
+        if(!File.Exists(保存先(Root))){throw new InvalidOperationException(T("整理の前の記録がありません。コードを変える前に refactor-start で記録してください。","There is no record from before refactoring. Record with refactor-start before changing code.","No hay registro previo. Registre con refactor-start antes de cambiar el código.","没有整理前的记录。请在修改代码前用 refactor-start 记录。","정리 전 기록이 없습니다. 코드를 바꾸기 전에 refactor-start로 기록하세요."));}
         記録 Before;
         try{
             Before=JsonSerializer.Deserialize<記録>(await File.ReadAllTextAsync(保存先(Root)),書き方)!;
         }catch(JsonException Error){
-            throw new InvalidOperationException("整理の前の記録を読めません。整理の前のコードに戻し、refactor-start で記録を取り直してください。",Error);
+            throw new InvalidOperationException(T("整理の前の記録を読めません。整理の前のコードに戻し、refactor-start で記録を取り直してください。","Cannot read the record from before refactoring. Restore the earlier code and record again with refactor-start.","No se puede leer el registro previo. Vuelva al código anterior y regístrelo de nuevo con refactor-start.","无法读取整理前的记录。请恢复到整理前的代码，并用 refactor-start 重新记录。","정리 전 기록을 읽을 수 없습니다. 정리 전 코드로 되돌리고 refactor-start로 다시 기록하세요."),Error);
         }
         var (Projects,Others)=ゲームの試験.探す(Root,Game);
         //整理の間に足した試験のプロジェクトも、試験の側の変更として示す
@@ -217,7 +218,7 @@ internal static class 整理の確認{
         var Found=new List<RefactorDifference>();
         foreach(var Name in 変わった(Before.Files,Files)){
             Found.Add(new("test-files",Name,Before.Files.GetValueOrDefault(Name),Files.GetValueOrDefault(Name),
-                "整理の間に試験の側が変わったので、同じ試験で比べたことになりません。試験を足すなら、整理の前に足して記録を取り直してください。"));
+                T("整理の間に試験の側が変わったので、同じ試験で比べたことになりません。試験を足すなら、整理の前に足して記録を取り直してください。","The test side changed during refactoring, so it is not the same test. To add tests, add them before refactoring and record again.","Las pruebas cambiaron durante la reorganización, así que no es la misma comparación. Para añadir pruebas, hágalo antes y vuelva a registrar.","整理期间测试本身发生了变化，不能视为用同一测试比较。若要添加测试，请在整理前添加并重新记录。","정리하는 동안 테스트 쪽이 바뀌어 같은 테스트로 비교한 것이 아닙니다. 테스트를 추가하려면 정리 전에 추가하고 다시 기록하세요.")));
         }
         if(await ビルドを比べる(Before,Root,Tools,Found)){
             foreach(var (Project,Cases) in Before.Tests){
@@ -228,7 +229,7 @@ internal static class 整理の確認{
             for(var At=0;At<Before.Plays.Length;At++){await 試遊を比べる(試遊名(At),Before.Scenarios[At],Before.Plays[At],Tools,Found);}
         }
         if(!同じ版(Sources,試遊.版一覧(Workspace,Game))||!同じ版(Files,ゲームの試験.版一覧(Root,All))){
-            throw new IOException("比べる間にソースが変わりました。編集を止めて、もう一度比べてください。");
+            throw new IOException(T("比べる間にソースが変わりました。編集を止めて、もう一度比べてください。","The source changed while comparing. Stop editing and compare again.","El código cambió durante la comparación. Deje de editar y compare de nuevo.","比较期间源代码发生了变化。请停止编辑后重新比较。","비교하는 동안 소스가 바뀌었습니다. 편집을 멈추고 다시 비교하세요."));
         }
         var Shown=Found.Take(示す数).ToArray();
         var Unstable=Before.Plays.SelectMany((Play,At)=>Play.Unstable.Select(Item=>試遊名(At)+": "+まとめた名前(Item))).Distinct().ToArray();
@@ -256,28 +257,28 @@ internal static class 整理の確認{
         if(Before.Build=="none"){return true;}
         var Built=await Tools.Build(Before.Build);
         if(Built.ExitCode!=0){
-            Found.Add(new("build",Before.Build,null,null,"ビルドが通らないので、試験と試遊は動かしていません。"+誤り(Built)));
+            Found.Add(new("build",Before.Build,null,null,T("ビルドが通らないので、試験と試遊は動かしていません。","The build does not pass, so tests and playtests were not run.","La compilación falla, así que no se ejecutaron pruebas ni pruebas de juego.","构建未通过，未运行测试和试玩。","빌드가 통과하지 않아 테스트와 시연을 실행하지 않았습니다.")+誤り(Built)));
             return false;
         }
         foreach(var (Code,Count) in 警告(Built,Root)){
             var Old=Before.Warnings.GetValueOrDefault(Code);
-            if(Count>Old){Found.Add(new("build",Code,Old.ToString(),Count.ToString(),"警告が増えました。"+Built.Diagnostics.First(Item=>Item.Code==Code).Message));}
+            if(Count>Old){Found.Add(new("build",Code,Old.ToString(),Count.ToString(),T("警告が増えました。","Warnings increased.","Han aumentado las advertencias.","警告增加了。","경고가 늘었습니다.")+Built.Diagnostics.First(Item=>Item.Code==Code).Message));}
         }
         return true;
     }
 
     private static void 試験を比べる(string Project,string[] Cases,試験結果 Result,List<RefactorDifference> Found){
         if(Result.Failure!=null){
-            Found.Add(new("tests",Project,null,null,"試験を動かせません。"+Result.Failure));
+            Found.Add(new("tests",Project,null,null,T("試験を動かせません。","Cannot run the tests.","No se pueden ejecutar las pruebas.","无法运行测试。","테스트를 실행할 수 없습니다.")+Result.Failure));
             return;
         }
         var (Old,New)=(結果(Cases),結果(Result.Cases));
         foreach(var Name in Old.Keys.Union(New.Keys)){
             var (Was,Now)=(Old.GetValueOrDefault(Name),New.GetValueOrDefault(Name));
             if(Was==Now){continue;}
-            var Message="試験の結果が変わりました。";
-            if(Was==null){Message="整理の前にはなかった試験です。";}
-            if(Now==null){Message="整理の前にあった試験がありません。";}
+            var Message=T("試験の結果が変わりました。","The test result changed.","Cambió el resultado de la prueba.","测试结果发生了变化。","테스트 결과가 바뀌었습니다.");
+            if(Was==null){Message=T("整理の前にはなかった試験です。","This test did not exist before refactoring.","Esta prueba no existía antes de reorganizar.","整理前没有此测试。","정리 전에는 없던 테스트입니다.");}
+            if(Now==null){Message=T("整理の前にあった試験がありません。","A test that existed before refactoring is missing.","Falta una prueba que existía antes de reorganizar.","整理前存在的测试不见了。","정리 전에 있던 테스트가 없습니다.");}
             Found.Add(new("tests",Project+": "+Name,Was,Now,Message));
         }
     }
@@ -287,10 +288,10 @@ internal static class 整理の確認{
         //整理の後に毎回変わるようになった項目も見つけるため、前と同じ回数だけ動かす
         for(var Time=0;Time<2;Time++){
             var After=await Tools.Play(Scenario);
-            if(!After.Passed&&Seen.Add("")){Found.Add(new("playtest",Name,null,null,"試遊の条件に合わなくなりました。"+理由(After)));}
+            if(!After.Passed&&Seen.Add("")){Found.Add(new("playtest",Name,null,null,T("試遊の条件に合わなくなりました。","It no longer meets the playtest conditions.","Ya no cumple las condiciones de la prueba de juego.","不再符合试玩条件。","시연 조건에 맞지 않게 되었습니다.")+理由(After)));}
             if(After.Image==""){return;}
             foreach(var Item in 値を比べる(new(true,Before.Report,Before.Image),After,Before.Unstable)){
-                if(Seen.Add(Item.Path)){Found.Add(new("playtest",Name+": "+Item.Path,短く(Item.Before),短く(Item.After),"同じ入力の試遊の結果が変わりました。"));}
+                if(Seen.Add(Item.Path)){Found.Add(new("playtest",Name+": "+Item.Path,短く(Item.Before),短く(Item.After),T("同じ入力の試遊の結果が変わりました。","The playtest result with the same input changed.","Cambió el resultado de la prueba con la misma entrada.","相同输入的试玩结果发生了变化。","같은 입력의 시연 결과가 바뀌었습니다.")));}
             }
         }
     }
@@ -358,10 +359,10 @@ internal static class 整理の確認{
 
     private static string[] 比べないもの(string Build,string[] Projects,string[] Others,試遊条件[] Scenarios){
         var Found=new List<string>();
-        if(Build=="none"){Found.Add("ゲーム本体のビルド");}
-        if(Projects.Length==0){Found.Add("試験（ゲームに dotnet test で動く試験がない）");}
-        if(Scenarios.Length==0){Found.Add("試遊（条件を渡していない）");}
-        Found.AddRange(Others.Select(Item=>$"{Item}（試験の形でないので動かしていない）"));
+        if(Build=="none"){Found.Add(T("ゲーム本体のビルド","Building the game itself","Compilación del juego","游戏本体的构建","게임 본체 빌드"));}
+        if(Projects.Length==0){Found.Add(T("試験（ゲームに dotnet test で動く試験がない）","Tests (the game has no tests runnable with dotnet test)","Pruebas (el juego no tiene pruebas ejecutables con dotnet test)","测试（游戏没有可用 dotnet test 运行的测试）","테스트(게임에 dotnet test로 실행할 테스트 없음)"));}
+        if(Scenarios.Length==0){Found.Add(T("試遊（条件を渡していない）","Playtest (no conditions given)","Prueba de juego (sin condiciones)","试玩（未提供条件）","시연(조건을 주지 않음)"));}
+        Found.AddRange(Others.Select(Item=>T($"{Item}（試験の形でないので動かしていない）",$"{Item} (not run because it is not in test form)",$"{Item} (no se ejecutó porque no tiene forma de prueba)",$"{Item}（不是测试形式，未运行）",$"{Item}(테스트 형태가 아니어서 실행하지 않음)")));
         return [..Found];
     }
 
@@ -369,7 +370,7 @@ internal static class 整理の確認{
     private static Dictionary<string,string> 結果(string[] Cases)=>Cases.GroupBy(名前)
         .ToDictionary(Group=>Group.Key,Group=>string.Join(',',Group.Select(Case=>Case[(Case.LastIndexOf('\t')+1)..]).Order(StringComparer.Ordinal)));
     private static string 名前(string Case)=>Case[..Case.LastIndexOf('\t')];
-    private static string 試遊名(int At)=>$"試遊 {At+1}";
+    private static string 試遊名(int At)=>T($"試遊 {At+1}",$"Playtest {At+1}",$"Prueba de juego {At+1}",$"试玩 {At+1}",$"시연 {At+1}");
     /// <summary>フレームごとの値のように番号だけが違う項目を、一つの名前で示す。</summary>
     private static string まとめた名前(string PathName)=>string.Join('.',PathName.Split('.').Select(Part=>{
         if(Part.All(char.IsAsciiDigit)){return "*";}

@@ -1,5 +1,6 @@
 using System.Numerics;
 using System.Text.Json;
+using static AIGameEngine.Contracts.UiText;
 
 namespace AIGameEngine.Authoring.Dcc;
 
@@ -36,7 +37,7 @@ public sealed class DccPostProcessRecipe{
     public static DccPostProcessRecipe ReadJson(string Json){
         ArgumentNullException.ThrowIfNull(Json);
         return JsonSerializer.Deserialize(Json,DccRecipeJsonContext.Default.DccPostProcessRecipe)
-            ??throw new InvalidDataException("画面の仕上げの編集データではありません。");
+            ??throw new InvalidDataException(T("画面の仕上げの編集データではありません。","This is not screen finishing edit data.","No son datos de edición del acabado de pantalla.","不是画面修饰的编辑数据。","화면 마무리 편집 데이터가 아닙니다."));
     }
 
     public static DccPostProcessRecipe CreatePreset(string PresetName,string? AssetName=null){
@@ -94,7 +95,7 @@ public sealed class DccPostProcessRecipe{
                 Contrast=1.05f,
                 TonemapMode=DccPostTonemapMode.AcesFilmic
             },
-            _=>throw new ArgumentException($"画面の仕上げの見本「{PresetName}」はありません。使える見本: cinematic, cyber, retro, warm")
+            _=>throw new ArgumentException(T($"画面の仕上げの見本「{PresetName}」はありません。使える見本: cinematic, cyber, retro, warm",$"There is no screen finishing sample “{PresetName}”. Available: cinematic, cyber, retro, warm",$"No existe la muestra de acabado “{PresetName}”. Disponibles: cinematic, cyber, retro, warm",$"没有画面修饰示例“{PresetName}”。可用示例: cinematic, cyber, retro, warm",$"화면 마무리 견본 '{PresetName}'은(는) 없습니다. 사용 가능: cinematic, cyber, retro, warm"))
         };
     }
 }

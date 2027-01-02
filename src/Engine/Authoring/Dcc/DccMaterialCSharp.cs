@@ -2,6 +2,7 @@ using System.Numerics;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
+using static AIGameEngine.Contracts.UiText;
 
 namespace AIGameEngine.Authoring.Dcc;
 
@@ -37,8 +38,8 @@ public sealed class DccMaterialRecipe{
     public static DccMaterialRecipe ReadJson(string Json){
         ArgumentNullException.ThrowIfNull(Json);
         var Recipe=JsonSerializer.Deserialize(Json,DccShapeJsonContext.Default.DccMaterialRecipe)
-            ??throw new InvalidDataException("材質の編集データではありません。");
-        if(Recipe.Layers.Count==0){throw new InvalidDataException("材質の層が 1 つもありません。");}
+            ??throw new InvalidDataException(T("材質の編集データではありません。","This is not material edit data.","No son datos de edición de un material.","不是材质的编辑数据。","머티리얼 편집 데이터가 아닙니다."));
+        if(Recipe.Layers.Count==0){throw new InvalidDataException(T("材質の層が 1 つもありません。","The material has no layers.","El material no tiene ninguna capa.","材质中一个图层也没有。","머티리얼에 레이어가 하나도 없습니다."));}
         return Recipe;
     }
 }

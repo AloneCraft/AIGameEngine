@@ -1,5 +1,6 @@
 using System.Buffers.Binary;
 using System.Numerics;
+using static AIGameEngine.Contracts.UiText;
 
 namespace AIGameEngine.Authoring.Dcc;
 
@@ -20,11 +21,11 @@ public static class DccFoliageScatter{
     /// <param name="Scene">地面を調べるシーン。null なら、平らな所に並べる。</param>
     public static DccFoliageScatterResult Scatter(DccFoliageRecipe Recipe,Matrix4x4 World,DccSceneSolids? Scene){
         ArgumentNullException.ThrowIfNull(Recipe);
-        if(!Matrix4x4.Invert(World,out var Inverse)){throw new InvalidOperationException("置く物の大きさが 0 です。");}
+        if(!Matrix4x4.Invert(World,out var Inverse)){throw new InvalidOperationException(T("置く物の大きさが 0 です。","The size of the object to place is 0.","El tamaño del objeto a colocar es 0.","要放置的物体大小为 0。","배치할 물체의 크기가 0입니다."));}
         var Area=Math.Max(Recipe.AreaMeters,0f);
         var Spacing=Math.Max(Recipe.SpacingMeters,0.1f);
         var Side=Math.Max(1,(int)MathF.Floor(Area/Spacing+0.001f));
-        if((long)Side*Side>MostSpots*4L){throw new InvalidOperationException($"{Area:0}m 四方に {Spacing:0.0}m おきでは多すぎます。間を広げるか、広さを減らしてください。");}
+        if((long)Side*Side>MostSpots*4L){throw new InvalidOperationException(T($"{Area:0}m 四方に {Spacing:0.0}m おきでは多すぎます。間を広げるか、広さを減らしてください。",$"Too many for a {Area:0}m square at {Spacing:0.0}m spacing. Widen the spacing or reduce the area.",$"Demasiados para {Area:0} m de lado cada {Spacing:0.0} m. Aumenta la separación o reduce el área.",$"在 {Area:0}m 见方内按 {Spacing:0.0}m 间隔放置过多。请加大间距或缩小面积。",$"{Area:0}m 사방에 {Spacing:0.0}m 간격으로는 너무 많습니다. 간격을 넓히거나 넓이를 줄이세요."));}
         var HasGround=Scene?.Corners.Count>0;
         var Random=new DccRandom(Recipe.Seed,4211u);
         var Spots=new List<DccFoliageSpot>();
@@ -61,16 +62,16 @@ public static class DccFoliageScatter{
                     }
                     Local=Vector3.Transform(Place with{Y=Height},Inverse);
                 }
-                if(Spots.Count>=MostSpots){throw new InvalidOperationException($"1 つの森は {MostSpots} 本までです。間を広げるか、広さを減らしてください。");}
+                if(Spots.Count>=MostSpots){throw new InvalidOperationException(T($"1 つの森は {MostSpots} 本までです。間を広げるか、広さを減らしてください。",$"A forest can have at most {MostSpots} trees. Widen the spacing or reduce the area.",$"Un bosque admite como máximo {MostSpots} árboles. Aumenta la separación o reduce el área.",$"一片森林最多 {MostSpots} 棵。请加大间距或缩小面积。",$"숲 하나는 최대 {MostSpots}그루입니다. 간격을 넓히거나 넓이를 줄이세요."));}
                 Spots.Add(new(Local,Turn,Scale));
             }
         }
         var Skipped=new List<string>();
-        void Count(int Number,string Why){if(Number>0){Skipped.Add($"{Why} {Number} か所");}}
-        Count(Off,"地面のない");
-        Count(Steep,"急な坂の");
-        Count(Covered,"岩や建物の");
-        Count(Close,"キャラクターのすぐそばの");
+        void Count(int Number,string Why){if(Number>0){Skipped.Add(T($"{Why} {Number} か所",$"{Why}: {Number} spots",$"{Why}: {Number} puntos",$"{Why} {Number} 处",$"{Why} {Number}곳"));}}
+        Count(Off,T("地面のない","without ground","sin suelo","无地面的","지면 없는"));
+        Count(Steep,T("急な坂の","on steep slopes","en pendientes pronunciadas","陡坡的","가파른 경사의"));
+        Count(Covered,T("岩や建物の","on rocks or buildings","sobre rocas o edificios","岩石或建筑的","바위나 건물의"));
+        Count(Close,T("キャラクターのすぐそばの","right next to characters","junto a personajes","紧邻角色的","캐릭터 바로 옆의"));
         return new(Spots,Skipped,HasGround);
     }
 

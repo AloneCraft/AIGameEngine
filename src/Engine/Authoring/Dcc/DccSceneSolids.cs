@@ -5,6 +5,7 @@ using AIGameEngine.Contracts;
 using AIGameEngine.Geometry;
 using AIGameEngine.Import.Gltf;
 using AIGameEngine.Studio;
+using static AIGameEngine.Contracts.UiText;
 
 namespace AIGameEngine.Authoring.Dcc;
 
@@ -47,7 +48,7 @@ public sealed class DccSceneSolids{
     public static DccSceneSolids Read(string SceneText,string GameDirectory,Func<JsonObject,bool>? Skip=null){
         ArgumentNullException.ThrowIfNull(SceneText);
         ArgumentException.ThrowIfNullOrWhiteSpace(GameDirectory);
-        var Root=JsonNode.Parse(SceneComposition.Expand(SceneText,GameDirectory))?["root"]?.AsObject()??throw new InvalidDataException("シーンにルートがありません。");
+        var Root=JsonNode.Parse(SceneComposition.Expand(SceneText,GameDirectory))?["root"]?.AsObject()??throw new InvalidDataException(T("シーンにルートがありません。","The scene has no root.","La escena no tiene raíz.","场景没有根节点。","씬에 루트가 없습니다."));
         var Made=new DccSceneSolids(GameDirectory,Skip);
         Made.Visit(Root,Matrix4x4.Identity);
         Made.Index();
@@ -149,7 +150,7 @@ public sealed class DccSceneSolids{
         var Body=Part("Physics.RigidBody");
         var IsMoving=IsCharacter||Body!=null&&(string?)Body["MotionType"]!="Static";
         if(!IsMoving&&this.Skip?.Invoke(Node)!=true){
-            if(Part("Windows.Terrain")!=null){this.Problems.Add($"「{Name}」は標準の地形（Terrain）で、この道具では高さを読めません");}
+            if(Part("Windows.Terrain")!=null){this.Problems.Add(T($"「{Name}」は標準の地形（Terrain）で、この道具では高さを読めません",$"“{Name}” is a standard Terrain, and this tool cannot read its height",$"“{Name}” es un Terrain estándar y esta herramienta no puede leer su altura",$"“{Name}”是标准地形（Terrain），此工具无法读取其高度",$"'{Name}'은(는) 표준 지형(Terrain)이라 이 도구에서는 높이를 읽을 수 없습니다"));}
             if(Part("Physics.Collider") is {} Collider){this.AddCollider(Collider,World,Name);}
             else if(Part("Physics.StaticMeshCollider") is {} MeshCollider){
                 var Path=(string?)MeshCollider["CollisionMeshPath"];
@@ -176,7 +177,7 @@ public sealed class DccSceneSolids{
             case "Sphere":Data=ProceduralMeshFactory.CreateSphere(Radius);break;
             case "Capsule":Data=ProceduralMeshFactory.CreateCapsule(Radius,(Half+Radius)*2f);break;
             default:
-                this.Problems.Add($"「{Name}」の当たり（{Shape}）は読めません");
+                this.Problems.Add(T($"「{Name}」の当たり（{Shape}）は読めません",$"Cannot read the collision ({Shape}) of “{Name}”",$"No se puede leer la colisión ({Shape}) de “{Name}”",$"无法读取“{Name}”的碰撞体（{Shape}）",$"'{Name}'의 충돌({Shape})을 읽을 수 없습니다"));
                 return;
         }
         this.Add(Corner(Data),Matrix4x4.CreateTranslation(ScenePreviewGeometry.Vector(Collider["Center"],Vector3.Zero))*World);
@@ -188,7 +189,7 @@ public sealed class DccSceneSolids{
             this.Shapes.Add(AssetPath,Shape);
         }
         if(Shape.Problem!=null){
-            this.Problems.Add($"「{Name}」の当たり {AssetPath} は{Shape.Problem}");
+            this.Problems.Add(T($"「{Name}」の当たり {AssetPath} は{Shape.Problem}",$"Collision {AssetPath} of “{Name}”: {Shape.Problem}",$"Colisión {AssetPath} de “{Name}”: {Shape.Problem}",$"“{Name}”的碰撞体 {AssetPath}：{Shape.Problem}",$"'{Name}'의 충돌 {AssetPath}: {Shape.Problem}"));
             return;
         }
         if(string.IsNullOrEmpty(PlacementsPath)){
@@ -198,7 +199,7 @@ public sealed class DccSceneSolids{
         Matrix4x4[]? Places=null;
         if(this.Find(PlacementsPath,".cgeplaces") is {} File_){Places=ScenePreviewGeometry.ParsePlacements(File.ReadAllBytes(File_));}
         if(Places==null){
-            this.Problems.Add($"「{Name}」の並べ方 {PlacementsPath} は読めません");
+            this.Problems.Add(T($"「{Name}」の並べ方 {PlacementsPath} は読めません",$"Cannot read the placements {PlacementsPath} of “{Name}”",$"No se puede leer la disposición {PlacementsPath} de “{Name}”",$"无法读取“{Name}”的排布 {PlacementsPath}",$"'{Name}'의 배치 {PlacementsPath}을(를) 읽을 수 없습니다"));
             return;
         }
         foreach(var Place in Places){this.Add(Shape.Corners,Place*World);}
@@ -207,18 +208,18 @@ public sealed class DccSceneSolids{
     private string? Find(string AssetPath,string Extension)=>ScenePreviewGeometry.FindAsset(this.GameDirectory,AssetPath,Extension)??ScenePreviewGeometry.FindAsset(this.TemplateDirectory,AssetPath,Extension);
 
     private (Vector3[],string?) ReadModel(string AssetPath){
-        if(!AssetPath.EndsWith(".glb",StringComparison.OrdinalIgnoreCase)){return ([],"この道具では読めない形です");}
-        if(this.Find(AssetPath,".glb") is not {} PathName){return ([],"見つかりません");}
+        if(!AssetPath.EndsWith(".glb",StringComparison.OrdinalIgnoreCase)){return ([],T("この道具では読めない形です","a format this tool cannot read","formato que esta herramienta no puede leer","此工具无法读取的格式","이 도구에서 읽을 수 없는 형식입니다"));}
+        if(this.Find(AssetPath,".glb") is not {} PathName){return ([],T("見つかりません","not found","no se encontró","找不到","찾을 수 없습니다"));}
         var Corners=new List<Vector3>();
         try{
-            if(GltfImporter.ImportScene(PathName).Scene is not {} Model){return ([],"中身がありません");}
+            if(GltfImporter.ImportScene(PathName).Scene is not {} Model){return ([],T("中身がありません","no contents","sin contenido","没有内容","내용이 없습니다"));}
             foreach(var Node in Model.Nodes){
                 if(Node.MeshIndex is not {} Index){continue;}
                 var Mesh=Model.Meshes[Index];
                 foreach(var Corner in Corner(Mesh.Positions,Mesh.Normals,Mesh.Indices)){Corners.Add(Vector3.Transform(Corner,Node.WorldTransform));}
             }
         }catch(Exception Error) when(!ExceptionGuard.IsFatal(Error)){
-            return ([],"読めません。"+Error.Message);
+            return ([],T("読めません。","unreadable. ","no se puede leer. ","无法读取。","읽을 수 없습니다. ")+Error.Message);
         }
         return ([..Corners],null);
     }

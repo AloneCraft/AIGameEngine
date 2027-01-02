@@ -1,5 +1,6 @@
 using System.Buffers.Binary;
 using System.Text.Json.Nodes;
+using static AIGameEngine.Contracts.UiText;
 
 namespace AIGameEngine.Authoring.Dcc;
 
@@ -9,7 +10,7 @@ internal sealed record DccGlbValues(byte[] Data,int ComponentType,string Type,in
         5120 or 5121=>1,
         5122 or 5123=>2,
         5125 or 5126=>4,
-        _=>throw new InvalidDataException("GLB の数値の種類を読めません。"),
+        _=>throw new InvalidDataException(T("GLB の数値の種類を読めません。","Cannot read the GLB numeric type.","No se puede leer el tipo numérico del GLB.","无法读取 GLB 的数值类型。","GLB의 수치 타입을 읽을 수 없습니다.")),
     };
 
     internal int Width=>this.Type switch{
@@ -17,7 +18,7 @@ internal sealed record DccGlbValues(byte[] Data,int ComponentType,string Type,in
         "VEC2"=>2,
         "VEC3"=>3,
         "VEC4"=>4,
-        _=>throw new InvalidDataException("GLB の頂点に、行列は使えません。"),
+        _=>throw new InvalidDataException(T("GLB の頂点に、行列は使えません。","GLB vertices cannot use matrices.","Los vértices de un GLB no pueden usar matrices.","GLB 的顶点不能使用矩阵。","GLB의 정점에 행렬은 사용할 수 없습니다.")),
     };
 
     internal int Stride=>SizeOf(this.ComponentType)*this.Width;
@@ -73,7 +74,7 @@ internal sealed partial class DccGlbFile{
         var Start=((int?)View["byteOffset"]??0)+((int?)Holder["byteOffset"]??0);
         var Step=(int?)View["byteStride"]??Size;
         var Bytes=this.Binary.GetBuffer().AsSpan(0,(int)this.Binary.Length);
-        if(Count>0&&(Start<0||(long)Start+(long)Step*(Count-1)+Size>Bytes.Length)){throw new InvalidDataException("GLB の数値が、ファイルの終わりを越えています。");}
+        if(Count>0&&(Start<0||(long)Start+(long)Step*(Count-1)+Size>Bytes.Length)){throw new InvalidDataException(T("GLB の数値が、ファイルの終わりを越えています。","GLB numeric data goes past the end of the file.","Los datos numéricos del GLB superan el final del archivo.","GLB 的数值超出了文件末尾。","GLB의 수치가 파일 끝을 넘었습니다."));}
         for(var Index=0;Index<Count;Index++){Take(Index,Bytes.Slice(Start+Index*Step,Size));}
     }
 

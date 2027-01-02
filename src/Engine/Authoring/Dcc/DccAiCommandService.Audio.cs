@@ -1,4 +1,5 @@
 using AIGameEngine.Contracts;
+using static AIGameEngine.Contracts.UiText;
 
 namespace AIGameEngine.Authoring.Dcc;
 
@@ -15,8 +16,8 @@ public static partial class DccAiCommandService{
         DccOpenScenePlacer? OpenScene=null){
         ArgumentNullException.ThrowIfNull(Workspace);
         ArgumentException.ThrowIfNullOrWhiteSpace(GameName);
-        if(Bpm is <40 or >220){throw new InvalidOperationException("曲の速さ（BPM）は 40～220 で指定してください。");}
-        if(!(Seconds>0f)||Seconds>180f){throw new InvalidOperationException("曲の長さは 180 秒までの、0 より大きい数で指定してください。");}
+        if(Bpm is <40 or >220){throw new InvalidOperationException(T("曲の速さ（BPM）は 40～220 で指定してください。","Specify tempo (BPM) from 40 to 220.","Indica el tempo (BPM) entre 40 y 220.","曲速（BPM）请在 40～220 之间指定。","곡 빠르기(BPM)는 40～220으로 지정하세요."));}
+        if(!(Seconds>0f)||Seconds>180f){throw new InvalidOperationException(T("曲の長さは 180 秒までの、0 より大きい数で指定してください。","Specify a length greater than 0 and up to 180 seconds.","Indica una duración mayor que 0 y de hasta 180 segundos.","曲长请指定大于 0、不超过 180 秒的数。","곡 길이는 0보다 크고 180초 이하인 수로 지정하세요."));}
         var GameDir=Workspace.GameDirectory(GameName);
         var SafeTitle=DccRecipeFiles.FreeName(GameDir,"Assets/Audio",".music.json",DccAssetBridge.SanitizeFileStem(Title,"dcc_music"));
         var (MoodName,Map)=Compose(SafeTitle,Bpm,Mood,Seconds);
@@ -29,7 +30,8 @@ public static partial class DccAiCommandService{
             Placed=PlaceInto(Workspace,GameName,ScenePath,Doc=>DccMusicScene.Place(Doc,SafeTitle,WavRel),OpenScene);
         }
         var Report=Rendered.Report;
-        var Summary=$"曲を作りました: {Saved.RelativePath} + {WavRel}（{MoodName}, {Bpm} BPM, {Rendered.BarCount} 小節, {Rendered.Seconds:0.0} 秒, 音符 {Map.Notes.Count}, 音の検査:{(Report.Passed?"合格":"要調整")}, {Report.EstimatedLoudnessLufs:0.0} LUFS）"+PlacedText(PlaceInScene,Placed);
+        var Verdict=Report.Passed?T("合格","passed","correcto","合格","합격"):T("要調整","needs adjustment","requiere ajuste","需调整","조정 필요");
+        var Summary=T($"曲を作りました: {Saved.RelativePath} + {WavRel}（{MoodName}, {Bpm} BPM, {Rendered.BarCount} 小節, {Rendered.Seconds:0.0} 秒, 音符 {Map.Notes.Count}, 音の検査:{Verdict}, {Report.EstimatedLoudnessLufs:0.0} LUFS）",$"Created a song: {Saved.RelativePath} + {WavRel} ({MoodName}, {Bpm} BPM, {Rendered.BarCount} bars, {Rendered.Seconds:0.0} s, {Map.Notes.Count} notes, audio check: {Verdict}, {Report.EstimatedLoudnessLufs:0.0} LUFS)",$"Canción creada: {Saved.RelativePath} + {WavRel} ({MoodName}, {Bpm} BPM, {Rendered.BarCount} compases, {Rendered.Seconds:0.0} s, {Map.Notes.Count} notas, prueba de audio: {Verdict}, {Report.EstimatedLoudnessLufs:0.0} LUFS)",$"已生成乐曲: {Saved.RelativePath} + {WavRel}（{MoodName}, {Bpm} BPM, {Rendered.BarCount} 小节, {Rendered.Seconds:0.0} 秒, 音符 {Map.Notes.Count}, 声音检查:{Verdict}, {Report.EstimatedLoudnessLufs:0.0} LUFS）",$"곡을 만들었습니다: {Saved.RelativePath} + {WavRel} ({MoodName}, {Bpm} BPM, {Rendered.BarCount}마디, {Rendered.Seconds:0.0}초, 음표 {Map.Notes.Count}, 소리 검사: {Verdict}, {Report.EstimatedLoudnessLufs:0.0} LUFS)")+PlacedText(PlaceInScene,Placed);
         return new DccAiMusicResult(Saved.RelativePath,WavRel,SafeTitle,Bpm,Map.Notes.Count,Report.Passed,Report.EstimatedLoudnessLufs,Summary);
     }
 
@@ -43,7 +45,7 @@ public static partial class DccAiCommandService{
             "tense" or "dark" or "緊張"=>(new int[][]{[57,60,64],[58,62,65],[57,60,64],[56,59,62]},new[]{6,2,6,2},DccWaveKind.Saw,1800f),
             "battle" or "戦闘"=>(new int[][]{[55,58,62],[51,55,58],[53,57,60],[50,54,57]},new[]{2,1,1,2,2,2,1,1,2,2},DccWaveKind.Square,3600f),
             "epic" or "壮大"=>(new int[][]{[57,60,64],[53,57,60],[60,64,67],[55,59,62]},new[]{6,2,4,4},DccWaveKind.Saw,2800f),
-            _=>throw new InvalidOperationException($"曲の雰囲気「{Mood}」は使えません。bright、calm、tense、dark、battle、epic から選んでください。")
+            _=>throw new InvalidOperationException(T($"曲の雰囲気「{Mood}」は使えません。bright、calm、tense、dark、battle、epic から選んでください。",$"Mood “{Mood}” is not available. Choose from bright, calm, tense, dark, battle, epic.",$"El ambiente «{Mood}» no está disponible. Elige entre bright, calm, tense, dark, battle, epic.",$"不能使用曲风“{Mood}”。请从 bright、calm、tense、dark、battle、epic 中选择。",$"곡 분위기 ‘{Mood}’은(는) 사용할 수 없습니다. bright, calm, tense, dark, battle, epic 중에서 고르세요."))
         };
         var Bars=Math.Max(1,(int)Math.Ceiling(Seconds/(DccMusicRenderer.SecondsPerSixteenth(Bpm)*16)-0.001));
         var Map=new DccMusicMap{Title=Title,Bpm=Bpm,BarCount=Bars,Wave=Wave,BrightnessHz=Brightness,
@@ -77,7 +79,7 @@ public static partial class DccAiCommandService{
         DccOpenScenePlacer? OpenScene=null){
         ArgumentNullException.ThrowIfNull(Workspace);
         ArgumentException.ThrowIfNullOrWhiteSpace(GameName);
-        if(Bpm is <40 or >220){throw new InvalidOperationException("曲の速さ（BPM）は 40～220 で指定してください。");}
+        if(Bpm is <40 or >220){throw new InvalidOperationException(T("曲の速さ（BPM）は 40～220 で指定してください。","Specify tempo (BPM) from 40 to 220.","Indica el tempo (BPM) entre 40 y 220.","曲速（BPM）请在 40～220 之间指定。","곡 빠르기(BPM)는 40～220으로 지정하세요."));}
         var GameDir=Workspace.GameDirectory(GameName);
         var SafeName=DccRecipeFiles.FreeName(GameDir,"Assets/Audio",".adaptive.json",DccAssetBridge.SanitizeFileStem(AssetName,"dcc_adaptive"));
         var Recipe=DccAdaptiveAudioRecipe.CreateDefault(SafeName);
@@ -87,14 +89,14 @@ public static partial class DccAiCommandService{
             "explore" or "探索"=>DccMusicCombatState.Explore,
             "combat" or "battle" or "戦闘"=>DccMusicCombatState.Combat,
             "pinch" or "bosspinch" or "ピンチ"=>DccMusicCombatState.BossPinch,
-            _=>throw new InvalidOperationException($"場面「{State}」は使えません。explore、combat、pinch から選んでください。")
+            _=>throw new InvalidOperationException(T($"場面「{State}」は使えません。explore、combat、pinch から選んでください。",$"Scene state “{State}” is not available. Choose from explore, combat, pinch.",$"La situación «{State}» no está disponible. Elige entre explore, combat, pinch.",$"不能使用场面“{State}”。请从 explore、combat、pinch 中选择。",$"장면 ‘{State}’은(는) 사용할 수 없습니다. explore, combat, pinch 중에서 고르세요."))
         };
         Recipe.ReverbSpace=(ReverbSpace??"").Trim().ToLowerInvariant() switch{
             "field" or "open" or "openfield" or "屋外"=>DccReverbSpaceKind.OpenField,
             "forest" or "森"=>DccReverbSpaceKind.Forest,
             "cave" or "洞窟"=>DccReverbSpaceKind.Cave,
             "cathedral" or "大聖堂"=>DccReverbSpaceKind.Cathedral,
-            _=>throw new InvalidOperationException($"響く場所「{ReverbSpace}」は使えません。field、forest、cave、cathedral から選んでください。")
+            _=>throw new InvalidOperationException(T($"響く場所「{ReverbSpace}」は使えません。field、forest、cave、cathedral から選んでください。",$"Reverb space “{ReverbSpace}” is not available. Choose from field, forest, cave, cathedral.",$"El espacio de reverberación «{ReverbSpace}» no está disponible. Elige entre field, forest, cave, cathedral.",$"不能使用混响场所“{ReverbSpace}”。请从 field、forest、cave、cathedral 中选择。",$"울림 장소 ‘{ReverbSpace}’은(는) 사용할 수 없습니다. field, forest, cave, cathedral 중에서 고르세요."))
         };
         var Layers=DccAdaptiveAudioEngine.RenderLayers(Recipe,DccAssetBridge.ReadSourceMusic(GameDir,Recipe));
         var Mixed=DccAdaptiveAudioEngine.Mix(Recipe,Layers);
@@ -102,6 +104,6 @@ public static partial class DccAiCommandService{
         string? Placed=null;
         if(PlaceInScene){Placed=PlaceInto(Workspace,GameName,ScenePath,Doc=>DccMusicScene.Place(Doc,Recipe,Saved.SidecarRelativePaths),OpenScene);}
         return new DccAiAdaptiveAudioResult(Saved.RelativePath,Saved.SidecarRelativePaths[0],SafeName,Mixed.ActiveLayerCount,Mixed.AiEarReport.Passed,
-            $"場面で変わる曲を作りました: {Saved.RelativePath} · {Mixed.Summary}"+PlacedText(PlaceInScene,Placed));
+            T($"場面で変わる曲を作りました: {Saved.RelativePath} · {Mixed.Summary}",$"Created adaptive music: {Saved.RelativePath} · {Mixed.Summary}",$"Música adaptativa creada: {Saved.RelativePath} · {Mixed.Summary}",$"已生成随场面变化的乐曲: {Saved.RelativePath} · {Mixed.Summary}",$"장면에 따라 바뀌는 곡을 만들었습니다: {Saved.RelativePath} · {Mixed.Summary}")+PlacedText(PlaceInScene,Placed));
     }
 }

@@ -3,6 +3,7 @@ using System.Text;
 using System.Text.Json;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
+using static AIGameEngine.Contracts.UiText;
 
 namespace AIGameEngine.Authoring.Dcc;
 
@@ -37,14 +38,14 @@ public sealed class DccDataAsset{
         ArgumentException.ThrowIfNullOrWhiteSpace(GameDirectory);
         ArgumentException.ThrowIfNullOrWhiteSpace(RelativePath);
         var Full=System.IO.Path.Combine(GameDirectory,RelativePath);
-        if(!File.Exists(Full)){throw new FileNotFoundException($"ゲームのデータ「{RelativePath}」がありません。",Full);}
+        if(!File.Exists(Full)){throw new FileNotFoundException(T($"ゲームのデータ「{RelativePath}」がありません。",$"The game data “{RelativePath}” does not exist.",$"No existen los datos del juego “{RelativePath}”.",$"没有游戏数据“{RelativePath}”。",$"게임 데이터 '{RelativePath}'이(가) 없습니다."),Full);}
         var Bytes=File.ReadAllBytes(Full);
         try{
             var (Type,Numbers)=Read(Bytes);
             var Whole=WholeMembers(GameDirectory,Type);
             return new(RelativePath,Bytes,Type,[..Numbers.Select(Number=>Whole.TryGetValue(Number.Path,out var IsWhole)?Number with{IsWhole=IsWhole}:Number)]);
         }catch(JsonException Error){
-            throw new InvalidDataException($"「{RelativePath}」の書き方に誤りがあります。{Error.Message}",Error);
+            throw new InvalidDataException(T($"「{RelativePath}」の書き方に誤りがあります。{Error.Message}",$"“{RelativePath}” is written incorrectly. {Error.Message}",$"“{RelativePath}” tiene errores de escritura. {Error.Message}",$"“{RelativePath}”的写法有误。{Error.Message}",$"'{RelativePath}'의 작성 방식에 오류가 있습니다. {Error.Message}"),Error);
         }
     }
 
@@ -89,7 +90,7 @@ public sealed class DccDataAsset{
                     break;
             }
         }
-        if(Type.Length==0){throw new InvalidDataException("型の名前（type）がないので、ゲームのデータではありません。");}
+        if(Type.Length==0){throw new InvalidDataException(T("型の名前（type）がないので、ゲームのデータではありません。","This is not game data because it has no type name (type).","No son datos del juego porque no tienen nombre de tipo (type).","没有类型名称（type），因此不是游戏数据。","타입 이름(type)이 없어 게임 데이터가 아닙니다."));}
         return (Type,Numbers);
     }
 
@@ -117,19 +118,19 @@ public sealed class DccDataAsset{
     /// <summary>この値を書ける形にする。整数だけの所では、いちばん近い整数にする。</summary>
     public decimal Fit(string Path,float Value){
         var Number=this.Number(Path);
-        if(!float.IsFinite(Value)||MathF.Abs(Value)>1e15f){throw new InvalidOperationException($"「{Path}」に書けない数です。");}
+        if(!float.IsFinite(Value)||MathF.Abs(Value)>1e15f){throw new InvalidOperationException(T($"「{Path}」に書けない数です。",$"This number cannot be written to “{Path}”.",$"Este número no se puede escribir en “{Path}”.",$"该数值无法写入“{Path}”。",$"'{Path}'에 쓸 수 없는 수입니다."));}
         if(Number.IsWhole){return Math.Round((decimal)Value,MidpointRounding.AwayFromZero);}
         return Math.Round((decimal)Value,4);
     }
 
     public DccDataNumber Number(string Path)=>this.Numbers.FirstOrDefault(Number=>Number.Path==Path)
-        ??throw new InvalidOperationException($"「{this.RelativePath}」に、数の値「{Path}」がありません。");
+        ??throw new InvalidOperationException(T($"「{this.RelativePath}」に、数の値「{Path}」がありません。",$"“{this.RelativePath}” has no numeric value “{Path}”.",$"“{this.RelativePath}” no tiene el valor numérico “{Path}”.",$"“{this.RelativePath}”中没有数值“{Path}”。",$"'{this.RelativePath}'에 수 값 '{Path}'이(가) 없습니다."));
 
     /// <summary>読んだ後に、ほかで書き換えられていれば断る。</summary>
     public void RequireUnchanged(string GameDirectory){
         var Full=System.IO.Path.Combine(GameDirectory,this.RelativePath);
         if(!File.Exists(Full)||!File.ReadAllBytes(Full).AsSpan().SequenceEqual(this.Bytes)){
-            throw new InvalidOperationException($"「{this.RelativePath}」は、読んだ後に書き換えられています。読み直してから、もう一度書き戻してください。");
+            throw new InvalidOperationException(T($"「{this.RelativePath}」は、読んだ後に書き換えられています。読み直してから、もう一度書き戻してください。",$"“{this.RelativePath}” was rewritten after it was read. Reload it and write back again.",$"“{this.RelativePath}” se modificó después de leerlo. Vuelve a cargarlo y escribe de nuevo.",$"“{this.RelativePath}”在读取后已被改写。请重新读取后再写回。",$"'{this.RelativePath}'은(는) 읽은 뒤에 수정되었습니다. 다시 읽고 나서 다시 써 주세요."));
         }
     }
 
@@ -141,7 +142,7 @@ public sealed class DccDataAsset{
         using var Result=new MemoryStream();
         var Position=0;
         foreach(var (Number,Value) in Places){
-            if(Number.IsWhole&&Value!=decimal.Truncate(Value)){throw new InvalidOperationException($"「{Number.Path}」は整数だけを書ける所です。");}
+            if(Number.IsWhole&&Value!=decimal.Truncate(Value)){throw new InvalidOperationException(T($"「{Number.Path}」は整数だけを書ける所です。",$"Only integers can be written to “{Number.Path}”.",$"En “{Number.Path}” solo se pueden escribir enteros.",$"“{Number.Path}”只能写入整数。",$"'{Number.Path}'에는 정수만 쓸 수 있습니다."));}
             if(Value==Number.Value){continue;}
             Result.Write(this.Bytes.AsSpan(Position..Number.Offset));
             Result.Write(Utf8.GetBytes(Value.ToString("0.############################",CultureInfo.InvariantCulture)));

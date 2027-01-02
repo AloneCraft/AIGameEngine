@@ -1,5 +1,6 @@
 using System.Security.Cryptography;
 using System.Text;
+using static AIGameEngine.Contracts.UiText;
 
 namespace AIGameEngine.Authoring.Dcc;
 
@@ -75,7 +76,7 @@ internal sealed class DccHistoryStore(string Folder){
     internal byte[]? Read(string Stamp){
         if(!this.Has(Stamp)){return null;}
         var Bytes=System.IO.File.ReadAllBytes(this.PathOf(Stamp));
-        if(Convert.ToHexStringLower(SHA256.HashData(Bytes))!=Stamp){throw new InvalidDataException("履歴の控えが壊れています。");}
+        if(Convert.ToHexStringLower(SHA256.HashData(Bytes))!=Stamp){throw new InvalidDataException(T("履歴の控えが壊れています。","The history backup is corrupted.","La copia del historial está dañada.","历史备份已损坏。","기록 백업이 손상되었습니다."));}
         return Bytes;
     }
 

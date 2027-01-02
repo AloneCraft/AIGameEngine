@@ -1,4 +1,5 @@
 using System.Text.Json;
+using static AIGameEngine.Contracts.UiText;
 
 namespace AIGameEngine.Authoring.Dcc;
 
@@ -26,7 +27,7 @@ public sealed class DccStyleRecipe{
     public static DccStyleRecipe ReadJson(string Json){
         ArgumentNullException.ThrowIfNull(Json);
         var Recipe=JsonSerializer.Deserialize(Json,DccRecipeJsonContext.Default.DccStyleRecipe);
-        if(Recipe?.Guide==null||Recipe.Palette==null){throw new InvalidDataException("世界観の基準のデータではありません。");}
+        if(Recipe?.Guide==null||Recipe.Palette==null){throw new InvalidDataException(T("世界観の基準のデータではありません。","This is not world style guide data.","No son datos de guía de estilo del mundo.","不是世界观基准数据。","세계관 기준 데이터가 아닙니다."));}
         Recipe.Guide.Validate();
         return Recipe;
     }
@@ -42,7 +43,7 @@ public static class DccInspirationExtractor{
 
     public static DccStyleRecipe Extract(string Name,string SourceImage,DccPicture Picture){
         ArgumentNullException.ThrowIfNull(Picture);
-        if(Picture.Tone() is not {} Tone){throw new InvalidOperationException("この絵は全部が透明なので、色を取り出せません。");}
+        if(Picture.Tone() is not {} Tone){throw new InvalidOperationException(T("この絵は全部が透明なので、色を取り出せません。","This picture is fully transparent, so no colors can be extracted.","Esta imagen es totalmente transparente, así que no se pueden extraer colores.","这张图片完全透明，无法提取颜色。","이 그림은 전체가 투명해 색을 뽑을 수 없습니다."));}
         var Groups=new Dictionary<int,(long R,long G,long B,int Count)>();
         var Total=0;
         foreach(var Pixel in Picture.Samples()){
@@ -91,7 +92,7 @@ public static class DccInspirationExtractor{
     /// <summary>取り出した色を重ねた材質の案。1 番目を全体に、2 番目を上向きの面に、3 番目を角に使う。</summary>
     public static DccMaterialRecipe SuggestMaterial(DccStyleRecipe Style){
         ArgumentNullException.ThrowIfNull(Style);
-        if(Style.Palette.Count==0){throw new InvalidOperationException("色の一覧が空なので、材質を作れません。先に絵から色を取り出してください。");}
+        if(Style.Palette.Count==0){throw new InvalidOperationException(T("色の一覧が空なので、材質を作れません。先に絵から色を取り出してください。","The color list is empty, so no material can be created. Extract colors from a picture first.","La lista de colores está vacía, así que no se puede crear el material. Extrae primero colores de una imagen.","颜色列表为空，无法创建材质。请先从图片中提取颜色。","색 목록이 비어 있어 머티리얼을 만들 수 없습니다. 먼저 그림에서 색을 뽑으세요."));}
         var Colors=Style.Palette.Select(static Entry=>DccColor.ToLinear(DccColor.Parse(Entry.Hex))).ToArray();
         var Recipe=new DccMaterialRecipe{Name=Style.Name,Layers=[new("全体",Colors[0],0.68f,0f,default,DccMaskSource.Uniform,1f)]};
         if(Colors.Length>1){Recipe.Layers.Add(new("上向きの面",Colors[1],0.78f,0f,default,DccMaskSource.UpNormal,0.45f));}

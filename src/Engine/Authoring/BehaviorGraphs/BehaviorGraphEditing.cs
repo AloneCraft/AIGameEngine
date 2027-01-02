@@ -1,6 +1,7 @@
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
+using static AIGameEngine.Contracts.UiText;
 
 namespace AIGameEngine.Authoring;
 
@@ -43,7 +44,7 @@ public sealed class BehaviorGraphEditing{
     public static bool HasGraph(string Text)=>Text.Contains("IBehaviorGraph",StringComparison.Ordinal)&&BehaviorGraphSyntax.Read(Text).Graphs.Count>0;
 
     public BehaviorGraphView Graph(string FullName)=>this.Graphs.FirstOrDefault(Graph=>Graph.FullName==FullName)
-        ??throw new InvalidOperationException($"グラフ「{FullName}」が、このファイルにありません。");
+        ??throw new InvalidOperationException(T($"グラフ「{FullName}」が、このファイルにありません。",$"The graph “{FullName}” is not in this file.",$"El grafo «{FullName}» no está en este archivo.",$"此文件中没有图“{FullName}”。",$"이 파일에 그래프 ‘{FullName}’이(가) 없습니다."));
     /// <summary>ノードの場所。</summary>
     public IReadOnlyDictionary<string,BehaviorPlace> Places(string Graph)=>this.Layout.Arrange(this.Graph(Graph));
 
@@ -53,7 +54,7 @@ public sealed class BehaviorGraphEditing{
     public string AddGraph(string Name){
         CheckName(Name);
         var Before=this.Source.Graphs.Select(static Graph=>Graph.FullName).ToHashSet(StringComparer.Ordinal);
-        if(this.Source.Root.DescendantNodes().OfType<BaseTypeDeclarationSyntax>().Any(Type=>Type.Identifier.ValueText==Name)){throw new ArgumentException($"「{Name}」という型が、もうあります。");}
+        if(this.Source.Root.DescendantNodes().OfType<BaseTypeDeclarationSyntax>().Any(Type=>Type.Identifier.ValueText==Name)){throw new ArgumentException(T($"「{Name}」という型が、もうあります。",$"A type named “{Name}” already exists.",$"Ya existe un tipo llamado «{Name}».",$"已经有名为“{Name}”的类型。",$"‘{Name}’이라는 형식이 이미 있습니다."));}
         this.Change(BehaviorGraphText.AddGraph(this.Source,Name));
         return this.Graphs.First(Graph=>!Before.Contains(Graph.FullName)).FullName;
     }
@@ -66,7 +67,7 @@ public sealed class BehaviorGraphEditing{
     /// <param name="Place">場所。null なら、自動で並べる。</param>
     public string AddNode(string Graph,string Word,IReadOnlyDictionary<string,string>? Values=null,string? Parent=null,BehaviorPlace? Place=null){
         var Part=this.Source.Graph(Graph);
-        var Shape=BehaviorNodeShape.Of(Word)??throw new ArgumentException($"「{Word}」という種類のノードはありません。");
+        var Shape=BehaviorNodeShape.Of(Word)??throw new ArgumentException(T($"「{Word}」という種類のノードはありません。",$"There is no node kind “{Word}”.",$"No existe el tipo de nodo «{Word}».",$"没有“{Word}”这种节点。",$"‘{Word}’ 종류의 노드는 없습니다."));
         var Next=this.CopyLayout();
         var Known=Part.Nodes.SelectMany(static Node=>Node.FormerNames.Prepend(Node.Name)).ToArray();
         var Name=Next.NextName(Graph,Word,Known,Name=>Part.HasMember(Name)||Known.Contains(Name));
@@ -79,12 +80,12 @@ public sealed class BehaviorGraphEditing{
     }
     private static string CodeOf(BehaviorNodeShape Shape,IReadOnlyDictionary<string,string> Values){
         foreach(var Key in Values.Keys){
-            if(!Shape.Values.Any(Value=>Value.Key==Key)){throw new ArgumentException($"「{Shape.Label}」に「{Key}」という設定はありません。");}
+            if(!Shape.Values.Any(Value=>Value.Key==Key)){throw new ArgumentException(T($"「{Shape.Label}」に「{Key}」という設定はありません。",$"“{Shape.Label}” has no setting “{Key}”.",$"«{Shape.Label}» no tiene el ajuste «{Key}».",$"“{Shape.Label}”没有“{Key}”这项设置。",$"‘{Shape.Label}’에는 ‘{Key}’ 설정이 없습니다."));}
         }
         string Get(string Key){
             var Rule=Shape.Values.First(Value=>Value.Key==Key);
             var Text=Values.GetValueOrDefault(Key,"").Trim();
-            if(Text.Length==0&&Rule.Default is null){throw new ArgumentException($"「{Rule.Label}」を入れてください。");}
+            if(Text.Length==0&&Rule.Default is null){throw new ArgumentException(T($"「{Rule.Label}」を入れてください。",$"Enter “{Rule.Label}”.",$"Introduce «{Rule.Label}».",$"请填写“{Rule.Label}”。",$"‘{Rule.Label}’을(를) 입력하세요."));}
             if(Text.Length>0){CheckValue(Rule,Text);}
             return Text;
         }
@@ -112,13 +113,13 @@ public sealed class BehaviorGraphEditing{
         var Part=Source.Graph(Graph);
         Part.Node(Child);
         var To=Part.Node(Parent);
-        if(To.Shape is not {} Shape){throw new InvalidOperationException($"「{Parent}」の書き方を直してから、つないでください。");}
-        if(Shape.Children==BehaviorChildren.None){throw new InvalidOperationException($"「{Shape.Label}」のノードには、子をつなげません。");}
-        if(Child==BehaviorGraphView.RootName){throw new InvalidOperationException($"始まりの「{Child}」は、ほかのノードの子にできません。");}
-        if(To.ChildNames.Contains(Child)){throw new InvalidOperationException($"「{Child}」は、もう「{Parent}」につないであります。");}
+        if(To.Shape is not {} Shape){throw new InvalidOperationException(T($"「{Parent}」の書き方を直してから、つないでください。",$"Fix the syntax of “{Parent}” before connecting.",$"Corrige la sintaxis de «{Parent}» antes de conectar.",$"请先修正“{Parent}”的写法，再连接。",$"‘{Parent}’의 작성 방식을 고친 뒤 연결하세요."));}
+        if(Shape.Children==BehaviorChildren.None){throw new InvalidOperationException(T($"「{Shape.Label}」のノードには、子をつなげません。",$"A “{Shape.Label}” node cannot have children.",$"Un nodo «{Shape.Label}» no admite hijos.",$"“{Shape.Label}”节点不能连接子节点。",$"‘{Shape.Label}’ 노드에는 자식을 연결할 수 없습니다."));}
+        if(Child==BehaviorGraphView.RootName){throw new InvalidOperationException(T($"始まりの「{Child}」は、ほかのノードの子にできません。",$"The root “{Child}” cannot be a child of another node.",$"El nodo inicial «{Child}» no puede ser hijo de otro.",$"起点“{Child}”不能作为其他节点的子节点。",$"시작 ‘{Child}’은(는) 다른 노드의 자식이 될 수 없습니다."));}
+        if(To.ChildNames.Contains(Child)){throw new InvalidOperationException(T($"「{Child}」は、もう「{Parent}」につないであります。",$"“{Child}” is already connected to “{Parent}”.",$"«{Child}» ya está conectado a «{Parent}».",$"“{Child}”已经连接到“{Parent}”。",$"‘{Child}’은(는) 이미 ‘{Parent}’에 연결되어 있습니다."));}
         HashSet<string> Seen=new(StringComparer.Ordinal);
         for(var Above=Parent;Above is not null&&Seen.Add(Above);Above=Part.Nodes.FirstOrDefault(Node=>Node.ChildNames.Contains(Above))?.Name){
-            if(Above==Child){throw new InvalidOperationException("線が輪になるので、つなげません。繰り返す時は Repeat を使います。");}
+            if(Above==Child){throw new InvalidOperationException(T("線が輪になるので、つなげません。繰り返す時は Repeat を使います。","Cannot connect: the links would form a loop. Use Repeat to repeat.","No se puede conectar: se formaría un ciclo. Usa Repeat para repetir.","无法连接，连线会形成环。要重复时请用 Repeat。","선이 고리가 되므로 연결할 수 없습니다. 반복할 때는 Repeat를 쓰세요."));}
         }
         Source=Disconnected(Source,Graph,Child);
         Part=Source.Graph(Graph);
@@ -134,12 +135,12 @@ public sealed class BehaviorGraphEditing{
     }
     /// <summary>親の中での順番を変える。</summary>
     public void MoveChild(string Graph,string Child,int Index){
-        var Parent=this.Source.Graph(Graph).Nodes.FirstOrDefault(Node=>Node.ChildNames.Contains(Child))??throw new InvalidOperationException($"「{Child}」は、どこにもつないでいません。");
+        var Parent=this.Source.Graph(Graph).Nodes.FirstOrDefault(Node=>Node.ChildNames.Contains(Child))??throw new InvalidOperationException(T($"「{Child}」は、どこにもつないでいません。",$"“{Child}” is not connected anywhere.",$"«{Child}» no está conectado a nada.",$"“{Child}”没有连接到任何节点。",$"‘{Child}’은(는) 어디에도 연결되어 있지 않습니다."));
         this.Change(BehaviorGraphText.MoveChild(this.Source,Parent,Child,Index));
     }
     /// <summary>ノードを消す。子は残り、つないでいないノードになる。</summary>
     public void Delete(string Graph,params IReadOnlyCollection<string> Names){
-        if(Names.Contains(BehaviorGraphView.RootName)){throw new InvalidOperationException($"始まりの「{BehaviorGraphView.RootName}」は消せません。");}
+        if(Names.Contains(BehaviorGraphView.RootName)){throw new InvalidOperationException(T($"始まりの「{BehaviorGraphView.RootName}」は消せません。",$"The root “{BehaviorGraphView.RootName}” cannot be deleted.",$"El nodo inicial «{BehaviorGraphView.RootName}» no se puede borrar.",$"起点“{BehaviorGraphView.RootName}”不能删除。",$"시작 ‘{BehaviorGraphView.RootName}’은(는) 지울 수 없습니다."));}
         var Next=this.CopyLayout();
         var Source=this.Source;
         foreach(var Name in Names){
@@ -163,9 +164,9 @@ public sealed class BehaviorGraphEditing{
         CheckName(New);
         var Part=this.Source.Graph(Graph);
         var Node=Part.Node(Old);
-        if(Old==BehaviorGraphView.RootName||New==BehaviorGraphView.RootName){throw new InvalidOperationException($"「{BehaviorGraphView.RootName}」は始まりの名前なので、変えたり、付けたりできません。");}
-        if(Part.HasMember(New)){throw new ArgumentException($"「{New}」は、もう使っています。");}
-        if(Part.Nodes.FirstOrDefault(Item=>Item!=Node&&Item.FormerNames.Contains(New)) is {} Other){throw new ArgumentException($"「{New}」は、「{Other.Name}」の前の名前です。前の保存と取り違えるので、使えません。");}
+        if(Old==BehaviorGraphView.RootName||New==BehaviorGraphView.RootName){throw new InvalidOperationException(T($"「{BehaviorGraphView.RootName}」は始まりの名前なので、変えたり、付けたりできません。",$"“{BehaviorGraphView.RootName}” is the root's name and cannot be changed or assigned.",$"«{BehaviorGraphView.RootName}» es el nombre del nodo inicial; no se puede cambiar ni asignar.",$"“{BehaviorGraphView.RootName}”是起点的名称，不能更改或使用。",$"‘{BehaviorGraphView.RootName}’은(는) 시작 이름이라 바꾸거나 붙일 수 없습니다."));}
+        if(Part.HasMember(New)){throw new ArgumentException(T($"「{New}」は、もう使っています。",$"“{New}” is already in use.",$"«{New}» ya está en uso.",$"“{New}”已被使用。",$"‘{New}’은(는) 이미 사용 중입니다."));}
+        if(Part.Nodes.FirstOrDefault(Item=>Item!=Node&&Item.FormerNames.Contains(New)) is {} Other){throw new ArgumentException(T($"「{New}」は、「{Other.Name}」の前の名前です。前の保存と取り違えるので、使えません。",$"“{New}” is a former name of “{Other.Name}”. It cannot be used because it would be confused with earlier saves.",$"«{New}» es un nombre anterior de «{Other.Name}». No se puede usar porque se confundiría con guardados anteriores.",$"“{New}”是“{Other.Name}”以前的名称。会与以前的存档混淆，不能使用。",$"‘{New}’은(는) ‘{Other.Name}’의 이전 이름입니다. 이전 저장과 혼동되므로 쓸 수 없습니다."));}
         var Next=this.CopyLayout();
         Next.Rename(Graph,Old,New);
         Next.Remember(Graph,Old);
@@ -176,12 +177,12 @@ public sealed class BehaviorGraphEditing{
     public void SetValue(string Graph,string Name,string Key,string Value){
         var Part=this.Source.Graph(Graph);
         var Node=Part.Node(Name);
-        if(Node.Shape is not {} Shape){throw new InvalidOperationException($"「{Name}」の書き方を直してから、値を変えてください。");}
-        var Rule=Shape.Values.Concat(BehaviorNodeShape.When).FirstOrDefault(Item=>Item.Key==Key)??throw new ArgumentException($"「{Shape.Label}」に「{Key}」という設定はありません。");
+        if(Node.Shape is not {} Shape){throw new InvalidOperationException(T($"「{Name}」の書き方を直してから、値を変えてください。",$"Fix the syntax of “{Name}” before changing values.",$"Corrige la sintaxis de «{Name}» antes de cambiar valores.",$"请先修正“{Name}”的写法，再修改值。",$"‘{Name}’의 작성 방식을 고친 뒤 값을 바꾸세요."));}
+        var Rule=Shape.Values.Concat(BehaviorNodeShape.When).FirstOrDefault(Item=>Item.Key==Key)??throw new ArgumentException(T($"「{Shape.Label}」に「{Key}」という設定はありません。",$"“{Shape.Label}” has no setting “{Key}”.",$"«{Shape.Label}» no tiene el ajuste «{Key}».",$"“{Shape.Label}”没有“{Key}”这项设置。",$"‘{Shape.Label}’에는 ‘{Key}’ 설정이 없습니다."));
         Value=Value.Trim();
         if(Value==Node.ValueOf(Key)){return;}
         if(Value.Length==0){
-            if(Rule.Default is null){throw new ArgumentException($"「{Rule.Label}」を入れてください。");}
+            if(Rule.Default is null){throw new ArgumentException(T($"「{Rule.Label}」を入れてください。",$"Enter “{Rule.Label}”.",$"Introduce «{Rule.Label}».",$"请填写“{Rule.Label}”。",$"‘{Rule.Label}’을(를) 입력하세요."));}
             if(Shape.Word=="Parallel"&&Shape.Values.Contains(Rule)){Value=Rule.Default;}
         }else{
             CheckValue(Rule,Value);
@@ -200,7 +201,7 @@ public sealed class BehaviorGraphEditing{
     }
 
     private static void CheckName(string Name){
-        if(!SyntaxFacts.IsValidIdentifier(Name)){throw new ArgumentException($"「{Name}」は名前にできません。文字で始め、文字と数字と _ だけを使ってください。");}
+        if(!SyntaxFacts.IsValidIdentifier(Name)){throw new ArgumentException(T($"「{Name}」は名前にできません。文字で始め、文字と数字と _ だけを使ってください。",$"“{Name}” cannot be a name. Start with a letter and use only letters, digits and _.",$"«{Name}» no sirve como nombre. Empieza con una letra y usa solo letras, números y _.",$"“{Name}”不能用作名称。请以文字开头，只使用文字、数字和 _。",$"‘{Name}’은(는) 이름으로 쓸 수 없습니다. 글자로 시작하고 글자, 숫자, _만 사용하세요."));}
     }
     /// <summary>1 つの式か型として読めるか。読めない文字を書くと、ほかの行まで壊れる。</summary>
     private static void CheckValue(BehaviorValueShape Rule,string Text){
@@ -208,7 +209,8 @@ public sealed class BehaviorGraphEditing{
         SyntaxNode Read=IsType?SyntaxFactory.ParseTypeName(Text):SyntaxFactory.ParseExpression(Text);
         if(Read.ContainsDiagnostics||Read.FullSpan.Length!=Text.Length||Read.DescendantTrivia().Any(static Item=>Item.IsKind(SyntaxKind.SingleLineCommentTrivia)||Item.IsDirective)
             ||IsType&&Read is not (NameSyntax or PredefinedTypeSyntax)||Read is AssignmentExpressionSyntax){
-            throw new ArgumentException($"「{Rule.Label}」の「{Text}」は、C# の{(IsType?"型の名前":"式")}として読めません。");
+            var Kind=IsType?T("型の名前","a type name","un nombre de tipo","类型名称","형식 이름"):T("式","an expression","una expresión","表达式","식");
+            throw new ArgumentException(T($"「{Rule.Label}」の「{Text}」は、C# の{Kind}として読めません。",$"“{Text}” in “{Rule.Label}” cannot be read as {Kind} in C#.",$"«{Text}» en «{Rule.Label}» no se puede leer como {Kind} de C#.",$"“{Rule.Label}”中的“{Text}”无法作为 C# 的{Kind}读取。",$"‘{Rule.Label}’의 ‘{Text}’은(는) C# {Kind}(으)로 읽을 수 없습니다."));
         }
     }
 

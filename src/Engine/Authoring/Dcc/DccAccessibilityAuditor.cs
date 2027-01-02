@@ -1,5 +1,6 @@
 using System.Numerics;
 using System.Text.Json;
+using static AIGameEngine.Contracts.UiText;
 
 namespace AIGameEngine.Authoring.Dcc;
 
@@ -28,7 +29,7 @@ internal sealed record DccAccessibilityIssue(DccAccessibilityIssueKind Kind,Vect
 /// <param name="LowestContrast">測れた字のうち、一番読みにくい所の明るさの比。字が無ければ <see langword="null"/>。</param>
 public sealed record DccAccessibilityReport(IReadOnlyList<DccAccessibilityFinding> Findings,float? LowestContrast){
     public int Count(DccAccessibilityState State)=>this.Findings.Count(Finding=>Finding.State==State);
-    public string Summary=>$"合格 {this.Count(DccAccessibilityState.Passed)} 件 · 要改善 {this.Count(DccAccessibilityState.Failed)} 件 · 未測定 {this.Count(DccAccessibilityState.Unmeasured)} 件";
+    public string Summary=>T($"合格 {this.Count(DccAccessibilityState.Passed)} 件 · 要改善 {this.Count(DccAccessibilityState.Failed)} 件 · 未測定 {this.Count(DccAccessibilityState.Unmeasured)} 件",$"Passed {this.Count(DccAccessibilityState.Passed)} · Needs work {this.Count(DccAccessibilityState.Failed)} · Unmeasured {this.Count(DccAccessibilityState.Unmeasured)}",$"Correcto {this.Count(DccAccessibilityState.Passed)} · A mejorar {this.Count(DccAccessibilityState.Failed)} · Sin medir {this.Count(DccAccessibilityState.Unmeasured)}",$"合格 {this.Count(DccAccessibilityState.Passed)} 项 · 需改进 {this.Count(DccAccessibilityState.Failed)} 项 · 未测量 {this.Count(DccAccessibilityState.Unmeasured)} 项",$"합격 {this.Count(DccAccessibilityState.Passed)}건 · 개선 필요 {this.Count(DccAccessibilityState.Failed)}건 · 미측정 {this.Count(DccAccessibilityState.Unmeasured)}건");
 }
 
 /// <summary>ゲームの画面、見た目、操作の割り当てを読み、見やすさと操作のしやすさを調べる。</summary>

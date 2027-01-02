@@ -1,3 +1,4 @@
+using static AIGameEngine.Contracts.UiText;
 namespace AIGameEngine.Authoring.Dcc;
 
 /// <param name="Answer">Reached（着ける）、NotReached（着けない）、NoGoal（終点が決まっていない）。</param>
@@ -29,9 +30,9 @@ public static partial class DccAiCommandService{
         var GameDir=Workspace.GameDirectory(GameName);
         if(SceneText==null){
             var Files=Workspace.Inspect(GameName).Files;
-            if(!string.IsNullOrWhiteSpace(ScenePath)&&!Files.Contains(ScenePath)){throw new InvalidOperationException($"シーン「{ScenePath}」が見つかりません。");}
+            if(!string.IsNullOrWhiteSpace(ScenePath)&&!Files.Contains(ScenePath)){throw new InvalidOperationException(T($"シーン「{ScenePath}」が見つかりません。",$"Scene “{ScenePath}” was not found.",$"No se encuentra la escena «{ScenePath}».",$"找不到场景“{ScenePath}”。",$"씬 ‘{ScenePath}’을(를) 찾을 수 없습니다."));}
             if(string.IsNullOrWhiteSpace(ScenePath)){ScenePath=GameWorkspace.MainScene(Files);}
-            if(ScenePath==null){throw new InvalidOperationException("調べるシーンがありません。");}
+            if(ScenePath==null){throw new InvalidOperationException(T("調べるシーンがありません。","There is no scene to check.","No hay ninguna escena que revisar.","没有可检查的场景。","확인할 씬이 없습니다."));}
             SceneText=Workspace.Read(GameName,ScenePath).Text;
         }
         var Scene=DccSceneSolids.Read(SceneText,GameDir);

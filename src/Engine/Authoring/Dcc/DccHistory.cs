@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Text.Json;
+using static AIGameEngine.Contracts.UiText;
 
 namespace AIGameEngine.Authoring.Dcc;
 
@@ -49,11 +50,11 @@ internal sealed partial class DccHistory{
             catch(Exception Error)when(Error is InvalidDataException or JsonException){
                 var Kept=SetAside(FullPath);
                 Notice=Kept==null
-                    ?"履歴のファイルが壊れていて読めません。別名で残せないので、上書きしないよう、この後の履歴は保存しません。"
-                    :$"履歴のファイルが壊れていて読めないため、「{Kept}」に名前を変えて残し、新しい履歴を始めました。";
+                    ?T("履歴のファイルが壊れていて読めません。別名で残せないので、上書きしないよう、この後の履歴は保存しません。","The history file is corrupted and unreadable. It could not be kept under another name, so later history will not be saved, to avoid overwriting it.","El archivo de historial está dañado y no se puede leer. No se pudo conservar con otro nombre, así que para no sobrescribirlo no se guardará el historial posterior.","历史文件已损坏无法读取。无法改名保留，为避免覆盖，此后的历史不再保存。","기록 파일이 손상되어 읽을 수 없습니다. 다른 이름으로 남길 수 없어, 덮어쓰지 않도록 이후 기록은 저장하지 않습니다.")
+                    :T($"履歴のファイルが壊れていて読めないため、「{Kept}」に名前を変えて残し、新しい履歴を始めました。",$"The history file was corrupted and unreadable, so it was renamed to “{Kept}” and a new history was started.",$"El archivo de historial estaba dañado, así que se renombró a “{Kept}” y se inició un historial nuevo.",$"历史文件已损坏无法读取，已改名为“{Kept}”保留，并开始了新的历史。",$"기록 파일이 손상되어 읽을 수 없어 '{Kept}'(으)로 이름을 바꿔 남기고 새 기록을 시작했습니다.");
                 CanSave=Kept!=null;
             }catch(Exception Error)when(Error is IOException or UnauthorizedAccessException){
-                Notice="履歴のファイルを開けません。前の履歴を消さないよう、この後の履歴は保存しません。"+Error.Message;
+                Notice=T("履歴のファイルを開けません。前の履歴を消さないよう、この後の履歴は保存しません。","Cannot open the history file. Later history will not be saved, so the earlier history is not lost. ","No se puede abrir el archivo de historial. No se guardará el historial posterior para no perder el anterior. ","无法打开历史文件。为避免丢失之前的历史，此后的历史不再保存。","기록 파일을 열 수 없습니다. 이전 기록이 지워지지 않도록 이후 기록은 저장하지 않습니다. ")+Error.Message;
                 CanSave=false;
             }
         }
@@ -120,7 +121,7 @@ internal sealed partial class DccHistory{
     internal void Save(){
         if(!this.CanSave){return;}
         try{this.Tree.SaveToFile(Path.Combine(this.GameDirectory,FileName));}
-        catch(Exception Error)when(Error is IOException or UnauthorizedAccessException){this.Notices.Add("履歴を保存できませんでした。"+Error.Message);}
+        catch(Exception Error)when(Error is IOException or UnauthorizedAccessException){this.Notices.Add(T("履歴を保存できませんでした。","Could not save the history. ","No se pudo guardar el historial. ","无法保存历史。","기록을 저장하지 못했습니다. ")+Error.Message);}
     }
 
     /// <summary>上限を超えた分だけ、古い記録と、使わなくなった控えを消す。</summary>
@@ -189,9 +190,9 @@ internal sealed partial class DccHistory{
                 Added++;
             }catch(Exception Error)when(Error is InvalidDataException or JsonException){
                 SetAside(Item.FullName);
-                this.Notices.Add("画面の外の道具が残した記録が壊れていて、履歴に入れられませんでした。");
+                this.Notices.Add(T("画面の外の道具が残した記録が壊れていて、履歴に入れられませんでした。","A record left by an off-screen tool is corrupted and could not be added to the history.","Un registro dejado por una herramienta externa está dañado y no se pudo añadir al historial.","界面外工具留下的记录已损坏，无法加入历史。","화면 밖 도구가 남긴 기록이 손상되어 기록에 넣지 못했습니다."));
             }catch(Exception Error)when(Error is IOException or UnauthorizedAccessException){
-                this.Notices.Add("画面の外の道具が残した記録を読めませんでした。"+Error.Message);
+                this.Notices.Add(T("画面の外の道具が残した記録を読めませんでした。","Could not read a record left by an off-screen tool. ","No se pudo leer un registro dejado por una herramienta externa. ","无法读取界面外工具留下的记录。","화면 밖 도구가 남긴 기록을 읽지 못했습니다. ")+Error.Message);
                 break;
             }
         }

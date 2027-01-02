@@ -1,4 +1,5 @@
 using System.Text;
+using static AIGameEngine.Contracts.UiText;
 
 namespace AIGameEngine.Authoring.Dcc;
 
@@ -32,7 +33,7 @@ public static partial class DccAssetBridge{
         Guide.Validate();
         if(Path.GetExtension(RelativePath).Equals(".wav",StringComparison.OrdinalIgnoreCase)){return HarmonizeSound(GameDirectory,RelativePath,Guide);}
         if(DccPicture.Extensions.Contains(Path.GetExtension(RelativePath),StringComparer.OrdinalIgnoreCase)){return HarmonizePicture(GameDirectory,RelativePath,Guide);}
-        throw new InvalidOperationException("寄せた写しを作れるのは、絵と WAV だけです。材質は、材質の画面で直してください。");
+        throw new InvalidOperationException(T("寄せた写しを作れるのは、絵と WAV だけです。材質は、材質の画面で直してください。","Matched copies can be made only for pictures and WAV files. Edit materials on the material screen.","Solo se pueden crear copias adaptadas de imágenes y WAV. Corrige los materiales en la pantalla de materiales.","只能为图片和 WAV 制作贴合风格的副本。材质请在材质界面中修改。","맞춤 사본은 그림과 WAV만 만들 수 있습니다. 머티리얼은 머티리얼 화면에서 수정하세요."));
     }
 
     private static string CopyPath(string GameDirectory,string RelativePath,string Extension){
@@ -44,7 +45,7 @@ public static partial class DccAssetBridge{
 
     private static DccHarmonizedCopy HarmonizePicture(string GameDirectory,string RelativePath,DccStyleGuide Guide){
         var Picture=DccPicture.Load(Path.Combine(GameDirectory,RelativePath));
-        var First=Picture.Tone()??throw new InvalidOperationException("この絵は全部が透明です。");
+        var First=Picture.Tone()??throw new InvalidOperationException(T("この絵は全部が透明です。","This picture is fully transparent.","Esta imagen es totalmente transparente.","这张图片完全透明。","이 그림은 전체가 투명합니다."));
         // 測り直した時に端から外れないように、少し内側をねらう
         var Saturation=Inside(First.Saturation,Guide.MinSaturation,Guide.MaxSaturation);
         var Luminance=Inside(First.Luminance,Guide.MinLuminance,Guide.MaxLuminance);
@@ -80,9 +81,9 @@ public static partial class DccAssetBridge{
 
     private static DccHarmonizedCopy HarmonizeSound(string GameDirectory,string RelativePath,DccStyleGuide Guide){
         var (Channels,SampleRate)=DccTimelineAudio.ReadWav(Path.Combine(GameDirectory,RelativePath));
-        if(Channels.Length>2){throw new InvalidOperationException("左右 2 つより多い音には対応していません。");}
+        if(Channels.Length>2){throw new InvalidOperationException(T("左右 2 つより多い音には対応していません。","Audio with more than two channels is not supported.","No se admite audio con más de dos canales.","不支持超过左右两个声道的声音。","좌우 2채널보다 많은 소리는 지원하지 않습니다."));}
         var First=DccLoudness.Measure(Channels,SampleRate);
-        if(First.Lufs is not {} Before){throw new InvalidOperationException("無音なので、大きさを変えられません。");}
+        if(First.Lufs is not {} Before){throw new InvalidOperationException(T("無音なので、大きさを変えられません。","The audio is silent, so its volume cannot be changed.","El audio está en silencio, así que no se puede cambiar su volumen.","声音为静音，无法改变音量。","무음이므로 음량을 바꿀 수 없습니다."));}
         var Gain=Math.Pow(10.0,(Inside(Before,Guide.MinLoudnessLufs,Guide.MaxLoudnessLufs)-Before)/20.0);
         // 波の頭がつぶれて音が割れない所で止める
         Gain=Math.Min(Gain,Math.Max(1.0,0.98/Math.Max(First.Peak,0.0001f)));

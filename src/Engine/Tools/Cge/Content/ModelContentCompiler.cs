@@ -3,6 +3,7 @@ using AIGameEngine.Content;
 using AIGameEngine.Content.Models;
 using AIGameEngine.Contracts;
 using AIGameEngine.Cooking;
+using static AIGameEngine.Contracts.UiText;
 namespace AIGameEngine.ContentCompiler;
 public sealed record ModelCompileInput(AssetId AssetId,string SourceUri,Func<CancellationToken,Task<PreparedModelSource>>Prepare,long SourceBytes=0);
 public sealed record ModelContentCompileResult(bool Succeeded,ModelContentIndex Index,ImmutableArray<ImportDiagnostic>Diagnostics,ContentCompileResult?Compilation);
@@ -44,7 +45,7 @@ public sealed class ModelContentCompiler(ContentAddressedStore Store,string Stat
                     catch(Exception Error) when(Error is IOException or InvalidDataException or ArgumentException){Errors[Index]=Error.Message;}
                     finally{if(IsLarge){Large.Release();}}
                     // ゲーム全体で多すぎれば、残りを準備しても無駄になる。分かった時点で全体を止める。
-                    if(Values[Index] is{}Ready){ModelContentIndex.Require("ゲーム全体のモデルの中身の数",Interlocked.Add(ref Count,Ready.Artifacts.Length),ModelContentIndex.MaximumEntries);}
+                    if(Values[Index] is{}Ready){ModelContentIndex.Require(T("ゲーム全体のモデルの中身の数","number of model contents in the whole game","número de contenidos de modelos en todo el juego","整个游戏的模型内容数","게임 전체의 모델 내용 수"),Interlocked.Add(ref Count,Ready.Artifacts.Length),ModelContentIndex.MaximumEntries);}
                 });
             }
             for(var Position=0;Position<Sources.Length;Position++){

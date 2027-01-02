@@ -1,6 +1,7 @@
 using System.Numerics;
 using System.Text.Json.Nodes;
 using AIGameEngine.Import.Gltf;
+using static AIGameEngine.Contracts.UiText;
 
 namespace AIGameEngine.Authoring.Dcc;
 
@@ -24,7 +25,7 @@ public sealed class DccCharacterPoser{
     public static bool Fits(DccCharacterSkeleton? Skeleton)=>Skeleton!=null&&DccAutoRig.FitHumanoid(Vector3.Zero,Vector3.One).All(Bone=>Skeleton.IndexOf(Bone.Name)>=0);
 
     public DccCharacterPoser(DccCharacterSkeleton Skeleton){
-        if(!Fits(Skeleton)){throw new InvalidDataException("このモデルの骨の名前には対応していません。「自動リグ」で骨を付けたモデルを選んでください。");}
+        if(!Fits(Skeleton)){throw new InvalidDataException(T("このモデルの骨の名前には対応していません。「自動リグ」で骨を付けたモデルを選んでください。","This model’s bone names are not supported. Choose a model rigged with Auto Rig.","No se admiten los nombres de huesos de este modelo. Elige un modelo con huesos creados por el rig automático.","不支持此模型的骨骼名称。请选择用“自动绑定”添加了骨骼的模型。","이 모델의 뼈 이름은 지원하지 않습니다. '자동 리그'로 뼈를 붙인 모델을 선택하세요."));}
         this.Skeleton=Skeleton;
         this.Rest=Skeleton.RestModel();
         this.RestTurn=new Quaternion[this.Rest.Length];
@@ -134,7 +135,7 @@ public static class DccMotionBaker{
         var Rest=Skeleton.RestModel();
         // 骨の向きは、休みの姿勢では体と同じ。ほかの向きの骨組みは「自動リグ」では作られない。
         for(var Joint=0;Joint<Rest.Length;Joint++){
-            if(MathF.Abs(Skeleton.Rotations[Joint].W)<0.9999f||Skeleton.Scales[Joint]!=Vector3.One){throw new InvalidDataException("このモデルの骨組みには対応していません。「自動リグ」で骨を付けたモデルを選んでください。");}
+            if(MathF.Abs(Skeleton.Rotations[Joint].W)<0.9999f||Skeleton.Scales[Joint]!=Vector3.One){throw new InvalidDataException(T("このモデルの骨組みには対応していません。「自動リグ」で骨を付けたモデルを選んでください。","This model’s skeleton is not supported. Choose a model rigged with Auto Rig.","No se admite el esqueleto de este modelo. Elige un modelo con huesos creados por el rig automático.","不支持此模型的骨架。请选择用“自动绑定”添加了骨骼的模型。","이 모델의 뼈대는 지원하지 않습니다. '자동 리그'로 뼈를 붙인 모델을 선택하세요."));}
         }
         DccRigBone[] Bones=[..Skeleton.Names.Select((Name,Joint)=>new DccRigBone(Name,Skeleton.Parents[Joint],Rest[Joint].Translation,Rest[Joint].Translation))];
         var Top=File.Add("nodes",new JsonObject{["name"]=Graph.Name,["children"]=Body});

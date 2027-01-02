@@ -1,4 +1,5 @@
 using System.Text.Json;
+using static AIGameEngine.Contracts.UiText;
 
 namespace AIGameEngine.Authoring.Dcc;
 
@@ -42,7 +43,7 @@ public sealed class DccBalanceRecipe{
     public static DccBalanceRecipe ReadJson(string Json){
         ArgumentNullException.ThrowIfNull(Json);
         return JsonSerializer.Deserialize(Json,DccRecipeJsonContext.Default.DccBalanceRecipe)
-            ??throw new InvalidOperationException("バランスレシピの読み込みに失敗しました。");
+            ??throw new InvalidOperationException(T("バランスレシピの読み込みに失敗しました。","Failed to load the balance recipe.","No se pudo cargar la receta de equilibrio.","读取平衡配方失败。","밸런스 레시피를 불러오지 못했습니다."));
     }
 
     public static DccBalanceRecipe CreatePreset(string Preset,string? Name=null){
@@ -62,7 +63,7 @@ public sealed class DccBalanceRecipe{
                 Name=string.IsNullOrWhiteSpace(Name)?"StandardBalance":Name,
                 Difficulty=DccDifficultyPreset.Standard
             },
-            _=>throw new ArgumentException($"見本の難しさ「{Preset}」はありません。casual（やさしい）、standard（標準）、hardcore（難しい）から選んでください。",nameof(Preset))
+            _=>throw new ArgumentException(T($"見本の難しさ「{Preset}」はありません。casual（やさしい）、standard（標準）、hardcore（難しい）から選んでください。",$"There is no difficulty sample “{Preset}”. Choose casual, standard, or hardcore.",$"No existe la muestra de dificultad “{Preset}”. Elige casual (fácil), standard (normal) o hardcore (difícil).",$"没有难度示例“{Preset}”。请从 casual（简单）、standard（标准）、hardcore（困难）中选择。",$"난이도 견본 '{Preset}'은(는) 없습니다. casual(쉬움), standard(표준), hardcore(어려움) 중에서 선택하세요."),nameof(Preset))
         };
     }
 }
@@ -86,7 +87,7 @@ public sealed record DccBattleSimulationReport(
 /// </summary>
 public static class DccBalanceSimulator{
     /// <summary>計算の前提。結果と一緒に見せる。</summary>
-    public const string Assumptions="1 対 1 で、攻撃の間隔ごとに互いに必ず当てる計算です。与える量は「攻撃×0.88～1.12－相手の守り×0.6」（最低 1）、急所は 1.65 倍、120 秒で引き分け。回避、回復、技、移動は入っていません。勝つ割合 60～95%、倒す時間の平均 3～35 秒を「目安の中」とします。";
+    public static string Assumptions=>T("1 対 1 で、攻撃の間隔ごとに互いに必ず当てる計算です。与える量は「攻撃×0.88～1.12－相手の守り×0.6」（最低 1）、急所は 1.65 倍、120 秒で引き分け。回避、回復、技、移動は入っていません。勝つ割合 60～95%、倒す時間の平均 3～35 秒を「目安の中」とします。","One-on-one, with both sides always hitting at their attack intervals. Damage is attack×0.88–1.12 minus defense×0.6 (minimum 1), critical hits ×1.65, draw at 120 s. Evasion, healing, skills and movement are not included. Targets: win rate 60–95%, average time to kill 3–35 s.","Uno contra uno, y ambos siempre aciertan según su intervalo de ataque. El daño es ataque×0,88–1,12 menos defensa×0,6 (mínimo 1), críticos ×1,65, empate a los 120 s. No incluye esquivas, curación, habilidades ni movimiento. Objetivos: victorias 60–95 %, tiempo medio 3–35 s.","按一对一、双方按各自攻击间隔必定命中计算。伤害为攻击×0.88～1.12减去对方防御×0.6（最低1），暴击1.65倍，120秒平局。不含闪避、回复、技能和移动。目标：胜率60～95%，平均击倒时间3～35秒。","1대1로, 서로 공격 간격마다 반드시 맞히는 계산입니다. 피해는 공격×0.88~1.12에서 상대 방어×0.6을 뺀 값(최소 1), 급소는 1.65배, 120초면 무승부입니다. 회피·회복·기술·이동은 포함하지 않습니다. 목표: 승률 60~95%, 평균 처치 시간 3~35초.");
     public static IReadOnlyList<DccLevelCurvePoint> BuildCurves(DccBalanceRecipe Recipe){
         ArgumentNullException.ThrowIfNull(Recipe);
         DccBalanceValues.Validate(Recipe);
@@ -154,7 +155,15 @@ public static class DccBalanceSimulator{
         var AvgRemHp=Wins>0?RemHpSum/Wins:0f;
         var DropsPer100=RareDrops*(100f/Count);
         var IsBalanced=WinRate is >=0.60f and <=0.95f&&AvgKill is >=3.0f and <=35.0f;
-        var Summary=$"模擬の戦い Lv.{Lv}（{Count} 戦）: 勝つ割合 {WinRate*100f:0.#}% / 倒すまで平均 {(Wins>0?$"{AvgKill:0.0} 秒":"なし（勝ちが 0 回）")} / 残る HP {AvgRemHp*100f:0.#}% / 珍しい物 100 戦で {DropsPer100:0.#} 個 → {(IsBalanced?"目安の中":"目安の外")}";
+        var Kill=T("なし（勝ちが 0 回）","none (0 wins)","ninguno (0 victorias)","无（胜场为 0）","없음(승리 0회)");
+        if(Wins>0){Kill=T($"{AvgKill:0.0} 秒",$"{AvgKill:0.0} s",$"{AvgKill:0.0} s",$"{AvgKill:0.0} 秒",$"{AvgKill:0.0}초");}
+        var Verdict=T("目安の外","outside target","fuera del objetivo","超出参考范围","기준 밖");
+        if(IsBalanced){Verdict=T("目安の中","within target","dentro del objetivo","在参考范围内","기준 안");}
+        var Summary=T($"模擬の戦い Lv.{Lv}（{Count} 戦）: 勝つ割合 {WinRate*100f:0.#}% / 倒すまで平均 {Kill} / 残る HP {AvgRemHp*100f:0.#}% / 珍しい物 100 戦で {DropsPer100:0.#} 個 → {Verdict}",
+            $"Simulated battles Lv.{Lv} ({Count} fights): win rate {WinRate*100f:0.#}% / average time to kill {Kill} / HP left {AvgRemHp*100f:0.#}% / rare items per 100 fights {DropsPer100:0.#} → {Verdict}",
+            $"Combates simulados Lv.{Lv} ({Count} combates): victorias {WinRate*100f:0.#}% / tiempo medio hasta derrotar {Kill} / HP restante {AvgRemHp*100f:0.#}% / objetos raros por 100 combates {DropsPer100:0.#} → {Verdict}",
+            $"模拟战斗 Lv.{Lv}（{Count} 场）: 胜率 {WinRate*100f:0.#}% / 平均击倒时间 {Kill} / 剩余 HP {AvgRemHp*100f:0.#}% / 每 100 场稀有物品 {DropsPer100:0.#} 个 → {Verdict}",
+            $"모의 전투 Lv.{Lv}({Count}전): 승률 {WinRate*100f:0.#}% / 쓰러뜨리기까지 평균 {Kill} / 남은 HP {AvgRemHp*100f:0.#}% / 100전당 희귀품 {DropsPer100:0.#}개 → {Verdict}");
         return new DccBattleSimulationReport(Lv,Count,Wins,WinRate,AvgKill,AvgRemHp,DropsPer100,IsBalanced,Curves,Summary);
     }
 

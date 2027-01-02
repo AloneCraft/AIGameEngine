@@ -1,4 +1,5 @@
 using System.Text.Json;
+using static AIGameEngine.Contracts.UiText;
 
 namespace AIGameEngine.Authoring.Dcc;
 
@@ -44,7 +45,7 @@ public sealed class DccQuestGraphRecipe{
     public static DccQuestGraphRecipe ReadJson(string Json){
         ArgumentNullException.ThrowIfNull(Json);
         var Recipe=JsonSerializer.Deserialize(Json,DccRecipeJsonContext.Default.DccQuestGraphRecipe);
-        if(Recipe?.Nodes==null||Recipe.Edges==null){throw new InvalidDataException("クエストの編集データではありません。");}
+        if(Recipe?.Nodes==null||Recipe.Edges==null){throw new InvalidDataException(T("クエストの編集データではありません。","This is not quest edit data.","No son datos de edición de una misión.","不是任务编辑数据。","퀘스트 편집 데이터가 아닙니다."));}
         return Recipe;
     }
 
@@ -72,7 +73,7 @@ public sealed class DccQuestGraphRecipe{
             };
         }
         if(Key is not("main_quest" or "main" or "")){
-            throw new ArgumentException($"クエストの見本「{Preset}」はありません。main_quest か branch_mystery を指定してください。",nameof(Preset));
+            throw new ArgumentException(T($"クエストの見本「{Preset}」はありません。main_quest か branch_mystery を指定してください。",$"There is no quest sample “{Preset}”. Specify main_quest or branch_mystery.",$"No existe la muestra de misión “{Preset}”. Indica main_quest o branch_mystery.",$"没有任务示例“{Preset}”。请指定 main_quest 或 branch_mystery。",$"퀘스트 견본 '{Preset}'은(는) 없습니다. main_quest 또는 branch_mystery를 지정하세요."),nameof(Preset));
         }
         return new DccQuestGraphRecipe{
             Name=string.IsNullOrWhiteSpace(Name)?"AncientTempleQuest":Name,

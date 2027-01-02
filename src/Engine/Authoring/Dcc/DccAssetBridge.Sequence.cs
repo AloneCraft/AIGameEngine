@@ -4,6 +4,7 @@ using System.Text.Encodings.Web;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using AIGameEngine.Runtime.Behaviour;
+using static AIGameEngine.Contracts.UiText;
 
 namespace AIGameEngine.Authoring.Dcc;
 
@@ -28,7 +29,7 @@ public static partial class DccAssetBridge{
         var TextPath=Base+".text.json";
         string Full(string Relative)=>Path.Combine(GameDirectory,Relative);
         if(!File.Exists(Full(EditPath))&&File.Exists(Full(RuntimePath))){
-            throw new InvalidOperationException($"「{RuntimePath}」が既にあり、この道具の編集データがありません。手で書いた時間割を消さないよう、別の名前にしてください。");
+            throw new InvalidOperationException(T($"「{RuntimePath}」が既にあり、この道具の編集データがありません。手で書いた時間割を消さないよう、別の名前にしてください。",$"“{RuntimePath}” already exists and has no edit data for this tool. Use a different name so the handwritten timeline is not erased.",$"“{RuntimePath}” ya existe y no tiene datos de edición de esta herramienta. Usa otro nombre para no borrar la secuencia escrita a mano.",$"“{RuntimePath}”已存在，且没有此工具的编辑数据。为避免删除手写的时间表，请换一个名称。",$"'{RuntimePath}'이(가) 이미 있고 이 도구의 편집 데이터가 없습니다. 손으로 작성한 시간표를 지우지 않도록 다른 이름을 사용하세요."));
         }
         var Runtime=DccTimelineRuntime.Export(Document);
         // 書く前に、ゲームと同じ読み手で読めることを確かめる。

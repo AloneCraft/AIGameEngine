@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Numerics;
 using System.Runtime.CompilerServices;
+using static AIGameEngine.Contracts.UiText;
 namespace AIGameEngine.Rendering;
 /// <summary>
 /// 仕上げの色の補正。画面全体・暗い所・中間・明るい所のそれぞれに、鮮やかさ・明暗の差・ガンマ・掛ける色・足す色を持つ。
@@ -34,16 +35,16 @@ public struct ColorGrading:IEquatable<ColorGrading>{
         var Result=Unchanged;
         if(string.IsNullOrWhiteSpace(Text)){return Result;}
         var Parts=Text.Split('|');
-        if(Parts.Length>Areas+1){throw new FormatException($"色の補正は「全体|暗い所|中間|明るい所|境目」で書く：{Text}");}
+        if(Parts.Length>Areas+1){throw new FormatException(T($"色の補正は「全体|暗い所|中間|明るい所|境目」で書く：{Text}",$"Write color correction as \"global|shadows|midtones|highlights|boundaries\": {Text}",$"Escribe la corrección de color como \"global|sombras|medios|luces|límites\": {Text}",$"色彩校正按「整体|暗部|中间|亮部|分界」书写：{Text}",$"색 보정은 \"전체|어두운 곳|중간|밝은 곳|경계\"로 씁니다: {Text}"));}
         for(var Area=0;Area<Parts.Length;Area++){
             var Cells=Parts[Area].Split(';');
             var Most=Kinds;
             if(Area==Areas){Most=1;}
-            if(Cells.Length>Most){throw new FormatException($"色の補正の値が多すぎる：{Parts[Area]}");}
+            if(Cells.Length>Most){throw new FormatException(T($"色の補正の値が多すぎる：{Parts[Area]}",$"Too many color correction values: {Parts[Area]}",$"Demasiados valores de corrección de color: {Parts[Area]}",$"色彩校正的值过多：{Parts[Area]}",$"색 보정 값이 너무 많습니다: {Parts[Area]}"));}
             for(var Kind=0;Kind<Cells.Length;Kind++){
                 if(string.IsNullOrWhiteSpace(Cells[Kind])){continue;}
                 var Numbers=Cells[Kind].Split(',');
-                if(Numbers.Length!=3){throw new FormatException($"色の補正の値は「赤,緑,青」で書く：{Cells[Kind]}");}
+                if(Numbers.Length!=3){throw new FormatException(T($"色の補正の値は「赤,緑,青」で書く：{Cells[Kind]}",$"Write a color correction value as \"red,green,blue\": {Cells[Kind]}",$"Escribe un valor de corrección de color como \"rojo,verde,azul\": {Cells[Kind]}",$"色彩校正的值按「红,绿,蓝」书写：{Cells[Kind]}",$"색 보정 값은 \"빨강,초록,파랑\"으로 씁니다: {Cells[Kind]}"));}
                 float Number(int At)=>float.Parse(Numbers[At],NumberStyles.Float,CultureInfo.InvariantCulture);
                 Result[Area*Kinds+Kind]=new(Number(0),Number(1),Number(2),0f);
             }

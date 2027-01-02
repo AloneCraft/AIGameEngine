@@ -1,5 +1,6 @@
 using System.Numerics;
 using AIGameEngine.Runtime.Behaviour;
+using static AIGameEngine.Contracts.UiText;
 
 namespace AIGameEngine.Authoring.Dcc;
 
@@ -38,7 +39,7 @@ public sealed record DccTimelineMoment(string SceneText,string? CameraName,(Vect
             if(!Known.TryGetValue(Name,out var Recipe)){
                 var Target=DccRecipeFiles.Target(GameDirectory,"Assets/Feel",".gamefeel.json",Name);
                 if(File.Exists(Target)){Recipe=DccGameFeelRecipe.ReadJson(File.ReadAllText(Target));}
-                else{Problems?.Add($"手触り「{Name}」の設定（Assets/Feel/{Path.GetFileName(Target)}）がないため、止めや揺れが出ません");}
+                else{Problems?.Add(T($"手触り「{Name}」の設定（Assets/Feel/{Path.GetFileName(Target)}）がないため、止めや揺れが出ません",$"Feel “{Name}” has no settings (Assets/Feel/{Path.GetFileName(Target)}), so there is no freeze or shake",$"La sensación «{Name}» no tiene ajustes (Assets/Feel/{Path.GetFileName(Target)}), así que no hay pausa ni sacudida",$"手感“{Name}”没有设置（Assets/Feel/{Path.GetFileName(Target)}），因此不会出现顿帧或震动",$"타격감 ‘{Name}’의 설정(Assets/Feel/{Path.GetFileName(Target)})이 없어 정지나 흔들림이 나타나지 않습니다"));}
                 Known[Name]=Recipe;
             }
             if(Recipe!=null){Cues.Add(new(Notify.Tick,Recipe));}

@@ -1,5 +1,6 @@
 using System.Text.Json;
 using System.Text.Json.Nodes;
+using static AIGameEngine.Contracts.UiText;
 
 namespace AIGameEngine.Authoring;
 
@@ -56,14 +57,14 @@ public sealed class ComponentCatalog{
         try{
             return Parse(File.ReadAllText(FileName));
         }catch(JsonException Error){
-            throw new InvalidDataException(RelativePath+" を読めません。ゲームをビルドし直してください。",Error);
+            throw new InvalidDataException(RelativePath+T(" を読めません。ゲームをビルドし直してください。"," cannot be read. Rebuild the game."," no se puede leer. Vuelve a compilar el juego."," 无法读取。请重新构建游戏。","을(를) 읽을 수 없습니다. 게임을 다시 빌드하세요."),Error);
         }
     }
 
     public static ComponentCatalog Parse(string Text){
         if(JsonNode.Parse(Text)?["definitions"] is not JsonObject Definitions||
             Definitions["component"]?["properties"]?["type"]?["enum"] is not JsonArray Types){
-            throw new InvalidDataException(RelativePath+" に部品の一覧がありません。");
+            throw new InvalidDataException(RelativePath+T(" に部品の一覧がありません。"," has no component list."," no tiene lista de componentes."," 中没有部件列表。","에 부품 목록이 없습니다."));
         }
         return new(Definitions,Types.Select(Type=>(string)Type!).ToHashSet(StringComparer.Ordinal));
     }
@@ -83,9 +84,9 @@ public sealed class ComponentCatalog{
     public static FieldType Infer(JsonNode? Value)=>Value switch{
         JsonObject Object when Object["EulerRuf"] is JsonObject=>new(FieldKind.Group,RotationValue.TypeName,[],[]),
         JsonObject Object=>new(FieldKind.Group,"",[],Object.Select(Pair=>new FieldMember(Pair.Key,Infer(Pair.Value),null,null)).ToArray()),
-        JsonArray=>new(FieldKind.List,"一覧",[],[]),
+        JsonArray=>new(FieldKind.List,T("一覧","List","Lista","列表","목록"),[],[]),
         _=>Value?.GetValueKind() switch{
-            JsonValueKind.Number=>new(FieldKind.Number,"数値",[],[]),
+            JsonValueKind.Number=>new(FieldKind.Number,T("数値","Number","Número","数值","숫자"),[],[]),
             JsonValueKind.True or JsonValueKind.False=>new(FieldKind.Boolean,"bool",[],[]),
             JsonValueKind.String=>new(FieldKind.Text,"string",[],[]),
             _=>new(FieldKind.Unknown,"",[],[]),
@@ -121,11 +122,11 @@ public sealed class ComponentCatalog{
         var Type=Value["type"];
         if(Type is JsonArray Several){Type=Several.FirstOrDefault(Item=>(string?)Item!="null");}
         return (string?)Type switch{
-            "number"=>new(FieldKind.Number,"数値",[],[]),
-            "integer"=>new(FieldKind.Integer,"整数",[],[]),
+            "number"=>new(FieldKind.Number,T("数値","Number","Número","数值","숫자"),[],[]),
+            "integer"=>new(FieldKind.Integer,T("整数","Integer","Entero","整数","정수"),[],[]),
             "boolean"=>new(FieldKind.Boolean,"bool",[],[]),
             "string"=>new(FieldKind.Text,"string",[],[]),
-            "array"=>new(FieldKind.List,"一覧",[],[],this.Read(Value["items"])),
+            "array"=>new(FieldKind.List,T("一覧","List","Lista","列表","목록"),[],[],this.Read(Value["items"])),
             _=>new(FieldKind.Unknown,"",[],[]),
         };
     }

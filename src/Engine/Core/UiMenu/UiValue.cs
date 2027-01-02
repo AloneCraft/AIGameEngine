@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Numerics;
+using static AIGameEngine.Contracts.UiText;
 namespace AIGameEngine.Ui;
 /// <summary>繰り返しの行の元。ECS を知らないここでは、Entity を番号と世代の組で表す。</summary>
 public readonly record struct UiRow(int Number,uint Generation);
@@ -142,12 +143,12 @@ public interface IUiValues{
 /// <summary>値を読めなかった所。</summary>
 /// <param name="Member">項目の名前。<c>repeat</c> の型なら空。</param>
 public readonly record struct UiUnread(UiPart Part,string Type,string Member,UiValueKind Kind){
-    public override string ToString()=>$"{this.Part.Location}: 「{this.Part.Name}」が使う {this.Type} を読めない。"+this.Kind switch{
-        UiValueKind.None=>$"{this.Type} を持つ Entity が 1 つも無い。画面を持つ Entity に付けるか、持つ Entity を 1 つ作る。",
-        UiValueKind.Many=>$"{this.Type} を持つ Entity が 2 個以上ある。画面を持つ Entity に付けるか、1 つにする。",
-        UiValueKind.OutOfRange=>$"項目 {this.Member} が、画面に出せない数になっている。",
-        _ when this.Member.Length>0=>$"項目 {this.Member} を読むコードが無い。ゲームをビルドし直す。",
-        _=>"この型を読むコードが無い。ゲームをビルドし直す。",
+    public override string ToString()=>T($"{this.Part.Location}: 「{this.Part.Name}」が使う {this.Type} を読めない。",$"{this.Part.Location}: Cannot read {this.Type} used by \"{this.Part.Name}\".",$"{this.Part.Location}: No se puede leer {this.Type}, que usa \"{this.Part.Name}\".",$"{this.Part.Location}: 无法读取「{this.Part.Name}」使用的 {this.Type}。",$"{this.Part.Location}: \"{this.Part.Name}\"이(가) 사용하는 {this.Type}을(를) 읽을 수 없습니다.")+this.Kind switch{
+        UiValueKind.None=>T($"{this.Type} を持つ Entity が 1 つも無い。画面を持つ Entity に付けるか、持つ Entity を 1 つ作る。",$"No Entity has {this.Type}. Add it to the Entity that has the screen, or create one Entity that has it.",$"Ningún Entity tiene {this.Type}. Añádelo al Entity que tiene la pantalla o crea uno que lo tenga.",$"没有任何带 {this.Type} 的 Entity。请加到带界面的 Entity 上，或创建 1 个带它的 Entity。",$"{this.Type}을(를) 가진 Entity가 하나도 없습니다. 화면을 가진 Entity에 붙이거나, 가진 Entity를 하나 만드세요."),
+        UiValueKind.Many=>T($"{this.Type} を持つ Entity が 2 個以上ある。画面を持つ Entity に付けるか、1 つにする。",$"Two or more Entities have {this.Type}. Add it to the Entity that has the screen, or keep only one.",$"Hay dos o más Entity con {this.Type}. Añádelo al Entity que tiene la pantalla o deja solo uno.",$"带 {this.Type} 的 Entity 有 2 个以上。请加到带界面的 Entity 上，或只保留 1 个。",$"{this.Type}을(를) 가진 Entity가 2개 이상입니다. 화면을 가진 Entity에 붙이거나 하나만 두세요."),
+        UiValueKind.OutOfRange=>T($"項目 {this.Member} が、画面に出せない数になっている。",$"Member {this.Member} holds a number that cannot be shown on screen.",$"El miembro {this.Member} tiene un número que no se puede mostrar en pantalla.",$"项目 {this.Member} 是无法在界面上显示的数。",$"항목 {this.Member}이(가) 화면에 표시할 수 없는 수입니다."),
+        _ when this.Member.Length>0=>T($"項目 {this.Member} を読むコードが無い。ゲームをビルドし直す。",$"There is no code to read member {this.Member}. Rebuild the game.",$"No hay código para leer el miembro {this.Member}. Recompila el juego.",$"没有读取项目 {this.Member} 的代码。请重新构建游戏。",$"항목 {this.Member}을(를) 읽는 코드가 없습니다. 게임을 다시 빌드하세요."),
+        _=>T("この型を読むコードが無い。ゲームをビルドし直す。","There is no code to read this type. Rebuild the game.","No hay código para leer este tipo. Recompila el juego.","没有读取该类型的代码。请重新构建游戏。","이 타입을 읽는 코드가 없습니다. 게임을 다시 빌드하세요."),
     };
 }
 /// <summary>画面が送る知らせ 1 つ。項目の値は、押した時に読み終えている。</summary>

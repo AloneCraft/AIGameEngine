@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Text.Json.Nodes;
 using AIGameEngine.Runtime.Behaviour;
+using static AIGameEngine.Contracts.UiText;
 
 namespace AIGameEngine.Authoring.Dcc;
 
@@ -98,7 +99,7 @@ public static class DccTimelineRoles{
             Used.UnionWith(Cast.Select(static Entry=>Entry.Role));
             if(RoleOf(Root,Player,Document,Node) is {} Mine){
                 if(Cast.Any(Entry=>Entry.Role==Mine)){return new(Scene.Text,Mine,"");}
-                if(Marks.Contains(Mine)){return new(Scene.Text,Mine,$"同じ目印「{Mine}」の物がほかにもあり、ゲームでは一緒に動きます。この物だけにするときは、「{Mine}」の行の上に落としてください。");}
+                if(Marks.Contains(Mine)){return new(Scene.Text,Mine,T($"同じ目印「{Mine}」の物がほかにもあり、ゲームでは一緒に動きます。この物だけにするときは、「{Mine}」の行の上に落としてください。",$"Other objects share the mark “{Mine}” and move together in the game. To move only this one, drop it onto the “{Mine}” row.",$"Otros objetos comparten la marca «{Mine}» y se mueven juntos en el juego. Para mover solo este, suéltelo sobre la fila «{Mine}».",$"还有其他对象带有相同标记“{Mine}”，在游戏中会一起运动。若只要此对象，请拖放到“{Mine}”行上。",$"같은 표식 ‘{Mine}’을(를) 가진 것이 또 있어 게임에서는 함께 움직입니다. 이것만 움직이려면 ‘{Mine}’ 행 위에 놓으세요."));}
                 return new(SceneEditing.CastSequenceRole(Scene,PlayerId!,Mine,NodeId,null,[],out _),Mine,"");
             }
             string? Chosen=null;
@@ -106,7 +107,7 @@ public static class DccTimelineRoles{
             foreach(var Name in new[]{SceneEditing.SequenceMarkOf(Node),Title}.OfType<string>()){
                 if(!Used.Contains(Name)){Chosen??=Name;}
                 else if(SceneEditing.FindSequenceTarget(Root,Name,PlayerId)==null){
-                    (Chosen,Said)=(Name,$"相手のいなかった役「{Name}」を、この物にしました。");
+                    (Chosen,Said)=(Name,T($"相手のいなかった役「{Name}」を、この物にしました。",$"The unassigned role “{Name}” was given to this object.",$"El papel sin asignar «{Name}» se ha dado a este objeto.",$"已将没有对象的角色“{Name}”分给此对象。",$"상대가 없던 역할 ‘{Name}’을(를) 이것에 맡겼습니다."));
                     break;
                 }
             }
@@ -116,17 +117,17 @@ public static class DccTimelineRoles{
         if(SceneEditing.SequenceMarkOf(Node) is {} Mark){
             if(!Marks.Contains(Mark)){return new(Scene.Text,Mark,"");}
             if(ReferenceEquals(Nodes.First(Entry=>SceneEditing.SequenceMarkOf(Entry)==Mark),Node)){
-                return new(Scene.Text,Mark,$"同じ目印「{Mark}」の物がほかにもあり、ゲームでは一緒に動きます。分けるときは、複製した方も落としてください。");
+                return new(Scene.Text,Mark,T($"同じ目印「{Mark}」の物がほかにもあり、ゲームでは一緒に動きます。分けるときは、複製した方も落としてください。",$"Other objects share the mark “{Mark}” and move together in the game. To separate them, drop the duplicate too.",$"Otros objetos comparten la marca «{Mark}» y se mueven juntos en el juego. Para separarlos, suelte también la copia.",$"还有其他对象带有相同标记“{Mark}”，在游戏中会一起运动。若要分开，请把副本也拖放进来。",$"같은 표식 ‘{Mark}’을(를) 가진 것이 또 있어 게임에서는 함께 움직입니다. 나누려면 복제한 것도 놓으세요."));
             }
             var Other=Free(Mark);
-            return new(SceneEditing.MarkSequenceTarget(Scene,NodeId,Other),Other,$"複製した物と分けるため、別の役「{Other}」にしました。");
+            return new(SceneEditing.MarkSequenceTarget(Scene,NodeId,Other),Other,T($"複製した物と分けるため、別の役「{Other}」にしました。",$"Given a separate role “{Other}” to distinguish it from the duplicate.",$"Se le dio otro papel, «{Other}», para distinguirlo del duplicado.",$"为与复制出的对象区分，设为另一角色“{Other}”。",$"복제한 것과 나누기 위해 다른 역할 ‘{Other}’(으)로 했습니다."));
         }
         var (Role,Note)=(Title,"");
         if(Marks.Contains(Role)){
             Role=Free(Role);
         }else if(Used.Contains(Role)){
             var Now=SceneEditing.FindSequenceTarget(Root,Role);
-            if(Now==null){Note=$"シーンから消えていた役「{Role}」を、この物にしました。";}
+            if(Now==null){Note=T($"シーンから消えていた役「{Role}」を、この物にしました。",$"The role “{Role}”, missing from the scene, was given to this object.",$"El papel «{Role}», que había desaparecido de la escena, se ha dado a este objeto.",$"已将场景中消失的角色“{Role}”分给此对象。",$"씬에서 사라졌던 역할 ‘{Role}’을(를) 이것에 맡겼습니다.");}
             else if(!ReferenceEquals(Now,Node)){Role=Free(Role);}
         }
         return new(SceneEditing.MarkSequenceTarget(Scene,NodeId,Role),Role,Note);
@@ -134,13 +135,13 @@ public static class DccTimelineRoles{
 
     /// <summary>演出で動かせる物を返す。動かせない物は、理由を添えて断る。</summary>
     internal static JsonObject RequireActor(JsonObject Root,string NodeId){
-        var Node=SceneEditing.Walk(Root).Select(static Entry=>Entry.Node).FirstOrDefault(Entry=>(string?)Entry["id"]==NodeId)??throw new InvalidOperationException("その物は、開いているシーンにありません。");
+        var Node=SceneEditing.Walk(Root).Select(static Entry=>Entry.Node).FirstOrDefault(Entry=>(string?)Entry["id"]==NodeId)??throw new InvalidOperationException(T("その物は、開いているシーンにありません。","That object is not in the open scene.","Ese objeto no está en la escena abierta.","该对象不在当前打开的场景中。","그것은 열려 있는 씬에 없습니다."));
         var Title=(string?)Node["name"]??"";
-        if(ReferenceEquals(Node,Root)){throw new InvalidOperationException("シーンの一番上の物は、演出に入れられません。中の物を落としてください。");}
-        if(Node.ContainsKey("scene")){throw new InvalidOperationException($"「{Title}」は別のシーンを置いた物なので、演出に入れられません。そのシーンを開いて、中の物を使ってください。");}
-        if(SceneEditing.IsSequencePlayer(Node)){throw new InvalidOperationException($"「{Title}」は演出そのものなので、演出に入れられません。動かす物を落としてください。");}
-        if(SceneEditing.IsRoleNode(Node)){throw new InvalidOperationException($"「{Title}」は演出の役なので、演出に入れられません。動かす物を落としてください。");}
-        if(!SceneEditing.HasTransform(Node)){throw new InvalidOperationException($"「{Title}」には場所（Transform）がないので、演出で動かせません。");}
+        if(ReferenceEquals(Node,Root)){throw new InvalidOperationException(T("シーンの一番上の物は、演出に入れられません。中の物を落としてください。","The root object of the scene cannot be added to a sequence. Drop an object inside it.","El objeto raíz de la escena no se puede añadir a una secuencia. Suelte un objeto de su interior.","场景最顶层的对象无法加入演出。请拖放其内部的对象。","씬의 맨 위 항목은 연출에 넣을 수 없습니다. 안에 있는 것을 놓으세요."));}
+        if(Node.ContainsKey("scene")){throw new InvalidOperationException(T($"「{Title}」は別のシーンを置いた物なので、演出に入れられません。そのシーンを開いて、中の物を使ってください。",$"“{Title}” is another scene placed here, so it cannot be added to a sequence. Open that scene and use the objects inside.",$"«{Title}» es otra escena colocada, así que no se puede añadir a una secuencia. Abra esa escena y use sus objetos.",$"“{Title}”是放置的另一个场景，无法加入演出。请打开该场景使用其中的对象。",$"‘{Title}’은(는) 다른 씬을 배치한 것이라 연출에 넣을 수 없습니다. 그 씬을 열어 안의 것을 사용하세요."));}
+        if(SceneEditing.IsSequencePlayer(Node)){throw new InvalidOperationException(T($"「{Title}」は演出そのものなので、演出に入れられません。動かす物を落としてください。",$"“{Title}” is the sequence itself, so it cannot be added to it. Drop the object to move.",$"«{Title}» es la propia secuencia, así que no se puede añadir. Suelte el objeto que quiera mover.",$"“{Title}”就是演出本身，无法加入演出。请拖放要移动的对象。",$"‘{Title}’은(는) 연출 자체라 연출에 넣을 수 없습니다. 움직일 것을 놓으세요."));}
+        if(SceneEditing.IsRoleNode(Node)){throw new InvalidOperationException(T($"「{Title}」は演出の役なので、演出に入れられません。動かす物を落としてください。",$"“{Title}” is a role of the sequence, so it cannot be added. Drop the object to move.",$"«{Title}» es un papel de la secuencia, así que no se puede añadir. Suelte el objeto que quiera mover.",$"“{Title}”是演出的角色，无法加入演出。请拖放要移动的对象。",$"‘{Title}’은(는) 연출의 역할이라 연출에 넣을 수 없습니다. 움직일 것을 놓으세요."));}
+        if(!SceneEditing.HasTransform(Node)){throw new InvalidOperationException(T($"「{Title}」には場所（Transform）がないので、演出で動かせません。",$"“{Title}” has no position (Transform), so a sequence cannot move it.",$"«{Title}» no tiene posición (Transform), así que la secuencia no puede moverlo.",$"“{Title}”没有位置（Transform），演出无法移动它。",$"‘{Title}’에는 위치(Transform)가 없어 연출로 움직일 수 없습니다."));}
         return Node;
     }
 
@@ -192,7 +193,7 @@ public static class DccTimelineRoles{
         }
         for(var Index=0;Index<Document.Sequence.ScalarTracks.Count;Index++){
             var PathName=Document.Sequence.ScalarTracks[Index].TargetPath;
-            if(Split(PathName)==null){Result.Add(new("",PathName,PathName,[Index],"ゲームでは動きません"));}
+            if(Split(PathName)==null){Result.Add(new("",PathName,PathName,[Index],T("ゲームでは動きません","Does not move in the game","No se mueve en el juego","在游戏中不会运动","게임에서는 움직이지 않습니다")));}
         }
         return Result;
     }
@@ -202,7 +203,7 @@ public static class DccTimelineRoles{
     /// <param name="StartText">時間割の値を書き込む前のシーン。始まった時の姿から動かす役では、見えている姿を時間割の値に直すときに使う。</param>
     /// <returns>最初の軸のトラックとキーの番号。</returns>
     public static (int Track,int Key) KeyNow(DccTimelineDocument Document,string SceneText,string Role,string Item,long Tick,string? PlayerId=null,string? StartText=null){
-        var Value=ReadValue(SceneText,Role,Item,PlayerId)??throw new InvalidOperationException($"「{Role}」の{LabelOf(Item)}は、シーンにないためキーにできません。");
+        var Value=ReadValue(SceneText,Role,Item,PlayerId)??throw new InvalidOperationException(T($"「{Role}」の{LabelOf(Item)}は、シーンにないためキーにできません。",$"The {LabelOf(Item)} of “{Role}” is not in the scene, so it cannot be keyed.",$"«{Role}»: {LabelOf(Item)} no está en la escena y no se puede usar como clave.",$"场景中没有“{Role}”的{LabelOf(Item)}，无法设为关键帧。",$"‘{Role}’의 {LabelOf(Item)}은(는) 씬에 없어 키로 만들 수 없습니다."));
         if(StartText==null){return SetKey(Document,Role,Item,Tick,Value);}
         return PutKey(Document,Role,Item,Tick,ToTimeline(Document,StartText,Role,Item,Value,PlayerId),PlayerId,StartText);
     }
@@ -275,7 +276,7 @@ public static class DccTimelineRoles{
     public static int ClipNow(DccTimelineDocument Document,string SceneText,string Role,long Tick,string? PlayerId=null){
         ArgumentNullException.ThrowIfNull(Document);
         var Clip=DccTimelineScene.ReadClip(SceneText,Role,PlayerId);
-        if(string.IsNullOrEmpty(Clip)){throw new InvalidOperationException($"「{Role}」の動きを、シーンで選んでいません。先に AnimationPlayer の Clip を選んでください。");}
+        if(string.IsNullOrEmpty(Clip)){throw new InvalidOperationException(T($"「{Role}」の動きを、シーンで選んでいません。先に AnimationPlayer の Clip を選んでください。",$"No motion of “{Role}” is selected in the scene. First select the Clip of AnimationPlayer.",$"No hay un movimiento de «{Role}» elegido en la escena. Elija primero el Clip de AnimationPlayer.",$"场景中未选择“{Role}”的动作。请先选择 AnimationPlayer 的 Clip。",$"‘{Role}’의 동작을 씬에서 고르지 않았습니다. 먼저 AnimationPlayer의 Clip을 고르세요."));}
         return DccTimelineEdits.AddNotify(Document.Sequence,new(Tick,DccTimelineRuntime.ClipPrefix+Role,Clip));
     }
 
@@ -315,7 +316,7 @@ public static class DccTimelineRoles{
             var Placed=DccTimelineEdits.SetKey(Document.Sequence,Tracks[Track].TargetPath,Tick,Value);
             First??=Placed;
         }
-        return First??throw new ArgumentException("動かすキーがありません。",nameof(Keys));
+        return First??throw new ArgumentException(T("動かすキーがありません。","There is no key to move.","No hay claves que mover.","没有要移动的关键帧。","옮길 키가 없습니다."),nameof(Keys));
     }
 
     /// <summary>まとめたキーを消す。キーがなくなっても、役は残す。</summary>
@@ -355,10 +356,10 @@ public static class DccTimelineRoles{
         .Select(static (Track,Index)=>(Place:Split(Track.TargetPath),Index)).Where(Entry=>Entry.Place is {} Place&&Place.Role==Role&&Place.Item==Item)
         .OrderBy(static Entry=>Entry.Place!.Value.Axis).Select(static Entry=>Entry.Index);
 
-    private static readonly (string Item,string Label)[] AllItems=[
+    private static (string Item,string Label)[] AllItems=>[
         ..DccTimelineRuntime.Items.Select(static Item=>(Item.Id,Item.Label)),
         ..DccTimelineRuntime.Faces.Select(static Face=>(Face.Item,Face.Target)),
-        (ClipItem,"動きのファイル"),
+        (ClipItem,T("動きのファイル","Animation clip","Clip de animación","动画文件","애니메이션 파일")),
     ];
 
     private static bool CanMove(JsonObject Root,JsonObject Node,string Role,string Item,string? PlayerId){
@@ -372,7 +373,7 @@ public static class DccTimelineRoles{
         if(Root==null){return "";}
         if(Known is {Target:""}){return "相手が決まっていません";}
         if(Node==null){return "シーンにありません";}
-        if(Node.ContainsKey("scene")){return "別のシーンを置いた物なので、動きません";}
+        if(Node.ContainsKey("scene")){return T("別のシーンを置いた物なので、動きません","It is another scene placed here, so it does not move","Es otra escena colocada, así que no se mueve","这是放置的另一个场景，不会运动","다른 씬을 배치한 것이라 움직이지 않습니다");}
         var Name=(string?)Node["name"]??"";
         if(Name==Role){return "";}
         return Name;

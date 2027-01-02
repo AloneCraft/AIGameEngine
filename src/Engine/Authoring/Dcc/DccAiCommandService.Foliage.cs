@@ -1,3 +1,4 @@
+using static AIGameEngine.Contracts.UiText;
 namespace AIGameEngine.Authoring.Dcc;
 
 public sealed record DccAiFoliageResult(
@@ -29,11 +30,11 @@ public static partial class DccAiCommandService{
         var Name=DccRecipeFiles.FreeName(GameDir,DccFoliageRecipe.Folder,DccFoliageRecipe.Suffix,DccAssetBridge.SanitizeFileStem(AssetName,"foliage"));
         var Recipe=DccFoliageRecipe.CreatePreset(Preset,Name);
         if(!string.IsNullOrWhiteSpace(Season)){
-            if(!Enum.TryParse<DccSeasonKind>(Season,true,out var Chosen)||!Enum.IsDefined(Chosen)){throw new ArgumentException($"季節「{Season}」はありません。Spring、Summer、Autumn、Winter のどれかを指定してください。",nameof(Season));}
+            if(!Enum.TryParse<DccSeasonKind>(Season,true,out var Chosen)||!Enum.IsDefined(Chosen)){throw new ArgumentException(T($"季節「{Season}」はありません。Spring、Summer、Autumn、Winter のどれかを指定してください。",$"There is no season “{Season}”. Specify Spring, Summer, Autumn or Winter.",$"No existe la estación «{Season}». Indica Spring, Summer, Autumn o Winter.",$"没有季节“{Season}”。请指定 Spring、Summer、Autumn、Winter 之一。",$"‘{Season}’ 계절은 없습니다. Spring, Summer, Autumn, Winter 중 하나를 지정하세요."),nameof(Season));}
             Recipe.Season=Chosen;
         }
         if(AreaMeters is {} Area){
-            if(!float.IsFinite(Area)||Area<0f){throw new ArgumentOutOfRangeException(nameof(AreaMeters),"広さは 0 以上にしてください。");}
+            if(!float.IsFinite(Area)||Area<0f){throw new ArgumentOutOfRangeException(nameof(AreaMeters),T("広さは 0 以上にしてください。","Area must be 0 or more.","La superficie debe ser 0 o más.","面积请设为 0 以上。","넓이는 0 이상으로 하세요."));}
             Recipe.AreaMeters=Area;
         }
         var Model=DccFoliageGenerator.Generate(Recipe);

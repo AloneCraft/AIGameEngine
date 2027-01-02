@@ -1,12 +1,13 @@
 using System.Text.Json;
 using System.Text.Json.Nodes;
+using static AIGameEngine.Contracts.UiText;
 namespace AIGameEngine.Authoring;
 public sealed record SceneEntry(string Id,string? Parent,string Name);
 /// <param name="Remove">真なら値を取り除き、C# の既定値に戻す。</param>
 public sealed record SceneMemberEdit(string Component,string Member,JsonNode? Before,JsonNode? After,bool Remove=false);
 public static partial class SceneEditing{
     public static (string Text,string Id) AddGeneratedBox(Document Doc,string Name,GeometryBoxRule Size,decimal R,decimal U,decimal F){
-        if(Size.R<=0||Size.U<=0||Size.F<=0){throw new ArgumentOutOfRangeException(nameof(Size),"寸法は正の値が必要です。");}
+        if(Size.R<=0||Size.U<=0||Size.F<=0){throw new ArgumentOutOfRangeException(nameof(Size),T("寸法は正の値が必要です。","Dimensions must be positive.","Las dimensiones deben ser positivas.","尺寸必须为正值。","치수는 양수여야 합니다."));}
         var Scene=Parse(Doc);
         var Root=Scene["root"]!.AsObject();
         var Children=(Root["children"]??=new JsonArray()).AsArray();
@@ -35,7 +36,7 @@ public static partial class SceneEditing{
         var Mesh=Components.FirstOrDefault(C=>(string?)C["type"]=="AIGameEngine.Runtime.Animation.SkeletalMesh"||
             (!Animation&&(string?)C["type"]=="AIGameEngine.Runtime.Windows.StaticMesh"));
         if((string?)Mesh?["members"]?["AssetPath"] is not {Length:>0} Path){
-            throw new InvalidOperationException(Animation?"選択中の Entity にスケルタルメッシュが必要です。":"選択中の Entity にメッシュが必要です。");
+            throw new InvalidOperationException(Animation?T("選択中の Entity にスケルタルメッシュが必要です。","The selected Entity needs a skeletal mesh.","La entidad seleccionada necesita una malla esquelética.","所选 Entity 需要骨骼网格。","선택한 Entity에 스켈레탈 메시가 필요합니다."):T("選択中の Entity にメッシュが必要です。","The selected Entity needs a mesh.","La entidad seleccionada necesita una malla.","所选 Entity 需要网格。","선택한 Entity에 메시가 필요합니다."));
         }
         if(Animation){
             var Motion=Components.FirstOrDefault(C=>(string?)C["type"]=="AIGameEngine.Runtime.Animation.Locomotion");
@@ -47,7 +48,7 @@ public static partial class SceneEditing{
             }else{
                 if(Motion["members"] is not JsonObject MotionMembers||
                     new[]{"Walk","Jog","Jump","Fall","Land"}.Any(Name=>string.IsNullOrWhiteSpace((string?)MotionMembers[Name]))){
-                    throw new InvalidOperationException("この Entity の Locomotion に未設定の動作があります。");
+                    throw new InvalidOperationException(T("この Entity の Locomotion に未設定の動作があります。","This Entity's Locomotion has unset motions.","La Locomotion de esta entidad tiene movimientos sin asignar.","此 Entity 的 Locomotion 有未设置的动作。","이 Entity의 Locomotion에 설정하지 않은 동작이 있습니다."));
                 }
                 MotionMembers["Idle"]=Resolve(Path);
             }
@@ -97,7 +98,7 @@ public static partial class SceneEditing{
         var Components=(Node["components"]??=new JsonArray()).AsArray();
         const string Type="AIGameEngine.Runtime.Physics.Collider";
         if(Components.OfType<JsonObject>().Any(C=>(string?)C["type"] is Type or "AIGameEngine.Runtime.Physics.StaticMeshCollider")){
-            throw new InvalidOperationException("このノードには衝突形状がすでにあります。");
+            throw new InvalidOperationException(T("このノードには衝突形状がすでにあります。","This node already has a collision shape.","Este nodo ya tiene una forma de colisión.","此节点已有碰撞形状。","이 노드에는 이미 충돌 형태가 있습니다."));
         }
         Components.Add((JsonNode)Component(Type,new(){
             ["Shape"]="Box",
@@ -119,7 +120,7 @@ public static partial class SceneEditing{
         }
     }
     private static JsonObject Parse(Document Doc){
-        if(JsonNode.Parse(Doc.Text) is not JsonObject Scene||Scene["root"] is not JsonObject){throw new InvalidDataException("有効なシーンが必要です。");}
+        if(JsonNode.Parse(Doc.Text) is not JsonObject Scene||Scene["root"] is not JsonObject){throw new InvalidDataException(T("有効なシーンが必要です。","A valid scene is required.","Se necesita una escena válida.","需要有效的场景。","유효한 씬이 필요합니다."));}
         return Scene;
     }
     public static SceneEntry[] Outline(Document Doc)=>Walk(Parse(Doc)["root"]!.AsObject())
@@ -130,7 +131,7 @@ public static partial class SceneEditing{
             .Select(C=>(string?)C["type"]??"").ToArray(),StringComparer.Ordinal);
     /// <summary>物の名前を変える。物の区別と参照は <c>id</c> で行うため、名前は重複してよい。</summary>
     public static string RenameNode(Document Doc,string Id,string Name){
-        if(string.IsNullOrWhiteSpace(Name)){throw new ArgumentException("名前を入力してください。",nameof(Name));}
+        if(string.IsNullOrWhiteSpace(Name)){throw new ArgumentException(T("名前を入力してください。","Enter a name.","Escriba un nombre.","请输入名称。","이름을 입력하세요."),nameof(Name));}
         var Scene=Parse(Doc);
         var Node=Find(Scene,Id);
         if((string?)Node["name"]==Name){return Doc.Text;}
@@ -141,16 +142,16 @@ public static partial class SceneEditing{
         var Ids=new HashSet<string>(StringComparer.Ordinal);
         foreach(var (Node,_) in Walk(Parse(Doc)["root"]!.AsObject())){
             if(Node["id"] is not JsonValue Value||!Value.TryGetValue<string>(out var Id)||string.IsNullOrWhiteSpace(Id)){
-                throw new InvalidDataException(Doc.Path+" に有効な Entity ID がないノードがあります。");
+                throw new InvalidDataException(Doc.Path+T(" に有効な Entity ID がないノードがあります。"," has a node without a valid Entity ID."," tiene un nodo sin ID de Entity válido.","中有节点缺少有效的 Entity ID。","에 유효한 Entity ID가 없는 노드가 있습니다."));
             }
-            if(!Ids.Add(Id)){throw new InvalidDataException(Doc.Path+" で Entity ID が重複しています。 "+Id);}
+            if(!Ids.Add(Id)){throw new InvalidDataException(Doc.Path+T(" で Entity ID が重複しています。 "," has a duplicate Entity ID. "," tiene un ID de Entity duplicado. ","中的 Entity ID 重复。","에서 Entity ID가 중복됩니다. ")+Id);}
         }
     }
     public static JsonObject Inspect(Document Doc,string Id){
         return Find(Parse(Doc),Id);
     }
     public static string SetTransform(Document Doc,string Id,string Member,JsonElement Value){
-        if(Member is not ("Position" or "Rotation" or "Scale")){throw new ArgumentException("不明な Transform プロパティです。",nameof(Member));}
+        if(Member is not ("Position" or "Rotation" or "Scale")){throw new ArgumentException(T("不明な Transform プロパティです。","Unknown Transform property.","Propiedad de Transform desconocida.","未知的 Transform 属性。","알 수 없는 Transform 속성입니다."),nameof(Member));}
         var Scene=Parse(Doc);
         const string Type="AIGameEngine.Entities.Transform";
         var Node=Find(Scene,Id);
@@ -172,7 +173,7 @@ public static partial class SceneEditing{
         var Components=(Find(Scene,Id)["components"] as JsonArray??[]).OfType<JsonObject>().ToDictionary(C=>C["type"]!.GetValue<string>());
         foreach(var Edit in Edits){
             if(!Components.TryGetValue(Edit.Component,out var C)){
-                throw new IOException(Edit.Component+"."+Edit.Member+" はシーン編集で変更されています。");
+                throw new IOException(Edit.Component+"."+Edit.Member+T(" はシーン編集で変更されています。"," is changed by scene editing."," se cambia con la edición de escenas.","已通过场景编辑更改。","은(는) 씬 편집에서 변경됩니다."));
             }
             var Members=C["members"] as JsonObject;
             if(Members==null&&C["members"]==null){
@@ -182,7 +183,7 @@ public static partial class SceneEditing{
             JsonNode? Value=null;
             var Present=Members!=null&&Members.TryGetPropertyValue(Edit.Member,out Value);
             if(Members==null||!JsonNode.DeepEquals(Value,Edit.Before)){
-                throw new IOException(Edit.Component+"."+Edit.Member+" はシーン編集で変更されています。");
+                throw new IOException(Edit.Component+"."+Edit.Member+T(" はシーン編集で変更されています。"," is changed by scene editing."," se cambia con la edición de escenas.","已通过场景编辑更改。","은(는) 씬 편집에서 변경됩니다."));
             }
             if(Edit.Remove){
                 Members.Remove(Edit.Member);
