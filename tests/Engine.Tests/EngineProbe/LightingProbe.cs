@@ -70,8 +70,8 @@ internal static partial class LightingProbe{
     /// 赤い部屋と青い部屋から、同じ灰色の部屋へカメラを飛ばす。飛んだ後の 2 つの絵の違いは、前にいた場所の名残だけになる。
     /// </summary>
     internal static JsonObject Jump()=>InFolder(Folder=>{
-        LinearImage[] Frames(string Mode,string Quality,int Count){
-            var Name=Start(Folder,Mode,Quality,Tiny,Count,true);
+        LinearImage[] Frames(string Mode,string Quality,int Count,bool SmoothEdges=true){
+            var Name=Start(Folder,Mode,Quality,Tiny,Count,true,SmoothEdges:SmoothEdges);
             var Camera=JsonNode.Parse(File.ReadAllText(Name+".json"))!["cameraPositions"]!.AsArray();
             var First=Enumerable.Range(1,Camera.Count-1).Single(I=>Camera[I]!.ToJsonString()!=Camera[I-1]!.ToJsonString());
             return Enumerable.Range(First+1,Count-First).Select(I=>LinearImage.Read($"{Name}-{I:D4}.png")).ToArray();
@@ -82,7 +82,9 @@ internal static partial class LightingProbe{
         var Settled=Red[^1].Luminance(0,0,Red[^1].Width,Red[^1].Height);
         var Left=Red.Zip(Blue,(A,B)=>100*A.MeanDifference(B)/Settled).ToArray();
         // 間接光の履歴があると、落ち着いた後の続く 2 コマはほぼ同じ絵になる。履歴を捨てると、コマごとに揺れる。
-        var Flicker=Enumerable.Range(Red.Length-FlickerFrames,FlickerFrames).Average(I=>100*Red[I].MeanDifference(Red[I-1])/Settled);
+        // 縁ならしは前のコマを混ぜてこの揺れを隠すので、揺れだけは切って撮る。
+        var Sharp=Frames("jump-red","high",JumpFrames,false);
+        var Flicker=Enumerable.Range(Sharp.Length-FlickerFrames,FlickerFrames).Average(I=>100*Sharp[I].MeanDifference(Sharp[I-1])/Settled);
         // 前のコマを使わない方式なら、飛んだ直後のコマと次のコマは同じ絵になるはず。違いは、物、光、カメラの位置の食い違いを表す。
         var Plain=Frames("jump-red","low",ShortJumpFrames);
         var Next=Plain[1].Luminance(0,0,Plain[1].Width,Plain[1].Height);
@@ -258,7 +260,7 @@ internal static partial class LightingProbe{
     private static LinearImage Take(string Folder,string Mode,string Quality)=>LinearImage.Read(Start(Folder,Mode,Quality,Small,SettledFrames,false)+".png");
 
     /// <summary>1 回動かし、結果のファイルの、拡張子を除いた名前を返す。</summary>
-    private static string Start(string Folder,string Mode,string Quality,string Size,int Frames,bool EveryFrame,Action<int>?Started=null){
+    private static string Start(string Folder,string Mode,string Quality,string Size,int Frames,bool EveryFrame,Action<int>?Started=null,bool SmoothEdges=true){
         var Name=Path.Combine(Directory.CreateDirectory(Path.Combine(Folder,Guid.NewGuid().ToString("N"))).FullName,Mode);
         var Bin=Path.Combine(Root(),"tests","LightingProbe","bin","Debug");
         var Program=Directory.EnumerateFiles(Bin,"LightingProbe.exe",SearchOption.AllDirectories).OrderByDescending(File.GetLastWriteTimeUtc).First();
@@ -269,6 +271,7 @@ internal static partial class LightingProbe{
         Info.Environment["CGE_SCALABILITY_REFLECTIONS"]=Quality;
         Info.Environment["LIGHTING_PROBE"]=Mode;
         Info.Environment["LIGHTING_PROBE_SIZE"]=Size;
+        Info.Environment["LIGHTING_PROBE_SHARP"]=SmoothEdges?"0":"1";
         Info.Environment["CGE_AUTOMATION_TICKS"]="1";
         Info.Environment["CGE_AUTOMATION_FRAMES"]=Frames.ToString(CultureInfo.InvariantCulture);
         var Suffix=".png";
