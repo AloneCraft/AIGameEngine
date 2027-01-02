@@ -1,13 +1,14 @@
 using System.Diagnostics;
 using System.Text;
 using System.Text.Json.Nodes;
+using static AIGameEngine.Contracts.UiText;
 namespace AIGameEngine.UnrealImport;
 internal static class Program{
     internal static int RunMain(string[] Args){
         Console.OutputEncoding=Encoding.UTF8;
         if(Args.Length<3||!Directory.Exists(Args[0])||!Directory.Exists(Args[1])){
-            Console.Error.WriteLine("使い方: UnrealImport 書き出したフォルダー ゲームのフォルダー 名前空間 [マップの場所の一部] [使う分だけ]\n"
-                +"例: UnrealImport G:/UE/取り出し/ContentExamples Games/UE見本 UE見本 Blueprint_Overview");
+            Console.Error.WriteLine(T("使い方: UnrealImport 書き出したフォルダー ゲームのフォルダー 名前空間 [マップの場所の一部] [使う分だけ]\n","Usage: UnrealImport export-folder game-folder namespace [part-of-map-path] [使う分だけ]\n","Uso: UnrealImport carpeta-exportada carpeta-del-juego espacio-de-nombres [parte-de-la-ruta-del-mapa] [使う分だけ]\n","用法: UnrealImport 导出文件夹 游戏文件夹 命名空间 [地图路径的一部分] [使う分だけ]\n","사용법: UnrealImport 내보낸폴더 게임폴더 네임스페이스 [맵경로의일부] [使う分だけ]\n")
+                +T("例: UnrealImport G:/UE/取り出し/ContentExamples Games/UE見本 UE見本 Blueprint_Overview","Example: UnrealImport G:/UE/取り出し/ContentExamples Games/UE見本 UE見本 Blueprint_Overview","Ejemplo: UnrealImport G:/UE/取り出し/ContentExamples Games/UE見本 UE見本 Blueprint_Overview","示例: UnrealImport G:/UE/取り出し/ContentExamples Games/UE見本 UE見本 Blueprint_Overview","예: UnrealImport G:/UE/取り出し/ContentExamples Games/UE見本 UE見本 Blueprint_Overview"));
             return 2;
         }
         var Clock=Stopwatch.StartNew();
@@ -36,14 +37,15 @@ internal static class Program{
             return 0;
         }
         if(Filter=="形"){
-            Console.WriteLine($"形 {Convert.CopyModels()} 個を写し直した");
+            var Copied=Convert.CopyModels();
+            Console.WriteLine(T($"形 {Copied} 個を写し直した",$"Copied {Copied} meshes again",$"Se volvieron a copiar {Copied} mallas",$"已重新复制 {Copied} 个网格",$"메시 {Copied}개를 다시 복사했습니다"));
             return 0;
         }
         var Chosen=Levels.Where(Item=>Array.Exists(Filter.Split('|'),Name=>Item.Contains(Name,StringComparison.Ordinal))).ToList();
         HashSet<string>? Only=null;
         if(Args.Length>4&&Args[4]=="使う分だけ"){
             Only=Reach.From(Source,Chosen,Levels.ToHashSet(StringComparer.Ordinal));
-            Console.WriteLine($"{Clock.Elapsed.TotalSeconds,6:0.0} 秒　たどって着いた素材 {Only.Count} 個");
+            Console.WriteLine(T($"{Clock.Elapsed.TotalSeconds,6:0.0} 秒　たどって着いた素材 {Only.Count} 個",$"{Clock.Elapsed.TotalSeconds,6:0.0} s  {Only.Count} assets reached by following references",$"{Clock.Elapsed.TotalSeconds,6:0.0} s  {Only.Count} recursos alcanzados siguiendo referencias",$"{Clock.Elapsed.TotalSeconds,6:0.0} 秒　沿引用找到的资源 {Only.Count} 个",$"{Clock.Elapsed.TotalSeconds,6:0.0}초　참조를 따라 찾은 에셋 {Only.Count}개"));
         }
         bool Wanted(string Package)=>Only is null||Only.Contains(Package);
         var Code=new Code.Conversion(Source,Wanted);
@@ -62,7 +64,7 @@ internal static class Program{
         var Views=new List<Maps.View>();
         foreach(var Package in Chosen){
             Views.Add(Maps.Write(Package));
-            Console.WriteLine($"{Clock.Elapsed.TotalSeconds,6:0.0} 秒　{Views[^1].Name}（物 {Views[^1].Actors} 個）");
+            Console.WriteLine(T($"{Clock.Elapsed.TotalSeconds,6:0.0} 秒　{Views[^1].Name}（物 {Views[^1].Actors} 個）",$"{Clock.Elapsed.TotalSeconds,6:0.0} s  {Views[^1].Name} ({Views[^1].Actors} actors)",$"{Clock.Elapsed.TotalSeconds,6:0.0} s  {Views[^1].Name} ({Views[^1].Actors} actores)",$"{Clock.Elapsed.TotalSeconds,6:0.0} 秒　{Views[^1].Name}（对象 {Views[^1].Actors} 个）",$"{Clock.Elapsed.TotalSeconds,6:0.0}초　{Views[^1].Name}(액터 {Views[^1].Actors}개)"));
         }
         // C# は全部の Blueprint を直すので、生み出す相手の場面も全部そろえる。
         foreach(var Package in Parts.Where(Wanted).Union(Code.Scenes,StringComparer.Ordinal)){Blueprints.Find(Package);}
@@ -83,16 +85,16 @@ internal static class Program{
             var Old=new Niagara(Source,Convert);
             foreach(var Package in Packages(".t3d").Where(Wanted).Except(Systems,StringComparer.Ordinal).Where(Item=>Niagara.Is(Source.File(Item,".t3d")))){Old.Write(Package);}
             Old.WriteTable();
-            Console.WriteLine($"{Clock.Elapsed.TotalSeconds,6:0.0} 秒　粒子 {Systems.Count} 個、古い粒子 {Old.Scenes.Count} 個");
+            Console.WriteLine(T($"{Clock.Elapsed.TotalSeconds,6:0.0} 秒　粒子 {Systems.Count} 個、古い粒子 {Old.Scenes.Count} 個",$"{Clock.Elapsed.TotalSeconds,6:0.0} s  {Systems.Count} particle systems, {Old.Scenes.Count} legacy particle systems",$"{Clock.Elapsed.TotalSeconds,6:0.0} s  {Systems.Count} sistemas de partículas, {Old.Scenes.Count} antiguos",$"{Clock.Elapsed.TotalSeconds,6:0.0} 秒　粒子 {Systems.Count} 个、旧版粒子 {Old.Scenes.Count} 个",$"{Clock.Elapsed.TotalSeconds,6:0.0}초　파티클 {Systems.Count}개, 구형 파티클 {Old.Scenes.Count}개"));
         }
         var Table=new AssetTable(Source,Materials,Convert);
         var Motions=new Motions(Source);
         Motions.Write(Packages(".anim.json"),Packages(".t3d"));
         var Sounds=new Sounds(Source);
         Sounds.Write(Packages(".t3d"));
-        Console.WriteLine($"{Clock.Elapsed.TotalSeconds,6:0.0} 秒　音の図 {Sounds.Count} 個");
+        Console.WriteLine(T($"{Clock.Elapsed.TotalSeconds,6:0.0} 秒　音の図 {Sounds.Count} 個",$"{Clock.Elapsed.TotalSeconds,6:0.0} s  {Sounds.Count} sound graphs",$"{Clock.Elapsed.TotalSeconds,6:0.0} s  {Sounds.Count} grafos de sonido",$"{Clock.Elapsed.TotalSeconds,6:0.0} 秒　声音图 {Sounds.Count} 个",$"{Clock.Elapsed.TotalSeconds,6:0.0}초　사운드 그래프 {Sounds.Count}개"));
         Sequences.Write(Packages(".t3d"));
-        Console.WriteLine($"{Clock.Elapsed.TotalSeconds,6:0.0} 秒　時間割 {Sequences.Count} 個");
+        Console.WriteLine(T($"{Clock.Elapsed.TotalSeconds,6:0.0} 秒　時間割 {Sequences.Count} 個",$"{Clock.Elapsed.TotalSeconds,6:0.0} s  {Sequences.Count} sequences",$"{Clock.Elapsed.TotalSeconds,6:0.0} s  {Sequences.Count} secuencias",$"{Clock.Elapsed.TotalSeconds,6:0.0} 秒　序列 {Sequences.Count} 个",$"{Clock.Elapsed.TotalSeconds,6:0.0}초　시퀀스 {Sequences.Count}개"));
         Table.Import(Code.Assets.Concat(Motions.Used).Concat(Sounds.Used).Concat(Sequences.Used).Concat(Effects).Distinct(StringComparer.Ordinal));
         foreach(var Package in Code.Drawn){Materials.MarkCanvas(Package);}
         Table.Write();
@@ -104,18 +106,18 @@ internal static class Program{
     private static void Report(Source Source,List<Maps.View> Views,Code.Conversion? Code){
         static JsonObject Rows(SortedDictionary<string,int> Values)=>new(Values.OrderByDescending(static Item=>Item.Value).Select(static Item=>new KeyValuePair<string,JsonNode?>(Item.Key,Item.Value)));
         static void Show(string Title,SortedDictionary<string,int> Values){
-            Console.WriteLine($"{Title} {Values.Count} 種類、{Values.Values.Sum()} 個");
+            Console.WriteLine(T($"{Title} {Values.Count} 種類、{Values.Values.Sum()} 個",$"{Title}: {Values.Count} kinds, {Values.Values.Sum()} total",$"{Title}: {Values.Count} tipos, {Values.Values.Sum()} en total",$"{Title} {Values.Count} 种、{Values.Values.Sum()} 个",$"{Title} {Values.Count}종류, {Values.Values.Sum()}개"));
             foreach(var (What,Count) in Values.OrderByDescending(static Item=>Item.Value).Take(20)){Console.WriteLine($"  {Count,5}  {What}");}
         }
         var Record=new JsonObject{["マップ"]=Views.Count,["直せなかった物"]=Rows(Source.Missing)};
-        Console.WriteLine($"マップ {Views.Count} 個");
-        Show("直せなかった物",Source.Missing);
+        Console.WriteLine(T($"マップ {Views.Count} 個",$"Maps: {Views.Count}",$"Mapas: {Views.Count}",$"地图 {Views.Count} 个",$"맵 {Views.Count}개"));
+        Show(T("直せなかった物","Items not converted","Elementos no convertidos","未能转换的内容","변환하지 못한 항목"),Source.Missing);
         if(Code is not null){
             Record["C# にした Blueprint"]=Code.Count;
             Record["用意していない関数など"]=Rows(Code.Lacking);
             Record["用意していない関数の形"]=new JsonObject(Code.Shapes.Select(static Item=>new KeyValuePair<string,JsonNode?>(Item.Key,Item.Value)));
-            Console.WriteLine($"C# にした Blueprint {Code.Count} 個");
-            Show("用意していない関数など",Code.Lacking);
+            Console.WriteLine(T($"C# にした Blueprint {Code.Count} 個",$"Blueprints converted to C#: {Code.Count}",$"Blueprints convertidos a C#: {Code.Count}",$"已转换为 C# 的 Blueprint {Code.Count} 个",$"C#으로 변환한 Blueprint {Code.Count}개"));
+            Show(T("用意していない関数など","Unsupported functions and others","Funciones y otros elementos no admitidos","尚未支持的函数等","지원하지 않는 함수 등"),Code.Lacking);
         }
         UnrealImport.Source.Write(Path.Combine(Source.Game,"取り込みの記録.json"),Record);
     }

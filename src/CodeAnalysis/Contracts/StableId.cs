@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Security.Cryptography;
 using System.Text;
 namespace AIGameEngine.Core;
+/// <name ja="安定ID" en="Stable ID" es="ID estable" zh="稳定ID" ko="고정 ID"/>
 public readonly struct StableId:IEquatable<StableId>,IComparable<StableId>{
     private readonly Guid Guid;
     private StableId(Guid Guid){this.Guid=Guid;}

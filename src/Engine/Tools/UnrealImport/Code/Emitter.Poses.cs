@@ -1,3 +1,4 @@
+using static AIGameEngine.Contracts.UiText;
 namespace AIGameEngine.UnrealImport.Code;
 /// <summary>動きの図（AnimGraph）を、姿勢を作る節の木に直す。値は毎フレーム計算するので、式のまま渡す。</summary>
 internal sealed partial class Emitter{
@@ -44,12 +45,12 @@ internal sealed partial class Emitter{
         if(this.Code.FindVariable(Path[0]) is {} Found){(Text,Type)=("this."+Found.Variable.Name,Found.Variable.Type);}else if(this.Code.FindFunction(Path[0]) is {} Function&&Function.Signature.Outputs.Count==1){
             (Text,Type)=("this."+Function.Signature.Method+"()",Function.Signature.Outputs[0].Type);
         }else{
-            this.Lack("図の値："+string.Join('.',Path));
+            this.Lack(T("図の値：","Graph value: ","Valor del grafo: ","图的值：","그래프의 값: ")+string.Join('.',Path));
             return Names.Literal(Wanted,"");
         }
         foreach(var Name in Path.Skip(1)){
             if(!Names.Members(Type).Exists(Item=>Names.Identifier(Item.Name)==Names.Identifier(Name))){
-                this.Lack("図の値："+string.Join('.',Path));
+                this.Lack(T("図の値：","Graph value: ","Valor del grafo: ","图的值：","그래프의 값: ")+string.Join('.',Path));
                 return Names.Literal(Wanted,"");
             }
             Type=Names.Members(Type).Find(Item=>Names.Identifier(Item.Name)==Names.Identifier(Name)).Type;
@@ -72,7 +73,7 @@ internal sealed partial class Emitter{
         switch(Word(Node,"AlphaInputType","Float")){
             case "Bool":return Lambda("変える.へ_LogicalScalar("+(this.Setting(Node,"bAlphaBoolEnabled",BoolType)??"true")+")");
             case "Curve":
-                this.Lack("図の値：動きの曲線");
+                this.Lack(T("図の値：動きの曲線","Graph value: animation curve","Valor del grafo: curva de animación","图的值：动画曲线","그래프의 값: 애니메이션 커브"));
                 return Lambda("1");
             default:return this.Real_(Node,"Alpha","1");
         }
@@ -98,7 +99,7 @@ internal sealed partial class Emitter{
         foreach(var (Name,Field) in (ReadOnlySpan<(string,string)>)[("InitialUpdateFunction","始めて"),("BecomeRelevantFunction","関わる"),("UpdateFunction","毎回")]){
             var Function=UnrealText.Unquote(UnrealText.Struct(Node.Values.Get(Name)).GetValueOrDefault("MemberName",""));
             if(Function.Length==0||Function=="None"){continue;}
-            if(this.Code.FindFunction(Function) is {} Found&&Found.Signature.Inputs.Count==2){Extra.Add(Field+"=(場,節)=>this."+Found.Signature.Method+"(場,節)");}else{this.Lack("図の節の関数："+Name);}
+            if(this.Code.FindFunction(Function) is {} Found&&Found.Signature.Inputs.Count==2){Extra.Add(Field+"=(場,節)=>this."+Found.Signature.Method+"(場,節)");}else{this.Lack(T("図の節の関数：","Graph node function: ","Función del nodo del grafo: ","图节点的函数：","그래프 노드의 함수: ")+Name);}
         }
         if(Node.Text("Tag") is {Length:>0} Tag&&Tag!="None"){Extra.Add("印="+Names.Quote(Tag));}
         if(Extra.Count==0){return Made;}
@@ -120,11 +121,11 @@ internal sealed partial class Emitter{
         var Solver=UnrealText.Struct(Values.GetValueOrDefault("RBFParams"));
         var Rest=new List<string>();
         if(Values.GetValueOrDefault("DriveOutput")!="DriveCurves"){
-            if(this.Poses(Values) is {} Given){Rest.Add("姿="+Given);}else{this.Lack("図の節：PoseDriver（姿勢の素材が無い）");}
+            if(this.Poses(Values) is {} Given){Rest.Add("姿="+Given);}else{this.Lack(T("図の節：PoseDriver（姿勢の素材が無い）","Graph node: PoseDriver (no pose asset)","Nodo del grafo: PoseDriver (sin recurso de poses)","图节点：PoseDriver（没有姿势素材）","그래프 노드: PoseDriver(포즈 에셋 없음)"));}
         }
         if(Solver.GetValueOrDefault("NormalizeMethod") is "AlwaysNormalize"){Rest.Add("いつも割る=true");}
         if(Solver.GetValueOrDefault("DistanceMethod") is "Quaternion"){Rest.Add("四元で=true");}
-        if(Solver.GetValueOrDefault("SolverType")!="Interpolative"||Solver.GetValueOrDefault("DistanceMethod","Quaternion")!="Quaternion"||Solver.GetValueOrDefault("NormalizeMethod","AlwaysNormalize")!="AlwaysNormalize"||Values.ContainsKey("DriveSource")||Values.ContainsKey("bEvalFromRefPose")||Values.ContainsKey("EvalSpaceBone")){this.Lack("図の節：PoseDriver（ほかの測り方）");}
+        if(Solver.GetValueOrDefault("SolverType")!="Interpolative"||Solver.GetValueOrDefault("DistanceMethod","Quaternion")!="Quaternion"||Solver.GetValueOrDefault("NormalizeMethod","AlwaysNormalize")!="AlwaysNormalize"||Values.ContainsKey("DriveSource")||Values.ContainsKey("bEvalFromRefPose")||Values.ContainsKey("EvalSpaceBone")){this.Lack(T("図の節：PoseDriver（ほかの測り方）","Graph node: PoseDriver (other measurement method)","Nodo del grafo: PoseDriver (otro método de medición)","图节点：PoseDriver（其他测量方式）","그래프 노드: PoseDriver(다른 측정 방식)"));}
         var Bones=UnrealText.Struct(Values.GetValueOrDefault("SourceBones")).Values.Select(static Item=>Names.Quote(UnrealText.Unquote(UnrealText.Struct(Item).GetValueOrDefault("BoneName",""))));
         var Targets=UnrealText.Struct(Values.GetValueOrDefault("PoseTargets")).Values.Select(static Item=>{
             var Target=UnrealText.Struct(Item);
@@ -173,7 +174,7 @@ internal sealed partial class Emitter{
         static double Number(IReadOnlyDictionary<string,string> Row,string Name,double Fallback)=>UnrealText.Number(Row.GetValueOrDefault(Name),Fallback);
         var Table=Node.Values.Children.Find(static Item=>Item.Class.EndsWith(".BlendSpaceGraph",StringComparison.Ordinal))?.Children.Find(static Item=>Item.Class.Contains(".BlendSpace",StringComparison.Ordinal));
         if(Table is null){
-            this.Lack("図の節：BlendSpaceGraph（表が無い）");
+            this.Lack(T("図の節：BlendSpaceGraph（表が無い）","Graph node: BlendSpaceGraph (no table)","Nodo del grafo: BlendSpaceGraph (sin tabla)","图节点：BlendSpaceGraph（没有表）","그래프 노드: BlendSpaceGraph(표 없음)"));
             return "new 静止()";
         }
         var Points=new List<string>();
@@ -203,7 +204,7 @@ internal sealed partial class Emitter{
         var Values=UnrealText.Struct(Node.Values.Get("Node"));
         var Rig=Source.Package(UnrealText.Reference(UnrealText.Struct(Values.GetValueOrDefault("ControlRigAssetReference")).GetValueOrDefault("BlueprintRigClass"))??"");
         if(!this.ControlRigs.Has(Rig)){
-            if(Rig.Length>0){this.Lack("操る図が無い："+Rig);}
+            if(Rig.Length>0){this.Lack(T("操る図が無い：","No Control Rig: ","Falta el Control Rig: ","缺少控制绑定图：","컨트롤 릭이 없음: ")+Rig);}
             // 後から関数で差し替えられるように、図の無い節として残す。
             return "new 操る姿("+this.Pose(Node.In("Source"))+",null,"+this.Alpha(Node)+")";
         }
@@ -213,7 +214,7 @@ internal sealed partial class Emitter{
             if(Pin.Output||Pin.Hidden||Pin.Parent is not null||IsPose(Pin)||Pin.Name is "Alpha" or "bAlphaBoolEnabled" or "AlphaCurveName"||this.Setting(Node,Pin.Name,Pin.Type) is not {} Value){continue;}
             if(this.ControlRigs.Variable(Rig,Pin.Name) is {} Kind){
                 if(Pin.Type.Container!="None"){
-                    this.Lack("操る図の変数："+Kind);
+                    this.Lack(T("操る図の変数：","Control Rig variable: ","Variable del Control Rig: ","控制绑定图的变量：","컨트롤 릭의 변수: ")+Kind);
                     continue;
                 }
                 Given.Add("(("+Class+")操)."+global::AIGameEngine.UnrealImport.Code.ControlRigs.Field(Pin.Name)+"=操り.写す("+Value+");");
@@ -313,7 +314,7 @@ internal sealed partial class Emitter{
             case "StateMachine":return this.Machine(Node);
             default:{
                 var Kind=Node.Kind["AnimGraphNode_".Length..];
-                this.Lack("図の節："+Kind);
+                this.Lack(T("図の節：","Graph node: ","Nodo del grafo: ","图节点：","그래프 노드: ")+Kind);
                 if(Node.Pins.Find(static Pin=>IsPose(Pin)&&Pin.Links.Count>0) is {} Before){return "new まだの節("+Names.Quote(Kind)+","+this.Pose(Before)+")";}
                 return "new まだの節("+Names.Quote(Kind)+")";
             }
@@ -405,7 +406,7 @@ internal sealed partial class Emitter{
             case "GetRelevantAnimTimeRemaining":return "this.世.機械の残り(this.self,"+Names.Quote(Machine)+",false)";
             case "GetRelevantAnimTimeRemainingFraction":return "this.世.機械の残り(this.self,"+Names.Quote(Machine)+",true)";
         }
-        this.Lack("図の値："+Name);
+        this.Lack(T("図の値：","Graph value: ","Valor del grafo: ","图的值：","그래프의 값: ")+Name);
         return "(default("+Names.Type(Pin.Type)+")!)";
     }
 }

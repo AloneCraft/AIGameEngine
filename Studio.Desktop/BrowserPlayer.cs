@@ -1,5 +1,6 @@
 using System.Runtime.InteropServices.JavaScript;
 using System.Text.Json;
+using static AIGameEngine.Contracts.UiText;
 
 namespace AIGameEngine.Studio;
 
@@ -9,7 +10,7 @@ internal static partial class BrowserPlayer{
 
     private static Task Initialize()=>Ready??=Import();
     private static async Task Import(){
-        if(!OperatingSystem.IsBrowser()){throw new PlatformNotSupportedException("ブラウザーで動かしてください。");}
+        if(!OperatingSystem.IsBrowser()){throw new PlatformNotSupportedException(T("ブラウザーで動かしてください。","Run this in a browser.","Ejecútelo en un navegador.","请在浏览器中运行。","브라우저에서 실행하세요."));}
         using var Page=JSHost.GlobalThis.GetPropertyAsJSObject("document");
         var BaseUri=new Uri(Page!.GetPropertyAsString("baseURI")!);
         using var Module=await JSHost.ImportAsync("aigeStudioPlay",new Uri(BaseUri,"studio-play.js").AbsoluteUri);

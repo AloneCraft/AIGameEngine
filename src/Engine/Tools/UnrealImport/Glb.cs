@@ -194,7 +194,7 @@ internal static class Glb{
         ReadOnlySpan<byte> Raw(int Accessor,int Size){
             var Info=Accessors[Accessor]!;
             var View=Views[(int)Info["bufferView"]!]!;
-            if((int?)View["byteStride"] is{}Stride&&Stride!=Size){throw new InvalidDataException("間を空けた並びは直せない");}
+            if((int?)View["byteStride"] is{}Stride&&Stride!=Size){throw new InvalidDataException(Contracts.UiText.T("間を空けた並びは直せない","Cannot convert interleaved data with gaps","No se pueden convertir datos intercalados con huecos","无法转换带间隔的数据排列","간격이 있는 데이터 배열은 변환할 수 없습니다"));}
             return Data.Span.Slice(((int?)View["byteOffset"]??0)+((int?)Info["byteOffset"]??0),(int)Info["count"]!*Size);
         }
         int Append(ReadOnlySpan<byte> Content){
@@ -245,7 +245,7 @@ internal static class Glb{
             void Read(string Name,Action<int,float> Put){
                 var Accessor=(int)Attributes[Name+Set]!;
                 var Kind=(int)Accessors[Accessor]!["componentType"]!;
-                var Bytes=Kind switch{5121=>1,5123=>2,5126=>4,_=>throw new InvalidDataException("骨の影響の数の種類が分からない")};
+                var Bytes=Kind switch{5121=>1,5123=>2,5126=>4,_=>throw new InvalidDataException(Contracts.UiText.T("骨の影響の数の種類が分からない","Unknown component type for bone influences","Tipo de dato desconocido en las influencias de huesos","无法识别骨骼影响数据的类型","본 영향 데이터의 형식을 알 수 없습니다"))};
                 var Content=Raw(Accessor,Bytes*4);
                 for(var Index=0;Index<Count*4;Index++){
                     var Item=Content.Slice(Index*Bytes,Bytes);
@@ -293,7 +293,7 @@ internal static class Glb{
             if(Value.TryGetProperty(Name,out var Found)){return Found.GetInt32();}
             return 0;
         }
-        if(Number(View,"byteStride") is not 0 and var Stride&&Stride!=Marshal.SizeOf<T>()){throw new InvalidDataException("間を空けた並びは直せない");}
+        if(Number(View,"byteStride") is not 0 and var Stride&&Stride!=Marshal.SizeOf<T>()){throw new InvalidDataException(Contracts.UiText.T("間を空けた並びは直せない","Cannot convert interleaved data with gaps","No se pueden convertir datos intercalados con huecos","无法转换带间隔的数据排列","간격이 있는 데이터 배열은 변환할 수 없습니다"));}
         return MemoryMarshal.Cast<byte,T>(Data.Slice(Number(View,"byteOffset")+Number(Info,"byteOffset"),Info.GetProperty("count").GetInt32()*Marshal.SizeOf<T>()));
     }
 }

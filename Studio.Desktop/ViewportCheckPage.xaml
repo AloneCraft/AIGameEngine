@@ -32,20 +32,20 @@
             <TextBlock Grid.Column="1" x:Name="PlayStatus" TextWrapping="Wrap" VerticalAlignment="Center" HorizontalAlignment="Right"
                        Foreground="{StaticResource UiSub}" AutomationProperties.LiveSetting="Polite"/>
             <StackPanel Grid.Column="4" Orientation="Horizontal" Spacing="2">
-                <Button x:Name="StopButton" ui:Ui.Icon="close" ui:Ui.Label="停止" Visibility="Collapsed"/>
-                <Button x:Name="PlayButton" Style="{StaticResource UiPrimary}" ui:Ui.Icon="run" ui:Ui.Label="実行"
-                        ToolTipService.ToolTip="保存して、このブラウザーの中で実行" Visibility="Collapsed"/>
+                <Button x:Name="StopButton" ui:Ui.Icon="close" ui:Ui.Label="{ui:Tr Ja='停止',En='Stop',Es='Detener',Zh='停止',Ko='정지'}" Visibility="Collapsed"/>
+                <Button x:Name="PlayButton" Style="{StaticResource UiPrimary}" ui:Ui.Icon="run" ui:Ui.Label="{ui:Tr Ja='実行',En='Run',Es='Ejecutar',Zh='运行',Ko='실행'}"
+                        ToolTipService.ToolTip="{ui:Tr Ja='保存して、このブラウザーの中で実行',En='Save and run in this browser',Es='Guardar y ejecutar en este navegador',Zh='保存后在此浏览器中运行',Ko='저장하고 이 브라우저에서 실행'}" Visibility="Collapsed"/>
             </StackPanel>
             <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="2">
-                <ToggleButton x:Name="ViewportTab" ui:Ui.Icon="cube" ui:Ui.Label="シーン" IsChecked="True"/>
-                <ToggleButton x:Name="TimelineTab" ui:Ui.Icon="timeline" ui:Ui.Label="タイムライン" Click="OpenTimelineTab"/>
-                <Button x:Name="WorkspaceTab" ui:Ui.Icon="file" ui:Ui.Label="ファイル" Visibility="Collapsed"/>
+                <ToggleButton x:Name="ViewportTab" ui:Ui.Icon="cube" ui:Ui.Label="{ui:Tr Ja='シーン',En='Scene',Es='Escena',Zh='场景',Ko='씬'}" IsChecked="True"/>
+                <ToggleButton x:Name="TimelineTab" ui:Ui.Icon="timeline" ui:Ui.Label="{ui:Tr Ja='タイムライン',En='Timeline',Es='Línea de tiempo',Zh='时间轴',Ko='타임라인'}" Click="OpenTimelineTab"/>
+                <Button x:Name="WorkspaceTab" ui:Ui.Icon="file" ui:Ui.Label="{ui:Tr Ja='ファイル',En='File',Es='Archivo',Zh='文件',Ko='파일'}" Visibility="Collapsed"/>
             </StackPanel>
-            <ComboBox x:Name="TransformMode" Grid.Column="3" MinWidth="120" AutomationProperties.Name="ギズモの操作" SelectedIndex="0"
+            <ComboBox x:Name="TransformMode" Grid.Column="3" MinWidth="120" AutomationProperties.Name="{ui:Tr Ja='ギズモの操作',En='Gizmo mode',Es='Modo del gizmo',Zh='坐标轴操作',Ko='기즈모 조작'}" SelectedIndex="0"
                       Visibility="Collapsed" SelectionChanged="ChangeTransformMode">
-                <ComboBoxItem Content="移動" Tag="Position"/>
-                <ComboBoxItem Content="回転" Tag="Rotation"/>
-                <ComboBoxItem Content="拡縮" Tag="Scale"/>
+                <ComboBoxItem Content="{ui:Tr Ja='移動',En='Move',Es='Mover',Zh='移动',Ko='이동'}" Tag="Position"/>
+                <ComboBoxItem Content="{ui:Tr Ja='回転',En='Rotate',Es='Rotar',Zh='旋转',Ko='회전'}" Tag="Rotation"/>
+                <ComboBoxItem Content="{ui:Tr Ja='拡縮',En='Scale',Es='Escalar',Zh='缩放',Ko='크기'}" Tag="Scale"/>
             </ComboBox>
         </Grid>
 
@@ -67,24 +67,24 @@
                     <ColumnDefinition Width="Auto"/>
                 </Grid.ColumnDefinitions>
                 <ui:UiIcon Kind="timeline" Foreground="{StaticResource UiVioletSoft}"/>
-                <TextBlock x:Name="BrowserTimelineBeat" Grid.Column="1" VerticalAlignment="Center" Text="0 tick · 1小節 1拍 · 120 BPM · FOV 55° · 太陽 1.0x"/>
-                <Button x:Name="BrowserMaterialCheck" Grid.Column="2" Style="{StaticResource UiPrimary}" ui:Ui.Icon="layers" ui:Ui.Label="材質 WGSL 確認" Click="CheckBrowserMaterial"/>
+                <TextBlock x:Name="BrowserTimelineBeat" Grid.Column="1" VerticalAlignment="Center" Text="{ui:Tr Ja='0 tick · 1小節 1拍 · 120 BPM · FOV 55° · 太陽 1.0x',En='0 tick · bar 1 beat 1 · 120 BPM · FOV 55° · Sun 1.0x',Es='0 tick · compás 1 tiempo 1 · 120 BPM · FOV 55° · Sol 1.0x',Zh='0 tick · 第1小节 第1拍 · 120 BPM · FOV 55° · 太阳 1.0x',Ko='0 tick · 1마디 1박 · 120 BPM · FOV 55° · 태양 1.0x'}"/>
+                <Button x:Name="BrowserMaterialCheck" Grid.Column="2" Style="{StaticResource UiPrimary}" ui:Ui.Icon="layers" ui:Ui.Label="{ui:Tr Ja='材質 WGSL 確認',En='Check material WGSL',Es='Comprobar WGSL del material',Zh='检查材质 WGSL',Ko='재질 WGSL 확인'}" Click="CheckBrowserMaterial"/>
             </Grid>
             <Grid Grid.Row="1" Background="{StaticResource UiPanel}" Padding="1" ColumnSpacing="2">
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="Auto"/>
                     <ColumnDefinition Width="*"/>
                 </Grid.ColumnDefinitions>
-                <TextBlock Text="再生位置" Foreground="{StaticResource UiSub}" VerticalAlignment="Center"/>
+                <TextBlock Text="{ui:Tr Ja='再生位置',En='Playhead',Es='Posición de reproducción',Zh='播放位置',Ko='재생 위치'}" Foreground="{StaticResource UiSub}" VerticalAlignment="Center"/>
                 <Slider x:Name="BrowserTimelineSlider" Grid.Column="1" Minimum="0" Maximum="180" StepFrequency="1" Value="0"
-                        AutomationProperties.Name="ブラウザー版タイムライン再生位置" ValueChanged="BrowserTimelineChanged"/>
+                        AutomationProperties.Name="{ui:Tr Ja='ブラウザー版タイムライン再生位置',En='Browser timeline playhead',Es='Posición de reproducción de la línea de tiempo (navegador)',Zh='浏览器版时间轴播放位置',Ko='브라우저 버전 타임라인 재생 위치'}" ValueChanged="BrowserTimelineChanged"/>
             </Grid>
             <Border Grid.Row="2" Background="{StaticResource UiPanel}" Padding="1">
                 <TextBox x:Name="BrowserDccOutput" Style="{StaticResource UiArea}" IsReadOnly="True" AcceptsReturn="True" TextWrapping="NoWrap"
                          FontFamily="{ThemeResource UiCodeFont}" FontSize="{ThemeResource UiCode}"
                          ScrollViewer.HorizontalScrollBarVisibility="Auto" ScrollViewer.VerticalScrollBarVisibility="Auto"
-                         AutomationProperties.Name="ブラウザー版 DCC プレビュー出力"
-                         Text="スライダーでタイムライン（FOV・太陽輝度）を 3D ビューポートへ同期できます。「材質 WGSL 確認」で C# 単一材質レシピから WGSL を生成します。"/>
+                         AutomationProperties.Name="{ui:Tr Ja='ブラウザー版 DCC プレビュー出力',En='Browser DCC preview output',Es='Salida de vista previa DCC (navegador)',Zh='浏览器版 DCC 预览输出',Ko='브라우저 버전 DCC 미리보기 출력'}"
+                         Text="{ui:Tr Ja='スライダーでタイムライン（FOV・太陽輝度）を 3D ビューポートへ同期できます。「材質 WGSL 確認」で C# 単一材質レシピから WGSL を生成します。',En='Use the slider to sync the timeline (FOV, sun luminance) to the 3D viewport. \&quot;Check material WGSL\&quot; generates WGSL from a single C# material recipe.',Es='El control deslizante sincroniza la línea de tiempo (FOV, luminancia solar) con la vista 3D. «Comprobar WGSL del material» genera WGSL a partir de una receta de material en C#.',Zh='拖动滑块可将时间轴（FOV、太阳亮度）同步到 3D 视口。“检查材质 WGSL”会从 C# 单一材质配方生成 WGSL。',Ko='슬라이더로 타임라인(FOV·태양 휘도)을 3D 뷰포트에 동기화할 수 있습니다. \&quot;재질 WGSL 확인\&quot;은 C# 단일 재질 레시피에서 WGSL을 생성합니다.'}"/>
             </Border>
         </Grid>
         <ContentControl Grid.Row="1" x:Name="WorkspaceHost" Visibility="Collapsed"
@@ -98,9 +98,9 @@
                 <ColumnDefinition Width="Auto"/>
             </Grid.ColumnDefinitions>
             <TextBox x:Name="PlayLog" Style="{StaticResource UiArea}" IsReadOnly="True" AcceptsReturn="True" TextWrapping="Wrap" MaxHeight="160"
-                     ScrollViewer.VerticalScrollBarVisibility="Auto" AutomationProperties.Name="実行の記録"/>
+                     ScrollViewer.VerticalScrollBarVisibility="Auto" AutomationProperties.Name="{ui:Tr Ja='実行の記録',En='Run log',Es='Registro de ejecución',Zh='运行记录',Ko='실행 기록'}"/>
             <Button Grid.Column="1" x:Name="ClosePlayLog" Style="{StaticResource UiCompactIcon}" ui:Ui.Icon="close" VerticalAlignment="Top"
-                    AutomationProperties.Name="実行の記録を閉じる" ToolTipService.ToolTip="閉じる"/>
+                    AutomationProperties.Name="{ui:Tr Ja='実行の記録を閉じる',En='Close run log',Es='Cerrar registro de ejecución',Zh='关闭运行记录',Ko='실행 기록 닫기'}" ToolTipService.ToolTip="{ui:Tr Ja='閉じる',En='Close',Es='Cerrar',Zh='关闭',Ko='닫기'}"/>
         </Grid>
 
         <!-- 下段ステータス -->

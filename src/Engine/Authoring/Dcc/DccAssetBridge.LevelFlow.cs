@@ -26,14 +26,14 @@ public static partial class DccAssetBridge{
         var Text=new StringBuilder(Report.Summary).Append('\n');
         void Point(string Label,System.Numerics.Vector3 Place)=>
             Text.Append(CultureInfo.InvariantCulture,$"{Label}: R={Place.X:0.00} U={Place.Y:0.00} F={Place.Z:0.00}\n");
-        foreach(var Note in Report.Notes){Text.Append("注意: ").Append(Note).Append('\n');}
-        foreach(var Narrow in Report.Narrows){Point(string.Create(CultureInfo.InvariantCulture,$"狭い所（幅 {Narrow.WidthMeters:0.00}m）"),Narrow.Place);}
+        foreach(var Note in Report.Notes){Text.Append(T("注意: ","Note: ","Aviso: ","注意：","주의: ")).Append(Note).Append('\n');}
+        foreach(var Narrow in Report.Narrows){Point(T(string.Create(CultureInfo.InvariantCulture,$"狭い所（幅 {Narrow.WidthMeters:0.00}m）"),string.Create(CultureInfo.InvariantCulture,$"Narrow spot (width {Narrow.WidthMeters:0.00}m)"),string.Create(CultureInfo.InvariantCulture,$"Paso estrecho (ancho {Narrow.WidthMeters:0.00}m)"),string.Create(CultureInfo.InvariantCulture,$"狭窄处（宽 {Narrow.WidthMeters:0.00}m）"),string.Create(CultureInfo.InvariantCulture,$"좁은 곳(폭 {Narrow.WidthMeters:0.00}m)")),Narrow.Place);}
         foreach(var Island in Report.Islands){
-            var Kind="行けない場所";
-            if(Island.IsRaised){Kind="高くて登れない所";}
+            var Kind=T("行けない場所","Unreachable place","Lugar inaccesible","无法到达处","갈 수 없는 곳");
+            if(Island.IsRaised){Kind=T("高くて登れない所","Too high to climb","Demasiado alto para subir","太高爬不上处","높아서 오를 수 없는 곳");}
             Point(string.Create(CultureInfo.InvariantCulture,$"{Kind}（{Island.AreaSquareMeters:0.0}m²）"),Island.Place);
         }
-        foreach(var Place in Report.Route){Point("道",Place);}
+        foreach(var Place in Report.Route){Point(T("道","Route","Ruta","路线","경로"),Place);}
         return Text.ToString();
     }
 }

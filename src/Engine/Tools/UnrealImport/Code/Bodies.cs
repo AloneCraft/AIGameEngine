@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Numerics;
 using System.Text;
+using static AIGameEngine.Contracts.UiText;
 namespace AIGameEngine.UnrealImport.Code;
 /// <summary>骨のある形ごとの、剛体を持つ骨の名前（PhysicsAsset）。</summary>
 internal sealed class Bodies{
@@ -33,7 +34,7 @@ internal sealed class Bodies{
         foreach(var Package in this.Wanted){
             var File_=Source.File(Package,".t3d");
             if(!File.Exists(File_)){
-                Miss("剛体の素材の書き出しが無い："+Package);
+                Miss(T("剛体の素材の書き出しが無い：","No export for the rigid body asset: ","Falta la exportación del recurso de cuerpos rígidos: ","缺少刚体素材的导出：","강체 에셋의 내보내기가 없음: ")+Package);
                 continue;
             }
             var Asset=UnrealText.Parse(UnrealText.ReadFile(File_)).Children[0];

@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Text;
 using System.Text.Json.Nodes;
 using System.Text.RegularExpressions;
+using static AIGameEngine.Contracts.UiText;
 namespace AIGameEngine.UnrealImport.Particles;
 /// <summary>GPU で動かす放出元 1 つの、計算の素材（.cgecompute）の中身。</summary>
 internal sealed class GpuFile{
@@ -44,7 +45,7 @@ internal sealed class GpuFile{
             if(!this.Known.TryGetValue(Name,out var Same)){
                 this.Known[Name]=Line;
                 this.Declared.Append(Line).Append('\n');
-            }else if(Same!=Line){throw new FormatException($"構造体「{Name}」の形が、計算ごとに違います。");}
+            }else if(Same!=Line){throw new FormatException(T($"構造体「{Name}」の形が、計算ごとに違います。",$"Struct \"{Name}\" has a different shape in different scripts.",$"La estructura «{Name}» tiene una forma distinta según el script.",$"结构体“{Name}”的形状在不同脚本中不一致。",$"구조체 '{Name}'의 형태가 스크립트마다 다릅니다."));}
         }
     }
     internal void Kernel(string Name,string Text,string Head,string Lines){
@@ -89,7 +90,7 @@ internal sealed partial class ParticleSystem{
             for(var Index=0;Index<Emitters.Count;Index++){
                 if(Result.Contains(Index)||Emitters[Index]["enabled"]?.GetValue<bool>()==false||!this.Readers(Emitters[Index]).Overlaps(Names)){continue;}
                 if(!Able(Emitters[Index])){
-                    this.Missing.Add($"GPU の計算を読む CPU の放出元：{Text(Emitters[Index]["name"])}");
+                    this.Missing.Add(T($"GPU の計算を読む CPU の放出元：{Text(Emitters[Index]["name"])}",$"CPU emitter that reads a GPU simulation: {Text(Emitters[Index]["name"])}",$"Emisor de CPU que lee una simulación de GPU: {Text(Emitters[Index]["name"])}",$"读取 GPU 计算结果的 CPU 发射器：{Text(Emitters[Index]["name"])}",$"GPU 계산을 읽는 CPU 이미터: {Text(Emitters[Index]["name"])}"));
                     return [];
                 }
                 More|=Result.Add(Index);
@@ -100,7 +101,7 @@ internal sealed partial class ParticleSystem{
             this.GpuEmitter(new(),Emitters[Index],Index,Lacks);
         }
         if(Lacks.Count==0){return Result;}
-        foreach(var Item in Lacks){this.Missing.Add("GPU の計算："+Item);}
+        foreach(var Item in Lacks){this.Missing.Add(T("GPU の計算：","GPU simulation: ","Simulación de GPU: ","GPU 计算：","GPU 계산: ")+Item);}
         this.Computes.Clear();
         return [];
     }
@@ -124,7 +125,7 @@ internal sealed partial class ParticleSystem{
             if(!Type.IsStruct){Leaf(Path,Type);return;}
             IReadOnlyList<Field> Inside=Type.Name switch{
                 "NiagaraID"=>[new(HlslType.Int,"Index",1),new(HlslType.Int,"AcquireTag",1)],"MeshTriCoordinate"=>[new(HlslType.Int,"Tri",1),new(new("float",3),"BaryCoord",1)],
-                _=>File?.Structs.GetValueOrDefault(Type.Name)??throw new FormatException($"構造体「{Type.Name}」の形が分かりません。"),
+                _=>File?.Structs.GetValueOrDefault(Type.Name)??throw new FormatException(T($"構造体「{Type.Name}」の形が分かりません。",$"The shape of struct \"{Type.Name}\" is unknown.",$"Se desconoce la forma de la estructura «{Type.Name}».",$"无法确定结构体“{Type.Name}”的形状。",$"구조체 '{Type.Name}'의 형태를 알 수 없습니다.")),
             };
             foreach(var Item in Inside){Any(Path+"."+Item.Id,Item.Type);}
         }
@@ -151,7 +152,7 @@ internal sealed partial class ParticleSystem{
         var (Kept,Places,Parts)=Layout(Particle,Kinds);
         string Take(string Usage,Dictionary<string,string> Defined,Func<HlslFile,IEnumerable<string>> Entries,out Part? Made){
             Made=this.Translate(Hlsl,Defined,Entries,"",Index,Particle,Scripts,Mouths,File);
-            if(Made is null){throw new FormatException($"「{Usage}」の計算がありません。");}
+            if(Made is null){throw new FormatException(T($"「{Usage}」の計算がありません。",$"There is no \"{Usage}\" script.",$"No hay script «{Usage}».",$"没有“{Usage}”脚本。",$"'{Usage}' 계산이 없습니다."));}
             return Made.Text;
         }
         // 生まれる計算と動く計算。
@@ -159,10 +160,10 @@ internal sealed partial class ParticleSystem{
         Threads(Group,64,1,1);
         var Before=Previous(Particle,"    ParticleNow.").Replace("@","",StringComparison.Ordinal);
         var Both=Hlsl.Contains("void SimulateMapSpawn(",StringComparison.Ordinal);
-        if(!Both){throw new FormatException("生まれる計算と動く計算が、1 つの文に入っていません。");}
-        var Step=Take("動く",Group,static One=>((string[])["SimulateMapUpdate"]).Where(One.Functions.ContainsKey),out var Moves);
+        if(!Both){throw new FormatException(T("生まれる計算と動く計算が、1 つの文に入っていません。","The spawn and update scripts are not in a single source.","Los scripts de generación y actualización no están en un mismo código fuente.","生成脚本与更新脚本不在同一段代码中。","생성 계산과 갱신 계산이 하나의 소스에 들어 있지 않습니다."));}
+        var Step=Take(T("動く","Update","Actualización","更新","갱신"),Group,static One=>((string[])["SimulateMapUpdate"]).Where(One.Functions.ContainsKey),out var Moves);
         File.Kernel("Step",Step,Shapes[0].Head+"void Step"+Arguments,$"    if(!BeginParticle(Id.x)){{ return; }}\n    LoadValues(1);\n    ParticleNow=LoadParticle(READ_PARTICLES,Id.x);\n{Before}    {Moves!.Entries[0]}();\n    if(!C_Alive){{ return; }}\n    int At;\n    InterlockedAdd(Storage[COUNTS+1],1,At);\n    StoreParticle(WRITE_PARTICLES,At);\n");
-        var Birth=Take("生まれる",Group,static One=>((string[])["SimulateMapSpawn","SimulateMapUpdate"]).Where(One.Functions.ContainsKey),out var Born);
+        var Birth=Take(T("生まれる","Spawn","Generación","生成","생성"),Group,static One=>((string[])["SimulateMapSpawn","SimulateMapUpdate"]).Where(One.Functions.ContainsKey),out var Born);
         var Marks=new StringBuilder();
         if(Particle.Exists(static One=>One is{Key:"ID",Type.Name:"NiagaraID"})){Marks.Append("    if(ID_CAPACITY>0){ ParticleNow.ID=TakeID(Id.x); }\n");}
         if(Particle.Exists(static One=>One.Key=="UniqueID")){Marks.Append("    ParticleNow.UniqueID=(int)(SPAWNED+Id.x);\n");}

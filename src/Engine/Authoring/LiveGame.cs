@@ -129,7 +129,7 @@ public sealed class LiveGame:IDisposable{
         // 途中で普通のビルドが始まったら、隣に置く dll や素材が替わるので、終わってから作る。
         if(Made==null||Before!=Volatile.Read(ref this.Builds)){return null;}
         this.Compilations++;
-        System.Diagnostics.Trace.WriteLine($"すぐ動かす版を作った {Made.Took.TotalMilliseconds:0} ms、違いだけ {Made.Built?.Delta!=null}");
+        System.Diagnostics.Trace.WriteLine(T($"すぐ動かす版を作った {Made.Took.TotalMilliseconds:0} ms、違いだけ {Made.Built?.Delta!=null}",$"Built a quick-run version {Made.Took.TotalMilliseconds:0} ms, delta only {Made.Built?.Delta!=null}",$"Versión de ejecución rápida creada {Made.Took.TotalMilliseconds:0} ms, solo diferencias {Made.Built?.Delta!=null}",$"已生成快速运行版本 {Made.Took.TotalMilliseconds:0} ms，仅差异 {Made.Built?.Delta!=null}",$"바로 실행용 버전을 만들었습니다 {Made.Took.TotalMilliseconds:0} ms, 차이만 {Made.Built?.Delta!=null}"));
         return new(Path,Made.Built??throw new GameBuildException(Made.Output));
     }
     /// <summary>普通のビルドを行う。失敗したら <see cref="GameBuildException"/>。</summary>
@@ -177,7 +177,7 @@ public sealed class LiveGame:IDisposable{
         this.Compilations++;
         var Clock=System.Diagnostics.Stopwatch.StartNew();
         var Made=await this.Start().Compile(Edited,Token);
-        System.Diagnostics.Trace.WriteLine($"版を作った {Clock.ElapsedMilliseconds} ms（うちコンパイラー {Made.Took.TotalMilliseconds:0}）");
+        System.Diagnostics.Trace.WriteLine(T($"版を作った {Clock.ElapsedMilliseconds} ms（うちコンパイラー {Made.Took.TotalMilliseconds:0}）",$"Built a version {Clock.ElapsedMilliseconds} ms (compiler {Made.Took.TotalMilliseconds:0})",$"Versión creada {Clock.ElapsedMilliseconds} ms (compilador {Made.Took.TotalMilliseconds:0})",$"已生成版本 {Clock.ElapsedMilliseconds} ms（其中编译器 {Made.Took.TotalMilliseconds:0}）",$"버전을 만들었습니다 {Clock.ElapsedMilliseconds} ms(그중 컴파일러 {Made.Took.TotalMilliseconds:0})"));
         return new(Path,Made.Built??throw new GameBuildException(Made.Output));
     }
     /// <summary>
@@ -191,10 +191,10 @@ public sealed class LiveGame:IDisposable{
                 this.Compilations++;
                 var Clock=System.Diagnostics.Stopwatch.StartNew();
                 var Made=await this.Start().Compile(Unsaved,Token,Ahead:true);
-                System.Diagnostics.Trace.WriteLine($"先回りで作った {Clock.ElapsedMilliseconds} ms（うちコンパイラー {Made.Took.TotalMilliseconds:0}）");
-                if(Made.Built==null){System.Diagnostics.Trace.WriteLine("先回りでは作れなかった "+Made.Output);}
+                System.Diagnostics.Trace.WriteLine(T($"先回りで作った {Clock.ElapsedMilliseconds} ms（うちコンパイラー {Made.Took.TotalMilliseconds:0}）",$"Built ahead {Clock.ElapsedMilliseconds} ms (compiler {Made.Took.TotalMilliseconds:0})",$"Creada por adelantado {Clock.ElapsedMilliseconds} ms (compilador {Made.Took.TotalMilliseconds:0})",$"已提前生成 {Clock.ElapsedMilliseconds} ms（其中编译器 {Made.Took.TotalMilliseconds:0}）",$"미리 만들었습니다 {Clock.ElapsedMilliseconds} ms(그중 컴파일러 {Made.Took.TotalMilliseconds:0})"));
+                if(Made.Built==null){System.Diagnostics.Trace.WriteLine(T("先回りでは作れなかった ","Could not build ahead: ","No se pudo crear por adelantado: ","无法提前生成：","미리 만들지 못했습니다: ")+Made.Output);}
             }else{
-                System.Diagnostics.Trace.WriteLine($"普通のビルドが要るので、先回りでは作らない（{this.Platform}）");
+                System.Diagnostics.Trace.WriteLine(T($"普通のビルドが要るので、先回りでは作らない（{this.Platform}）",$"A normal build is needed, so nothing is built ahead ({this.Platform})",$"Hace falta una compilación normal, así que no se crea por adelantado ({this.Platform})",$"需要普通构建，因此不提前生成（{this.Platform}）",$"일반 빌드가 필요하므로 미리 만들지 않습니다({this.Platform})"));
             }
         }finally{
             this.Turn.Release();

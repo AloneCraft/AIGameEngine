@@ -36,7 +36,7 @@ public static partial class DccAiCommandService{
         var Name=AssetName.Trim();
         DccRecipeFile? Opened=null;
         if(Name.Length>0){
-            Name=DccAssetBridge.SanitizeFileStem(Name,"バランス");
+            Name=DccAssetBridge.SanitizeFileStem(Name,T("バランス","Balance","Equilibrio","平衡","밸런스"));
             Opened=Saved.FirstOrDefault(Entry=>Entry.Name.Equals(Name,StringComparison.OrdinalIgnoreCase));
         }else if(Saved.Count==1){
             Opened=Saved[0];
@@ -50,7 +50,7 @@ public static partial class DccAiCommandService{
             Recipe=DccBalanceRecipe.ReadJson(File.ReadAllText(Opened.FullPath));
             Relative=$"{DccBalanceRecipe.Folder}/{Path.GetFileName(Opened.FullPath)}";
         }else{
-            Recipe=DccBalanceRecipe.CreatePreset(Difficulty,Name.Length==0?"バランス":Name);
+            Recipe=DccBalanceRecipe.CreatePreset(Difficulty,Name.Length==0?T("バランス","Balance","Equilibrio","平衡","밸런스"):Name);
             if(Link.Suggest(Recipe)>0){Note=T("データの名前から仮に結び付けました。Studio のバランスの画面で確かめてください。","Provisionally linked by data names. Check in Studio's balance screen. ","Vinculado provisionalmente por el nombre de los datos. Compruébalo en la pantalla de equilibrio de Studio. ","已按数据名称临时关联。请在 Studio 的平衡画面确认。","데이터 이름으로 임시 연결했습니다. Studio의 밸런스 화면에서 확인하세요. ");}
             Relative="";
         }

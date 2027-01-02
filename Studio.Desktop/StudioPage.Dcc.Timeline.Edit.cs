@@ -61,7 +61,7 @@ public sealed partial class StudioPage{
                     if(string.IsNullOrEmpty(Clip)){throw new InvalidOperationException(T("シーンで、この物の動きを選んでから登録してください。","Select this object's animation in the scene before keying.","Elige la animación de este objeto en la escena antes de registrar.","请先在场景中为此对象选择动画，再记录。","씬에서 이 대상의 애니메이션을 선택한 뒤 등록하세요."));}
                     this.TimelineSelection=new(TimelineItemKind.Notify,DccTimelineEdits.AddNotify(this.TimelineSequence,new(this.TimelineTick,DccTimelineRuntime.ClipPrefix+Name,Clip)));
                 }
-                this.TimelineEdited($"キー登録: {Name} {this.LastKeyItem}");
+                this.TimelineEdited(T($"キー登録: {Name} {this.LastKeyItem}",$"Add key: {Name} {this.LastKeyItem}",$"Añadir clave: {Name} {this.LastKeyItem}",$"添加关键帧：{Name} {this.LastKeyItem}",$"키 등록: {Name} {this.LastKeyItem}"));
                 this.Status.Text=T($"キーを登録しました · {Name} {this.LastKeyItem} · {SecondsText(this.TimelineTick)}",$"Key added · {Name} {this.LastKeyItem} · {SecondsText(this.TimelineTick)}",$"Clave registrada · {Name} {this.LastKeyItem} · {SecondsText(this.TimelineTick)}",$"已记录关键帧 · {Name} {this.LastKeyItem} · {SecondsText(this.TimelineTick)}",$"키를 등록했습니다 · {Name} {this.LastKeyItem} · {SecondsText(this.TimelineTick)}");
                 Popup.Hide();
             });
@@ -103,7 +103,7 @@ public sealed partial class StudioPage{
                 var End=Math.Min(this.TimelineSequence.LengthTicks,Start+Math.Max(1,(long)Math.Round(Read(Seconds)*DccTimelineDocument.TickRate)));
                 var Index=DccTimelineEdits.InsertCut(this.Timeline.CameraCuts,new(Start,End,Name,(float)Read(Fov)));
                 this.TimelineSelection=new(TimelineItemKind.Cut,Index);
-                this.TimelineEdited("カット追加: "+Name);
+                this.TimelineEdited(T("カット追加: ","Add cut: ","Añadir corte: ","添加镜头切换：","컷 추가: ")+Name);
                 this.Status.Text=T($"カットを入れました · {Name} · {SecondsText(Start)} ～ {SecondsText(End)}",$"Cut added · {Name} · {SecondsText(Start)} – {SecondsText(End)}",$"Corte añadido · {Name} · {SecondsText(Start)} – {SecondsText(End)}",$"已插入镜头切换 · {Name} · {SecondsText(Start)} ～ {SecondsText(End)}",$"컷을 넣었습니다 · {Name} · {SecondsText(Start)} ~ {SecondsText(End)}");
                 Popup.Hide();
             });
@@ -113,8 +113,8 @@ public sealed partial class StudioPage{
 
     private static string FreeCamera(IReadOnlyCollection<string> Used){
         var Number=1;
-        while(Used.Contains("カメラ"+Number)){Number++;}
-        return "カメラ"+Number;
+        while(Used.Contains(T("カメラ","Camera","Camara","相机","카메라")+Number)){Number++;}
+        return T("カメラ","Camera","Camara","相机","카메라")+Number;
     }
 
     private static double Read(NumberBox Box){
@@ -125,7 +125,7 @@ public sealed partial class StudioPage{
     private void AddTimelineNotify(object Sender,RoutedEventArgs Args)=>this.Command(Sender,()=>{
         var Panel=new StackPanel{Spacing=UiScale.Gap,MinWidth=UiScale.Size(260)};
         var Popup=Ui.Flyout(Panel);
-        var NameBox=DccAsk.Field(Panel,T("合図の名前（ゲームに届く）","Cue name (sent to the game)","Nombre de la señal (llega al juego)","事件名称（发送给游戏）","신호 이름(게임에 전달)"),new TextBox{Text="合図"});
+        var NameBox=DccAsk.Field(Panel,T("合図の名前（ゲームに届く）","Cue name (sent to the game)","Nombre de la señal (llega al juego)","事件名称（发送给游戏）","신호 이름(게임에 전달)"),new TextBox{Text=T("合図","Cue","Señal","事件","신호")});
         var PayloadBox=DccAsk.Field(Panel,T("合図の中身（空でもよい）","Cue payload (optional)","Contenido de la señal (opcional)","事件内容（可留空）","신호 내용(비워도 됨)"),new TextBox());
         Panel.Children.Add(Ui.PrimaryButton("flag",T("合図を足す","Add cue","Añadir señal","添加事件","신호 추가"),()=>Add(()=>{
             if(NameBox.Text.Trim().StartsWith(DccTimelineSubtitles.Prefix,StringComparison.Ordinal)){throw new InvalidOperationException(T("字幕は、下の欄で足してください。","Add subtitles in the fields below.","Añade los subtítulos en los campos de abajo.","字幕请在下方栏中添加。","자막은 아래 칸에서 추가하세요."));}
@@ -144,7 +144,7 @@ public sealed partial class StudioPage{
         void Add(Func<DccMotionNotify> Make)=>DccRecipeBar.Attempt(Text=>this.Status.Text=Text,()=>{
             var Made=Make();
             this.TimelineSelection=new(TimelineItemKind.Notify,DccTimelineEdits.AddNotify(this.TimelineSequence,Made));
-            this.TimelineEdited("合図追加: "+Made.Name);
+            this.TimelineEdited(T("合図追加: ","Add cue: ","Añadir señal: ","添加事件：","신호 추가: ")+Made.Name);
             this.Status.Text=T($"合図を足しました · {Made.Name} · {SecondsText(Made.Tick)}",$"Cue added · {Made.Name} · {SecondsText(Made.Tick)}",$"Señal añadida · {Made.Name} · {SecondsText(Made.Tick)}",$"已添加事件 · {Made.Name} · {SecondsText(Made.Tick)}",$"신호를 추가했습니다 · {Made.Name} · {SecondsText(Made.Tick)}");
             Popup.Hide();
         });
@@ -168,7 +168,7 @@ public sealed partial class StudioPage{
                 DccTimelineAudio.ReadWav(Path.Combine(this.CurrentGameDirectory(),PathName));
                 this.Timeline.Sounds.Add(new(){Name=Path.GetFileNameWithoutExtension(PathName),Kind=SoundKinds[KindBox.SelectedIndex].Kind,StartTick=this.TimelineTick,WavPath=PathName});
                 this.TimelineSelection=new(TimelineItemKind.Sound,this.Timeline.Sounds.Count-1);
-                this.TimelineEdited("音を追加: "+PathName);
+                this.TimelineEdited(T("音を追加: ","Add sound: ","Añadir sonido: ","添加声音：","소리 추가: ")+PathName);
                 this.Status.Text=T($"音を足しました · {PathName} · {SecondsText(this.TimelineTick)}",$"Sound added · {PathName} · {SecondsText(this.TimelineTick)}",$"Sonido añadido · {PathName} · {SecondsText(this.TimelineTick)}",$"已添加声音 · {PathName} · {SecondsText(this.TimelineTick)}",$"소리를 추가했습니다 · {PathName} · {SecondsText(this.TimelineTick)}");
                 Popup.Hide();
             });
@@ -262,7 +262,7 @@ public sealed partial class StudioPage{
             var Track=this.TimelineSequence.ScalarTracks[Index];
             var Label=T("値","Value","Valor","值","값");
             if(Keys.Count>1){Label=T("値 ","Value ","Valor ","值 ","값 ")+Track.TargetPath[(Track.TargetPath.LastIndexOf('.')+1)..];}
-            DccAsk.Field(Row,Label,DccAsk.Number(Track.Keys[Key].Value,double.MinValue,double.MaxValue,0.1,Value=>this.EditTimelineItem(Item,"キーの値を変更",()=>
+            DccAsk.Field(Row,Label,DccAsk.Number(Track.Keys[Key].Value,double.MinValue,double.MaxValue,0.1,Value=>this.EditTimelineItem(Item,T("キーの値を変更","Change key value","Cambiar valor de clave","更改关键帧值","키 값 변경"),()=>
                 Track.Keys[Key]=Track.Keys[Key] with{Value=Math.Round(Value,4)})));
         }
         this.AddTickField(Row,Item);
@@ -280,7 +280,7 @@ public sealed partial class StudioPage{
             }
             this.Timeline.CameraCuts.RemoveAt(Item.Index);
             this.TimelineSelection=new(TimelineItemKind.Cut,DccTimelineEdits.InsertCut(this.Timeline.CameraCuts,Next));
-            this.TimelineEdited("カットを変更: "+Next.CameraName);
+            this.TimelineEdited(T("カットを変更: ","Change cut: ","Cambiar corte: ","更改镜头切换：","컷 변경: ")+Next.CameraName);
         });
         Row.Children.Add(Ui.Line("video",T("カット","Cut","Corte","镜头切换","컷")));
         var Mine=Cut();
@@ -288,9 +288,9 @@ public sealed partial class StudioPage{
             if(Name.Length==0){throw new InvalidOperationException(T("カメラの名前を入力してください。","Enter a camera name.","Escribe el nombre de la cámara.","请输入摄像机名称。","카메라 이름을 입력하세요."));}
             // 別の物を選んだ後に届くことがある。直していたカットが残っているときだけ変える。
             if(!this.IsInTimeline(Item)||Cut().StartTick!=Mine.StartTick){return;}
-            this.EditTimelineItem(Item,"カットのカメラを変更: "+Name,()=>this.Timeline.CameraCuts[Item.Index]=Cut() with{CameraName=Name});
+            this.EditTimelineItem(Item,T("カットのカメラを変更: ","Change cut camera: ","Cambiar cámara del corte: ","更改镜头相机：","컷 카메라 변경: ")+Name,()=>this.Timeline.CameraCuts[Item.Index]=Cut() with{CameraName=Name});
         })));
-        DccAsk.Field(Row,T("画角（度）","Field of view (deg)","Campo de visión (°)","视角（度）","화각(도)"),DccAsk.Number(Cut().FovDegrees,1,170,1,Value=>this.EditTimelineItem(Item,"カットの画角を変更",()=>this.Timeline.CameraCuts[Item.Index]=Cut() with{FovDegrees=(float)Value})));
+        DccAsk.Field(Row,T("画角（度）","Field of view (deg)","Campo de visión (°)","视角（度）","화각(도)"),DccAsk.Number(Cut().FovDegrees,1,170,1,Value=>this.EditTimelineItem(Item,T("カットの画角を変更","Change cut field of view","Cambiar campo de visión del corte","更改镜头视角","컷 화각 변경"),()=>this.Timeline.CameraCuts[Item.Index]=Cut() with{FovDegrees=(float)Value})));
         DccAsk.Field(Row,T("始まり（秒）","Start (s)","Inicio (s)","开始（秒）","시작(초)"),DccAsk.Number(Math.Round(Cut().StartTick/60.0,3),0,36000,0.1,Value=>Change(Cut() with{StartTick=(long)Math.Round(Value*60)})));
         DccAsk.Field(Row,T("終わり（秒）","End (s)","Fin (s)","结束（秒）","끝(초)"),DccAsk.Number(Math.Round(Cut().EndTick/60.0,3),0,36000,0.1,Value=>Change(Cut() with{EndTick=(long)Math.Round(Value*60)})));
     }
@@ -301,7 +301,7 @@ public sealed partial class StudioPage{
         void Text(string Label,string Value,double Width,Func<string,DccMotionNotify> Make)=>DccAsk.Field(Row,Label,DccAsk.Typed(Value,Width,Typed=>{
             // 別の物を選んだ後に届くことがある。直していた合図が残っているときだけ変える。
             if(!this.IsInTimeline(Item)||Notify().Tick!=Tick){return;}
-            this.EditTimelineItem(Item,"合図を変更: "+Notify().Name,()=>{
+            this.EditTimelineItem(Item,T("合図を変更: ","Change cue: ","Cambiar señal: ","更改事件：","신호 변경: ")+Notify().Name,()=>{
                 var Next=Make(Typed);
                 if(Next.Name.Length==0){throw new InvalidOperationException(T("合図の名前を入力してください。","Enter a cue name.","Escribe el nombre de la señal.","请输入事件名称。","신호 이름을 입력하세요."));}
                 this.TimelineSequence.Notifies[Item.Index]=Next;
@@ -315,7 +315,7 @@ public sealed partial class StudioPage{
             Text(T("話者","Speaker","Hablante","说话人","화자"),Speaker(),80,Value=>Notify() with{Name=DccTimelineSubtitles.Prefix+Value});
             Text(T("日本語","Japanese","Japonés","日语","일본어"),Parts()[0],200,Value=>DccTimelineSubtitles.Create(Notify().Tick,Speaker(),Value,Parts()[1],Long()));
             Text(T("英語","English","Inglés","英语","영어"),Parts()[1],160,Value=>DccTimelineSubtitles.Create(Notify().Tick,Speaker(),Parts()[0],Value,Long()));
-            DccAsk.Field(Row,T("長さ（秒）","Length (s)","Duración (s)","时长（秒）","길이(초)"),DccAsk.Number(Long(),0.1,600,0.1,Value=>this.EditTimelineItem(Item,"字幕の長さを変更",()=>
+            DccAsk.Field(Row,T("長さ（秒）","Length (s)","Duración (s)","时长（秒）","길이(초)"),DccAsk.Number(Long(),0.1,600,0.1,Value=>this.EditTimelineItem(Item,T("字幕の長さを変更","Change subtitle length","Cambiar duración del subtítulo","更改字幕时长","자막 길이 변경"),()=>
                 this.TimelineSequence.Notifies[Item.Index]=DccTimelineSubtitles.Create(Notify().Tick,Speaker(),Parts()[0],Parts()[1],Value))));
         }else{
             Row.Children.Add(Ui.Line("flag",T("合図","Cue","Señal","事件","신호")));
@@ -329,8 +329,8 @@ public sealed partial class StudioPage{
         var Sound=this.Timeline.Sounds[Item.Index];
         Row.Children.Add(Ui.Line("sound",Sound.Name));
         if(Sound.WavPath.Length>0){ToolTipService.SetToolTip(Row.Children[0],Sound.WavPath);}
-        DccAsk.Field(Row,T("大きさ（倍）","Volume (×)","Volumen (×)","音量（倍）","크기(배)"),DccAsk.Number(Sound.Gain,0,4,0.1,Value=>this.EditTimelineItem(Item,"音の大きさを変更",()=>Sound.Gain=(float)Value)));
-        DccAsk.Field(Row,T("左右（-1～1）","Pan (-1 to 1)","Panorama (-1 a 1)","声像（-1～1）","좌우(-1~1)"),DccAsk.Number(Sound.Pan,-1,1,0.1,Value=>this.EditTimelineItem(Item,"音の左右を変更",()=>Sound.Pan=(float)Value)));
+        DccAsk.Field(Row,T("大きさ（倍）","Volume (×)","Volumen (×)","音量（倍）","크기(배)"),DccAsk.Number(Sound.Gain,0,4,0.1,Value=>this.EditTimelineItem(Item,T("音の大きさを変更","Change volume","Cambiar volumen","更改音量","소리 크기 변경"),()=>Sound.Gain=(float)Value)));
+        DccAsk.Field(Row,T("左右（-1～1）","Pan (-1 to 1)","Panorama (-1 a 1)","声像（-1～1）","좌우(-1~1)"),DccAsk.Number(Sound.Pan,-1,1,0.1,Value=>this.EditTimelineItem(Item,T("音の左右を変更","Change pan","Cambiar panorama","更改声像","소리 좌우 변경"),()=>Sound.Pan=(float)Value)));
         this.AddTickField(Row,Item);
     }
 
@@ -345,7 +345,7 @@ public sealed partial class StudioPage{
             default:this.Timeline.Sounds.RemoveAt(Item.Index);break;
         }
         this.TimelineSelection=null;
-        this.TimelineEdited("選んだ物を削除");
+        this.TimelineEdited(T("選んだ物を削除","Delete selection","Eliminar selección","删除所选项","선택 항목 삭제"));
         this.Status.Text=T("選んだ物を消しました。元に戻すには、履歴を使ってください。","Selection deleted. Use the history to undo.","Selección borrada. Usa el historial para deshacer.","已删除所选内容。要撤销请使用历史。","선택한 항목을 지웠습니다. 되돌리려면 기록을 사용하세요.");
     }
 }

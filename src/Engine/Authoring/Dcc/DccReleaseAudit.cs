@@ -228,7 +228,7 @@ public static class DccReleaseAudit{
         var Items=new JsonArray();
         foreach(var Item in Report.Items){Items.Add((JsonNode)new JsonObject{["category"]=Item.Category,["state"]=Item.State.ToString(),["message"]=Item.Message});}
         var Data=new JsonObject{["game"]=Report.Game,["time"]=Report.Time.ToString("O",CultureInfo.InvariantCulture),["ready"]=Report.Ready,["summary"]=Report.Summary,["items"]=Items};
-        var Relative=$"{OutputFolder??Folder}/監査_{Report.Time:yyyyMMdd_HHmmss}.json";
+        var Relative=$"{OutputFolder??Folder}/{T("監査","audit","auditoria","审查","감사")}_{Report.Time:yyyyMMdd_HHmmss}.json";
         var Full=Path.Combine(GameDirectory,Relative);
         Directory.CreateDirectory(Path.GetDirectoryName(Full)!);
         File.WriteAllText(Full,Data.ToJsonString(new JsonSerializerOptions{WriteIndented=true,Encoder=System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping})+"\n",new UTF8Encoding(false));

@@ -220,7 +220,7 @@ public sealed partial class StudioPage{
         var Saved=DccAssetBridge.SaveWorldTerrainAsset(this.CurrentGameDirectory(),Recipe,Scatter);
         var TerrainPath=Saved.SidecarRelativePaths[0];
         var Placed=this.PlaceInOpenScene(Recipe.Name,TerrainPath,Scene=>DccWorldScene.Place(Scene,Recipe,Scatter,TerrainPath));
-        this.RecordDccHistory("WorldSculpt",$"ワールド造形保存: {Recipe.Name} (散布 {Scatter.Instances.Count} 個)","Author",new Dictionary<string,string>{
+        this.RecordDccHistory("WorldSculpt",T($"ワールド造形保存: {Recipe.Name} (散布 {Scatter.Instances.Count} 個)",$"Save world sculpt: {Recipe.Name} ({Scatter.Instances.Count} scattered)",$"Guardar terreno: {Recipe.Name} ({Scatter.Instances.Count} dispersos)",$"保存世界造型：{Recipe.Name}（散布 {Scatter.Instances.Count} 个）",$"월드 조형 저장: {Recipe.Name} (산포 {Scatter.Instances.Count}개)"),"Author",new Dictionary<string,string>{
             ["LastAsset"]=Saved.RelativePath,
             ["ScatterCount"]=Scatter.Instances.Count.ToString(),
             ["RiverCells"]=Scatter.RiverCellCount.ToString()
@@ -232,7 +232,7 @@ public sealed partial class StudioPage{
         var Saved=DccAssetBridge.SaveDungeonAsset(this.CurrentGameDirectory(),Recipe,Built);
         var ModelPath=Saved.SidecarRelativePaths[0];
         var Placed=this.PlaceInOpenScene(Recipe.Name,ModelPath,Scene=>DccDungeonScene.Place(Scene,Recipe,Built,ModelPath));
-        this.RecordDccHistory("Dungeon",$"建築・ダンジョン保存: {Recipe.Name} ({Built.RoomCount}部屋)","Author",new Dictionary<string,string>{["LastAsset"]=Saved.RelativePath});
+        this.RecordDccHistory("Dungeon",T($"建築・ダンジョン保存: {Recipe.Name} ({Built.RoomCount}部屋)",$"Save building/dungeon: {Recipe.Name} ({Built.RoomCount} rooms)",$"Guardar edificio/mazmorra: {Recipe.Name} ({Built.RoomCount} salas)",$"保存建筑·地牢：{Recipe.Name}（{Built.RoomCount} 个房间）",$"건축·던전 저장: {Recipe.Name} (방 {Built.RoomCount}개)"),"Author",new Dictionary<string,string>{["LastAsset"]=Saved.RelativePath});
         return (Saved,Placed);
     }
 

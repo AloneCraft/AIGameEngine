@@ -8,7 +8,7 @@ public sealed partial class StudioPage{
     private (DccSavedAssetResult Saved,bool Placed) SaveDccVfxToAssets(DccVfxRecipe Recipe,float[] Pcm,int SampleRate){
         var Saved=DccAssetBridge.SaveVfxAsset(this.CurrentGameDirectory(),Recipe,Pcm,SampleRate);
         var Placed=this.PlaceInOpenScene(Recipe.Name,Saved.RelativePath,Scene=>DccVfxScene.Place(Scene,Recipe));
-        this.RecordDccHistory("Vfx",$"VFX 保存: {Recipe.Name} ({Recipe.Kind})","Author",new Dictionary<string,string>{
+        this.RecordDccHistory("Vfx",T($"VFX 保存: {Recipe.Name} ({Recipe.Kind})",$"Save VFX: {Recipe.Name} ({Recipe.Kind})",$"Guardar VFX: {Recipe.Name} ({Recipe.Kind})",$"保存 VFX：{Recipe.Name} ({Recipe.Kind})",$"VFX 저장: {Recipe.Name} ({Recipe.Kind})"),"Author",new Dictionary<string,string>{
             ["LastAsset"]=Saved.RelativePath,
             ["VfxKind"]=Recipe.Kind.ToString(),
             ["AudioTag"]=Recipe.AudioMaterialTag
@@ -30,7 +30,7 @@ public sealed partial class StudioPage{
         this.TimelineSelection=null;
         this.CloseSheets();
         this.SetCenter(Center.Timeline);
-        this.TimelineEdited("合図を追加: "+CueName);
+        this.TimelineEdited(T("合図を追加: ","Add cue: ","Añadir señal: ","添加提示点：","신호 추가: ")+CueName);
         this.RefreshFilesIfOpen();
         return CueName;
     }
@@ -46,8 +46,8 @@ public sealed partial class StudioPage{
         this.CloseSheets();
         this.SetCenter(Center.Timeline);
         this.TimelineSelection=null;
-        this.TimelineEdited("天候のキーを登録");
-        this.RecordDccHistory("Lookdev",$"ルックデブキー登録: {Settings.Name}@{this.TimelineTick}t","Author",DccLookdevDirector.ToHistoryParameters(Settings));
+        this.TimelineEdited(T("天候のキーを登録","Add weather key","Añadir clave de clima","添加天气关键帧","날씨 키 등록"));
+        this.RecordDccHistory("Lookdev",T($"ルックデブキー登録: {Settings.Name}@{this.TimelineTick}t",$"Add lookdev key: {Settings.Name}@{this.TimelineTick}t",$"Añadir clave de lookdev: {Settings.Name}@{this.TimelineTick}t",$"添加外观开发关键帧：{Settings.Name}@{this.TimelineTick}t",$"룩뎁 키 등록: {Settings.Name}@{this.TimelineTick}t"),"Author",DccLookdevDirector.ToHistoryParameters(Settings));
         this.TimelineSummary.Text=T($"天候をタイムラインへ登録しました · {Settings.Name} @ {this.TimelineTick}t（太陽・時刻・霧・露出。雲・にじみ・雨は入りません）",$"Weather added to timeline · {Settings.Name} @ {this.TimelineTick}t (sun, time, fog, exposure; clouds, bloom and rain excluded)",$"Clima añadido a la línea de tiempo · {Settings.Name} @ {this.TimelineTick}t (sol, hora, niebla, exposición; sin nubes, halo ni lluvia)",$"已将天气登记到时间轴 · {Settings.Name} @ {this.TimelineTick}t（太阳、时间、雾、曝光；不含云、泛光、雨）",$"날씨를 타임라인에 등록했습니다 · {Settings.Name} @ {this.TimelineTick}t(태양·시각·안개·노출. 구름·번짐·비는 제외)");
         this.Status.Text=T($"ルックデブキーを登録しました · {Settings.Name}",$"Lookdev key added · {Settings.Name}",$"Clave de lookdev registrada · {Settings.Name}",$"已登记外观开发关键帧 · {Settings.Name}",$"룩뎁 키를 등록했습니다 · {Settings.Name}");
     }
@@ -59,7 +59,7 @@ public sealed partial class StudioPage{
         var Anchor=Tree.CurrentNodeId;
         foreach(var Preset in Presets){
             Tree.SwitchTo(Anchor);
-            this.RecordDccHistory("Lookdev",$"ルックデブ案: {Preset.Name}","Author",DccLookdevDirector.ToHistoryParameters(Preset));
+            this.RecordDccHistory("Lookdev",T($"ルックデブ案: {Preset.Name}",$"Lookdev variant: {Preset.Name}",$"Variante de lookdev: {Preset.Name}",$"外观开发方案：{Preset.Name}",$"룩뎁 안: {Preset.Name}"),"Author",DccLookdevDirector.ToHistoryParameters(Preset));
         }
         this.Status.Text=T($"ルックデブ {Presets.Count} 案を履歴の枝に入れました。履歴の画面で切り替えると、天候も替わります。",$"{Presets.Count} lookdev options added to history branches. Switching in the history screen also changes the weather.",$"{Presets.Count} opciones de lookdev añadidas a ramas del historial. Al cambiar en el historial cambia también el clima.",$"已将 {Presets.Count} 个外观方案放入历史分支。在历史画面切换时天气也会改变。",$"룩뎁 {Presets.Count}안을 기록 가지에 넣었습니다. 기록 화면에서 전환하면 날씨도 바뀝니다.");
     }
@@ -69,7 +69,7 @@ public sealed partial class StudioPage{
         var Placed=this.PlaceInOpenScene(Settings.Name,Saved.RelativePath,Scene=>DccLookdevScene.Place(Scene,Settings));
         // 置いた後は、シーンの値がそのまま出る。
         if(Placed){this.ShowToolLook(null);}
-        this.RecordDccHistory("Lookdev",$"ルックデブ保存: {Settings.Name}","Author",DccLookdevDirector.ToHistoryParameters(Settings));
+        this.RecordDccHistory("Lookdev",T($"ルックデブ保存: {Settings.Name}",$"Save lookdev: {Settings.Name}",$"Guardar lookdev: {Settings.Name}",$"保存外观开发：{Settings.Name}",$"룩뎁 저장: {Settings.Name}"),"Author",DccLookdevDirector.ToHistoryParameters(Settings));
         return (Saved,Placed);
     }
     private DccLookdevPane OpenLookdevPane()=>this.LookdevWorkspace??=new DccLookdevPane(
@@ -91,7 +91,7 @@ public sealed partial class StudioPage{
     private DccSavedAssetResult SaveGameFeelToAssets(DccGameFeelRecipe Recipe,float[] Pcm,int SampleRate){
         var Saved=DccAssetBridge.SaveGameFeelAsset(this.CurrentGameDirectory(),Recipe,Pcm,SampleRate);
         this.RefreshFilesIfOpen();
-        this.RecordDccHistory("GameFeel",$"ゲームフィール保存: {Recipe.Name}","Author",new Dictionary<string,string>{["LastAsset"]=Saved.RelativePath});
+        this.RecordDccHistory("GameFeel",T($"ゲームフィール保存: {Recipe.Name}",$"Save game feel: {Recipe.Name}",$"Guardar sensación de juego: {Recipe.Name}",$"保存打击感演出：{Recipe.Name}",$"게임 필 저장: {Recipe.Name}"),"Author",new Dictionary<string,string>{["LastAsset"]=Saved.RelativePath});
         return Saved;
     }
 

@@ -69,6 +69,6 @@ public static partial class DccLocalizationEngine{
         foreach(var (Id,Types) in SceneEditing.ComponentTypes(Scene)){
             if(Types.Contains(Type)){return (Scene.Text,Id);}
         }
-        return SceneEditing.PlaceNode(Scene,new("遊ぶ言語",[SceneEditing.GeneratedComponent(Type,new(){["Language"]=Language})],[]));
+        return SceneEditing.PlaceNode(Scene,new(ToolNames.Language.Text,[SceneEditing.GeneratedComponent(Type,new(){["Language"]=Language})],[]));
     }
 }

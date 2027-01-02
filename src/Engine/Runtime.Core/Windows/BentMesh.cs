@@ -4,7 +4,14 @@ using AIGameEngine.Entities;
 using AIGameEngine.Rendering;
 namespace AIGameEngine.Runtime.Windows;
 /// <summary><see cref="BentMesh"/> で、曲線に沿わせる形の軸。</summary>
-public enum BendAxis:byte{R,U,F}
+public enum BendAxis:byte{
+    /// <name ja="右（R）" en="Right (R)" es="Derecha (R)" zh="右（R）" ko="오른쪽(R)"/>
+    R,
+    /// <name ja="上（U）" en="Up (U)" es="Arriba (U)" zh="上（U）" ko="위(U)"/>
+    U,
+    /// <name ja="前（F）" en="Forward (F)" es="Adelante (F)" zh="前（F）" ko="앞(F)"/>
+    F,
+}
 /// <summary>
 /// 1 つの形を、始めと終わりの点・進み方で決まる曲線に沿って曲げて描く（UE の Spline Mesh）。管、つる、しっぽ、道など。<see cref="StaticMesh"/> の代わりに付ける。
 /// 値を変えると、次のフレームに形を作り直す。材質は <see cref="MeshMaterials"/> で替えられる。当たり判定は付かない。

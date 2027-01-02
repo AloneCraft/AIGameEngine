@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Text;
 using System.Text.RegularExpressions;
+using static AIGameEngine.Contracts.UiText;
 namespace AIGameEngine.UnrealImport.Particles;
 /// <summary>GPU の計算へ渡す値の並び。C# の式 1 つに、決まった行（uint4）を割り当てる。</summary>
 internal sealed class GpuValues{
@@ -32,7 +33,7 @@ internal sealed class GpuValues{
         }
         if(Text.StartsWith("new Matrix4x4(",StringComparison.Ordinal)){return $"float4x4({string.Join(',',Text[14..^1].Split(',').Select(Plain))})";}
         if(this.Known.TryGetValue(Text,out var Same)){return "GivenRow"+Same.Row;}
-        if(Type.IsStruct&&Type.Name is not("NiagaraID" or "NiagaraEmitterID" or "NiagaraSpawnInfo" or "FViewInfo")){throw new FormatException($"構造体「{Type.Name}」は、GPU の計算へ渡せません。");}
+        if(Type.IsStruct&&Type.Name is not("NiagaraID" or "NiagaraEmitterID" or "NiagaraSpawnInfo" or "FViewInfo")){throw new FormatException(T($"構造体「{Type.Name}」は、GPU の計算へ渡せません。",$"Struct \"{Type.Name}\" cannot be passed to a GPU simulation.",$"La estructura «{Type.Name}» no se puede pasar a una simulación de GPU.",$"结构体“{Type.Name}”无法传给 GPU 计算。",$"구조체 '{Type.Name}'은(는) GPU 계산에 전달할 수 없습니다."));}
         int Size;
         if(Type.Name=="FViewInfo"){Size=16;}else{Size=Math.Max(Type.Rows,1);}
         var Row=this.Rows;
@@ -197,7 +198,7 @@ internal sealed class GpuWriter(HlslFile File,Tidy Tidy,Func<Slot,string> Place,
             case Leave One:this.Put(One.Word+";");break;
             case Return{Value:null}:this.Put("return;");break;
             case Return One:this.Put($"return {this.Value(One.Value)};");break;
-            default:throw new FormatException("書けない文があります。");
+            default:throw new FormatException(T("書けない文があります。","There is a statement that cannot be written.","Hay una instrucción que no se puede escribir.","存在无法生成的语句。","작성할 수 없는 문이 있습니다."));
         }
     }
     private string Declared(Declare One){
@@ -230,7 +231,7 @@ internal sealed class GpuWriter(HlslFile File,Tidy Tidy,Func<Slot,string> Place,
             case Assign One:return $"{this.Value(One.To)}{One.Operator}{this.Value(One.Value)}";
             case Items One:return $"{{{string.Join(',',One.Values.Select(this.Value))}}}";
             case Call One:return this.Called(One);
-            default:throw new FormatException($"書けない式があります（{Item.GetType().Name}）。");
+            default:throw new FormatException(T($"書けない式があります（{Item.GetType().Name}）。",$"There is an expression that cannot be written ({Item.GetType().Name}).",$"Hay una expresión que no se puede escribir ({Item.GetType().Name}).",$"存在无法生成的表达式（{Item.GetType().Name}）。",$"작성할 수 없는 식이 있습니다({Item.GetType().Name})."));
         }
     }
     private string Word(string Id){
@@ -249,7 +250,7 @@ internal sealed class GpuWriter(HlslFile File,Tidy Tidy,Func<Slot,string> Place,
         return $"{this.Named(One.Function)}({Values_})";
     }
     private string Foreign(Call One,Outside Way){
-        var Shape=Tidy.Shape(One)??throw new FormatException($"外の口の関数「{One.Function}」の形が分かりません。");
+        var Shape=Tidy.Shape(One)??throw new FormatException(T($"外の口の関数「{One.Function}」の形が分かりません。",$"The signature of data interface function \"{One.Function}\" is unknown.",$"Se desconoce la firma de la función de interfaz de datos «{One.Function}».",$"无法确定数据接口函数“{One.Function}”的签名。",$"데이터 인터페이스 함수 '{One.Function}'의 형식을 알 수 없습니다."));
         var Kept=Enumerable.Range(0,One.Arguments.Count).Where(At=>At>=Shape.Count||Shape[At].Id is not("In_InstanceData" or "InstanceData")).ToArray();
         var Parts=Kept.Select(At=>this.Value(One.Arguments[At]));
         if(!Way.Known){

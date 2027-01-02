@@ -39,7 +39,7 @@ public sealed class DccTimelineDocument{
     public const string RuntimeSuffix=".sequence.json";
     public const int TickRate=60;
 
-    public DccSequenceAsset Sequence{get;set;}=new(){SequenceId="演出",LengthTicks=180};
+    public DccSequenceAsset Sequence{get;set;}=new(){SequenceId=T("演出","Sequence","Secuencia","演出","연출"),LengthTicks=180};
     /// <summary>演出に出る役。古いファイルの役も含めて知るときは <see cref="DccTimelineRoles.Of"/> を使う。</summary>
     public List<DccTimelineRole> Roles{get;}=[];
     public List<DccCameraCut> CameraCuts{get;}=[];

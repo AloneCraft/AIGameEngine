@@ -37,7 +37,7 @@ public static class DccPerformanceTimeline{
         }
         if(Placement.Voice&&Performance.VoiceWavPath.Length>0){
             var Name=VoiceName(Placement.Target);
-            Document.Sounds.RemoveAll(Sound=>Sound.Name==Name);
+            Document.Sounds.RemoveAll(Sound=>ToolNames.Same(Sound.Name,Name));
             Document.Sounds.Add(new(){Name=Name,StartTick=Placement.StartTick,WavPath=Performance.VoiceWavPath});
             Applied.Add(Name);
         }
@@ -47,7 +47,7 @@ public static class DccPerformanceTimeline{
         return Applied;
     }
 
-    private static string VoiceName(string Target)=>"演技の声_"+Target;
+    private static string VoiceName(string Target)=>ToolNames.PerformanceVoice.With(Target);
 
     private static Dictionary<string,List<DccScalarKey>> Build(DccCapturedPerformance Performance,DccPerformancePlacement Placement){
         ArgumentNullException.ThrowIfNull(Performance);

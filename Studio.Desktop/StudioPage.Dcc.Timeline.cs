@@ -20,7 +20,7 @@ public sealed partial class StudioPage{
         this.TimelineSelection=null;
         this.DropDrafts();
         if(this.Dcc.TimelineBar==null){
-            this.Dcc.TimelineBar=new DccRecipeBar(T("演出","Sequence","Secuencia","演出","연출"),this.CurrentGameDirectory,DccTimelineDocument.Folder,DccTimelineDocument.Suffix,"演出",
+            this.Dcc.TimelineBar=new DccRecipeBar(T("演出","Sequence","Secuencia","演出","연출"),this.CurrentGameDirectory,DccTimelineDocument.Folder,DccTimelineDocument.Suffix,T("演出","Sequence","Secuencia","演出","연출"),
                 this.OpenTimeline,()=>this.ReplaceTimeline(new()),Text=>this.Status.Text=Text);
         }
         this.TimelineNameHost.Child=this.Dcc.TimelineBar;
@@ -30,7 +30,7 @@ public sealed partial class StudioPage{
 
     private void OpenTimeline(string Json){
         this.ReplaceTimeline(DccTimelineDocument.ReadJson(Json));
-        this.RecordDccHistory("Timeline",$"演出を開く: {this.TimelineSequence.SequenceId}");
+        this.RecordDccHistory("Timeline",T($"演出を開く: {this.TimelineSequence.SequenceId}",$"Open sequence: {this.TimelineSequence.SequenceId}",$"Abrir secuencia: {this.TimelineSequence.SequenceId}",$"打开演出：{this.TimelineSequence.SequenceId}",$"연출 열기: {this.TimelineSequence.SequenceId}"));
     }
 
     /// <summary>保存してある中身か、空の演出に替える。</summary>
@@ -92,7 +92,7 @@ public sealed partial class StudioPage{
         DccRecipeBar.Attempt(Text=>this.Status.Text=Text,()=>{
             var Outside=DccTimelineEdits.SetLength(this.Timeline,Math.Max(1,(long)Math.Round(Args.NewValue*DccTimelineDocument.TickRate)));
             this.TimelineTick=Math.Min(this.TimelineTick,this.TimelineSequence.LengthTicks);
-            this.TimelineEdited("長さを変更");
+            this.TimelineEdited(T("長さを変更","Change length","Cambiar duración","更改时长","길이 변경"));
             this.TimelineSummary.Text=T($"長さを {SecondsText(this.TimelineSequence.LengthTicks)} にしました。",$"Length set to {SecondsText(this.TimelineSequence.LengthTicks)}.",$"Duración ajustada a {SecondsText(this.TimelineSequence.LengthTicks)}.",$"时长已设为 {SecondsText(this.TimelineSequence.LengthTicks)}。",$"길이를 {SecondsText(this.TimelineSequence.LengthTicks)}(으)로 했습니다.");
             if(Outside>0){this.TimelineSummary.Text+=T($"終わりより後ろに {Outside} 個の物があり、流れません。消していないので、長くすると戻ります。",$" {Outside} items are past the end and will not play. They are not deleted; lengthen to restore them.",$" Hay {Outside} elementos tras el final que no se reproducen. No se borraron; alarga para recuperarlos.",$"结束之后有 {Outside} 个项目不会播放。它们未被删除，延长后即可恢复。",$" 끝 뒤에 {Outside}개 항목이 있어 재생되지 않습니다. 지우지 않았으므로 늘리면 돌아옵니다.");}
         });
@@ -172,7 +172,7 @@ public sealed partial class StudioPage{
             this.PlacingTimeline=true;
             try{this.TimelineSummary.Text=this.WriteTimeline(this.Timeline,KeepsChoice);}finally{this.PlacingTimeline=false;}
             this.Dcc.TimelineKept=this.Timeline.ToJson();
-            this.RecordDccHistory("Timeline","演出を保存: "+Name);
+            this.RecordDccHistory("Timeline",T("演出を保存: ","Save sequence: ","Guardar secuencia: ","保存演出：","연출 저장: ")+Name);
             this.Status.Text=T("演出を保存しました · ","Sequence saved · ","Secuencia guardada · ","演出已保存 · ","연출을 저장했습니다 · ")+Name;
         });
         this.ShowUnsaved();

@@ -3,19 +3,29 @@ using System.Runtime.InteropServices;
 using AIGameEngine.Entities;
 using AIGameEngine.Rendering;
 using AIGameEngine.Ui;
+using static AIGameEngine.Contracts.UiText;
 
 namespace AIGameEngine.Runtime.Windows;
 
 /// <summary>スクリーン上（またはボックス内）で点を配置する場所。四隅、辺の中点、中央を指定できる。UMG のアンカーと配置と同様に、要素の <c>Pivot</c> を画面の <c>Anchor</c> にオフセットを加えた位置へ置く。</summary>
 public enum ScreenAnchor:byte{
+    /// <name ja="左上" en="Top left" es="Arriba a la izquierda" zh="左上" ko="왼쪽 위"/>
     TopLeft=0,
+    /// <name ja="中央上" en="Top center" es="Arriba al centro" zh="顶部居中" ko="위 가운데"/>
     TopCenter=1,
+    /// <name ja="右上" en="Top right" es="Arriba a la derecha" zh="右上" ko="오른쪽 위"/>
     TopRight=2,
+    /// <name ja="左中央" en="Middle left" es="Centro a la izquierda" zh="左侧居中" ko="왼쪽 가운데"/>
     MiddleLeft=3,
+    /// <name ja="中央" en="Center" es="Centro" zh="居中" ko="가운데"/>
     Center=4,
+    /// <name ja="右中央" en="Middle right" es="Centro a la derecha" zh="右侧居中" ko="오른쪽 가운데"/>
     MiddleRight=5,
+    /// <name ja="左下" en="Bottom left" es="Abajo a la izquierda" zh="左下" ko="왼쪽 아래"/>
     BottomLeft=6,
+    /// <name ja="中央下" en="Bottom center" es="Abajo al centro" zh="底部居中" ko="아래 가운데"/>
     BottomCenter=7,
+    /// <name ja="右下" en="Bottom right" es="Abajo a la derecha" zh="右下" ko="오른쪽 아래"/>
     BottomRight=8,
 }
 
@@ -374,7 +384,7 @@ public sealed class ScreenUi{
     /// <summary>もう三角形になっている画面を、そのまま足す。上限を超えるなら足さない。</summary>
     private void AppendMesh(UiMeshPart Part){
         if(this.VertexBuffer.Count+Part.VertexCount>RenderScreenLayer.MaximumVertices||this.BatchBuffer.Count+Part.BatchCount>RenderScreenLayer.MaximumBatches){
-            this.ReportOnce("画面ファイルの部品と、ほかの字と絵を合わせると、描画の上限を超える。画面ファイルの部品を出さない。");
+            this.ReportOnce(T("画面ファイルの部品と、ほかの字と絵を合わせると、描画の上限を超える。画面ファイルの部品を出さない。","The screen file's components together with other text and images exceed the drawing limit. The screen file's components are not shown.","Los componentes del archivo de pantalla, junto con otros textos e imágenes, superan el límite de dibujo. No se muestran los componentes del archivo de pantalla.","界面文件中的组件加上其他文字和图片超过了绘制上限。不显示界面文件中的组件。","화면 파일의 컴포넌트와 다른 글자·그림을 합치면 그리기 상한을 넘습니다. 화면 파일의 컴포넌트를 표시하지 않습니다."));
             return;
         }
         var Shift=this.VertexBuffer.Count-Part.FirstVertex;

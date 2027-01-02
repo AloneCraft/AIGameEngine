@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Text.Json;
 using System.Text.Json.Nodes;
+using static AIGameEngine.Contracts.UiText;
 namespace AIGameEngine.UnrealImport.Particles;
 /// <summary>計算の文を持たない放出元（UE の Stateless Emitter）を、軽い放出元 の初期化の文にする。</summary>
 internal sealed class LightEmitter(JsonNode Item,ICollection<string> Missing){
@@ -32,7 +33,7 @@ internal sealed class LightEmitter(JsonNode Item,ICollection<string> Missing){
             if(Flag(State,Name)){Made+=$",{Word_}:true";}
         }
         foreach(var Name in (string[])["bEnableDistanceCulling","bEnableVisibilityCulling"]){
-            if(Flag(State,Name)){Missing.Add($"軽い放出元「{Word(Item["name"])}」の {Name}");}
+            if(Flag(State,Name)){Missing.Add(T($"軽い放出元「{Word(Item["name"])}」の {Name}",$"Lightweight emitter \"{Word(Item["name"])}\": {Name}",$"Emisor ligero «{Word(Item["name"])}»: {Name}",$"轻量发射器“{Word(Item["name"])}”的 {Name}",$"경량 이미터 '{Word(Item["name"])}'의 {Name}"));}
         }
         return Made+")";
     }
@@ -90,18 +91,18 @@ internal sealed class LightEmitter(JsonNode Item,ICollection<string> Missing){
             case "MeshRotationRate":return $"new 軽い形の回り({Of("rotationRateDistribution",3)},{Maybe(Flag(Values,"bUseRateScale"),"rateScaleDistribution",3)})";
             case "DynamicMaterialParameters":
                 foreach(var Name in (string[])["bParameter1Enabled","bParameter2Enabled","bParameter3Enabled"]){
-                    if(Flag(Values,Name)){Missing.Add($"軽い放出元「{Word(Item["name"])}」の材質の値 {Name}");}
+                    if(Flag(Values,Name)){Missing.Add(T($"軽い放出元「{Word(Item["name"])}」の材質の値 {Name}",$"Lightweight emitter \"{Word(Item["name"])}\": material parameter {Name}",$"Emisor ligero «{Word(Item["name"])}»: parámetro de material {Name}",$"轻量发射器“{Word(Item["name"])}”的材质参数 {Name}",$"경량 이미터 '{Word(Item["name"])}'의 머티리얼 값 {Name}"));}
                 }
                 if(!Flag(Values,"bParameter0Enabled")){return "";}
                 var Set=Values["parameter0"]!;
                 return $"new 軽い材質の値([{string.Join(',',"XYZW".Select(Letter=>Flag(Set,$"b{Letter}ChannelEnabled")?Value(Set[$"{char.ToLowerInvariant(Letter)}ChannelDistribution"],Constant(1f),1):"null"))}])";
         }
-        Missing.Add($"軽い放出元「{Word(Item["name"])}」の部品 {Kind(One)}");
+        Missing.Add(T($"軽い放出元「{Word(Item["name"])}」の部品 {Kind(One)}",$"Lightweight emitter \"{Word(Item["name"])}\": module {Kind(One)}",$"Emisor ligero «{Word(Item["name"])}»: módulo {Kind(One)}",$"轻量发射器“{Word(Item["name"])}”的模块 {Kind(One)}",$"경량 이미터 '{Word(Item["name"])}'의 모듈 {Kind(One)}"));
         return "";
     }
     // 粒はいつも持ち主から見た座標で動く。世界の向きで決める指定だけが、別の扱いになる。
     private void Space(JsonNode Values){
-        if(Word(Values["coordinateSpace"])=="World"){Missing.Add($"軽い放出元「{Word(Item["name"])}」の世界の向きの指定");}
+        if(Word(Values["coordinateSpace"])=="World"){Missing.Add(T($"軽い放出元「{Word(Item["name"])}」の世界の向きの指定",$"Lightweight emitter \"{Word(Item["name"])}\": world-space orientation setting",$"Emisor ligero «{Word(Item["name"])}»: orientación en espacio de mundo",$"轻量发射器“{Word(Item["name"])}”的世界空间朝向设置",$"경량 이미터 '{Word(Item["name"])}'의 월드 방향 지정"));}
     }
     private static float Side(JsonNode? Item,float Inner,float Middle,float Outer)=>Word(Item) switch{"Inner"=>Inner,"Outside"=>Outer,_=>Middle};
     private static float First(JsonNode? Item){

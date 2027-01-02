@@ -132,7 +132,7 @@ public sealed partial class StudioPage{
         if(this.ViewportEdit.Mode==DccViewportEditMode.BoneRig){
             var Pose=DccAssetBridge.SavePoseAsset(this.CurrentGameDirectory(),this.ViewportEdit.ToPose(Name));
             this.RefreshFilesIfOpen();
-            this.RecordDccHistory("ViewportEdit","姿勢の保存: "+Name,"Author",new Dictionary<string,string>{["LastAsset"]=Pose.RelativePath});
+            this.RecordDccHistory("ViewportEdit",T("姿勢の保存: ","Save pose: ","Guardar pose: ","保存姿势：","자세 저장: ")+Name,"Author",new Dictionary<string,string>{["LastAsset"]=Pose.RelativePath});
             this.Status.Text=T($"姿勢を保存しました · {Pose.RelativePath}。続きから直せますが、ゲームの動きとしてはまだ使えません",$"Pose saved · {Pose.RelativePath}. You can keep editing it, but it can't be used as game motion yet",$"Pose guardada · {Pose.RelativePath}. Puedes seguir editándola, pero aún no sirve como animación del juego",$"姿势已保存 · {Pose.RelativePath}。可继续修改，但尚不能用作游戏动作",$"자세를 저장했습니다 · {Pose.RelativePath}. 이어서 고칠 수 있지만 아직 게임 동작으로는 쓸 수 없습니다");
             return;
         }

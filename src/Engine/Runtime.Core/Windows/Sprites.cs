@@ -8,10 +8,13 @@ namespace AIGameEngine.Runtime.Windows;
 /// <summary><see cref="Sprite"/> の向き。</summary>
 public enum SpriteFacing:byte{
     /// <summary>Entity の向きのまま（表は -F）。</summary>
+    /// <name ja="固定" en="Fixed" es="Fija" zh="固定" ko="고정"/>
     Fixed,
     /// <summary>立ったまま、カメラの方を向く。</summary>
+    /// <name ja="直立でカメラ向き" en="Upright" es="Vertical" zh="直立朝向摄像机" ko="직립 카메라 향"/>
     Upright,
     /// <summary>カメラの方を、まっすぐ向く。</summary>
+    /// <name ja="カメラ正対" en="Face camera" es="Mirar a la cámara" zh="正对摄像机" ko="카메라 정면"/>
     Camera,
 }
 /// <summary>

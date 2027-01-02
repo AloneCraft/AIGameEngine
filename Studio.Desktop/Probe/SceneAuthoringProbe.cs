@@ -25,6 +25,8 @@ internal sealed class SceneAuthoringProbe(WorkspaceOptions Options,string Output
         return Folder;
     }
 
+    private static object Choice(ListView List,string Type)=>List.Items.Single(Item=>Item is ComponentChoice Found&&Found.Type==Type);
+
     /// <summary>手本のゲームから、部品の一覧だけを写した空のゲームを用意する。</summary>
     internal static void Prepare(GameWorkspace Workspace,string Example){
         var Source=GameRoot(Example);
@@ -170,7 +172,7 @@ internal sealed class SceneAuthoringProbe(WorkspaceOptions Options,string Output
                     await Wait();
                     InPopup<TextBox>("部品を検索").Text=Type;
                     await Wait();
-                    InPopup<ListView>("部品の一覧").SelectedItem=Type;
+                    InPopup<ListView>("部品の一覧").SelectedItem=Choice(InPopup<ListView>("部品の一覧"),Type);
                     await Task.Delay(250);
                 }
                 IEnumerable<(string Path,JsonNode? Value)> Leaves(string Path,JsonNode? Value){
@@ -247,7 +249,7 @@ internal sealed class SceneAuthoringProbe(WorkspaceOptions Options,string Output
                         await Select(Id);
                         Invoke(Tool("部品を外す"));
                         await Wait();
-                        InPopup<ListView>("部品の一覧").SelectedItem=TransformType;
+                        InPopup<ListView>("部品の一覧").SelectedItem=Choice(InPopup<ListView>("部品の一覧"),TransformType);
                         await Task.Delay(250);
                     }
                     foreach(var Child in (Node["children"] as JsonArray??[]).OfType<JsonObject>()){

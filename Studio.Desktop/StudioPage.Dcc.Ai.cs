@@ -32,7 +32,7 @@ public sealed partial class StudioPage{
                     case DccAiCommandKind.InspirationStyle:{
                         var Result=this.ExtractStyleByAi(GameName,Request);
                         this.RefreshFilesIfOpen();
-                        this.RecordDccHistory("AI",$"AI: 世界観の取り出し ({Result.SourceImage})","AI",
+                        this.RecordDccHistory("AI",T($"AI: 世界観の取り出し ({Result.SourceImage})",$"AI: extracted the world style ({Result.SourceImage})",$"IA: estilo del mundo extraído ({Result.SourceImage})",$"AI: 提取世界观 ({Result.SourceImage})",$"AI: 세계관 추출 ({Result.SourceImage})"),"AI",
                             new Dictionary<string,string>{["Kind"]="InspirationStyle",["AssetName"]=Result.AssetName,["LastAsset"]=Result.StyleRelativePath,["Prompt"]=Request},
                             AiPromptId:PromptId);
                         Replies.Add(Result.Summary);
@@ -41,7 +41,7 @@ public sealed partial class StudioPage{
                     case DccAiCommandKind.ReleasePackage:{
                         var Result=this.AuditReleaseByAi(GameName,Request);
                         this.RefreshFilesIfOpen();
-                        this.RecordDccHistory("AI","AI: 公開の前の検査","AI",
+                        this.RecordDccHistory("AI",T("AI: 公開の前の検査","AI: pre-release check","IA: revisión previa al lanzamiento","AI: 发布前检查","AI: 공개 전 검사"),"AI",
                             new Dictionary<string,string>{["Kind"]="ReleasePackage",["LastAsset"]=Result.AuditReportPath,["Prompt"]=Request},AiPromptId:PromptId);
                         Replies.Add(Result.Summary);
                         break;
@@ -53,7 +53,7 @@ public sealed partial class StudioPage{
                     case DccAiCommandKind.GameBalance:{
                         var Result=this.SimulateBalanceByAi(GameName,Request,Parsed.Variant);
                         this.RefreshFilesIfOpen();
-                        this.RecordDccHistory("AI",$"AI: バランスの計算 ({Result.AssetName})","AI",
+                        this.RecordDccHistory("AI",T($"AI: バランスの計算 ({Result.AssetName})",$"AI: balance calculation ({Result.AssetName})",$"IA: cálculo de equilibrio ({Result.AssetName})",$"AI: 平衡计算 ({Result.AssetName})",$"AI: 밸런스 계산 ({Result.AssetName})"),"AI",
                             new Dictionary<string,string>{["Kind"]="GameBalance",["LastAsset"]=Result.RelativePath,["Prompt"]=Request},AiPromptId:PromptId);
                         Replies.Add(Result.Summary);
                         break;
@@ -102,7 +102,7 @@ public sealed partial class StudioPage{
                         var Result=this.OptimizeModelByAi(GameName,Request);
                         if(Result.ModelPath.Length>0){
                             this.RefreshFilesIfOpen();
-                            this.RecordDccHistory("AI",$"AI: モデルを軽くした ({Result.SourcePath})","AI",
+                            this.RecordDccHistory("AI",T($"AI: モデルを軽くした ({Result.SourcePath})",$"AI: made the model lighter ({Result.SourcePath})",$"IA: modelo aligerado ({Result.SourcePath})",$"AI: 模型减面 ({Result.SourcePath})",$"AI: 모델 경량화 ({Result.SourcePath})"),"AI",
                                 new Dictionary<string,string>{["Kind"]="OptimizeReport",["LastAsset"]=Result.ModelPath,["Prompt"]=Request},AiPromptId:PromptId);
                         }
                         Replies.Add(Result.Summary);

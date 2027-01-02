@@ -43,17 +43,17 @@ public sealed class DccDialogueScript{
         "boss_confront"=>new DccDialogueScript{
             Title="BossConfrontation",
             Lines=[
-                new DccDialogueLine{Speaker="魔王",TextJa="ここまで辿り着くとは見事だ。",TextEn="Impressive that you made it this far.",Emotion=DccDialogueEmotion.Anger,DurationSeconds=1.8f,VoicePitchHz=145f},
-                new DccDialogueLine{Speaker="勇者",TextJa="ここで終わらせる！全員、構えろ！",TextEn="It ends here! Everyone, ready!",Emotion=DccDialogueEmotion.Surprise,DurationSeconds=1.6f,VoicePitchHz=255f},
-                new DccDialogueLine{Speaker="魔王",TextJa="ならばその覚悟、試してくれよう。",TextEn="Then let me test your resolve.",Emotion=DccDialogueEmotion.Neutral,DurationSeconds=1.7f,VoicePitchHz=150f}
+                new DccDialogueLine{Speaker=T("魔王","Demon King","Rey Demonio","魔王","마왕"),TextJa="ここまで辿り着くとは見事だ。",TextEn="Impressive that you made it this far.",Emotion=DccDialogueEmotion.Anger,DurationSeconds=1.8f,VoicePitchHz=145f},
+                new DccDialogueLine{Speaker=T("勇者","Hero","Héroe","勇者","용사"),TextJa="ここで終わらせる！全員、構えろ！",TextEn="It ends here! Everyone, ready!",Emotion=DccDialogueEmotion.Surprise,DurationSeconds=1.6f,VoicePitchHz=255f},
+                new DccDialogueLine{Speaker=T("魔王","Demon King","Rey Demonio","魔王","마왕"),TextJa="ならばその覚悟、試してくれよう。",TextEn="Then let me test your resolve.",Emotion=DccDialogueEmotion.Neutral,DurationSeconds=1.7f,VoicePitchHz=150f}
             ]
         },
         "hero_sage"=>new DccDialogueScript{
             Title="HeroAndSage",
             Lines=[
-                new DccDialogueLine{Speaker="賢者",TextJa="古代の門が開く刻が近づいている。",TextEn="The hour of the ancient gate draws near.",Emotion=DccDialogueEmotion.Neutral,DurationSeconds=1.7f,VoicePitchHz=185f},
-                new DccDialogueLine{Speaker="勇者",TextJa="大丈夫、この剣があれば必ず守り抜くよ！",TextEn="Don't worry, with this blade I will protect everyone!",Emotion=DccDialogueEmotion.Joy,DurationSeconds=1.8f,VoicePitchHz=265f},
-                new DccDialogueLine{Speaker="賢者",TextJa="頼もしいな。では、旅立ちの準備をしよう。",TextEn="Reassuring. Then let us prepare to depart.",Emotion=DccDialogueEmotion.Joy,DurationSeconds=1.6f,VoicePitchHz=190f}
+                new DccDialogueLine{Speaker=T("賢者","Sage","Sabio","贤者","현자"),TextJa="古代の門が開く刻が近づいている。",TextEn="The hour of the ancient gate draws near.",Emotion=DccDialogueEmotion.Neutral,DurationSeconds=1.7f,VoicePitchHz=185f},
+                new DccDialogueLine{Speaker=T("勇者","Hero","Héroe","勇者","용사"),TextJa="大丈夫、この剣があれば必ず守り抜くよ！",TextEn="Don't worry, with this blade I will protect everyone!",Emotion=DccDialogueEmotion.Joy,DurationSeconds=1.8f,VoicePitchHz=265f},
+                new DccDialogueLine{Speaker=T("賢者","Sage","Sabio","贤者","현자"),TextJa="頼もしいな。では、旅立ちの準備をしよう。",TextEn="Reassuring. Then let us prepare to depart.",Emotion=DccDialogueEmotion.Joy,DurationSeconds=1.6f,VoicePitchHz=190f}
             ]
         },
         _=>throw new ArgumentException(T($"会話の見本「{Preset}」はありません。hero_sage か boss_confront を指定してください。",$"There is no conversation sample “{Preset}”. Specify hero_sage or boss_confront.",$"No existe la muestra de conversación “{Preset}”. Indica hero_sage o boss_confront.",$"没有对话示例“{Preset}”。请指定 hero_sage 或 boss_confront。",$"대화 견본 '{Preset}'은(는) 없습니다. hero_sage 또는 boss_confront를 지정하세요."),nameof(Preset))

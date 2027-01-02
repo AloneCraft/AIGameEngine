@@ -21,7 +21,8 @@ public static class DccQuestEdits{
         Recipe.Edges.RemoveAll(Edge=>Edge.FromNodeId==Id||Edge.ToNodeId==Id);
     }
 
-    public static DccQuestEdge Connect(DccQuestGraphRecipe Recipe,string From,string To,string Label="次へ"){
+    public static DccQuestEdge Connect(DccQuestGraphRecipe Recipe,string From,string To,string? Label=null){
+        Label??=T("次へ","Next","Siguiente","下一步","다음");
         ArgumentNullException.ThrowIfNull(Recipe);
         var Source=Recipe.Nodes.FirstOrDefault(Node=>Node.Id==From)??throw new InvalidOperationException(T("道の元の節がありません。","The path’s source node does not exist.","No existe el nodo de origen del camino.","路线的起点节点不存在。","길의 출발 노드가 없습니다."));
         var Goal=Recipe.Nodes.FirstOrDefault(Node=>Node.Id==To)??throw new InvalidOperationException(T("道の先の節がありません。","The path’s destination node does not exist.","No existe el nodo de destino del camino.","路线的终点节点不存在。","길의 도착 노드가 없습니다."));
@@ -51,12 +52,12 @@ public static class DccQuestEdits{
     }
 
     public static string NameOf(DccQuestNodeKind Kind)=>Kind switch{
-        DccQuestNodeKind.Start=>"始まり",
-        DccQuestNodeKind.Dialogue=>"会話",
-        DccQuestNodeKind.Choice=>"選ぶ",
-        DccQuestNodeKind.Condition=>"条件で分かれる",
-        DccQuestNodeKind.QuestReward=>"報酬",
-        _=>"終わり"
+        DccQuestNodeKind.Start=>T("始まり","Start","Inicio","开始","시작"),
+        DccQuestNodeKind.Dialogue=>T("会話","Dialogue","Diálogo","对话","대화"),
+        DccQuestNodeKind.Choice=>T("選ぶ","Choice","Elección","选择","선택"),
+        DccQuestNodeKind.Condition=>T("条件で分かれる","Condition branch","Bifurcación por condición","条件分支","조건 분기"),
+        DccQuestNodeKind.QuestReward=>T("報酬","Reward","Recompensa","奖励","보상"),
+        _=>T("終わり","End","Final","结束","끝")
     };
 
     private static int IndexOf(DccQuestGraphRecipe Recipe,DccQuestEdge Edge){

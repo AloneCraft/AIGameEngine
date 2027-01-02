@@ -32,7 +32,7 @@ public sealed partial class StudioPage{
     /// <summary>空の演出を保存し、シーンに置いて開く。</summary>
     private void CreateSequence(){
         this.RequireOpenScene();
-        var Name=DccAiCommandService.FreeTimelineName(this.CurrentGameDirectory(),"演出",DccTimelineDocument.Suffix);
+        var Name=DccAiCommandService.FreeTimelineName(this.CurrentGameDirectory(),T("演出","Sequence","Secuencia","演出","연출"),DccTimelineDocument.Suffix);
         this.ReplaceTimeline(new(){Sequence=new(){SequenceId=Name,LengthTicks=180}});
         this.Dcc.TimelineBar!.StartAs(Name);
         if(!this.SaveTimeline()){return;}

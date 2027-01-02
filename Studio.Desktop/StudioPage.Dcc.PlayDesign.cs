@@ -12,7 +12,7 @@ public sealed partial class StudioPage{
         var Saved=DccAssetBridge.SaveQuestGraphAsset(this.CurrentGameDirectory(),Recipe);
         var Note="";
         var Text=this.PlaceSaved(Recipe.Name,Saved,Place,Scene=>DccQuestScene.Place(Scene,Recipe,this.CurrentGameDirectory(),out Note,this.Workspace.EngineRoot))+DccAssetBridge.NoteText(Note);
-        this.RecordDccHistory("Quest","クエストの保存: "+Recipe.Name,"Author",new Dictionary<string,string>{["LastAsset"]=Saved.RelativePath});
+        this.RecordDccHistory("Quest",T("クエストの保存: ","Save quest: ","Guardar misión: ","保存任务：","퀘스트 저장: ")+Recipe.Name,"Author",new Dictionary<string,string>{["LastAsset"]=Saved.RelativePath});
         return Text;
     }
 
@@ -20,14 +20,14 @@ public sealed partial class StudioPage{
         var Saved=DccAssetBridge.SaveBossPatternAsset(this.CurrentGameDirectory(),Recipe);
         var Note="";
         var Text=this.PlaceSaved(Recipe.Name,Saved,Place,Scene=>DccBossScene.Place(Scene,Recipe,this.CurrentGameDirectory(),out Note))+DccAssetBridge.NoteText(Note);
-        this.RecordDccHistory("BossAI","ボスの保存: "+Recipe.Name,"Author",new Dictionary<string,string>{["LastAsset"]=Saved.RelativePath});
+        this.RecordDccHistory("BossAI",T("ボスの保存: ","Save boss: ","Guardar jefe: ","保存首领：","보스 저장: ")+Recipe.Name,"Author",new Dictionary<string,string>{["LastAsset"]=Saved.RelativePath});
         return Text;
     }
 
     private string SaveLevelFlow(DccLevelFlowRecipe Recipe,DccLevelFlowReport? Report){
         var Saved=DccAssetBridge.SaveLevelFlowAsset(this.CurrentGameDirectory(),Recipe,Report);
         this.RefreshFilesIfOpen();
-        this.RecordDccHistory("NavFlow","動線の保存: "+Recipe.Name,"Author",new Dictionary<string,string>{["LastAsset"]=Saved.RelativePath});
+        this.RecordDccHistory("NavFlow",T("動線の保存: ","Save flow: ","Guardar flujo: ","保存动线：","동선 저장: ")+Recipe.Name,"Author",new Dictionary<string,string>{["LastAsset"]=Saved.RelativePath});
         if(Report==null){return T($"条件を保存しました · {Saved.RelativePath} · 今のシーンの結果がないので、結果は保存していません",$"Settings saved · {Saved.RelativePath} · no result for the current scene, so results were not saved",$"Condiciones guardadas · {Saved.RelativePath} · no hay resultado de la escena actual, así que no se guardó",$"已保存条件 · {Saved.RelativePath} · 当前场景没有结果，未保存结果",$"조건을 저장했습니다 · {Saved.RelativePath} · 현재 씬의 결과가 없어 결과는 저장하지 않았습니다");}
         return T($"条件と結果を保存しました · {Saved.RelativePath}",$"Settings and results saved · {Saved.RelativePath}",$"Condiciones y resultados guardados · {Saved.RelativePath}",$"已保存条件和结果 · {Saved.RelativePath}",$"조건과 결과를 저장했습니다 · {Saved.RelativePath}");
     }
@@ -44,7 +44,7 @@ public sealed partial class StudioPage{
         DccFoliageScatterResult? Scattered=null;
         var Text=this.PlaceSaved(Recipe.Name,Saved,Place,Scene=>DccFoliageScene.Place(Scene,Recipe,this.CurrentGameDirectory(),out Scattered));
         if(Scattered!=null){Text+=" · "+DccFoliageScene.Describe(Scattered);}
-        this.RecordDccHistory("Foliage","植物の保存: "+Recipe.Name,"Author",new Dictionary<string,string>{["LastAsset"]=Saved.SidecarRelativePaths[0]});
+        this.RecordDccHistory("Foliage",T("植物の保存: ","Save plant: ","Guardar planta: ","保存植物：","식물 저장: ")+Recipe.Name,"Author",new Dictionary<string,string>{["LastAsset"]=Saved.SidecarRelativePaths[0]});
         return Text;
     }
 

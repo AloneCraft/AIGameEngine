@@ -1,4 +1,5 @@
 using System.Globalization;
+using static AIGameEngine.Contracts.UiText;
 namespace AIGameEngine.UnrealImport.Code;
 /// <summary>手足を伸ばす骨組み（IKRigDefinition）の、目標と解き方の並び。</summary>
 internal sealed class Rigs(Action<string> Miss){
@@ -12,7 +13,7 @@ internal sealed class Rigs(Action<string> Miss){
     /// <summary>解き方の並び。</summary>
     internal string Solvers(string Package){
         if(!this.All.TryGetValue(Package,out var Rig)){
-            Miss("手足を伸ばす骨組みが無い："+Package);
+            Miss(T("手足を伸ばす骨組みが無い：","No skeleton for limb IK: ","Falta el esqueleto para la IK de las extremidades: ","缺少用于肢体 IK 的骨架：","팔다리 IK에 쓸 뼈대가 없음: ")+Package);
             return "[]";
         }
         var Written=new List<string>();
@@ -25,7 +26,7 @@ internal sealed class Rigs(Action<string> Miss){
             switch(Kind){
                 case "IKRigBodyMoverSolver":Written.Add(Mover(Values));break;
                 case "IKRigFullBodyIKSolver":Written.Add(Body(Values));break;
-                default:Miss("手足を伸ばす解き方："+Kind);break;
+                default:Miss(T("手足を伸ばす解き方：","Limb IK solver: ","Solucionador de IK de extremidades: ","肢体 IK 解算器：","팔다리 IK 솔버: ")+Kind);break;
             }
         }
         return "["+string.Join(",",Written)+"]";

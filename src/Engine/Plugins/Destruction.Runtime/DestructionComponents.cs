@@ -6,8 +6,10 @@ namespace AIGameEngine.Destruction;
 /// <summary>破壊時にも位置を保つ <see cref="Destructible"/> の破片（UE のアンカーフィールド）。</summary>
 public enum DestructibleAnchor:byte{
     /// <summary>None：オブジェクトが壊れると、すべての破片が落下する。</summary>
+    /// <name ja="なし" en="None" es="Ninguno" zh="无" ko="없음"/>
     None,
     /// <summary>オブジェクトの最下部の面（1 cm 以内）にある破片。壁や柱の足元を保持する。<c>RigidBody</c> のないオブジェクトに限る。</summary>
+    /// <name ja="下面" en="Bottom" es="Base" zh="底部" ko="바닥"/>
     Bottom,
 }
 /// <summary>
@@ -207,10 +209,13 @@ public struct DestructibleState:IRuntimeComponent<Destructible>{
 }
 public enum DestructionReplayMode{
     /// <summary>記録も再生もしない。記録は残る。</summary>
+    /// <name ja="オフ" en="Off" es="Desactivado" zh="关闭" ko="끔"/>
     Off,
     /// <summary>破片の動きを記録し続ける。<see cref="DestructionReplay.Seconds"/> より古い分は捨てる。</summary>
+    /// <name ja="記録" en="Record" es="Grabar" zh="录制" ko="녹화"/>
     Record,
     /// <summary>記録を再生する。物理はそのまま進み、破片の見た目だけが記録に従う。</summary>
+    /// <name ja="再生" en="Play" es="Reproducir" zh="播放" ko="재생"/>
     Play,
 }
 /// <summary>

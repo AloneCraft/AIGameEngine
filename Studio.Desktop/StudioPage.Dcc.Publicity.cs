@@ -19,7 +19,7 @@ public sealed partial class StudioPage{
 
     private void KeepReleaseAudit(DccReleaseAuditReport Report,string Saved){
         this.RefreshFilesIfOpen();
-        this.RecordDccHistory("Release","公開の前の検査を保存: "+Saved,"Author",new Dictionary<string,string>{["OutputDir"]=Path.GetDirectoryName(Saved)!,["Passed"]=Report.Count(DccAuditState.Passed).ToString()});
+        this.RecordDccHistory("Release",T("公開の前の検査を保存: ","Save pre-release check: ","Guardar revisión previa al lanzamiento: ","保存发布前检查：","공개 전 검사 저장: ")+Saved,"Author",new Dictionary<string,string>{["OutputDir"]=Path.GetDirectoryName(Saved)!,["Passed"]=Report.Count(DccAuditState.Passed).ToString()});
     }
 
     private (Vector3 Position,Quaternion Rotation,float FovDegrees) PublicityView(string Camera,string Scene){
@@ -78,7 +78,7 @@ public sealed partial class StudioPage{
             var Notes=new List<string>(Made.Notes??[]);
             if(Made.Mp4Path==null){Notes.Insert(0,T("MP4 は作れませんでした。","The MP4 could not be made. ","No se pudo crear el MP4. ","未能生成 MP4。","MP4를 만들지 못했습니다. ")+Made.Mp4Problem+T("PNG の連番と音は残っています。","The PNG sequence and audio remain.","Quedan la secuencia PNG y el audio.","PNG 序列和声音仍保留。","PNG 연속 이미지와 소리는 남아 있습니다."));}
             this.RefreshFilesIfOpen();
-            this.RecordDccHistory("Release","広報素材を書き出し: "+Recipe.Title,"Author",new Dictionary<string,string>{["OutputDir"]=Folder});
+            this.RecordDccHistory("Release",T("広報素材を書き出し: ","Export promotional material: ","Exportar material promocional: ","导出宣传素材：","홍보 소재 내보내기: ")+Recipe.Title,"Author",new Dictionary<string,string>{["OutputDir"]=Folder});
             return new(Folder,Folder+"/"+LargeCover,Folder+"/"+SmallCover,Made.FramePngPaths.Count,Made.Mp4Path!=null,Notes);
         }catch{
             // 今回作ったフォルダーだけを片付け、書きかけを完成品と間違えないようにする

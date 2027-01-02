@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Text;
 using System.Text.Json.Nodes;
+using static AIGameEngine.Contracts.UiText;
 namespace AIGameEngine.UnrealImport.Code;
 /// <summary>大勢を動かす仕組み（MassEntity）の、車線・体・出し方を、C# の表に直す。</summary>
 internal sealed class Crowds(Names Names,Action<string> Miss){
@@ -26,7 +27,7 @@ internal sealed class Crowds(Names Names,Action<string> Miss){
                 .Append(",[").Append(string.Join(",",Points[Range])).Append("],[").Append(string.Join(",",Tangents[Range])).Append("],[").Append(string.Join(",",Lengths[Range]))
                 .Append("],[").Append(string.Join(",",Links[Between(Values,"Links")])).Append("]),\n");
         }
-        if(this.Lanes.ContainsKey(Package)){Miss("大勢の車線：1 つのマップに 2 つ以上");}
+        if(this.Lanes.ContainsKey(Package)){Miss(T("大勢の車線：1 つのマップに 2 つ以上","Crowd lanes: two or more in one map","Carriles de multitud: dos o más en un mismo mapa","人群车道：一个地图中有两个以上","군중 차선: 한 맵에 2개 이상"));}
         this.Lanes[Package]=Text.Append("        ]").ToString();
     }
     /// <summary>大勢を出す物（MassSpawner）に付ける値。</summary>
@@ -36,7 +37,7 @@ internal sealed class Crowds(Names Names,Action<string> Miss){
             var Values=UnrealText.Struct(Row);
             var Agent=Source.Package(UnrealText.Reference(Values.GetValueOrDefault("EntityConfig"))??"");
             if(!this.Agents.ContainsKey(Agent)){
-                Miss("大勢の体："+Agent);
+                Miss(T("大勢の体：","Crowd body: ","Cuerpo de la multitud: ","人群角色：","군중의 몸: ")+Agent);
                 continue;
             }
             Agents_.Add("("+Names.Quote(Agent)+","+Names.Number(UnrealText.Number(Values.GetValueOrDefault("Proportion"),1))+")");
@@ -44,13 +45,13 @@ internal sealed class Crowds(Names Names,Action<string> Miss){
         var Text=new StringBuilder("new(").Append(Names.Quote(Package)).Append(',').Append(((int)UnrealText.Number(Item.Get("Count"),0)).ToString(CultureInfo.InvariantCulture)).Append(',')
             .Append(Flag(UnrealText.Bool(Item.Get("bAutoSpawnOnBeginPlay"),true))).Append(",[").Append(string.Join(",",Agents_)).Append("]){ ");
         var Ways=Item.Rows("SpawnDataGenerators").Select(static Row=>UnrealText.Struct(Row.Text).GetValueOrDefault("GeneratorInstance")).ToArray();
-        if(Ways.Length>1){Miss("大勢を出す場所の決め方：2 つ以上");}
+        if(Ways.Length>1){Miss(T("大勢を出す場所の決め方：2 つ以上","Crowd spawn location method: two or more","Método de ubicación de aparición de la multitud: dos o más","人群生成位置的决定方式：两个以上","군중 생성 위치 결정 방식: 2개 이상"));}
         if(Ways.Length>0&&Ways[0] is {} Way&&Item.Children.LastOrDefault(Child=>Child.Name==UnrealText.Reference(Way)) is {} Found){
             if(Way.Contains("MassEntityZoneGraphSpawnPointsGenerator",StringComparison.Ordinal)){
                 Text.Append("沿って=new(").Append(Filter(Found.Get("TagFilter"))).Append(',').Append(Names.Number(UnrealText.Number(Found.Get("MinGap"),100))).Append(',').Append(Names.Number(UnrealText.Number(Found.Get("MaxGap"),300))).Append("),");
             }else if(UnrealText.Struct(Found.Get("EQSRequest")).GetValueOrDefault("QueryTemplate") is {} Query){
                 Text.Append("問い=").Append(Names.Quote(Source.Package(UnrealText.Reference(Query)??""))).Append(',');
-            }else{Miss("大勢を出す場所の決め方："+Way);}
+            }else{Miss(T("大勢を出す場所の決め方：","Crowd spawn location method: ","Método de ubicación de aparición de la multitud: ","人群生成位置的决定方式：","군중 생성 위치 결정 방식: ")+Way);}
         }
         this.Spawners[Package+":"+Name]=Text.Append('}').ToString();
         return new(){["鍵"]=Package+":"+Name};
@@ -141,7 +142,7 @@ internal sealed class Crowds(Names Names,Action<string> Miss){
             Near++;
         }
         if(Near>0&&Trait.Get("HighResTemplateActor") is {} Body){
-            if(Trait.Get("LowResTemplateActor") is {} Low&&Low!=Body){Miss("大勢の体：近くと遠くで違うクラス");}
+            if(Trait.Get("LowResTemplateActor") is {} Low&&Low!=Body){Miss(T("大勢の体：近くと遠くで違うクラス","Crowd body: different classes near and far","Cuerpo de la multitud: clases distintas de cerca y de lejos","人群角色：近处和远处使用不同的类","군중의 몸: 가까이와 멀리에서 클래스가 다름"));}
             Member("人",Names.Quote(UnrealText.Reference(Body)??""));
             Member("人の遠さ",Names.Number(Start(Near)));
             Member("人の数",((int)Sum).ToString(CultureInfo.InvariantCulture));

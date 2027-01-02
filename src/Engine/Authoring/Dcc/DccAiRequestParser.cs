@@ -30,9 +30,12 @@ internal static partial class DccAiRequestParser{
     private static DccAiCommandKind? HistoryKind(string Text){
         var Bare=Politeness().Replace(Spaces().Replace(Text.Normalize(NormalizationForm.FormKC).ToLowerInvariant(),""),"");
         return Bare switch{
-            "元に戻して" or "元に戻す" or "元にもどして" or "ひとつ戻して" or "一つ戻して" or "1つ戻して" or "アンドゥ" or "アンドゥして" or "直前を取り消して" or "undo" or "undolast"=>DccAiCommandKind.Undo,
-            "やり直して" or "やり直す" or "やりなおして" or "リドゥ" or "リドゥして" or "redo" or "redolast"=>DccAiCommandKind.Redo,
-            "ai案を取り消して" or "ai案を取り消す" or "ai案を取消" or "aiの変更を戻して" or "aiの変更を元に戻して" or "aiの変更を取り消して" or "undoai" or "undo-ai"=>DccAiCommandKind.UndoAi,
+            "元に戻して" or "元に戻す" or "元にもどして" or "ひとつ戻して" or "一つ戻して" or "1つ戻して" or "アンドゥ" or "アンドゥして" or "直前を取り消して" or "undo" or "undolast"
+                or "deshacer" or "deshaz" or "deshazlo" or "撤销" or "撤消" or "请撤销" or "撤销上一步" or "실행취소" or "실행취소해" or "되돌려" or "되돌리기"=>DccAiCommandKind.Undo,
+            "やり直して" or "やり直す" or "やりなおして" or "リドゥ" or "リドゥして" or "redo" or "redolast"
+                or "rehacer" or "rehaz" or "rehazlo" or "重做" or "请重做" or "다시실행" or "다시실행해"=>DccAiCommandKind.Redo,
+            "ai案を取り消して" or "ai案を取り消す" or "ai案を取消" or "aiの変更を戻して" or "aiの変更を元に戻して" or "aiの変更を取り消して" or "undoai" or "undo-ai"
+                or "deshaceloscambiosdelaia" or "deshazloscambiosdelaia" or "撤销ai的修改" or "撤销ai修改" or "撤销ai方案" or "ai변경취소" or "ai변경을되돌려" or "ai의변경을취소해" or "ai안을취소해"=>DccAiCommandKind.UndoAi,
             _=>null
         };
     }
@@ -42,7 +45,7 @@ internal static partial class DccAiRequestParser{
     /// <summary><c>/dcc 機能 名前 種類 指定=値</c>。分からない所は、理由を付けて返す。</summary>
     private static DccAiParsedCommand ParseSlash(string Text){
         var Parts=SlashPart().Matches(Text).Select(static Match=>Match.Value).ToArray();
-        if(Parts.Length==0||Parts[0].ToLowerInvariant() is "help" or "?" or "一覧"){return new(DccAiCommandKind.Help,"","");}
+        if(Parts.Length==0||Parts[0].ToLowerInvariant() is "help" or "?" or "一覧" or "lista" or "列表" or "목록"){return new(DccAiCommandKind.Help,"","");}
         switch(Parts[0].ToLowerInvariant()){
             case "undo":return new(DccAiCommandKind.Undo,"history","");
             case "redo":return new(DccAiCommandKind.Redo,"history","");
@@ -106,7 +109,7 @@ internal static partial class DccAiRequestParser{
     [GeneratedRegex(@"\G(\d{1,4})\s*bpm",RegexOptions.IgnoreCase)]
     private static partial Regex Bpm();
 
-    [GeneratedRegex(@"(?:ください|下さい|くれますか|くれる|お願いします|お願い|ね|よ)*[。.!?]*$")]
+    [GeneratedRegex(@"(?:ください|下さい|くれますか|くれる|お願いします|お願い|ね|よ|porfavor|please|吧|주세요|줘)*[。.!?]*$")]
     private static partial Regex Politeness();
 
     [GeneratedRegex(@"\s+")]

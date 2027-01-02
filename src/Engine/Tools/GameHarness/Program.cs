@@ -2,6 +2,7 @@ using System.Text;
 using System.Text.Encodings.Web;
 using System.Text.Json;
 using AIGameEngine.Authoring;
+using static AIGameEngine.Contracts.UiText;
 
 namespace AIGameEngine.GameHarness;
 
@@ -29,7 +30,7 @@ internal static class Program{
             for(int I=0;I<Options.Length;I+=2){
                 if(Options[I] is not ("--engine" or "--games" or "--assets")||!Seen.Add(Options[I])
                     ||I+1==Options.Length||string.IsNullOrWhiteSpace(Options[I+1])||Options[I+1].StartsWith("--",StringComparison.Ordinal)){
-                    throw new ArgumentException("末尾に --engine PATH、--games PATH、--assets PATH を各一度だけ指定できます。");
+                    throw new ArgumentException(T("末尾に --engine PATH、--games PATH、--assets PATH を各一度だけ指定できます。","You can specify --engine PATH, --games PATH and --assets PATH at the end, each only once.","Puede indicar al final --engine PATH, --games PATH y --assets PATH, cada uno una sola vez.","可在末尾各指定一次 --engine PATH、--games PATH、--assets PATH。","끝에 --engine PATH, --games PATH, --assets PATH를 각각 한 번만 지정할 수 있습니다."));
                 }
             }
             var Words=Args[..Start];
@@ -91,7 +92,7 @@ internal static class Program{
                     var Request=JsonElement.Parse(Rest is [var RequestPath]?File.ReadAllText(RequestPath):"{}");
                     return 出力(Command,ProfileText.Digest(await Profiling.Run(Workspace,Game,Request,Token)));
                 default:
-                    throw new ArgumentException("コマンドと引数は help で確認できます。");
+                    throw new ArgumentException(T("コマンドと引数は help で確認できます。","Check the commands and arguments with help.","Consulte los comandos y argumentos con help.","请用 help 查看命令和参数。","명령과 인수는 help로 확인할 수 있습니다."));
             }
         }catch(global::System.Exception Error)when(!global::AIGameEngine.Contracts.ExceptionGuard.IsFatal(Error)){
             var Code=Error is OperationCanceledException?130:2;

@@ -45,16 +45,18 @@ internal static partial class TileMapStarter{
         var Directory_=System.IO.Path.Combine(GameRoot,Folder);
         Directory.CreateDirectory(Directory_);
         // 利用者が置いた絵を上書きしない。
-        var Stem="地形タイル";
-        for(var Number=2;File.Exists(System.IO.Path.Combine(Directory_,Stem+".png"));Number++){Stem="地形タイル"+Number;}
+        var Base=T("地形タイル","TerrainTiles","BaldosasTerreno","地形图块","지형타일");
+        var Stem=Base;
+        for(var Number=2;File.Exists(System.IO.Path.Combine(Directory_,Stem+".png"));Number++){Stem=Base+Number;}
         var Set=new TileSetDocument{Image=$"{Folder}/{Stem}.png",TilePixels=TilePixels,Columns=Columns};
-        for(var Index=0;Index<Starters.Length;Index++){
-            var (Symbol,Name,Blocked,_)=Starters[Index];
+        var Sample=Starters;
+        for(var Index=0;Index<Sample.Length;Index++){
+            var (Symbol,Name,Blocked,_)=Sample[Index];
             Set.Tiles.Add(new(Symbol,Name,Index,Blocked));
         }
         var (Width,Height,Rgba)=DrawSheet();
         DccVideoFileWriter.WritePngRgba8(System.IO.Path.Combine(GameRoot,Set.Image),Width,Height,Rgba);
-        var Relative=$"{Folder}/地形{TileSetDocument.Extension}";
+        var Relative=$"{Folder}/{T("地形","Terrain","Terreno","地形","지형")}{TileSetDocument.Extension}";
         File.WriteAllBytes(System.IO.Path.Combine(GameRoot,Relative),Set.ToBytes());
         return Relative;
     }

@@ -6,7 +6,16 @@ using AIGameEngine.Numerics;
 using AIGameEngine.Rendering;
 namespace AIGameEngine.Runtime.Windows;
 /// <summary><see cref="Scatter"/> が並べる形。</summary>
-public enum ScatterKind:byte{Grass,Bush,Tree,Rock}
+public enum ScatterKind:byte{
+    /// <name ja="草" en="Grass" es="Hierba" zh="草" ko="풀"/>
+    Grass,
+    /// <name ja="茂み" en="Bush" es="Arbusto" zh="灌木" ko="덤불"/>
+    Bush,
+    /// <name ja="木" en="Tree" es="Árbol" zh="树" ko="나무"/>
+    Tree,
+    /// <name ja="岩" en="Rock" es="Roca" zh="岩石" ko="바위"/>
+    Rock,
+}
 /// <summary>
 /// 決めた規則で、草木や石を範囲いっぱいに置く。Entity の場所が範囲の中心で、範囲は Entity から見た R と F の四角。
 /// 同じ値からは、いつも同じ並びになる。<see cref="ScatterBlocker"/> と <see cref="ScatterPath"/> の近くは空ける。数万本でも、まとめて 1 度に描く。

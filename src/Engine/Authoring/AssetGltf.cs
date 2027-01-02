@@ -10,6 +10,21 @@ internal sealed class AssetGltf(JsonObject Model,byte[] Binary){
     private const int MaxSize=256*1024*1024;
     private static JsonArray ArrayOf(JsonObject Document,string Name)=>Document[Name] as JsonArray??[];
 
+    /// <summary>素材の種類の表示名。<see cref="ImportedAsset.Kind"/> は比較にも使うので日本語のまま持つ。</summary>
+    internal static string KindLabel(string Kind)=>Kind switch{
+        "メッシュ"=>T("メッシュ","Mesh","Malla","网格","메시"),
+        "スキン"=>T("スキン","Skin","Skin","蒙皮","스킨"),
+        "アニメーション"=>T("アニメーション","Animation","Animación","动画","애니메이션"),
+        "マテリアル"=>T("マテリアル","Material","Material","材质","머티리얼"),
+        "テクスチャ"=>T("テクスチャ","Texture","Textura","纹理","텍스처"),
+        "画像"=>T("画像","Image","Imagen","图像","이미지"),
+        _=>Kind
+    };
+
+    /// <summary>素材の名前の表示。名前のない物に付けた「種類 番号」の名前は参照の鍵なので、表示だけ種類を訳す。</summary>
+    internal static string NameLabel(string Kind,string Name)=>
+        Name.StartsWith(Kind+" ",StringComparison.Ordinal)&&int.TryParse(Name.AsSpan(Kind.Length+1),out var Number)?KindLabel(Kind)+" "+Number:Name;
+
     /// <summary>材質を分けて持てる部分の数。</summary>
     internal int PartCount=>ArrayOf(Model,"meshes").OfType<JsonObject>().Sum(static Mesh=>ArrayOf(Mesh,"primitives").Count);
 
@@ -125,28 +140,28 @@ internal sealed class AssetGltf(JsonObject Model,byte[] Binary){
                     var Uses=Nodes.Select((Node,NodeIndex)=>(Node,NodeIndex)).Where(Entry=>(int?)Entry.Node?["mesh"]==Index).ToArray();
                     var SkinIndices=Uses.Where(Entry=>Entry.Node!["skin"]!=null).Select(Entry=>(int)Entry.Node!["skin"]!).Distinct().ToArray();
                     if(Uses.Length==0){
-                        yield return new(Id,Kind,Name,"シーン内のノードから参照されていません。");
+                        yield return new(Id,Kind,Name,T("シーン内のノードから参照されていません。","Not referenced by any node in the scene.","Ningún nodo de la escena lo referencia.","场景中没有节点引用它。","씬의 어떤 노드도 참조하지 않습니다."));
                         continue;
                     }
                     if(SkinIndices.Length>1){
-                        yield return new(Id,Kind,Name,"同じメッシュを複数の異なるスキンで使う配置は未対応です。");
+                        yield return new(Id,Kind,Name,T("同じメッシュを複数の異なるスキンで使う配置は未対応です。","Using the same mesh with several different skins is not supported.","No se admite usar la misma malla con varios skins distintos.","不支持让同一网格使用多个不同蒙皮的摆放。","같은 메시를 서로 다른 여러 스킨으로 쓰는 배치는 지원하지 않습니다."));
                         continue;
                     }
                     var SelectedNode=IsBlenderSource?Uses[0].NodeIndex:(int?)null;
                     var SkinIndex=IsBlenderSource?(int?)Uses[0].Node!["skin"]??-1:SkinIndices.FirstOrDefault(-1);
                     var PathName=WriteVariant(Id,Index,SkinIndex,SelectedNode);
                     var Detail=((JsonArray?)Item["primitives"])?.Count??0;
-                    yield return new(Id,Kind,Name,$"{Detail} プリミティブ · {(SkinIndex>=0?"スキンあり":"静的メッシュ")}",PathName,SkinIndex>=0);
+                    yield return new(Id,Kind,Name,T($"{Detail} プリミティブ",$"{Detail} primitives",$"{Detail} primitivas",$"{Detail} 个图元",$"프리미티브 {Detail}개")+" · "+(SkinIndex>=0?T("スキンあり","Skinned","Con skin","带蒙皮","스킨 있음"):T("静的メッシュ","Static mesh","Malla estática","静态网格","스태틱 메시")),PathName,SkinIndex>=0);
                 }else{
                     var Detail=Field switch{
                         "skins"=>string.Join(", ",ArrayOf(Item,"joints").Select(Joint=>{
                             var JointIndex=(int)Joint!;
                             return (string?)Nodes[JointIndex]?["name"]??"Node "+JointIndex;
                         })),
-                        "animations"=>$"{ArrayOf(Item,"channels").Count} チャンネル",
-                        "textures"=>$"画像インデックス: {(int?)Item["source"]}",
-                        "images"=>(string?)Item["mimeType"]??"画像",
-                        _=>Item["pbrMetallicRoughness"]?.ToJsonString()??"glTF マテリアル"
+                        "animations"=>T($"{ArrayOf(Item,"channels").Count} チャンネル",$"{ArrayOf(Item,"channels").Count} channels",$"{ArrayOf(Item,"channels").Count} canales",$"{ArrayOf(Item,"channels").Count} 个通道",$"채널 {ArrayOf(Item,"channels").Count}개"),
+                        "textures"=>T($"画像インデックス: {(int?)Item["source"]}",$"Image index: {(int?)Item["source"]}",$"Índice de imagen: {(int?)Item["source"]}",$"图像索引: {(int?)Item["source"]}",$"이미지 인덱스: {(int?)Item["source"]}"),
+                        "images"=>(string?)Item["mimeType"]??T("画像","Image","Imagen","图像","이미지"),
+                        _=>Item["pbrMetallicRoughness"]?.ToJsonString()??T("glTF マテリアル","glTF material","Material glTF","glTF 材质","glTF 머티리얼")
                     };
                     var ImageIndex=Field=="images"?Index:Field=="textures"?(int?)Item["source"]??-1:-1;
                     yield return new(Id,Kind,Name,Detail,SourceIndex:Index,PreviewImage:this.WriteImage(Stage,ImageIndex));
@@ -161,7 +176,7 @@ internal sealed class AssetGltf(JsonObject Model,byte[] Binary){
             if(Item.BlenderObject==null){yield return Item;continue;}
             var Matches=ByObject[Item.Id].ToArray();
             if(Matches.Length!=1){
-                yield return Item with{Detail=Item.Detail+" · 単体表示用のメッシュなし"};
+                yield return Item with{Detail=Item.Detail+" · "+T("単体表示用のメッシュなし","No mesh to show on its own","Sin malla para mostrar por separado","没有可单独显示的网格","따로 표시할 메시 없음")};
                 continue;
             }
             var Match=Matches[0];

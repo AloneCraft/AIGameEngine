@@ -5,6 +5,7 @@ using Microsoft.AspNetCore.StaticFiles;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.FileProviders;
 using Microsoft.Extensions.Hosting;
+using static AIGameEngine.Contracts.UiText;
 
 namespace AIGameEngine.Studio;
 
@@ -15,7 +16,7 @@ internal sealed class BrowserGamePreview(WebApplication Host,string Url,Physical
 
     /// <param name="Live">編集中の版を配るなら、そのやり取り。</param>
     internal static async Task<BrowserGamePreview> Start(string Root,CancellationToken Token,bool ServeStudio=false,int Port=0,BrowserLivePages? Live=null){
-        if(!File.Exists(Path.Combine(Root,"index.html"))){throw new FileNotFoundException("発行したブラウザー版の index.html が見つかりません。",Root);}
+        if(!File.Exists(Path.Combine(Root,"index.html"))){throw new FileNotFoundException(T("発行したブラウザー版の index.html が見つかりません。","index.html of the published browser version was not found.","No se encontró el index.html de la versión publicada para navegador.","找不到已发布浏览器版的 index.html。","발행한 브라우저 버전의 index.html을 찾을 수 없습니다."),Root);}
         var Files=new PhysicalFileProvider(Root);
         WebApplication? Host=null;
         try{

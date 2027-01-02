@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using static AIGameEngine.Contracts.UiText;
 namespace AIGameEngine.Ui;
 // ソース生成器（netstandard2.0）も同じファイルを使う。
 /// <summary>書き間違いに近い言葉を探す。</summary>
@@ -18,16 +19,16 @@ internal static class UiWords{
     /// <summary>直し方の文。近い言葉があればそれを、無ければ使える言葉を全部書く。</summary>
     internal static string Fix(string Word,IEnumerable<string>Known){
         var Words=Known.Distinct().ToArray();
-        if(Near(Word,Words) is {}Found){return $"\"{Found}\" と書く。";}
-        if(Words.Length==0){return "使える名前は、まだ 1 つも無い。";}
+        if(Near(Word,Words) is {}Found){return T($"\"{Found}\" と書く。",$"Write \"{Found}\".",$"Escriba \"{Found}\".",$"请写作 \"{Found}\"。",$"\"{Found}\"(이)라고 쓰세요.");}
+        if(Words.Length==0){return T("使える名前は、まだ 1 つも無い。","There are no usable names yet.","Todavía no hay ningún nombre utilizable.","目前还没有任何可用的名称。","사용할 수 있는 이름이 아직 하나도 없습니다.");}
         // 名前の多い画面でも読める長さに切る。似ている順に出すので、狙いの名前は先に来る。
         var Shown=Words.AsEnumerable();
         var Rest="";
         if(Words.Length>MostShown){
             Shown=Words.OrderBy(Candidate=>Distance(Word,Candidate)).Take(MostShown);
-            Rest=$" など {Words.Length} 個";
+            Rest=T($" など {Words.Length} 個",$" and others, {Words.Length} in total",$" y otros, {Words.Length} en total",$" 等共 {Words.Length} 个",$" 등 {Words.Length}개");
         }
-        return $"使えるのは {string.Join("、",Shown.Select(static Item=>$"\"{Item}\""))}{Rest}。";
+        return T($"使えるのは {string.Join(T("、",", ",", ","、",", "),Shown.Select(static Item=>$"\"{Item}\""))}{Rest}。",$"Usable: {string.Join(T("、",", ",", ","、",", "),Shown.Select(static Item=>$"\"{Item}\""))}{Rest}.",$"Se puede usar: {string.Join(T("、",", ",", ","、",", "),Shown.Select(static Item=>$"\"{Item}\""))}{Rest}.",$"可以使用 {string.Join(T("、",", ",", ","、",", "),Shown.Select(static Item=>$"\"{Item}\""))}{Rest}。",$"사용할 수 있는 것은 {string.Join(T("、",", ",", ","、",", "),Shown.Select(static Item=>$"\"{Item}\""))}{Rest}입니다.");
     }
     internal static string?Near(string Word,IReadOnlyCollection<string>Known){
         if(Synonyms.TryGetValue(Word,out var Same)&&Known.Contains(Same)){return Same;}

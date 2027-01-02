@@ -19,7 +19,7 @@ public sealed partial class StudioPage{
         var Anchor=this.ScenePopupAnchor(Sender);
         JsonNode? Data=null;
         var File="";
-        var Name=new TextBox{PlaceholderText="Assets/演出/開幕.sequence.json",Width=UiScale.Size(340)};
+        var Name=new TextBox{PlaceholderText=T("Assets/演出/開幕.sequence.json","Assets/Cinematics/Opening.sequence.json","Assets/Cinematicas/Apertura.sequence.json","Assets/演出/开场.sequence.json","Assets/연출/오프닝.sequence.json"),Width=UiScale.Size(340)};
         AutomationProperties.SetName(Name,T("素材の場所","Asset location","Ubicación del recurso","素材位置","에셋 위치"));
         var Files=new ComboBox{ItemsSource=this.Workspace.DataAssets(Game),Width=UiScale.Size(340),PlaceholderText=T("今ある素材","Existing assets","Recursos existentes","现有素材","기존 에셋")};
         AutomationProperties.SetName(Files,T("今ある素材","Existing assets","Recursos existentes","现有素材","기존 에셋"));

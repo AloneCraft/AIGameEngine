@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Text.Json;
 using System.Text.Json.Nodes;
+using static AIGameEngine.Contracts.UiText;
 namespace AIGameEngine.UnrealImport.Particles;
 /// <summary>放出元の描き方（UE の Renderer）を、ゲームの側の <c>粒の描き方</c> の初期化の文にする。使う材質と形も集める。</summary>
 internal sealed class Looks(Source Source){
@@ -74,18 +75,18 @@ internal sealed class Looks(Source Source){
                     if(Stand!="Automatic"){Parts.Add("揃え=粒の揃え."+(Stand switch{"VelocityAligned"=>"速さ","CustomAlignment"=>"決めた向き",_=>"無し"}));}
                     var Face=Text(Values["facingMode"]);
                     if(Face!="Automatic"){Parts.Add("見る向き=粒の見る向き."+(Face switch{"FaceCameraPlane"=>"画面の面","CustomFacingVector"=>"決めた向き","FaceCameraPosition"=>"目の位置",_=>"画面"}));}
-                    if(Face=="FaceCameraDistanceBlend"){Missing.Add("板の粒の向き "+Face);}
+                    if(Face=="FaceCameraDistanceBlend"){Missing.Add(T("板の粒の向き ","Sprite particle facing mode ","Orientación de partículas sprite ","精灵粒子朝向 ","스프라이트 파티클 방향 ")+Face);}
                     var (Middle,High)=(Number(Values["pivotInUVSpace"]?["x"],0.5f),Number(Values["pivotInUVSpace"]?["y"],0.5f));
                     if(Middle!=0.5f||High!=0.5f){Parts.Add($"元の中心=new({Real(Middle)},{Real(High)})");}
-                    if(Text(Values["cutoutMode"]) is not("None" or "")&&Text(Values["cutoutTexture"]) is not("None" or "")){Missing.Add("板の粒の切り抜き");}
+                    if(Text(Values["cutoutMode"]) is not("None" or "")&&Text(Values["cutoutTexture"]) is not("None" or "")){Missing.Add(T("板の粒の切り抜き","Sprite particle cutout","Recorte de partículas sprite","精灵粒子裁剪","스프라이트 파티클 컷아웃"));}
                     Made.Add($"new 粒の板{{ {string.Join(',',Parts)}{this.Parameters(Values,Canonical)} }}");
                     break;
                 case "Mesh":
                     Frames();
                     Bind(Shape);
                     if(Text(Values["facingMode"]) is var Look and not("Default" or "")){Parts.Add("見る向き=粒の見る向き."+(Look switch{"Velocity"=>"速さ","CameraPosition"=>"目の位置",_=>"画面の面"}));}
-                    if(Flag(Values,"bLockedAxisEnable")){Missing.Add("形の粒の、軸を固定する指定");}
-                    if(Flag(Values,"bEnableMeshFlipbook")){Missing.Add("形の粒の、形のこま送り");}
+                    if(Flag(Values,"bLockedAxisEnable")){Missing.Add(T("形の粒の、軸を固定する指定","Mesh particle locked axis setting","Eje bloqueado en partículas de malla","网格粒子的锁定轴设置","메시 파티클의 축 고정 지정"));}
+                    if(Flag(Values,"bEnableMeshFlipbook")){Missing.Add(T("形の粒の、形のこま送り","Mesh particle flipbook","Flipbook de partículas de malla","网格粒子的网格序列帧","메시 파티클의 메시 플립북"));}
                     Parts.Add($"形=[{string.Join(',',Rows(Values["meshes"]).Select(One=>this.Model(One,Values,Canonical)))}]");
                     Made.Add($"new 粒の形の群れ{{ {string.Join(',',Parts)}{this.Parameters(Values,Canonical)} }}");
                     break;
@@ -95,7 +96,7 @@ internal sealed class Looks(Source Source){
                     if(Values["ribbonUVDistance"] is{} Along&&Along["bBindingExistsOnSource"]?.GetValue<bool>()==true){Parts.Add($"長さ=\"{Canonical(Name(Along))}\"");}
                     if(Flag(Values,"bLinkOrderUseUniqueId")){Parts.Add("通し番号でつなぐ=true");}
                     if(Text(Values["facingMode"]) is "Custom" or "CustomSideVector"){Parts.Add("見る向き=粒の見る向き.決めた向き");}
-                    if(Text(Values["shape"]) is not "Plane"){Missing.Add("帯の粒の断面 "+Text(Values["shape"]));}
+                    if(Text(Values["shape"]) is not "Plane"){Missing.Add(T("帯の粒の断面 ","Ribbon particle cross section ","Sección de partículas de cinta ","条带粒子截面 ","리본 파티클 단면 ")+Text(Values["shape"]));}
                     Parts.Add($"貼り方0={Laid(Values["uV0Settings"],Missing)}");
                     Parts.Add($"貼り方1={Laid(Values["uV1Settings"],Missing)}");
                     Made.Add($"new 粒の帯{{ {string.Join(',',Parts)}{this.Parameters(Values,Canonical)} }}");
@@ -118,7 +119,7 @@ internal sealed class Looks(Source Source){
                     Made.Add($"new 粒の部品{{ {string.Join(',',Parts)} }}");
                     break;
                 default:
-                    Missing.Add("粒の描き方 "+Kind);
+                    Missing.Add(T("粒の描き方 ","Particle renderer ","Renderizador de partículas ","粒子渲染方式 ","파티클 렌더링 방식 ")+Kind);
                     break;
             }
         }
@@ -177,7 +178,7 @@ internal sealed class Looks(Source Source){
     private static string Laid(JsonNode? Item,ICollection<string> Missing){
         var Way=Text(Item?["distributionMode"]);
         var Kind=Way switch{"ScaledUsingRibbonSegmentLength"=>"長さ","TiledOverRibbonLength"=>"繰り返し","TiledFromStartOverRibbonLength"=>"始めから繰り返し",_=>"均等"};
-        if(Way is not("ScaledUniformly" or "ScaledUsingRibbonSegmentLength" or "TiledOverRibbonLength" or "TiledFromStartOverRibbonLength")){Missing.Add("帯の粒の貼り方 "+Way);}
+        if(Way is not("ScaledUniformly" or "ScaledUsingRibbonSegmentLength" or "TiledOverRibbonLength" or "TiledFromStartOverRibbonLength")){Missing.Add(T("帯の粒の貼り方 ","Ribbon particle UV mode ","Modo UV de partículas de cinta ","条带粒子 UV 模式 ","리본 파티클 UV 방식 ")+Way);}
         static string Free(JsonNode? Value){
             if(Text(Value)=="SmoothTransition"){return "true";}
             return "false";

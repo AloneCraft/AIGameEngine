@@ -1,3 +1,4 @@
+using static AIGameEngine.Contracts.UiText;
 namespace AIGameEngine.Studio;
 
 /// <summary>シーン編集の 1 操作ぶんの履歴項目。</summary>
@@ -25,14 +26,14 @@ internal sealed class SceneEditHistory{
 
     internal void Reset(string InitialText,string? SelectedNodeId=null){
         this.Items.Clear();
-        this.Items.Add(new("file","初期状態","シーンを開いた時点",InitialText,SelectedNodeId,DateTimeOffset.Now));
+        this.Items.Add(new("file",T("初期状態","Initial state","Estado inicial","初始状态","초기 상태"),T("シーンを開いた時点","When the scene was opened","Al abrir la escena","打开场景时","씬을 연 시점"),InitialText,SelectedNodeId,DateTimeOffset.Now));
         this.Cursor=0;
     }
 
     internal bool Record(string Icon,string Title,string Detail,string BeforeText,string AfterText,string? SelectedNodeId,string? BeforeNodeId=null){
         if(BeforeText==AfterText){return false;}
         if(this.Items.Count==0){
-            this.Items.Add(new("file","初期状態","シーンを開いた時点",BeforeText,BeforeNodeId,DateTimeOffset.Now));
+            this.Items.Add(new("file",T("初期状態","Initial state","Estado inicial","初始状态","초기 상태"),T("シーンを開いた時点","When the scene was opened","Al abrir la escena","打开场景时","씬을 연 시점"),BeforeText,BeforeNodeId,DateTimeOffset.Now));
             this.Cursor=0;
         }else if(this.Cursor<this.Items.Count-1){
             this.Items.RemoveRange(this.Cursor+1,this.Items.Count-this.Cursor-1);

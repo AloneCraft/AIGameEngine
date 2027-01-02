@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Text;
+using static AIGameEngine.Contracts.UiText;
 namespace AIGameEngine.UnrealImport.Code;
 /// <summary>選び表（ChooserTable）と、代わりの表（ProxyTable）を、C# の表に直す。</summary>
 internal sealed class Choosers(Names Names,Action<string> Miss){
@@ -86,7 +87,7 @@ internal sealed class Choosers(Names Names,Action<string> Miss){
             case "EvaluateChooser":return "new(\"表\","+this.Asset(Values.GetValueOrDefault("Chooser"))+")";
             case "LookupProxy":return "new(\"代わり\","+this.Asset(Values.GetValueOrDefault("Proxy"))+","+Bound(UnrealText.Struct(Inside(Values.GetValueOrDefault("ProxyTable","")).GetValueOrDefault("Binding")))+")";
         }
-        if(Text.Length>0){Miss("選び表の結果："+Kind(Text));}
+        if(Text.Length>0){Miss(T("選び表の結果：","Chooser table result: ","Resultado de la tabla de selección: ","选择表的结果：","선택 표의 결과: ")+Kind(Text));}
         return "null";
     }
     private string? Column(string Text){
@@ -128,13 +129,13 @@ internal sealed class Choosers(Names Names,Action<string> Miss){
                 string Picked(string Item){
                     var Chosen=UnrealText.Struct(Item).GetValueOrDefault("Value","");
                     if(Kind(Chosen) is "AssetChooser" or "ClassChooser"){return "物.素材("+this.Asset(Inside(Chosen).Values.FirstOrDefault())+")";}
-                    if(Chosen is not("" or "None")){Miss("選び表が出す物："+Kind(Chosen));}
+                    if(Chosen is not("" or "None")){Miss(T("選び表が出す物：","Object output by the chooser table: ","Objeto que devuelve la tabla de selección: ","选择表输出的对象：","선택 표가 내놓는 객체: ")+Kind(Chosen));}
                     return "default(物)";
                 }
                 return "new 出す列("+Where+",["+string.Join(",",Cells.Select(Picked))+"],"+Picked(Values.GetValueOrDefault("FallbackValue",""))+")";
             }
         }
-        Miss("選び表の列："+Kind(Text));
+        Miss(T("選び表の列：","Chooser table column: ","Columna de la tabla de selección: ","选择表的列：","선택 표의 열: ")+Kind(Text));
         return null;
     }
     private string Output(string Where,GraphType Type,string[] Cells,string? Fallback){

@@ -8,15 +8,15 @@ public sealed record DccBalanceChange(string Label,string Source,decimal Before,
 
 /// <summary>戦いの計算の値と、ゲームのデータの数を結び付ける。</summary>
 public sealed class DccBalanceLink{
-    private static readonly string[] PlayerWords=["player","hero","プレイヤー","主人公","自分","勇者"];
-    private static readonly string[] EnemyWords=["enemy","monster","boss","敵","魔物","ボス"];
-    private static readonly string[] GrowthWords=["perlevel","growth","伸び","成長"];
+    private static readonly string[] PlayerWords=["player","hero","プレイヤー","主人公","自分","勇者","jugador","protagonista","héroe","玩家","主角","自己","플레이어","주인공","용사"];
+    private static readonly string[] EnemyWords=["enemy","monster","boss","敵","魔物","ボス","enemigo","jefe","敌","怪物","首领","적군","몬스터","마물","보스"];
+    private static readonly string[] GrowthWords=["perlevel","growth","伸び","成長","crecimiento","成长","增长","성장"];
     private static readonly (string Value,string[] Words)[] Kinds=[
-        ("AttackIntervalSec",["interval","cooldown","間隔"]),
-        ("CritRate",["crit","急所","会心"]),
-        ("BaseDefense",["defense","defence","armor","守り","防御"]),
-        ("BaseAttack",["attack","damage","攻撃"]),
-        ("BaseHp",["hp","health","体力"]),
+        ("AttackIntervalSec",["interval","cooldown","間隔","intervalo","recarga","间隔","间歇","간격","재사용"]),
+        ("CritRate",["crit","急所","会心","crít","暴击","치명","급소"]),
+        ("BaseDefense",["defense","defence","armor","守り","防御","defensa","armadura","护甲","방어"]),
+        ("BaseAttack",["attack","damage","攻撃","ataque","daño","攻击","伤害","공격","피해"]),
+        ("BaseHp",["hp","health","体力","salud","生命","체력"]),
     ];
     private readonly Dictionary<string,DccDataAsset> Assets=new(StringComparer.OrdinalIgnoreCase);
     private readonly string GameDirectory;

@@ -2,6 +2,7 @@ using System.Numerics;
 using System.Runtime.InteropServices;
 using System.Text;
 using AIGameEngine.Ui;
+using static AIGameEngine.Contracts.UiText;
 namespace AIGameEngine.Rendering;
 /// <summary>三角形にする画面 1 枚。</summary>
 /// <param name="Name">画面の名前。描き切れない時に知らせるために使う。</param>
@@ -49,24 +50,24 @@ public sealed class UiMesh(Func<string,FontAtlas?>FontOf,Func<string,RenderTextu
                 // 前のフレームまでの字を捨てて、このフレームに使う物だけを入れ直す。
                 this.Sheet.Reset();
                 this.Fill(Sources,Least,Result);
-                if(this.IsFull){Report("使う字と小さな絵が多すぎて、1 枚の絵に入らない。入らない物は出さない。字体の種類か、同時に出す字を減らす。");}
+                if(this.IsFull){Report(T("使う字と小さな絵が多すぎて、1 枚の絵に入らない。入らない物は出さない。字体の種類か、同時に出す字を減らす。","Too many characters and small images are in use to fit in one texture. What does not fit is not shown. Reduce the number of fonts or characters shown at once.","Se usan demasiados caracteres e imágenes pequeñas para caber en una textura. Lo que no cabe no se muestra. Reduzca las fuentes o los caracteres simultáneos.","使用的文字和小图过多，一张贴图装不下。装不下的内容不显示。请减少字体种类或同时显示的文字数。","사용하는 글자와 작은 그림이 너무 많아 텍스처 한 장에 들어가지 않습니다. 들어가지 않는 것은 표시하지 않습니다. 글꼴 종류나 동시에 표시하는 글자를 줄이세요."));}
             }
             if(this.VertexList.Count<=MostVertices&&this.BatchList.Count<=MostBatches){return Result;}
             foreach(var Source in Sources){
                 var Names=Source.Draws.Where(Draw=>Draw.Rank==Least).Select(static Draw=>Draw.Part).Distinct().ToArray();
-                if(Names.Length>0&&Least<UiRank.Letter){Report($"画面「{Source.Name}」が描画の上限を超えたので、{KindOf(Least)}を省いた。部品：{string.Join("、",Names)}");}
+                if(Names.Length>0&&Least<UiRank.Letter){Report(T($"画面「{Source.Name}」が描画の上限を超えたので、{KindOf(Least)}を省いた。部品：{string.Join(T("、",", ",", ","、",", "),Names)}",$"Screen \"{Source.Name}\" exceeded the drawing limit, so {KindOf(Least)} was omitted. Components: {string.Join(T("、",", ",", ","、",", "),Names)}",$"La pantalla «{Source.Name}» superó el límite de dibujo, así que se omitió {KindOf(Least)}. Componentes: {string.Join(T("、",", ",", ","、",", "),Names)}",$"界面“{Source.Name}”超过了绘制上限，已省略{KindOf(Least)}。组件：{string.Join(T("、",", ",", ","、",", "),Names)}",$"화면 \"{Source.Name}\"이(가) 그리기 상한을 넘어 {KindOf(Least)}을(를) 생략했습니다. 컴포넌트: {string.Join(T("、",", ",", ","、",", "),Names)}"));}
             }
             if(Least==UiRank.Letter){break;}
         }
-        Report("画面の字が描画の上限を超えた。手前の字を出さない。");
+        Report(T("画面の字が描画の上限を超えた。手前の字を出さない。","The text on screen exceeded the drawing limit. The text in front is not shown.","El texto de pantalla superó el límite de dibujo. El texto de delante no se muestra.","界面文字超过了绘制上限。不显示靠前的文字。","화면의 글자가 그리기 상한을 넘었습니다. 앞쪽 글자를 표시하지 않습니다."));
         for(var Index=0;Index<Result.Length;Index++){
             if(Result[Index].FirstVertex+Result[Index].VertexCount>MostVertices||Result[Index].FirstBatch+Result[Index].BatchCount>MostBatches){Result[Index]=default;}
         }
         return Result;
     }
     private static string KindOf(UiRank Rank){
-        if(Rank==UiRank.Decor){return "飾り";}
-        return "面";
+        if(Rank==UiRank.Decor){return T("飾り","decorations","los adornos","装饰","장식");}
+        return T("面","panels","los fondos","面板","면");
     }
     private void Fill(IReadOnlyList<UiMeshSource>Sources,UiRank Least,UiMeshPart[]Result){
         this.VertexList.Clear();
@@ -459,7 +460,7 @@ public sealed class UiMesh(Func<string,FontAtlas?>FontOf,Func<string,RenderTextu
     private readonly HashSet<(FontAtlas Font,int CodePoint)>Missing=[];
     private bool TryGlyph(FontAtlas Font,Rune Rune,out FontGlyph Glyph){
         if(Font.TryGetGlyph(Rune.Value,out Glyph)){return true;}
-        if(this.Missing.Add((Font,Rune.Value))){Report($"字体に「{Rune}」（U+{Rune.Value:X4}）が無い。「?」で出す。");}
+        if(this.Missing.Add((Font,Rune.Value))){Report(T($"字体に「{Rune}」（U+{Rune.Value:X4}）が無い。「?」で出す。",$"The font has no \"{Rune}\" (U+{Rune.Value:X4}). Shown as \"?\".",$"La fuente no tiene «{Rune}» (U+{Rune.Value:X4}). Se muestra como «?».",$"字体中没有“{Rune}”（U+{Rune.Value:X4}）。以“?”显示。",$"글꼴에 \"{Rune}\"(U+{Rune.Value:X4})이(가) 없습니다. \"?\"로 표시합니다."));}
         return Font.TryGetGlyph(Fallback,out Glyph);
     }
     /// <param name="Line">縁の太さ。0 なら字そのもの。</param>

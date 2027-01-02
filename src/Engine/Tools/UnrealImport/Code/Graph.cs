@@ -1,3 +1,4 @@
+using static AIGameEngine.Contracts.UiText;
 namespace AIGameEngine.UnrealImport.Code;
 /// <summary>図の線や変数の型。</summary>
 internal sealed record GraphType(string Category,string Object="",string Container="None",GraphType? Value=null){
@@ -142,7 +143,7 @@ internal sealed class Graph{
             }else if(Node.Kind=="K2Node_MacroInstance"){
                 var Path=MacroOf(Node);
                 if(Standard.Contains(Path[(Path.LastIndexOf(':')+1)..])&&Path.Contains("StandardMacros",StringComparison.Ordinal)||Path.EndsWith(":Switch Has Authority",StringComparison.Ordinal)){continue;}
-                if(Macro(Path) is {} Inside){Result.Expand(Node,Read(Inside,Macro,Miss,Depth+1));}else{Miss("マクロ："+Path);}
+                if(Macro(Path) is {} Inside){Result.Expand(Node,Read(Inside,Macro,Miss,Depth+1));}else{Miss(T("マクロ：","Macro: ","Macro: ","宏：","매크로: ")+Path);}
             }
         }
         if(Depth==0){

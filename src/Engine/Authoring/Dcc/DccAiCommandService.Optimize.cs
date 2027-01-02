@@ -24,7 +24,7 @@ public static partial class DccAiCommandService{
         if(string.IsNullOrWhiteSpace(ModelPath)){return new("","","",0,0,0,0,DescribeModels(GameDirectory));}
         var Source=FindAsset(GameDirectory,ModelPath,".glb")??throw new FileNotFoundException(T($"モデル「{ModelPath}」がゲームにありません。",$"Model “{ModelPath}” is not in the game. ",$"El modelo «{ModelPath}» no está en el juego. ",$"游戏中没有模型“{ModelPath}”。",$"게임에 모델 ‘{ModelPath}’이(가) 없습니다. ")+DescribeModels(GameDirectory));
         var Name=AssetName.Trim();
-        if(Name.Length==0){Name=Path.GetFileNameWithoutExtension(Source)+"_軽い";}
+        if(Name.Length==0){Name=Path.GetFileNameWithoutExtension(Source)+T("_軽い","_light","_ligero","_轻量","_경량");}
         Name=DccRecipeFiles.FreeName(GameDirectory,DccModelOptimizeRecipe.Folder,DccModelOptimizeRecipe.Suffix,Name);
         var Recipe=new DccModelOptimizeRecipe{Name=Name,Source=Source,Ratio=Ratio,CollisionTriangles=CollisionTriangles};
         var Result=DccModelOptimizer.Run(Path.Combine(GameDirectory,Source),Ratio,CollisionTriangles);
@@ -52,7 +52,10 @@ public static partial class DccAiCommandService{
             }
         }
         if(Sizes.Count==0){return T("ゲームに GLB のモデルがありません。","The game has no GLB models.","El juego no tiene modelos GLB.","游戏中没有 GLB 模型。","게임에 GLB 모델이 없습니다.");}
-        var Listed=Sizes.OrderByDescending(static Item=>Item.Triangles).Take(5).Select(static Item=>$"{Item.Path}（{(Item.Triangles<0?T("読めません","unreadable","ilegible","无法读取","읽을 수 없음"):T($"{Item.Triangles:N0} 三角形",$"{Item.Triangles:N0} triangles",$"{Item.Triangles:N0} triángulos",$"{Item.Triangles:N0} 个三角形",$"삼각형 {Item.Triangles:N0}개"))}）");
+        var Listed=Sizes.OrderByDescending(static Item=>Item.Triangles).Take(5).Select(static Item=>{
+            var Detail=Item.Triangles<0?T("読めません","unreadable","ilegible","无法读取","읽을 수 없음"):T($"{Item.Triangles:N0} 三角形",$"{Item.Triangles:N0} triangles",$"{Item.Triangles:N0} triángulos",$"{Item.Triangles:N0} 个三角形",$"삼각형 {Item.Triangles:N0}개");
+            return T($"{Item.Path}（{Detail}）",$"{Item.Path} ({Detail})",$"{Item.Path} ({Detail})",$"{Item.Path}（{Detail}）",$"{Item.Path} ({Detail})");
+        });
         return T($"ゲームのモデル {Sizes.Count} 個のうち、重い順: {string.Join("、",Listed)}。軽くするモデルの名前を指定してください。",$"Heaviest of {Sizes.Count} game models: {string.Join(", ",Listed)}. Specify the name of the model to optimize.",$"De {Sizes.Count} modelos del juego, los más pesados: {string.Join(", ",Listed)}. Indica el nombre del modelo a aligerar.",$"游戏的 {Sizes.Count} 个模型中最重的: {string.Join("、",Listed)}。请指定要减面的模型名称。",$"게임 모델 {Sizes.Count}개 중 무거운 순: {string.Join(", ",Listed)}. 가볍게 할 모델 이름을 지정하세요.");
     }
 

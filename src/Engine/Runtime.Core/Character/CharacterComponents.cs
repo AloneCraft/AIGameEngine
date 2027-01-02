@@ -3,7 +3,9 @@ using AIGameEngine.Entities;
 using AIGameEngine.Runtime.Physics;
 namespace AIGameEngine.Runtime.Character;
 public enum CharacterMotionMode:byte{
+    /// <name ja="歩行" en="Walking" es="Caminando" zh="行走" ko="걷기"/>
     Walking,
+    /// <name ja="落下" en="Falling" es="Cayendo" zh="下落" ko="낙하"/>
     Falling,
 }
 /// <summary>

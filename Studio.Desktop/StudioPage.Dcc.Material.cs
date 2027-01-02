@@ -94,9 +94,9 @@ internal sealed partial class DccMaterialPane:UserControl{
     private static DccMaterialRecipe NewLayers()=>new(){
         Name="DccMaterial",
         Layers=[
-            new("土台の金属",new Vector3(0.32f,0.34f,0.40f),Roughness:0.35f,Metallic:0.85f,Vector3.Zero,DccMaskSource.Uniform,Opacity:1.0f),
-            new("角の摩耗",new Vector3(0.84f,0.78f,0.68f),Roughness:0.22f,Metallic:0.95f,Vector3.Zero,DccMaskSource.Curvature,Opacity:0.65f),
-            new("上面の苔",new Vector3(0.20f,0.52f,0.24f),Roughness:0.85f,Metallic:0.0f,Vector3.Zero,DccMaskSource.UpNormal,Opacity:0.55f),
+            new(T("土台の金属","Base metal","Metal base","基底金属","바탕 금속"),new Vector3(0.32f,0.34f,0.40f),Roughness:0.35f,Metallic:0.85f,Vector3.Zero,DccMaskSource.Uniform,Opacity:1.0f),
+            new(T("角の摩耗","Edge wear","Desgaste de bordes","边角磨损","모서리 마모"),new Vector3(0.84f,0.78f,0.68f),Roughness:0.22f,Metallic:0.95f,Vector3.Zero,DccMaskSource.Curvature,Opacity:0.65f),
+            new(T("上面の苔","Moss on top","Musgo superior","顶面青苔","윗면 이끼"),new Vector3(0.20f,0.52f,0.24f),Roughness:0.85f,Metallic:0.0f,Vector3.Zero,DccMaskSource.UpNormal,Opacity:0.55f),
         ]
     };
 

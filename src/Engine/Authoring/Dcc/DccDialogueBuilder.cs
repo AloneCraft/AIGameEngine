@@ -86,7 +86,7 @@ public static partial class DccDialogueCutsceneBuilder{
         var Script=new DccDialogueScript{Title=Title.Trim()};
         if(Script.Title.Length==0){throw new InvalidOperationException(T("会話の名前を入力してください。","Enter a name for the conversation.","Escribe el nombre de la conversación.","请输入对话名称。","대화 이름을 입력하세요."));}
         foreach(var Raw in (RawLines??"").Split(['\r','\n'],StringSplitOptions.RemoveEmptyEntries|StringSplitOptions.TrimEntries)){
-            var Line=new DccDialogueLine{Speaker="話者",TextJa="",DurationSeconds=0f};
+            var Line=new DccDialogueLine{Speaker=T("話者","Speaker","Hablante","说话人","화자"),TextJa="",DurationSeconds=0f};
             var Rest=Tag().Replace(Raw,Match=>{
                 if(ReadTag(Line,Match.Groups[1].Value.Trim())){return "";}
                 return Match.Value;
@@ -117,8 +117,8 @@ public static partial class DccDialogueCutsceneBuilder{
             Text.Append(Line.Speaker).Append(": ").Append(Line.TextJa);
             if(Line.TextEn.Length>0){Text.Append(" | ").Append(Line.TextEn);}
             if(Line.Emotion!=DccDialogueEmotion.Neutral){Text.Append(" [").Append(EmotionName(Line.Emotion)).Append(']');}
-            if(MathF.Abs(Line.DurationSeconds-DefaultSeconds(Line.TextJa))>0.001f){Text.Append(CultureInfo.InvariantCulture,$" [{Line.DurationSeconds:0.###}秒]");}
-            if(Line.VoiceWavPath.Length>0){Text.Append(" [声:").Append(Line.VoiceWavPath).Append(']');}
+            if(MathF.Abs(Line.DurationSeconds-DefaultSeconds(Line.TextJa))>0.001f){Text.Append(" ["+Line.DurationSeconds.ToString("0.###",CultureInfo.InvariantCulture)+T("秒","s","s","秒","초")+"]");}
+            if(Line.VoiceWavPath.Length>0){Text.Append(T(" [声:"," [voice:"," [voz:"," [语音:"," [음성:")).Append(Line.VoiceWavPath).Append(']');}
         }
         return Text.ToString();
     }
@@ -127,17 +127,33 @@ public static partial class DccDialogueCutsceneBuilder{
     private static float PitchOf(string Speaker)=>140f+Fnv1aHash64.ComputeString(Speaker)%13*12f;
     private static float DefaultSeconds(string Text)=>Math.Clamp(0.8f+Text.Length*0.08f,1.0f,4.5f);
 
+    private static readonly string[] VoicePrefixes=["声:","声：","voice:","voz:","语音:","语音：","음성:"];
+    private static readonly char[] SecondUnits=['秒','s','초'];
+    /// <summary>感情のタグとして読む語。並びは <see cref="DccDialogueEmotion"/> の順。</summary>
+    private static readonly string[][] EmotionWords=[
+        ["普","neutral","平","보통"],
+        ["喜","joy","alegría","기쁨"],
+        ["怒","anger","enfado","분노"],
+        ["悲","sad","tristeza","슬픔"],
+        ["驚","surprise","sorpresa","惊","놀람"]
+    ];
+
     private static bool ReadTag(DccDialogueLine Line,string Value){
-        if(Value.StartsWith("声:",StringComparison.Ordinal)||Value.StartsWith("声：",StringComparison.Ordinal)){
-            Line.VoiceWavPath=Value[2..].Trim();
-            return true;
+        // 書いたときの表示言語と、今の表示言語が違っても読めるようにする。
+        foreach(var Prefix in VoicePrefixes){
+            if(Value.StartsWith(Prefix,StringComparison.OrdinalIgnoreCase)){
+                Line.VoiceWavPath=Value[Prefix.Length..].Trim();
+                return true;
+            }
         }
-        if(Value.EndsWith('秒')&&float.TryParse(Value[..^1],NumberStyles.Float,CultureInfo.InvariantCulture,out var Seconds)&&Seconds>0f){
-            Line.DurationSeconds=Seconds;
-            return true;
+        foreach(var Unit in SecondUnits){
+            if(Value.EndsWith(Unit)&&float.TryParse(Value[..^1],NumberStyles.Float,CultureInfo.InvariantCulture,out var Seconds)&&Seconds>0f){
+                Line.DurationSeconds=Seconds;
+                return true;
+            }
         }
         foreach(var Emotion in Enum.GetValues<DccDialogueEmotion>()){
-            if(Value==EmotionName(Emotion)||Value.Equals(Emotion.ToString(),StringComparison.OrdinalIgnoreCase)){
+            if(EmotionWords[(int)Emotion].Contains(Value,StringComparer.OrdinalIgnoreCase)||Value.Equals(Emotion.ToString(),StringComparison.OrdinalIgnoreCase)){
                 Line.Emotion=Emotion;
                 return true;
             }
@@ -147,11 +163,11 @@ public static partial class DccDialogueCutsceneBuilder{
 
     private static string EmotionName(DccDialogueEmotion Emotion){
         switch(Emotion){
-            case DccDialogueEmotion.Joy:return "喜";
-            case DccDialogueEmotion.Anger:return "怒";
-            case DccDialogueEmotion.Sad:return "悲";
-            case DccDialogueEmotion.Surprise:return "驚";
-            default:return "普";
+            case DccDialogueEmotion.Joy:return T("喜","joy","alegría","喜","기쁨");
+            case DccDialogueEmotion.Anger:return T("怒","anger","enfado","怒","분노");
+            case DccDialogueEmotion.Sad:return T("悲","sad","tristeza","悲","슬픔");
+            case DccDialogueEmotion.Surprise:return T("驚","surprise","sorpresa","惊","놀람");
+            default:return T("普","neutral","neutral","平","보통");
         }
     }
 

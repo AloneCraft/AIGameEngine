@@ -1,12 +1,13 @@
 using System.Runtime.InteropServices.JavaScript;
 using System.Text.Json;
 using AIGameEngine.Authoring;
+using static AIGameEngine.Contracts.UiText;
 
 namespace AIGameEngine.Studio;
 
 internal static partial class BrowserProjectStorage{
     internal static async Task Initialize(){
-        if(!OperatingSystem.IsBrowser()){throw new PlatformNotSupportedException("ブラウザーで作業フォルダーを開いてください。");}
+        if(!OperatingSystem.IsBrowser()){throw new PlatformNotSupportedException(T("ブラウザーで作業フォルダーを開いてください。","Open the work folder in a browser.","Abra la carpeta de trabajo en un navegador.","请在浏览器中打开工作文件夹。","브라우저에서 작업 폴더를 여세요."));}
         using var Page=JSHost.GlobalThis.GetPropertyAsJSObject("document");
         var BaseUri=new Uri(Page!.GetPropertyAsString("baseURI")!);
         using var Module=await JSHost.ImportAsync("aigeStudioStorage",new Uri(BaseUri,"studio-storage.js").AbsoluteUri);

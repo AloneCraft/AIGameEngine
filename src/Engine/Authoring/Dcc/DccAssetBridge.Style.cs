@@ -37,7 +37,7 @@ public static partial class DccAssetBridge{
     }
 
     private static string CopyPath(string GameDirectory,string RelativePath,string Extension){
-        var Stem=RelativePath[..^Path.GetExtension(RelativePath).Length]+"_世界観";
+        var Stem=RelativePath[..^Path.GetExtension(RelativePath).Length]+"_"+T("世界観","style","estilo","世界观","세계관");
         var Free=Stem+Extension;
         for(var Number=2;File.Exists(Path.Combine(GameDirectory,Free));Number++){Free=$"{Stem}{Number}{Extension}";}
         return Free;

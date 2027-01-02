@@ -23,6 +23,10 @@ public enum FieldKind{
 /// <param name="Name">C# の型名。名前空間は付けない。</param>
 /// <param name="Members">型が持つ値。C# の宣言の順に並ぶ。</param>
 public sealed record FieldType(FieldKind Kind,string Name,IReadOnlyList<string> Choices,IReadOnlyList<FieldMember> Members,FieldType? Item=null){
+    /// <summary>選択肢ごとの、言語のコードから引く表示名。</summary>
+    public IReadOnlyDictionary<string,IReadOnlyDictionary<string,string>?>? ChoiceNames{get;init;}
+    /// <summary>画面に出す選択肢の名前。訳がなければ C# の名前。</summary>
+    public string LabelOf(string Choice)=>ComponentCatalog.Translated(this.ChoiceNames?.GetValueOrDefault(Choice))??Choice;
     /// <summary>名前が 1 文字の数値だけを 2〜4 個持つ型。<c>Vector3</c> や <c>LinearLightColor</c> のように 1 行に並べる。</summary>
     public bool IsRow=>this.Kind==FieldKind.Group&&this.Members.Count is >=2 and <=4&&this.Members.All(Member=>Member.Name.Length==1&&Member.Type.IsNumber);
     /// <summary>数値を 1 個だけ持つ型。<c>Illuminance</c> の <c>Lux</c> のように、名前が単位を表す。</summary>
@@ -156,7 +160,12 @@ public sealed class ComponentCatalog{
         if(Schema is not JsonObject Value){return new(FieldKind.Unknown,"",[],[]);}
         if((string?)Value["$ref"] is {} Target&&Target.StartsWith(Reference,StringComparison.Ordinal)){return this.Resolve(Target[Reference.Length..]);}
         if(Value["enum"] is JsonArray Choices){
-            return new(FieldKind.Choice,(string?)Value["x-type"]??"enum",Choices.Select(Choice=>(string)Choice!).ToArray(),[]);
+            var Names=Choices.Select(Choice=>(string)Choice!).ToArray();
+            var FullName=(string?)Value["x-full-type"];
+            return new(FieldKind.Choice,(string?)Value["x-type"]??"enum",Names,[]){
+                ChoiceNames=Names.ToDictionary(static Name=>Name,
+                    Name=>Texts(Value["x-enum-names"]?[Name])??(FullName==null?null:EngineComments.MemberNames(FullName,Name)),StringComparer.Ordinal),
+            };
         }
         // 数値としても書ける型（LogicalScalar など）は、数値として扱う。null を許す型は、中身の型で扱う。
         if(Value["anyOf"] is JsonArray Options){

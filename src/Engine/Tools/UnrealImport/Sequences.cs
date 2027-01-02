@@ -1,6 +1,7 @@
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using System.Text.RegularExpressions;
+using static AIGameEngine.Contracts.UiText;
 namespace AIGameEngine.UnrealImport;
 /// <summary>
 /// 時間割（LevelSequence）を表（<c>Assets/時間割の表.json</c>）に直す。時刻は秒、値は UE の単位のまま。
@@ -129,7 +130,7 @@ internal sealed partial class Sequences(Source Source){
                 if(Target.Count==0){
                     if(Binding?.Get("PreviewSpawnable") is {} Preview){Binding=Child(Scene,Preview);}
                     if(Binding?.Get("ActorTemplate") is not {} Template||Child(Scene,Template) is not {} Object){
-                        Source.Miss("時間割：元の形が無い、生み出す物");
+                        Source.Miss(T("時間割：元の形が無い、生み出す物","Sequences: spawnables without a source template","Secuencias: objetos generables sin plantilla de origen","序列：没有原始模板的生成对象","시퀀스: 원본 템플릿이 없는 스폰 대상"));
                         continue;
                     }
                     var Key=Package[(Package.LastIndexOf('/')+1)..]+"/"+Id[..8];
@@ -178,7 +179,7 @@ internal sealed partial class Sequences(Source Source){
             "MovieSceneNiagaraColorParameterTrack"=>"粒子の色","MovieSceneTimeWarpTrack"=>"時の曲げ","MovieSceneBindingLifetimeTrack"=>"生む","MovieSceneControlRigParameterTrack"=>"操り","MovieSceneCameraShakeTrack"=>"揺れ","TemplateSequenceTrack"=>"型の時間割",_=>"",
         };
         if(Kind.Length==0){
-            Source.Miss("時間割の線："+Track.Class[(Track.Class.LastIndexOf('.')+1)..]);
+            Source.Miss(T("時間割の線：","Sequence track: ","Pista de secuencia: ","序列轨道：","시퀀스 트랙: ")+Track.Class[(Track.Class.LastIndexOf('.')+1)..]);
             return;
         }
         var Row=new JsonObject{["種"]=Kind};
@@ -310,7 +311,7 @@ internal sealed partial class Sequences(Source Source){
                 if(Child(Section,Item.GetValueOrDefault("ConstraintCopyToSpawn")) is not {} Rule){continue;}
                 var (Way,Above,Below)=(Rule.Class[(Rule.Class.LastIndexOf('.')+1)..],Child(Rule,Rule.Get("ParentTRSHandle")),Child(Rule,Rule.Get("ChildTRSHandle")));
                 if(Way is not ("TickableParentConstraint" or "TickableLookAtConstraint")||Above is null||Below is null){
-                    Source.Miss("時間割の固定："+Way);
+                    Source.Miss(T("時間割の固定：","Sequence constraint: ","Restricción de secuencia: ","序列约束：","시퀀스 컨스트레인트: ")+Way);
                     continue;
                 }
                 var Rig=UnrealText.Unquote(Above.Get("ControlRig")??"").Split('.');
@@ -400,7 +401,7 @@ internal sealed partial class Sequences(Source Source){
                 if(Replay.GetValueOrDefault("SectionStretchMode") is null or "TimeDilate"){Row["伸ばす"]=true;}
                 Row["速さ"]=Place.Round(UnrealText.Number(Replay.GetValueOrDefault("PlayRate"),1));
                 if(Child(Section,Replay.GetValueOrDefault("SimCache")) is not {} Cache){
-                    Source.Miss("時間割の、録画の無い粒子");
+                    Source.Miss(T("時間割の、録画の無い粒子","Particles in sequences without a recorded cache","Partículas de secuencias sin caché grabada","序列中没有录制缓存的粒子","녹화 캐시가 없는 시퀀스 파티클"));
                     break;
                 }
                 (Row["録画の始め"],Row["録画の長さ"])=(Place.Round(UnrealText.Number(Cache.Get("StartSeconds"),0)),Place.Round(UnrealText.Number(Cache.Get("DurationSeconds"),0)));

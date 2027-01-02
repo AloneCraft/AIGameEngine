@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Text;
+using static AIGameEngine.Contracts.UiText;
 namespace AIGameEngine.UnrealImport.Particles;
 /// <summary>HLSL の型。行列は行の数も持つ。</summary>
 internal readonly record struct HlslType(string Name,int Columns=1,int Rows=0){
@@ -274,10 +275,10 @@ internal sealed class HlslReader{
         return true;
     }
     private void Need(string Text){
-        if(!this.Take(Text)){throw new FormatException($"{this.Now.Line} 行目で「{Text}」が要る所に「{this.Now.Text}」があります。");}
+        if(!this.Take(Text)){throw new FormatException(T($"{this.Now.Line} 行目で「{Text}」が要る所に「{this.Now.Text}」があります。",$"Line {this.Now.Line}: expected \"{Text}\" but found \"{this.Now.Text}\".",$"Línea {this.Now.Line}: se esperaba «{Text}» pero se encontró «{this.Now.Text}».",$"第 {this.Now.Line} 行：此处需要“{Text}”，但出现了“{this.Now.Text}”。",$"{this.Now.Line}행: '{Text}'이(가) 필요한 곳에 '{this.Now.Text}'이(가) 있습니다."));}
     }
     private string Identifier(){
-        if(this.Now.Kind!='a'){throw new FormatException($"{this.Now.Line} 行目に、名前の無い宣言があります（{this.Now.Text}）。");}
+        if(this.Now.Kind!='a'){throw new FormatException(T($"{this.Now.Line} 行目に、名前の無い宣言があります（{this.Now.Text}）。",$"Line {this.Now.Line}: declaration without a name ({this.Now.Text}).",$"Línea {this.Now.Line}: declaración sin nombre ({this.Now.Text}).",$"第 {this.Now.Line} 行存在没有名称的声明（{this.Now.Text}）。",$"{this.Now.Line}행에 이름 없는 선언이 있습니다({this.Now.Text})."));}
         return this.Tokens[this.At++].Text;
     }
     /// <summary>かっこの組を、中身を読まずに飛ばす。</summary>
@@ -355,11 +356,11 @@ internal sealed class HlslReader{
         var Result=new List<Field>();
         while(!this.Take("}")){
             this.SkipQualifiers();
-            if(!this.IsType(this.Now,out var Type)){throw new FormatException($"{this.Now.Line} 行目の型「{this.Now.Text}」が分かりません。");}
+            if(!this.IsType(this.Now,out var Type)){throw new FormatException(T($"{this.Now.Line} 行目の型「{this.Now.Text}」が分かりません。",$"Line {this.Now.Line}: unknown type \"{this.Now.Text}\".",$"Línea {this.Now.Line}: tipo desconocido «{this.Now.Text}».",$"第 {this.Now.Line} 行的类型“{this.Now.Text}”无法识别。",$"{this.Now.Line}행의 형식 '{this.Now.Text}'을(를) 알 수 없습니다."));}
             this.At++;
             do{
                 var Id=this.Identifier();
-                if(this.Is("(")){throw new FormatException("関数を持つ構造体は読めません。");}
+                if(this.Is("(")){throw new FormatException(T("関数を持つ構造体は読めません。","Structs with functions cannot be read.","No se pueden leer estructuras con funciones.","无法读取带函数的结构体。","함수가 있는 구조체는 읽을 수 없습니다."));}
                 var Count=0;
                 while(this.Take("[")){Count=Math.Max(Count,1)*(int)Solve(this.Whole());this.Need("]");}
                 if(this.Take(":")){this.At++;}
@@ -382,10 +383,10 @@ internal sealed class HlslReader{
                     if(this.Now.Text is not("in" or "out" or "inout")){break;}
                     Direction=this.Identifier();
                 }
-                if(!this.IsType(this.Now,out var Type)){throw new FormatException($"引数の型「{this.Now.Text}」が分かりません。");}
+                if(!this.IsType(this.Now,out var Type)){throw new FormatException(T($"引数の型「{this.Now.Text}」が分かりません。",$"Unknown parameter type \"{this.Now.Text}\".",$"Tipo de parámetro desconocido «{this.Now.Text}».",$"无法识别参数类型“{this.Now.Text}”。",$"매개변수 형식 '{this.Now.Text}'을(를) 알 수 없습니다."));}
                 this.At++;
                 var Word=this.Identifier();
-                if(this.Is("[")){throw new FormatException("配列の引数は読めません。");}
+                if(this.Is("[")){throw new FormatException(T("配列の引数は読めません。","Array parameters cannot be read.","No se pueden leer parámetros de tipo matriz.","无法读取数组参数。","배열 매개변수는 읽을 수 없습니다."));}
                 if(this.Take(":")){this.At++;}
                 if(this.Take("=")){this.Assignment();}
                 Parameters.Add(new(Direction,Type,Word));
@@ -417,7 +418,7 @@ internal sealed class HlslReader{
         this.Need("{");
         var Lines=new List<Statement>();
         while(!this.Take("}")){
-            if(this.Now.Kind=='$'){throw new FormatException("かっこが閉じていません。");}
+            if(this.Now.Kind=='$'){throw new FormatException(T("かっこが閉じていません。","A bracket is not closed.","Hay un paréntesis sin cerrar.","括号未闭合。","괄호가 닫히지 않았습니다."));}
             this.Line(Lines);
         }
         return new(Lines);
@@ -487,7 +488,7 @@ internal sealed class HlslReader{
                 this.At++;
                 this.Need(";");
                 return;
-            case "discard":case "switch":throw new FormatException($"「{this.Now.Text}」の文は読めません。");
+            case "discard":case "switch":throw new FormatException(T($"「{this.Now.Text}」の文は読めません。",$"\"{this.Now.Text}\" statements cannot be read.",$"No se pueden leer instrucciones «{this.Now.Text}».",$"无法读取“{this.Now.Text}”语句。",$"'{this.Now.Text}' 문은 읽을 수 없습니다."));
         }
         var Fixed=this.SkipQualifiers();
         if(this.IsType(this.Now,out var Type)&&this.Next().Kind=='a'){
@@ -496,7 +497,7 @@ internal sealed class HlslReader{
                 var Id=this.Identifier();
                 var Sizes=new List<Expression>();
                 while(this.Take("[")){
-                    if(this.Is("]")){throw new FormatException("大きさの無い配列は読めません。");}
+                    if(this.Is("]")){throw new FormatException(T("大きさの無い配列は読めません。","Arrays without a size cannot be read.","No se pueden leer matrices sin tamaño.","无法读取没有大小的数组。","크기가 없는 배열은 읽을 수 없습니다."));}
                     Sizes.Add(this.Whole());
                     this.Need("]");
                 }
@@ -516,7 +517,7 @@ internal sealed class HlslReader{
             this.Need(";");
             return;
         }
-        if(Fixed){throw new FormatException($"型「{this.Now.Text}」が分かりません。");}
+        if(Fixed){throw new FormatException(T($"型「{this.Now.Text}」が分かりません。",$"Unknown type \"{this.Now.Text}\".",$"Tipo desconocido «{this.Now.Text}».",$"无法识别类型“{this.Now.Text}”。",$"형식 '{this.Now.Text}'을(를) 알 수 없습니다."));}
         To.Add(new Do(this.Whole()));
         this.Need(";");
     }
@@ -601,7 +602,7 @@ internal sealed class HlslReader{
         }
         this.At++;
         if(Item.Kind=='0'){return Number(Item.Text);}
-        if(Item.Kind!='a'){throw new FormatException($"{Item.Line} 行目の「{Item.Text}」が読めません。");}
+        if(Item.Kind!='a'){throw new FormatException(T($"{Item.Line} 行目の「{Item.Text}」が読めません。",$"Line {Item.Line}: cannot read \"{Item.Text}\".",$"Línea {Item.Line}: no se puede leer «{Item.Text}».",$"无法读取第 {Item.Line} 行的“{Item.Text}”。",$"{Item.Line}행의 '{Item.Text}'을(를) 읽을 수 없습니다."));}
         if(Item.Text is "true" or "false"){return new Literal(Item.Text,HlslType.Bool);}
         if(this.Is("(")){return new Call(Item.Text,this.Given());}
         return new Name(Item.Text);

@@ -67,7 +67,7 @@ internal sealed partial class DccUiHudPane{
         var Number=1;
         while(this.Recipe.Elements.Exists(Element=>Element.Name==Stem+Number)){Number++;}
         var Made=new DccUiElementDef{
-            Name=Stem+Number,Kind=Kind,Text="文字",Width=MathF.Round(Width*Share),Height=MathF.Round(Height*Share),TextSize=MathF.Max(8f,MathF.Round(36f*Share)),Motion=DccUiMotionKind.None
+            Name=Stem+Number,Kind=Kind,Text=T("文字","Text","Texto","文字","글자"),Width=MathF.Round(Width*Share),Height=MathF.Round(Height*Share),TextSize=MathF.Max(8f,MathF.Round(36f*Share)),Motion=DccUiMotionKind.None
         };
         if(Kind==DccUiElementDef.Item){Made.ActionEvent=Made.Name+"Pressed";}
         if(Kind==DccUiElementDef.Image){

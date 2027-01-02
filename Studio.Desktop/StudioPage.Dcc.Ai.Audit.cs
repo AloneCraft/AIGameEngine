@@ -19,7 +19,7 @@ public sealed partial class StudioPage{
         if(Repair){this.SavePending();}
         var Result=DccAiCommandService.AuditAssetDependencies(this.Workspace,GameName,Repair);
         if(Result.RepairedCount==0){return Result.Summary;}
-        this.AfterAssetTidy("AI: 切れた参照をつなぎ直した",[..DccAssetTrash.List(this.CurrentGameDirectory())[0].Files.Select(static Item=>Item.Path)]);
+        this.AfterAssetTidy(T("AI: 切れた参照をつなぎ直した","AI: relinked broken references","IA: referencias rotas reenlazadas","AI: 重新连接了断开的引用","AI: 끊어진 참조를 다시 연결함"),[..DccAssetTrash.List(this.CurrentGameDirectory())[0].Files.Select(static Item=>Item.Path)]);
         return Result.Summary;
     }
 

@@ -5,8 +5,10 @@ namespace AIGameEngine.Runtime.Animation;
 /// <summary>接地区間の判定元。</summary>
 public enum FootPlantSource:byte{
     /// <summary>足の高さと水平速度から自動判定しつつ、手動上書き区間があれば優先する。</summary>
+    /// <name ja="自動" en="Auto" es="Automático" zh="自动" ko="자동"/>
     Auto,
     /// <summary>手動上書き区間のみで接地を判定する。</summary>
+    /// <name ja="手動の区間のみ" en="Override only" es="Solo anulaciones" zh="仅手动覆盖" ko="수동 덮어쓰기만"/>
     OverrideOnly,
 }
 /// <summary>タイムライン等でユーザーが手動修正した接地区間（非破壊差分層）。</summary>

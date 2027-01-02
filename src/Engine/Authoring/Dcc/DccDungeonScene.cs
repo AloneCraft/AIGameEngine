@@ -5,8 +5,8 @@ namespace AIGameEngine.Authoring.Dcc;
 
 /// <summary>ダンジョンと、近づくと開く扉、松明の灯りをシーンに置く。</summary>
 public static class DccDungeonScene{
-    public const string DoorsName="扉（自動）";
-    public const string TorchesName="松明（自動）";
+    public static string DoorsName=>ToolNames.Doors.Text;
+    public static string TorchesName=>ToolNames.Torches.Text;
 
     public static string DoorPath(string ModelPath,bool AlongX){
         var Stem=ModelPath[..^Path.GetExtension(ModelPath).Length];
@@ -34,7 +34,7 @@ public static class DccDungeonScene{
         var Size=DccDungeonMesh.DoorSize(Built.CellSize,Built.WallHeight);
         var (Center,Half)=(new Vector3(Size.X*0.5f,Size.Y*0.5f,0f),Size*0.5f);
         if(Door.AlongX){(Center,Half)=(new(0f,Size.Y*0.5f,Size.X*0.5f),new(Size.Z*0.5f,Size.Y*0.5f,Size.X*0.5f));}
-        return new($"扉 {Number}",[
+        return new(ToolNames.Door.With(Number),[
             At(DccDungeonMesh.HingePoint(Door,Built.Width,Built.Height,Built.CellSize)),
             SceneEditing.GeneratedComponent("AIGameEngine.Runtime.Windows.StaticMesh",new(){["AssetPath"]=DoorPath(ModelPath,Door.AlongX)}),
             SceneEditing.GeneratedComponent("AIGameEngine.Runtime.Physics.Collider",new(){["Shape"]="Box",["Center"]=Ruf(Center),["HalfExtents"]=Ruf(Half,Mirror:false)}),
@@ -49,7 +49,7 @@ public static class DccDungeonScene{
             for(var X=0;X<Built.Width;X++){
                 if(Built.Cells[Y*Built.Width+X]!=DccDungeonCellKind.Torch){continue;}
                 Number++;
-                yield return new($"松明 {Number}",[
+                yield return new(ToolNames.Torch.With(Number),[
                     At(new((X-Built.Width*0.5f)*Built.CellSize+0.26f,1.85f,(Y-Built.Height*0.5f)*Built.CellSize+0.26f)),
                     SceneEditing.GeneratedComponent("AIGameEngine.Runtime.Lighting.PointLight",new(){
                         ["Color"]=new JsonObject{["R"]=1,["G"]=0.56,["B"]=0.22},

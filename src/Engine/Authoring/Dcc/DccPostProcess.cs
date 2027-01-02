@@ -43,7 +43,7 @@ public sealed class DccPostProcessRecipe{
     public static DccPostProcessRecipe CreatePreset(string PresetName,string? AssetName=null){
         var Key=(PresetName??"").Trim().ToLowerInvariant();
         return Key switch{
-            "cyber" or "neon" or "cyberneon" or "サイバー"=>new DccPostProcessRecipe{
+            "cyber" or "neon" or "cyberneon" or "サイバー" or "cibernético" or "赛博" or "사이버"=>new DccPostProcessRecipe{
                 Name=string.IsNullOrWhiteSpace(AssetName)?"CyberNeonPost":AssetName,
                 Preset="CyberNeon",
                 ExposureEv=0.25f,
@@ -56,7 +56,7 @@ public sealed class DccPostProcessRecipe{
                 Contrast=1.14f,
                 TonemapMode=DccPostTonemapMode.AcesFilmic
             },
-            "retro" or "crt" or "retrocrt" or "レトロ"=>new DccPostProcessRecipe{
+            "retro" or "crt" or "retrocrt" or "レトロ" or "复古" or "레트로"=>new DccPostProcessRecipe{
                 Name=string.IsNullOrWhiteSpace(AssetName)?"RetroCrtPost":AssetName,
                 Preset="RetroCrt",
                 ExposureEv=0.05f,
@@ -69,7 +69,7 @@ public sealed class DccPostProcessRecipe{
                 Contrast=1.10f,
                 TonemapMode=DccPostTonemapMode.RetroPosterize
             },
-            "warm" or "fantasy" or "warmfantasy" or "ファンタジー"=>new DccPostProcessRecipe{
+            "warm" or "fantasy" or "warmfantasy" or "ファンタジー" or "fantasía" or "奇幻" or "판타지"=>new DccPostProcessRecipe{
                 Name=string.IsNullOrWhiteSpace(AssetName)?"WarmFantasyPost":AssetName,
                 Preset="WarmFantasy",
                 ExposureEv=0.20f,
@@ -82,7 +82,7 @@ public sealed class DccPostProcessRecipe{
                 Contrast=1.02f,
                 TonemapMode=DccPostTonemapMode.AcesFilmic
             },
-            "" or "cinematic" or "cinema" or "cinematichdr" or "シネマ"=>new DccPostProcessRecipe{
+            "" or "cinematic" or "cinema" or "cinematichdr" or "シネマ" or "cine" or "电影" or "시네마"=>new DccPostProcessRecipe{
                 Name=string.IsNullOrWhiteSpace(AssetName)?"CinematicHdrPost":AssetName,
                 Preset="CinematicHdr",
                 ExposureEv=0.15f,

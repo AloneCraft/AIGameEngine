@@ -1,5 +1,6 @@
 using System.Security.Cryptography;
 using System.Text;
+using static AIGameEngine.Contracts.UiText;
 
 namespace AIGameEngine.EngineHarness;
 
@@ -16,7 +17,7 @@ internal sealed class Repository{
         for(var Current=new DirectoryInfo(Path.GetFullPath(Start));Current!=null;Current=Current.Parent){
             if(File.Exists(Path.Combine(Current.FullName,"AIGameEngine.slnx"))){return new(Current.FullName);}
         }
-        throw new HarnessException("エンジンのルートが見つかりません。--engine PATH で指定してください。");
+        throw new HarnessException(T("エンジンのルートが見つかりません。--engine PATH で指定してください。","The engine root was not found. Specify it with --engine PATH.","No se encontró la raíz del motor. Indíquela con --engine PATH.","找不到引擎根目录。请用 --engine PATH 指定。","엔진 루트를 찾을 수 없습니다. --engine PATH로 지정하세요."));
     }
 
     internal string FeatureDirectory(string Name)=>Path.Combine(this.Root,"features",Name);
@@ -29,7 +30,7 @@ internal sealed class Repository{
 
     internal FeatureTicket Ticket(string Name){
         FeatureFiles.ValidateName(Name);
-        if(!File.Exists(this.TicketPath(Name))){throw new HarnessException("機能票がありません。new "+Name+" で作れます。");}
+        if(!File.Exists(this.TicketPath(Name))){throw new HarnessException(T("機能票がありません。new ","There is no feature ticket. Create it with new ","No hay ficha de función. Créela con new ","没有功能票。可用 new ","기능 티켓이 없습니다. new ")+Name+T(" で作れます。",".","."," 创建。","(으)로 만들 수 있습니다."));}
         var Ticket=FeatureFiles.Read<FeatureTicket>(this.TicketPath(Name));
         FeatureFiles.Validate(Ticket,Name);
         return Ticket;
@@ -45,7 +46,7 @@ internal sealed class Repository{
     internal string Resolve(string Relative){
         var Full=Path.GetFullPath(Path.Combine(this.Root,Relative));
         if(Path.IsPathRooted(Relative)||!Full.StartsWith(this.Root+Path.DirectorySeparatorChar,StringComparison.OrdinalIgnoreCase)){
-            throw new HarnessException("リポジトリの中の相対パスを指定してください: "+Relative);
+            throw new HarnessException(T("リポジトリの中の相対パスを指定してください: ","Specify a relative path inside the repository: ","Indique una ruta relativa dentro del repositorio: ","请指定仓库内的相对路径：","저장소 안의 상대 경로를 지정하세요: ")+Relative);
         }
         return Full;
     }
@@ -65,7 +66,7 @@ internal sealed class Repository{
                     if(IsContent(Relative)){Files.Add(Relative);}
                 }
             }else{
-                throw new HarnessException("ファイルもフォルダーもありません: "+Item);
+                throw new HarnessException(T("ファイルもフォルダーもありません: ","Neither a file nor a folder exists: ","No existe ningún archivo ni carpeta: ","文件和文件夹都不存在：","파일도 폴더도 없습니다: ")+Item);
             }
         }
         return Files.ToArray();

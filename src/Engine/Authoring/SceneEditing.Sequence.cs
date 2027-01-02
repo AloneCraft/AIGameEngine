@@ -274,7 +274,7 @@ public static partial class SceneEditing{
     private static Vector3 ToVector(double[] Value)=>new((float)Value[0],(float)Value[1],(float)Value[2]);
 
     private static void PlaceSequenceSound(JsonArray Siblings,SceneSequencePlan Plan){
-        var Name=$"演出 {Plan.Name} の音と字幕";
+        var Name=ToolNames.SequenceSound.With(Plan.Name);
         var Old=Siblings.OfType<JsonObject>().FirstOrDefault(Node=>(string?)MembersOf(Node,TimelineSoundType)?["Asset"]==Plan.AssetPath);
         if(Plan.SoundPath.Length==0){
             if(Old!=null){Siblings.Remove(Old);}
@@ -355,8 +355,10 @@ public static partial class SceneEditing{
         return Player;
     }
 
+    private static readonly string[] SequencePrefixes=["演出","Sequence","Secuencia","연출"];
+
     private static JsonObject NewPlayer(JsonArray Siblings,string Name){
-        if(!Name.StartsWith("演出",StringComparison.Ordinal)){Name="演出 "+Name;}
+        if(!SequencePrefixes.Any(Prefix=>Name.StartsWith(Prefix,StringComparison.Ordinal))){Name=T("演出 ","Sequence ","Secuencia ","演出 ","연출 ")+Name;}
         if(ChildNamed(Siblings,Name) is {} Old&&MembersOf(Old,SequenceType)==null){return Old;}
         var Node=NewNode(Name);
         Siblings.Add((JsonNode)Node);

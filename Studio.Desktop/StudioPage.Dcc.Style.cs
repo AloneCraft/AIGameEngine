@@ -10,14 +10,14 @@ public sealed partial class StudioPage{
     private DccSavedAssetResult SaveStyleToAssets(DccStyleRecipe Style){
         var Saved=DccAssetBridge.SaveStyle(this.CurrentGameDirectory(),Style);
         this.RefreshFilesIfOpen();
-        this.RecordDccHistory("Style","世界観の基準を保存: "+Style.Name,"Author",new Dictionary<string,string>{["LastAsset"]=Saved.RelativePath,["SourceImage"]=Style.SourceImage});
+        this.RecordDccHistory("Style",T("世界観の基準を保存: ","Save world style standard: ","Guardar estándar de estilo: ","保存世界观基准：","세계관 기준 저장: ")+Style.Name,"Author",new Dictionary<string,string>{["LastAsset"]=Saved.RelativePath,["SourceImage"]=Style.SourceImage});
         return Saved;
     }
 
     private DccHarmonizedCopy SaveStyleCopy(string RelativePath,DccStyleGuide Guide){
         var Made=DccAssetBridge.SaveHarmonizedCopy(this.CurrentGameDirectory(),RelativePath,Guide);
         this.RefreshFilesIfOpen();
-        this.RecordDccHistory("Style","世界観に寄せた写しを作成: "+Made.RelativePath,"Author",new Dictionary<string,string>{["LastAsset"]=Made.RelativePath,["Source"]=RelativePath});
+        this.RecordDccHistory("Style",T("世界観に寄せた写しを作成: ","Made a copy matched to the world style: ","Copia ajustada al estilo del mundo creada: ","已创建贴合世界观的副本：","세계관에 맞춘 사본 생성: ")+Made.RelativePath,"Author",new Dictionary<string,string>{["LastAsset"]=Made.RelativePath,["Source"]=RelativePath});
         return Made;
     }
 }
@@ -56,7 +56,7 @@ internal sealed class DccStylePane:UserControl{
         (this.Notify,this.GameDirectory,this.PickFile,this.SaveStyle,this.SaveCopy)=(Notify,GameDirectory,PickFile,SaveStyle,SaveCopy);
         this.Extracting=new(Notify);
         this.Measuring=new(Notify);
-        this.Bar=new(T("世界観の基準","World style standard","Estándar de estilo","世界观基准","세계관 기준"),GameDirectory,DccStyleRecipe.Folder,DccStyleRecipe.Suffix,"世界観",Json=>this.Open(DccStyleRecipe.ReadJson(Json)),()=>this.Open(Fresh()),Notify);
+        this.Bar=new(T("世界観の基準","World style standard","Estándar de estilo","世界观基准","세계관 기준"),GameDirectory,DccStyleRecipe.Folder,DccStyleRecipe.Suffix,T("世界観","World style","Estilo del mundo","世界观","세계관"),Json=>this.Open(DccStyleRecipe.ReadJson(Json)),()=>this.Open(Fresh()),Notify);
         var Inside=Ui.Button("asset",T("ゲームの絵から","From game image","De imagen del juego","从游戏图片","게임 그림에서"));
         Inside.Click+=(_,_)=>DccRecipeBar.Attempt(Notify,()=>this.PickInside(Inside));
         var Body=new ScrollViewer{Background=Ui.Brush("UiPanel"),Padding=new Thickness(1),VerticalScrollBarVisibility=ScrollBarVisibility.Auto,Content=this.List};
@@ -65,7 +65,7 @@ internal sealed class DccStylePane:UserControl{
         this.ShowSide();
     }
 
-    private static DccStyleRecipe Fresh()=>new(){Name="世界観",Guide=DccStyleGuide.Common};
+    private static DccStyleRecipe Fresh()=>new(){Name=T("世界観","World style","Estilo del mundo","世界观","세계관"),Guide=DccStyleGuide.Common};
 
     private void Open(DccStyleRecipe Next){
         this.Extracting.Forget();
@@ -105,7 +105,7 @@ internal sealed class DccStylePane:UserControl{
             return (Loaded,Style:DccInspirationExtractor.Extract(Path.GetFileNameWithoutExtension(Full),Shown,Loaded));
         },Done=>{
             (this.Picture,this.Look)=Done;
-            this.Bar.StartAs(DccRecipeFiles.FreeName(this.GameDirectory(),DccStyleRecipe.Folder,DccStyleRecipe.Suffix,DccAssetBridge.SanitizeFileStem(this.Look.Name,"世界観")));
+            this.Bar.StartAs(DccRecipeFiles.FreeName(this.GameDirectory(),DccStyleRecipe.Folder,DccStyleRecipe.Suffix,DccAssetBridge.SanitizeFileStem(this.Look.Name,T("世界観","World style","Estilo del mundo","世界观","세계관"))));
             this.ShowSide();
             this.Summary.Text=T($"「{Shown}」から {this.Look.Palette.Count} 色を取り出しました。まだ保存していません。",$"Extracted {this.Look.Palette.Count} colors from \"{Shown}\". Not saved yet.",$"{this.Look.Palette.Count} colores extraídos de «{Shown}». Aún sin guardar.",$"已从“{Shown}”提取 {this.Look.Palette.Count} 种颜色，尚未保存。",$"\"{Shown}\"에서 {this.Look.Palette.Count}색을 추출했습니다. 아직 저장하지 않았습니다.");
             this.Notify(this.Summary.Text);
@@ -199,7 +199,7 @@ internal sealed class DccStylePane:UserControl{
         Head.ColumnDefinitions.Add(new(){Width=new GridLength(1,GridUnitType.Star)});
         Head.ColumnDefinitions.Add(new(){Width=GridLength.Auto});
         Head.Children.Add(Ui.Line(null,Item.RelativePath,T($"{Item.Kind}　{ValuesOf(Item.Metrics)}",$"{Item.Kind}　{ValuesOf(Item.Metrics)}",$"{Item.Kind}　{ValuesOf(Item.Metrics)}",$"{Item.Kind}　{ValuesOf(Item.Metrics)}",$"{Item.Kind}　{ValuesOf(Item.Metrics)}")));
-        if(Item.State==DccStyleState.OutOfRange&&Item.Kind is "絵" or "音"){
+        if(Item.State==DccStyleState.OutOfRange&&DccStyleSurvey.IsMeasured(Item.Kind)){
             var Copy=Ui.Button("spark",T("寄せた写しを作る","Make matched copy","Crear copia ajustada","生成匹配副本","맞춘 사본 만들기"),()=>DccRecipeBar.Attempt(this.Notify,()=>{
                 var Result=this.SaveCopy(Item.RelativePath,this.Look.Guide);
                 var Text=T($"写しを作りました · {Result.RelativePath}（{ValuesOf(Result.Before)} → {ValuesOf(Result.After)}）。元は変えていません。",$"Copy created · {Result.RelativePath} ({ValuesOf(Result.Before)} → {ValuesOf(Result.After)}). The original is unchanged.",$"Copia creada · {Result.RelativePath} ({ValuesOf(Result.Before)} → {ValuesOf(Result.After)}). El original no cambia.",$"已生成副本 · {Result.RelativePath}（{ValuesOf(Result.Before)} → {ValuesOf(Result.After)}）。原文件未更改。",$"사본을 만들었습니다 · {Result.RelativePath} ({ValuesOf(Result.Before)} → {ValuesOf(Result.After)}). 원본은 바꾸지 않았습니다.");

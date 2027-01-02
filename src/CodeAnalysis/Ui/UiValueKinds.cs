@@ -1,4 +1,5 @@
 using Microsoft.CodeAnalysis;
+using static AIGameEngine.Contracts.UiText;
 namespace AIGameEngine.CodeAnalysis;
 /// <summary>画面と C# の間で受け渡しできる値の種類。</summary>
 internal enum UiValueShape:byte{
@@ -48,12 +49,12 @@ internal static class UiValueShapes{
         return Variable;
     }
     internal static string NameOf(UiValueShape Shape)=>Shape switch{
-        UiValueShape.Whole=>"整数",
-        UiValueShape.Single or UiValueShape.Logical=>"数",
-        UiValueShape.Flag=>"true か false",
-        UiValueShape.Words=>"字",
+        UiValueShape.Whole=>T("整数","integer","entero","整数","정수"),
+        UiValueShape.Single or UiValueShape.Logical=>T("数","number","número","数值","숫자"),
+        UiValueShape.Flag=>T("true か false","true or false","true o false","true 或 false","true 또는 false"),
+        UiValueShape.Words=>T("字","text","texto","文字","글자"),
         UiValueShape.Entity=>"Entity",
-        _=>"画面で扱えない型",
+        _=>T("画面で扱えない型","type the UI cannot handle","tipo que la pantalla no admite","界面无法处理的类型","화면에서 다룰 수 없는 형식"),
     };
     /// <summary>ファイルに書いた整数が、その型に収まるか。</summary>
     internal static bool Holds(SpecialType Type,string Written){

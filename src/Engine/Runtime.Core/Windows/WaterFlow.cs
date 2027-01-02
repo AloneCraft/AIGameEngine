@@ -9,7 +9,9 @@ using Fixed64=AIGameEngine.Numerics.FixedScalar<AIGameEngine.Numerics.Q32_32>;
 namespace AIGameEngine.Runtime.Windows;
 /// <summary>範囲の辺で、水をせき止めるか、外へ流すか。</summary>
 public enum WaterFlowEdge:byte{
+    /// <name ja="壁" en="Wall" es="Pared" zh="墙" ko="벽"/>
     Wall,
+    /// <name ja="開放" en="Open" es="Abierto" zh="开放" ko="개방"/>
     Open,
 }
 /// <summary>

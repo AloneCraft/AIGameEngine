@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Text;
 using System.Text.Json;
+using static AIGameEngine.Contracts.UiText;
 namespace AIGameEngine.UnrealImport.Code;
 /// <summary>図の節の差し込み口。構造体の項目と、並びの中身は、子の口になる。</summary>
 internal sealed class RigPin(string Name){
@@ -224,7 +225,7 @@ internal sealed class RigWriter(Source Source,Library Library,Action<string> Mis
         this.Line(Text);
     }
     private string Lack(string What,string Type){
-        Miss("操る図："+What);
+        Miss(T("操る図：","Control Rig: ","Control Rig: ","控制绑定图：","컨트롤 릭: ")+What);
         return RigTypes.Empty(Type);
     }
     internal string Write(string Class,string Package,UnrealObject Root){
@@ -326,7 +327,7 @@ internal sealed class RigWriter(Source Source,Library Library,Action<string> Mis
                     var Written=this.Read(Node,Value,"Value");
                     if(Variable.Type.StartsWith("List<",StringComparison.Ordinal)){Written="変える.写す("+Written+")";}
                     this.Line(Variable.Name+"="+Written+";");
-                }else{this.Lack("変数 "+VariableName(Node),"int");}
+                }else{this.Lack(T("変数 ","Variable ","Variable ","变量 ","변수 ")+VariableName(Node),"int");}
                 this.Follow(Node,Path);
                 return;
         }
@@ -375,8 +376,8 @@ internal sealed class RigWriter(Source Source,Library Library,Action<string> Mis
                 if(Shown(Node.Work)){break;}
                 if(Library.Exact(ControlRigs.Works,Node.Work) is {} Method){
                     var Call=this.Written(Node,Method);
-                    if(Method.Returns=="void"){this.Line(Call+";");}else if(Method.Returns.Contains('T',StringComparison.Ordinal)&&Node.Work=="GetMetadata"){this.Lack("流れの中の "+Node.Work,"int");}else{this.Keep(Node,Method.Returns,Call);}
-                }else{this.Lack("節 "+Node.Work,"int");}
+                    if(Method.Returns=="void"){this.Line(Call+";");}else if(Method.Returns.Contains('T',StringComparison.Ordinal)&&Node.Work=="GetMetadata"){this.Lack(T("流れの中の ","In the execution flow: ","En el flujo de ejecución: ","执行流中的 ","실행 흐름의 ")+Node.Work,"int");}else{this.Keep(Node,Method.Returns,Call);}
+                }else{this.Lack(T("節 ","Node ","Nodo ","节点 ","노드 ")+Node.Work,"int");}
                 break;
         }
         this.Follow(Node,Path);
@@ -409,7 +410,7 @@ internal sealed class RigWriter(Source Source,Library Library,Action<string> Mis
     private void Call(RigNode Node){
         var Path=UnrealText.Unquote(UnrealText.Struct(UnrealText.Struct(Node.Raw.Get("ReferencedFunctionHeader")).GetValueOrDefault("LibraryPointer")).GetValueOrDefault("LibraryNodePath",""));
         if(!this.Functions.TryGetValue(Path[(Path.LastIndexOf('.')+1)..],out var Function)){
-            this.Lack("ほかの図の関数 "+Path,"int");
+            this.Lack(T("ほかの図の関数 ","Function from another graph ","Función de otro grafo ","其他图的函数 ","다른 그래프의 함수 ")+Path,"int");
             return;
         }
         var Outs=Values(Function.Node,"Output").Where(static Item=>Item.Direction=="Output").ToArray();
@@ -464,7 +465,7 @@ internal sealed class RigWriter(Source Source,Library Library,Action<string> Mis
             if(Type=="置き"&&Found[1]!.StartsWith("new 回り(",StringComparison.Ordinal)){Found[1]="操る節.MathQuaternionFromRotatorV2("+Found[1]+")";}
             return "new "+Type+"("+string.Join(",",Found)+")";
         }
-        if(!Library.Structs.TryGetValue(Type,out var Fields)){return this.Lack("型 "+Type,"object");}
+        if(!Library.Structs.TryGetValue(Type,out var Fields)){return this.Lack(T("型 ","Type ","Tipo ","类型 ","타입 ")+Type,"object");}
         var Written=new List<string>();
         foreach(var Name in Fields.Keys){
             if(Part(Name) is {} Value){Written.Add(Name+"="+Value);}
@@ -514,7 +515,7 @@ internal sealed class RigWriter(Source Source,Library Library,Action<string> Mis
     /// <summary>「節.口.項目」の値。</summary>
     private string Output(RigGraph Graph,string Path){
         var Parts=Path.Split('.');
-        if(Parts.Length<2||!Graph.Nodes.TryGetValue(Parts[0],out var Node)||Node.Pin(Parts[1]) is not {} Pin){return this.Lack("線の先 "+Path,"object");}
+        if(Parts.Length<2||!Graph.Nodes.TryGetValue(Parts[0],out var Node)||Node.Pin(Parts[1]) is not {} Pin){return this.Lack(T("線の先 ","Link destination ","Destino del enlace ","连线目标 ","연결선의 대상 ")+Path,"object");}
         var Type=RigTypes.Of(Pin.Type)??"object";
         var Whole=this.Whole(Node,Pin,Path[(Parts[0].Length+1)..],out var Taken);
         if(Taken){return Whole;}
@@ -547,23 +548,23 @@ internal sealed class RigWriter(Source Source,Library Library,Action<string> Mis
                         return this.Path(Around,Given_.Name+Path[Rest..]);
                     }
                 }
-                return this.Lack("変数 "+VariableName(Node),Type);
+                return this.Lack(T("変数 ","Variable ","Variable ","变量 ","변수 ")+VariableName(Node),Type);
             case "RigVMFunctionEntryNode":
                 if(Node.Graph==this.Function){
                     if(this.Find(Pin.Name) is {} Given){return Given.Name;}
-                    return this.Lack("入る値 "+Pin.Name,Type);
+                    return this.Lack(T("入る値 ","Input value ","Valor de entrada ","输入值 ","입력 값 ")+Pin.Name,Type);
                 }
                 // まとめた節の、外から入る値。
                 if(Node.Graph.Owner is {} Owner){
                     Taken=true;
                     return this.Path(Owner,Path);
                 }
-                return this.Lack("入る値 "+Pin.Name,Type);
+                return this.Lack(T("入る値 ","Input value ","Valor de entrada ","输入值 ","입력 값 ")+Pin.Name,Type);
             case "RigVMCollapseNode":
             case "RigVMAggregateNode":
                 Taken=true;
                 if(Node.Inside?.Nodes.Values.FirstOrDefault(static Item=>Item.Kind=="RigVMFunctionReturnNode") is {} Return){return this.Path(Return,Path);}
-                return this.Lack("まとめた節 "+Node.Name,Type);
+                return this.Lack(T("まとめた節 ","Collapsed node ","Nodo agrupado ","折叠节点 ","접은 노드 ")+Node.Name,Type);
             case "RigVMRerouteNode":
                 Taken=true;
                 return this.Path(Node,Path);
@@ -579,7 +580,7 @@ internal sealed class RigWriter(Source Source,Library Library,Action<string> Mis
             if(this.Done[Index].TryGetValue(Node,out var Ready)){return this.Pick(Node,Pin,Ready);}
         }
         if(Node.Kind=="RigVMFunctionReferenceNode"){
-            if(Node.Pins.Exists(static Item=>Item.Type==RigTypes.Flow)){return this.Lack("まだ動いていない関数 "+Node.Name,Type);}
+            if(Node.Pins.Exists(static Item=>Item.Type==RigTypes.Flow)){return this.Lack(T("まだ動いていない関数 ","Function not yet supported ","Función aún no compatible ","尚未支持的函数 ","아직 동작하지 않는 함수 ")+Node.Name,Type);}
             this.Call(Node);
             if(this.Done[0].Remove(Node,out var Made)){
                 this.Done[^1][Node]=Made;
@@ -587,7 +588,7 @@ internal sealed class RigWriter(Source Source,Library Library,Action<string> Mis
             }
             return RigTypes.Empty(Type);
         }
-        if(Node.Pins.Exists(static Item=>Item.Type==RigTypes.Flow)){return this.Lack("まだ動いていない節 "+Node.Work,Type);}
+        if(Node.Pins.Exists(static Item=>Item.Type==RigTypes.Flow)){return this.Lack(T("まだ動いていない節 ","Node not yet supported ","Nodo aún no compatible ","尚未支持的节点 ","아직 동작하지 않는 노드 ")+Node.Work,Type);}
         var Value=this.Pure(Node,Type);
         var Name="値"+this.Number++;
         this.Line("var "+Name+"="+Value+";");
@@ -606,7 +607,7 @@ internal sealed class RigWriter(Source Source,Library Library,Action<string> Mis
         }
         var Pin=Node.Pin(Parts[0]);
         foreach(var Part in Parts.AsSpan(1)){Pin=Pin?.Child(Part);}
-        if(Pin is null){return this.Lack("口 "+Node.Name+"."+Path,"object");}
+        if(Pin is null){return this.Lack(T("口 ","Pin ","Pin ","引脚 ","핀 ")+Node.Name+"."+Path,"object");}
         return this.Read(Node,Pin,Path);
     }
     /// <summary>節の結果から、口に当たる値を取る。</summary>
@@ -623,7 +624,7 @@ internal sealed class RigWriter(Source Source,Library Library,Action<string> Mis
         if(Node.Work=="ArrayFind"){return Name+"."+Pin.Name;}
         if(Library.Exact(ControlRigs.Works,Node.Work) is {Parts.Count:>0} Method){
             if(Method.Parts.Contains(Pin.Name)){return Name+"."+Pin.Name;}
-            return this.Lack("出る口 "+Node.Work+"."+Pin.Name,RigTypes.Of(Pin.Type)??"object");
+            return this.Lack(T("出る口 ","Output pin ","Pin de salida ","输出引脚 ","출력 핀 ")+Node.Work+"."+Pin.Name,RigTypes.Of(Pin.Type)??"object");
         }
         return Name;
     }
@@ -634,7 +635,7 @@ internal sealed class RigWriter(Source Source,Library Library,Action<string> Mis
                 case "操":Given.Add("this");continue;
                 case "節":Given.Add((this.Number++).ToString(CultureInfo.InvariantCulture));continue;
             }
-            if(Node.Pin(Parameter.Name) is {} Pin){Given.Add(this.Read(Node,Pin,Pin.Name));}else{Given.Add(this.Lack("入る口 "+Node.Work+"."+Parameter.Name,Parameter.Type));}
+            if(Node.Pin(Parameter.Name) is {} Pin){Given.Add(this.Read(Node,Pin,Pin.Name));}else{Given.Add(this.Lack(T("入る口 ","Input pin ","Pin de entrada ","输入引脚 ","입력 핀 ")+Node.Work+"."+Parameter.Name,Parameter.Type));}
         }
         return ControlRigs.Works+"."+Method.Name+"("+string.Join(",",Given)+")";
     }
@@ -657,13 +658,13 @@ internal sealed class RigWriter(Source Source,Library Library,Action<string> Mis
             case "MakeStruct":return In("Elements");
         }
         if(Library.Exact(ControlRigs.Works,Node.Work) is {} Method){return this.Written(Node,Method);}
-        return this.Lack("節 "+Node.Work,Type);
+        return this.Lack(T("節 ","Node ","Nodo ","节点 ","노드 ")+Node.Work,Type);
     }
     // 骨組み。
     private string Rows(string Package){
         var File_=Source.File(Package,".rig.json");
         if(!File.Exists(File_)){
-            Miss("操る図の骨組みの書き出しが無い："+Package);
+            Miss(T("操る図の骨組みの書き出しが無い：","No export for the Control Rig skeleton: ","Falta la exportación del esqueleto del Control Rig: ","缺少控制绑定图骨架的导出：","컨트롤 릭 뼈대의 내보내기가 없음: ")+Package);
             return "\n";
         }
         var Text=new StringBuilder();

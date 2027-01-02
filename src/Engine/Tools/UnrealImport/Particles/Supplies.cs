@@ -2,6 +2,7 @@ using System.Buffers.Binary;
 using System.IO.Compression;
 using System.Text;
 using System.Text.Json.Nodes;
+using static AIGameEngine.Contracts.UiText;
 namespace AIGameEngine.UnrealImport.Particles;
 /// <summary>
 /// 粒の計算が中身を読む素材（形、画像、向きの箱）を、ゲームの <c>粒の材料</c> がそのまま読める並びにして <c>.cgeparticle</c> に書く。
@@ -120,7 +121,7 @@ internal sealed class Supplies(Source Source){
     private static (int Width,int Height,byte[] Pixels) Pixels_(byte[] Bytes){
         var (Width,Height)=(BinaryPrimitives.ReadInt32BigEndian(Bytes.AsSpan(16)),BinaryPrimitives.ReadInt32BigEndian(Bytes.AsSpan(20)));
         var Channels=Bytes[25] switch{0=>1,2=>3,4=>2,6=>4,_=>0};
-        if(Bytes[24]!=8||Channels==0||Bytes[28]!=0){throw new FormatException("読めない種類の PNG");}
+        if(Bytes[24]!=8||Channels==0||Bytes[28]!=0){throw new FormatException(T("読めない種類の PNG","Unsupported PNG type","Tipo de PNG no admitido","无法读取的 PNG 类型","읽을 수 없는 종류의 PNG"));}
         using var Packed=new MemoryStream();
         for(var At=8;At<Bytes.Length;){
             var Length=BinaryPrimitives.ReadInt32BigEndian(Bytes.AsSpan(At));

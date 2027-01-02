@@ -11,7 +11,7 @@ internal sealed partial class DccNextGenSuitePane{
         (T("オービット","Orbit","Órbita","环绕","오빗"),"orbit",DccCameraRailKind.HeroRevealOrbit),(T("ボス仰角クレーン","Boss low-angle crane","Grúa contrapicada (jefe)","Boss 仰角摇臂","보스 로우앵글 크레인"),"crane",DccCameraRailKind.BossLowAngleCrane),
         (T("肩越し会話","Over-shoulder talk","Diálogo sobre el hombro","过肩对话","어깨너머 대화"),"dialogue",DccCameraRailKind.DialogueOverShoulder),(T("パノラマドリー","Panoramic dolly","Dolly panorámico","全景推轨","파노라마 돌리"),"dolly",DccCameraRailKind.PanoramicDolly)];
     private static string NoSubject=>T("シーンの原点","Scene origin","Origen de la escena","场景原点","씬 원점");
-    private DccCinematicCameraRecipe CameraRecipe=DccCinematicCameraRecipe.CreatePreset("orbit","カメラワーク");
+    private DccCinematicCameraRecipe CameraRecipe=DccCinematicCameraRecipe.CreatePreset("orbit",T("カメラワーク","Camera work","Cámara","运镜","카메라 워크"));
     private readonly TextBlock CameraReport=new(){Foreground=Ui.Brush("UiSub"),FontSize=UiScale.Small,TextWrapping=TextWrapping.Wrap};
     private DccRecipeBar? CameraBar;
     private Func<string?> SceneText=static ()=>null;
@@ -25,11 +25,11 @@ internal sealed partial class DccNextGenSuitePane{
                 if(this.ActiveMode==3){this.RenderCamera();}
             };
         }
-        this.CameraBar??=new DccRecipeBar(T("カメラワーク","Camera work","Cámara","运镜","카메라 워크"),GameDirectory,DccCinematicCameraRecipe.Folder,DccCinematicCameraRecipe.Suffix,"カメラワーク",Json=>{
+        this.CameraBar??=new DccRecipeBar(T("カメラワーク","Camera work","Cámara","运镜","카메라 워크"),GameDirectory,DccCinematicCameraRecipe.Folder,DccCinematicCameraRecipe.Suffix,T("カメラワーク","Camera work","Cámara","运镜","카메라 워크"),Json=>{
             var Read=DccCinematicCameraRecipe.ReadJson(Json);
             DccCinematicCameraEngine.Check(Read);
             this.ShowCamera(Read);
-        },()=>this.ShowCamera(DccCinematicCameraRecipe.CreatePreset("orbit","カメラワーク")),this.SayCamera);
+        },()=>this.ShowCamera(DccCinematicCameraRecipe.CreatePreset("orbit",T("カメラワーク","Camera work","Cámara","运镜","카메라 워크"))),this.SayCamera);
     }
 
     private void SayCamera(string Text){

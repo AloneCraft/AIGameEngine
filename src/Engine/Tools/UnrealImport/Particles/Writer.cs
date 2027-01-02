@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Text;
+using static AIGameEngine.Contracts.UiText;
 namespace AIGameEngine.UnrealImport.Particles;
 /// <summary>C# の式。<see cref="Level"/> は結び付きの強さで、弱い式だけをかっこで囲む。</summary>
 internal readonly record struct Piece(string Text,HlslType Type,int Level=100){
@@ -33,7 +34,7 @@ internal sealed class Writer(HlslFile File,Tidy Tidy,Func<Slot,string> Place,Fun
         if(Type.IsMatrix){
             if(Type.Rows==4&&Type.Columns==4){return "Matrix4x4";}
             if(Type.Rows==3&&Type.Columns==3){return "M3";}
-            throw new FormatException($"{Type.Rows} 行 {Type.Columns} 列の行列は書けません。");
+            throw new FormatException(T($"{Type.Rows} 行 {Type.Columns} 列の行列は書けません。",$"A {Type.Rows}x{Type.Columns} matrix cannot be written.",$"No se puede escribir una matriz de {Type.Rows}x{Type.Columns}.",$"无法生成 {Type.Rows} 行 {Type.Columns} 列的矩阵。",$"{Type.Rows}행 {Type.Columns}열 행렬은 작성할 수 없습니다."));
         }
         if(Type.Columns==1){return Type.Name;}
         return Type.Name switch{"float"=>"Vector","bool"=>"B",_=>"I"}+Type.Columns.ToString(CultureInfo.InvariantCulture);
@@ -165,7 +166,7 @@ internal sealed class Writer(HlslFile File,Tidy Tidy,Func<Slot,string> Place,Fun
                 var Value=this.To(this.Value(One.Value!),this.Returns).Text;
                 Flush(()=>this.Put($"return {Value};"));
                 break;
-            default:throw new FormatException("書けない文があります。");
+            default:throw new FormatException(T("書けない文があります。","There is a statement that cannot be written.","Hay una instrucción que no se puede escribir.","存在无法生成的语句。","작성할 수 없는 문이 있습니다."));
         }
     }
     private void Declared(Declare One,Action<Action> Flush){
@@ -176,7 +177,7 @@ internal sealed class Writer(HlslFile File,Tidy Tidy,Func<Slot,string> Place,Fun
             this.Locals[One.Id]=(Many,One.Type);
             this.Arrays.Add(Many);
             // 2 段の配列は、1 列に並べて持つ。
-            if(One.Sizes.Count>2){throw new FormatException("3 段より深い配列は書けません。");}
+            if(One.Sizes.Count>2){throw new FormatException(T("3 段より深い配列は書けません。","Arrays with more than 3 dimensions cannot be written.","No se pueden escribir matrices de más de 3 dimensiones.","无法生成超过 3 维的数组。","3차원보다 깊은 배열은 작성할 수 없습니다."));}
             if(One.Sizes.Count==2){this.Wide[One.Id]=Sizes.Last();}
             if(One.Value is Items List){
                 var All=List.Values.SelectMany(static Part=>{
@@ -207,7 +208,7 @@ internal sealed class Writer(HlslFile File,Tidy Tidy,Func<Slot,string> Place,Fun
             if(Item is Binary{Operator:","} Two){Add(Two.Left);Add(Two.Right);}else if(Item is not null){Next.Add(this.Alone(Item));}
         }
         Add(One.Next);
-        if(this.Before.Count+this.After.Count>0){throw new FormatException("繰り返しの条件の中の呼び出しは書けません。");}
+        if(this.Before.Count+this.After.Count>0){throw new FormatException(T("繰り返しの条件の中の呼び出しは書けません。","Calls inside a loop condition cannot be written.","No se pueden escribir llamadas dentro de la condición de un bucle.","无法生成循环条件中的调用。","반복 조건 안의 호출은 작성할 수 없습니다."));}
         if(One.TestLast){this.Put("do{");}else{this.Put($"for(;{While};{string.Join(',',Next)}){{");}
         this.Depth++;
         this.Body(One.Body);
@@ -281,7 +282,7 @@ internal sealed class Writer(HlslFile File,Tidy Tidy,Func<Slot,string> Place,Fun
                 var At=this.To(this.Value(One.At),HlslType.Int).Text;
                 return new($"{Many.Text}[{At}]",this.Part(Many));
         }
-        throw new FormatException("書き込めない所へ入れています。");
+        throw new FormatException(T("書き込めない所へ入れています。","Assignment to a target that cannot be written.","Se asigna a un destino en el que no se puede escribir.","向无法写入的位置赋值。","쓸 수 없는 곳에 대입하고 있습니다."));
     }
     private Piece Named(string Id){
         if(this.Locals.TryGetValue(Id,out var Local)){return new(Local.Name,Local.Type);}
@@ -297,10 +298,10 @@ internal sealed class Writer(HlslFile File,Tidy Tidy,Func<Slot,string> Place,Fun
         }
         // 決まった乱数の並びの番号。粒 1 つごとに 0 へ戻す。
         if(Id=="RandomCounterDeterministic"){return new("c.RandomCounterDeterministic",HlslType.Int);}
-        throw new FormatException($"「{Id}」が何か分かりません。");
+        throw new FormatException(T($"「{Id}」が何か分かりません。",$"\"{Id}\" is unknown.",$"No se reconoce «{Id}».",$"无法识别“{Id}”。",$"'{Id}'이(가) 무엇인지 알 수 없습니다."));
     }
     private Piece Field(Piece Of,string Id){
-        if(!File.Structs.TryGetValue(Of.Type.Name,out var Fields)||Fields.FirstOrDefault(Item=>Item.Id==Id) is not{} Found){throw new FormatException($"「{Of.Type.Name}」に「{Id}」がありません。");}
+        if(!File.Structs.TryGetValue(Of.Type.Name,out var Fields)||Fields.FirstOrDefault(Item=>Item.Id==Id) is not{} Found){throw new FormatException(T($"「{Of.Type.Name}」に「{Id}」がありません。",$"\"{Of.Type.Name}\" has no \"{Id}\".",$"«{Of.Type.Name}» no tiene «{Id}».",$"“{Of.Type.Name}”中没有“{Id}”。",$"'{Of.Type.Name}'에 '{Id}'이(가) 없습니다."));}
         this.Structs.Add(Of.Type.Name);
         return new(Of.At(100)+"."+Safe(Id),Found.Type);
     }
@@ -332,8 +333,8 @@ internal sealed class Writer(HlslFile File,Tidy Tidy,Func<Slot,string> Place,Fun
                 }else{Condition=this.To(Condition,HlslType.Bool);}
                 return new($"Sel({Condition.Text},{Yes.Text},{No.Text})",Yes.Type);
             case Call One:return this.Called(One);
-            case Assign One:throw new FormatException($"式の中の代入（{One.Operator}）は書けません。");
-            default:throw new FormatException($"書けない式があります（{Item.GetType().Name}）。");
+            case Assign One:throw new FormatException(T($"式の中の代入（{One.Operator}）は書けません。",$"Assignment inside an expression ({One.Operator}) cannot be written.",$"No se puede escribir una asignación dentro de una expresión ({One.Operator}).",$"无法生成表达式中的赋值（{One.Operator}）。",$"식 안의 대입({One.Operator})은 작성할 수 없습니다."));
+            default:throw new FormatException(T($"書けない式があります（{Item.GetType().Name}）。",$"There is an expression that cannot be written ({Item.GetType().Name}).",$"Hay una expresión que no se puede escribir ({Item.GetType().Name}).",$"存在无法生成的表达式（{Item.GetType().Name}）。",$"작성할 수 없는 식이 있습니다({Item.GetType().Name})."));
         }
     }
     private static Piece Number(Literal One)=>One.Type.Name switch{
@@ -359,7 +360,7 @@ internal sealed class Writer(HlslFile File,Tidy Tidy,Func<Slot,string> Place,Fun
                 return new($"{Of.At(100)}.M{Row}{Column}",HlslType.Float);
             }
         }
-        if(!Swizzle(One.Id,Of.Type,out var Places)){throw new FormatException($"「.{One.Id}」が分かりません。");}
+        if(!Swizzle(One.Id,Of.Type,out var Places)){throw new FormatException(T($"「.{One.Id}」が分かりません。",$"\".{One.Id}\" is unknown.",$"No se reconoce «.{One.Id}».",$"无法识别“.{One.Id}”。",$"'.{One.Id}'을(를) 알 수 없습니다."));}
         return Swizzled(Of,Places);
     }
     private static Piece Swizzled(Piece Of,int[] Places){
@@ -407,7 +408,7 @@ internal sealed class Writer(HlslFile File,Tidy Tidy,Func<Slot,string> Place,Fun
                 if(Of.Type.IsVector){return new("!"+this.To(Of,Of.Type.As("bool")).At(90),Of.Type.As("bool"),90);}
                 return new("!"+this.To(Of,HlslType.Bool).At(90),HlslType.Bool,90);
             case "~":return new("~"+Of.At(90),Of.Type,90);
-            default:throw new FormatException($"式の中の「{One.Operator}」は書けません。");
+            default:throw new FormatException(T($"式の中の「{One.Operator}」は書けません。",$"\"{One.Operator}\" inside an expression cannot be written.",$"No se puede escribir «{One.Operator}» dentro de una expresión.",$"无法生成表达式中的“{One.Operator}”。",$"식 안의 '{One.Operator}'은(는) 작성할 수 없습니다."));
         }
     }
     private static HlslType Common(HlslType A,HlslType B){
@@ -422,7 +423,7 @@ internal sealed class Writer(HlslFile File,Tidy Tidy,Func<Slot,string> Place,Fun
     /// <summary>2 つの値の型をそろえる。</summary>
     private (Piece,Piece) Even(Piece A,Piece B){
         if(A.Type==B.Type){return (A,B);}
-        if(A.Type.IsStruct||B.Type.IsStruct){throw new FormatException("構造体どうしの計算は書けません。");}
+        if(A.Type.IsStruct||B.Type.IsStruct){throw new FormatException(T("構造体どうしの計算は書けません。","Operations between structs cannot be written.","No se pueden escribir operaciones entre estructuras.","无法生成结构体之间的运算。","구조체끼리의 계산은 작성할 수 없습니다."));}
         var Type=Common(A.Type,B.Type);
         return (this.To(A,Type),this.To(B,Type));
     }
@@ -451,15 +452,15 @@ internal sealed class Writer(HlslFile File,Tidy Tidy,Func<Slot,string> Place,Fun
         }
         if(Sign is "<<" or ">>" or "&" or "|" or "^"){
             var Type=Common(A.Type,B.Type);
-            if(Type.Name=="float"){throw new FormatException("小数のビットの計算があります。");}
+            if(Type.Name=="float"){throw new FormatException(T("小数のビットの計算があります。","There is a bit operation on a float.","Hay una operación de bits sobre un número decimal.","存在对浮点数的位运算。","실수의 비트 연산이 있습니다."));}
             var Second=Type;
             if(Sign is "<<" or ">>"&&Type.IsScalar){Second=HlslType.Int;}
             var (Left,Right)=(this.To(A,Type),this.To(B,Second));
             var Level=Sign switch{"&"=>40,"^"=>38,"|"=>36,_=>60};
             return new(Left.At(Level)+Sign+Right.At(Level+1),Type,Level);
         }
-        if(Sign==","){throw new FormatException("式の中の「,」は書けません。");}
-        if(A.Type.IsStruct||B.Type.IsStruct){throw new FormatException("構造体の計算は書けません。");}
+        if(Sign==","){throw new FormatException(T("式の中の「,」は書けません。","A comma operator inside an expression cannot be written.","No se puede escribir «,» dentro de una expresión.","无法生成表达式中的“,”。","식 안의 ','는 작성할 수 없습니다."));}
+        if(A.Type.IsStruct||B.Type.IsStruct){throw new FormatException(T("構造体の計算は書けません。","Struct operations cannot be written.","No se pueden escribir operaciones con estructuras.","无法生成结构体运算。","구조체 계산은 작성할 수 없습니다."));}
         var Result=Common(A.Type,B.Type);
         // 小数のベクトルと 1 つの数の掛け算と割り算は、そのまま書ける。
         var Mixed=Result.Name=="float"&&(Result.IsVector||Result.IsMatrix)&&(Sign=="*"&&(A.Type.IsScalar||B.Type.IsScalar)||Sign=="/"&&B.Type.IsScalar);
@@ -481,25 +482,25 @@ internal sealed class Writer(HlslFile File,Tidy Tidy,Func<Slot,string> Place,Fun
         if(Item.Type==Type){return Item;}
         if(Type.IsStruct){
             if(Item.Text is "0"){this.Structs.Add(Type.Name);return new("default",Type);}
-            throw new FormatException($"「{Item.Type.Name}」を「{Type.Name}」に直せません。");
+            throw new FormatException(T($"「{Item.Type.Name}」を「{Type.Name}」に直せません。",$"Cannot convert \"{Item.Type.Name}\" to \"{Type.Name}\".",$"No se puede convertir «{Item.Type.Name}» en «{Type.Name}».",$"无法将“{Item.Type.Name}”转换为“{Type.Name}”。",$"'{Item.Type.Name}'을(를) '{Type.Name}'(으)로 변환할 수 없습니다."));
         }
         if(Item.Type.IsStruct){
             // 1 つだけの項目を持つ構造体は、その値として使われることがある。
-            throw new FormatException($"構造体「{Item.Type.Name}」を数に直せません。");
+            throw new FormatException(T($"構造体「{Item.Type.Name}」を数に直せません。",$"Cannot convert struct \"{Item.Type.Name}\" to a number.",$"No se puede convertir la estructura «{Item.Type.Name}» en un número.",$"无法将结构体“{Item.Type.Name}”转换为数值。",$"구조체 '{Item.Type.Name}'을(를) 숫자로 변환할 수 없습니다."));
         }
         if(Type.IsMatrix){
             if(Item.Type.IsMatrix){return new($"M{Type.Columns}({Item.Text})",Type);}
             if(Item.Type.IsScalar&&Item.Text is "0" or "0f"){return new($"default({TypeName(Type)})",Type);}
-            throw new FormatException("数を行列に直せません。");
+            throw new FormatException(T("数を行列に直せません。","Cannot convert a number to a matrix.","No se puede convertir un número en una matriz.","无法将数值转换为矩阵。","숫자를 행렬로 변환할 수 없습니다."));
         }
-        if(Item.Type.IsMatrix){throw new FormatException("行列を数に直せません。");}
+        if(Item.Type.IsMatrix){throw new FormatException(T("行列を数に直せません。","Cannot convert a matrix to a number.","No se puede convertir una matriz en un número.","无法将矩阵转换为数值。","행렬을 숫자로 변환할 수 없습니다."));}
         if(Item.Type.Columns>Type.Columns){return this.To(Swizzled(Item,[.. Enumerable.Range(0,Type.Columns)]),Type);}
         if(Item.Type.IsScalar){
             var One=Scalar(Item,Type.Name);
             if(Type.Columns==1){return One;}
             return new($"new {TypeName(Type)}({One.Text})",Type);
         }
-        if(Item.Type.Columns<Type.Columns){throw new FormatException($"{Item.Type.Columns} 成分を {Type.Columns} 成分に広げられません（{Item.Text[..Math.Min(Item.Text.Length,60)]}）。");}
+        if(Item.Type.Columns<Type.Columns){throw new FormatException(T($"{Item.Type.Columns} 成分を {Type.Columns} 成分に広げられません（{Item.Text[..Math.Min(Item.Text.Length,60)]}）。",$"Cannot widen {Item.Type.Columns} components to {Type.Columns} components ({Item.Text[..Math.Min(Item.Text.Length,60)]}).",$"No se pueden ampliar {Item.Type.Columns} componentes a {Type.Columns} componentes ({Item.Text[..Math.Min(Item.Text.Length,60)]}).",$"无法将 {Item.Type.Columns} 个分量扩展为 {Type.Columns} 个分量（{Item.Text[..Math.Min(Item.Text.Length,60)]}）。",$"성분 {Item.Type.Columns}개를 {Type.Columns}개로 확장할 수 없습니다({Item.Text[..Math.Min(Item.Text.Length,60)]})."));}
         // 成分の数は同じで、種類だけが違う。int と uint の並びは、同じ型で書く。
         if(TypeName(Item.Type)==TypeName(Type)){return Item with{Type=Type};}
         return new($"{Type.Name switch{ "float"=>"F","bool"=>"B",_=>"I" }}({Item.Text})",Type);
@@ -540,7 +541,7 @@ internal sealed class Writer(HlslFile File,Tidy Tidy,Func<Slot,string> Place,Fun
             // 項目を順に並べた、構造体の始めの値。
             var Shape=File.Structs[Id[4..]];
             this.Structs.Add(Id[4..]);
-            if(Shape.Count!=One.Arguments.Count){throw new FormatException($"「{Id[4..]}」の項目の数が合いません。");}
+            if(Shape.Count!=One.Arguments.Count){throw new FormatException(T($"「{Id[4..]}」の項目の数が合いません。",$"The number of fields for \"{Id[4..]}\" does not match.",$"El número de campos de «{Id[4..]}» no coincide.",$"“{Id[4..]}”的字段数量不匹配。",$"'{Id[4..]}'의 항목 수가 맞지 않습니다."));}
             return new($"new {Id[4..]}{{ {string.Join(',',Shape.Select((Part,Index)=>Safe(Part.Id)+"="+this.To(this.Value(One.Arguments[Index]),Part.Type).Text))} }}",new(Id[4..]));
         }
         if(HlslType.TryParse(Id,out var Built)){return this.Made(Built,One.Arguments);}
@@ -602,7 +603,7 @@ internal sealed class Writer(HlslFile File,Tidy Tidy,Func<Slot,string> Place,Fun
             case "NiagaraQuatSLerp":return new($"NiagaraQuatSLerp({Join(this.To(Values[0],new("float",4)),this.To(Values[1],new("float",4)),this.To(Values[2],HlslType.Float))})",new("float",4));
             case "NiagaraGPU_QuatMul":return new($"NiagaraGPU_QuatMul({Join(this.To(Values[0],new("float",4)),this.To(Values[1],new("float",4)))})",new("float",4));
         }
-        throw new FormatException($"関数「{Plain(One.Function)}」がありません。{File.Broken.GetValueOrDefault(One.Function)}");
+        throw new FormatException(T($"関数「{Plain(One.Function)}」がありません。{File.Broken.GetValueOrDefault(One.Function)}",$"Function \"{Plain(One.Function)}\" does not exist. {File.Broken.GetValueOrDefault(One.Function)}",$"No existe la función «{Plain(One.Function)}». {File.Broken.GetValueOrDefault(One.Function)}",$"函数“{Plain(One.Function)}”不存在。{File.Broken.GetValueOrDefault(One.Function)}",$"함수 '{Plain(One.Function)}'이(가) 없습니다. {File.Broken.GetValueOrDefault(One.Function)}"));
     }
     private const string GivenText="ref p,ref w,c";
     /// <summary>自分のメソッドへ、いつも渡す引数。</summary>
@@ -640,13 +641,13 @@ internal sealed class Writer(HlslFile File,Tidy Tidy,Func<Slot,string> Place,Fun
             if(Values.Length!=Type.Rows){
                 // 行の途中で区切った並び。成分の 1 つずつに分ける。
                 var Each=Values.SelectMany(static Item=>Item.Type.IsScalar?[Item]:Enumerable.Range(0,Item.Type.Columns).Select(Place=>Swizzled(Item,[Place]))).ToArray();
-                if(Each.Length!=Type.Rows*Type.Columns){throw new FormatException("行列の成分の数が合いません。");}
+                if(Each.Length!=Type.Rows*Type.Columns){throw new FormatException(T("行列の成分の数が合いません。","The number of matrix components does not match.","El número de componentes de la matriz no coincide.","矩阵的分量数量不匹配。","행렬의 성분 수가 맞지 않습니다."));}
                 return new($"new {Shape}({string.Join(',',Each.Select(Item=>this.To(Item,HlslType.Float).Text))})",Type);
             }
             if(Values.All(static Item=>Item.Type.IsScalar)){return new($"new {Shape}({string.Join(',',Values.Select(Item=>this.To(Item,HlslType.Float).Text))})",Type);}
             return new($"Rows({string.Join(',',Values.Select(Item=>this.To(Item,new("float",Type.Columns)).Text))})",Type);
         }
-        if(Values.Sum(static Item=>Item.Type.Columns)!=Type.Columns){throw new FormatException($"{Type.Name}{Type.Columns} の成分の数が合いません。");}
+        if(Values.Sum(static Item=>Item.Type.Columns)!=Type.Columns){throw new FormatException(T($"{Type.Name}{Type.Columns} の成分の数が合いません。",$"The number of components of {Type.Name}{Type.Columns} does not match.",$"El número de componentes de {Type.Name}{Type.Columns} no coincide.",$"{Type.Name}{Type.Columns} 的分量数量不匹配。",$"{Type.Name}{Type.Columns}의 성분 수가 맞지 않습니다."));}
         var Parts=Values.Select(Item=>this.To(Item,Item.Type.As(Type.Name)).Text);
         if(Values.All(static Item=>Item.Type.IsScalar)){return new($"new {TypeName(Type)}({string.Join(',',Parts)})",Type);}
         return new($"{TypeName(Type)[0]}{Type.Columns}({string.Join(',',Parts)})",Type);
@@ -654,8 +655,8 @@ internal sealed class Writer(HlslFile File,Tidy Tidy,Func<Slot,string> Place,Fun
     private Piece Foreign(Call One,Outside Way){
         var Shape=Tidy.Shape(One);
         var Returns=File.Prototypes.GetValueOrDefault(One.Function)?.Returns??File.Functions.GetValueOrDefault(One.Function)?[0].Returns??HlslType.Void;
-        if(Shape is null){throw new FormatException($"外の口の関数「{One.Function}」の形が分かりません。");}
-        if(Shape.Count!=One.Arguments.Count){throw new FormatException($"外の口の関数「{One.Function}」の引数の数が合いません（{Shape.Count} と {One.Arguments.Count}）。");}
+        if(Shape is null){throw new FormatException(T($"外の口の関数「{One.Function}」の形が分かりません。",$"The signature of data interface function \"{One.Function}\" is unknown.",$"Se desconoce la firma de la función de interfaz de datos «{One.Function}».",$"无法确定数据接口函数“{One.Function}”的签名。",$"데이터 인터페이스 함수 '{One.Function}'의 형식을 알 수 없습니다."));}
+        if(Shape.Count!=One.Arguments.Count){throw new FormatException(T($"外の口の関数「{One.Function}」の引数の数が合いません（{Shape.Count} と {One.Arguments.Count}）。",$"The argument count of data interface function \"{One.Function}\" does not match ({Shape.Count} and {One.Arguments.Count}).",$"El número de argumentos de la función de interfaz de datos «{One.Function}» no coincide ({Shape.Count} y {One.Arguments.Count}).",$"数据接口函数“{One.Function}”的参数数量不匹配（{Shape.Count} 与 {One.Arguments.Count}）。",$"데이터 인터페이스 함수 '{One.Function}'의 인수 개수가 맞지 않습니다({Shape.Count}개와 {One.Arguments.Count}개)."));}
         // どの口かを示す番号。口は名前で分けて持つので、要らない。
         var Number=Array.FindIndex([.. Shape],static Part=>Part.Id is "In_InstanceData" or "InstanceData");
         if(Number>=0){
@@ -663,7 +664,7 @@ internal sealed class Writer(HlslFile File,Tidy Tidy,Func<Slot,string> Place,Fun
             One=One with{Arguments=[.. One.Arguments.Where((_,Index)=>Index!=Number)]};
         }
         if(!Way.Known){
-            this.Missing.Add(Way.Target+"."+Way.Method+" がありません。");
+            this.Missing.Add(Way.Target+"."+Way.Method+T(" がありません。"," does not exist."," no existe."," 不存在。","이(가) 없습니다."));
             for(var Index=0;Index<Shape.Count;Index++){
                 if(Shape[Index].Direction!="in"){this.After.Add($"{this.Target(One.Arguments[Index]).Text}=default;");}
             }

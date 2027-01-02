@@ -245,7 +245,21 @@ internal static class SceneJsonSchemaBuilder{
         if(Type.TypeKind==TypeKind.Enum){
             var Names=SceneJsonOut.Array();
             foreach(var Field in Type.GetMembers().OfType<IFieldSymbol>().Where(static Field=>Field.HasConstantValue)){Names.Add(SceneJsonOut.String(Field.Name));}
-            return SceneJsonOut.Object().Add("enum",Names).Add("x-type",SceneJsonOut.String(Type.Name));
+            var Enum=SceneJsonOut.Object().Add("enum",Names).Add("x-type",SceneJsonOut.String(Type.Name))
+                //Studio がエンジンの列挙の訳を引くための、名前空間の付いた名前。
+                .Add("x-full-type",SceneJsonOut.String(Type.ToDisplayString()));
+            var Labels=SceneJsonOut.Object();
+            var Any=false;
+            foreach(var Field in Type.GetMembers().OfType<IFieldSymbol>().Where(static Field=>Field.HasConstantValue)){
+                var Label=SceneJsonOut.Object();
+                var Own=CommentOf(Field);
+                if(!Own.Contains("<name ")){continue;}
+                AddNames(Label,Own,Field);
+                Labels.Add(Field.Name,Label);
+                Any=true;
+            }
+            if(Any){Enum.Add("x-enum-names",Labels);}
+            return Enum;
         }
         switch(Type.SpecialType){
             case SpecialType.System_Boolean:return Typed("boolean");

@@ -45,9 +45,9 @@ internal sealed class DccLookdevPane:UserControl{
         TopBar.Children.Add(Ui.Button("material",T("雨夜","Rainy night","Noche lluviosa","雨夜","비 오는 밤"),()=>this.ApplyPreset(DccTimeOfDayPreset.RainyNight)));
         TopBar.Children.Add(Ui.Button("flow",T("3案をマルチバース比較","Compare 3 variants","Comparar 3 variantes","3 个方案分支比较","3개 안 비교"),()=>{
             this.BranchPresetsToMultiverse([
-                DccLookdevSettings.CreatePreset(DccTimeOfDayPreset.Noon,"昼案_Noon"),
-                DccLookdevSettings.CreatePreset(DccTimeOfDayPreset.Sunset,"夕景案_Sunset"),
-                DccLookdevSettings.CreatePreset(DccTimeOfDayPreset.RainyNight,"雨夜案_RainyNight")
+                DccLookdevSettings.CreatePreset(DccTimeOfDayPreset.Noon,T("昼案_Noon","Day_Noon","Dia_Noon","白天方案_Noon","낮안_Noon")),
+                DccLookdevSettings.CreatePreset(DccTimeOfDayPreset.Sunset,T("夕景案_Sunset","Dusk_Sunset","Atardecer_Sunset","黄昏方案_Sunset","석양안_Sunset")),
+                DccLookdevSettings.CreatePreset(DccTimeOfDayPreset.RainyNight,T("雨夜案_RainyNight","RainyNight_RainyNight","NocheLluviosa_RainyNight","雨夜方案_RainyNight","비오는밤안_RainyNight"))
             ]);
         }));
         TopBar.Children.Add(Ui.Button("key",T("タイムラインへキー登録","Key to timeline","Registrar en la línea","记录到时间轴","타임라인에 키 등록"),()=>DccRecipeBar.Attempt(Notify,()=>this.RegisterTimelineKeys(this.Settings))));

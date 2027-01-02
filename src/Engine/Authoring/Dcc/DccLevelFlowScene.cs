@@ -23,7 +23,7 @@ public static class DccLevelFlowScene{
         }
         var Edge=Recipe.WalkerRadiusMeters+1f;
         var (Bottom,Top)=(Low-1f,High+Recipe.WalkerHeightMeters+1f);
-        var Name="歩ける範囲 "+Recipe.Name;
+        var Name=T("歩ける範囲 ","Walkable area ","Zona transitable ","可行走范围 ","보행 범위 ")+Recipe.Name;
         // シーンの角度は、1 を 1 周とする数で書く。
         var Members=new JsonObject{
             ["Id"]=IdOf(Recipe.Name),

@@ -18,12 +18,12 @@ public static partial class DccAiCommandService{
         ArgumentException.ThrowIfNullOrWhiteSpace(GameName);
         var GameDir=Workspace.GameDirectory(GameName);
         var Chosen=Preset.Trim().ToLowerInvariant() switch{
-            "fire" or "explosion" or "fire_explosion" or "fireexplosion" or "炎"=>DccVfxPreset.FireExplosion,
-            "blue_magic" or "magic" or "blue_flame" or "blue" or "魔法"=>DccVfxPreset.BlueMagicFlame,
-            "slash" or "sword_slash" or "sword" or "斬撃"=>DccVfxPreset.SwordSlash,
-            "stone_shatter" or "shatter" or "destruction" or "stone" or "破壊"=>DccVfxPreset.StoneShatter,
-            "metal_crash" or "metal" or "crash" or "金属"=>DccVfxPreset.MetalCrash,
-            "water_splash" or "water" or "fluid" or "splash" or "水"=>DccVfxPreset.WaterSplash,
+            "fire" or "explosion" or "fire_explosion" or "fireexplosion" or "炎" or "fuego" or "火焰" or "불꽃"=>DccVfxPreset.FireExplosion,
+            "blue_magic" or "magic" or "blue_flame" or "blue" or "魔法" or "magia" or "마법"=>DccVfxPreset.BlueMagicFlame,
+            "slash" or "sword_slash" or "sword" or "斬撃" or "tajo" or "斩击" or "베기"=>DccVfxPreset.SwordSlash,
+            "stone_shatter" or "shatter" or "destruction" or "stone" or "破壊" or "destrucción" or "破坏" or "파괴"=>DccVfxPreset.StoneShatter,
+            "metal_crash" or "metal" or "crash" or "金属" or "금속"=>DccVfxPreset.MetalCrash,
+            "water_splash" or "water" or "fluid" or "splash" or "水" or "agua" or "물"=>DccVfxPreset.WaterSplash,
             _=>throw UnknownValue(T("効果の見本","Effect preset","Muestra de efecto","特效示例","효과 견본"),Preset,"fire, blue_magic, slash, stone_shatter, metal_crash, water_splash")
         };
         var Recipe=DccVfxRecipe.CreatePreset(Chosen,"Draft");
@@ -62,10 +62,10 @@ public static partial class DccAiCommandService{
         ArgumentException.ThrowIfNullOrWhiteSpace(GameName);
         var GameDir=Workspace.GameDirectory(GameName);
         var Chosen=Preset.Trim().ToLowerInvariant() switch{
-            "morning" or "朝"=>DccTimeOfDayPreset.Morning,
-            "noon" or "day" or "昼"=>DccTimeOfDayPreset.Noon,
-            "sunset" or "evening" or "夕景" or "夕方"=>DccTimeOfDayPreset.Sunset,
-            "rainy" or "night" or "rainynight" or "rainy_night" or "雨夜" or "夜"=>DccTimeOfDayPreset.RainyNight,
+            "morning" or "朝" or "mañana" or "早晨" or "아침"=>DccTimeOfDayPreset.Morning,
+            "noon" or "day" or "昼" or "mediodía" or "中午" or "낮"=>DccTimeOfDayPreset.Noon,
+            "sunset" or "evening" or "夕景" or "夕方" or "atardecer" or "黄昏" or "노을"=>DccTimeOfDayPreset.Sunset,
+            "rainy" or "night" or "rainynight" or "rainy_night" or "雨夜" or "夜" or "noche" or "夜晚" or "밤"=>DccTimeOfDayPreset.RainyNight,
             _=>throw UnknownValue(T("天候の見本","Weather preset","Muestra de clima","天气示例","날씨 견본"),Preset,"morning, noon, sunset, rainy")
         };
         var SafeName=DccRecipeFiles.FreeName(GameDir,"Assets/Lookdev",".lookdev.json",DccAssetBridge.SanitizeFileStem(AssetName,"dcc_lookdev"));
@@ -87,10 +87,10 @@ public static partial class DccAiCommandService{
         ArgumentException.ThrowIfNullOrWhiteSpace(GameName);
         var GameDir=Workspace.GameDirectory(GameName);
         var Chosen=Preset.Trim().ToLowerInvariant() switch{
-            "heavy" or "heavy_slash" or "heavyslash" or "重斬撃"=>DccGameFeelPreset.HeavySlash,
-            "light" or "light_combo" or "lightcombo" or "連撃"=>DccGameFeelPreset.LightCombo,
-            "boss" or "boss_impact" or "bossimpact" or "ボス"=>DccGameFeelPreset.BossImpact,
-            "explosion" or "explosion_shock" or "explosionshock" or "爆発"=>DccGameFeelPreset.ExplosionShock,
+            "heavy" or "heavy_slash" or "heavyslash" or "重斬撃" or "tajo pesado" or "重斩" or "강베기"=>DccGameFeelPreset.HeavySlash,
+            "light" or "light_combo" or "lightcombo" or "連撃" or "combo ligero" or "连击" or "연타"=>DccGameFeelPreset.LightCombo,
+            "boss" or "boss_impact" or "bossimpact" or "ボス" or "jefe" or "首领" or "보스"=>DccGameFeelPreset.BossImpact,
+            "explosion" or "explosion_shock" or "explosionshock" or "爆発" or "explosión" or "爆炸" or "폭발"=>DccGameFeelPreset.ExplosionShock,
             _=>throw UnknownValue(T("手触りの見本","Game-feel preset","Muestra de sensación de juego","手感示例","손맛 견본"),Preset,"heavy_slash, light_combo, boss_impact, explosion")
         };
         var SafeName=DccRecipeFiles.FreeName(GameDir,"Assets/Feel",".gamefeel.json",DccAssetBridge.SanitizeFileStem(AssetName,"dcc_feel"));

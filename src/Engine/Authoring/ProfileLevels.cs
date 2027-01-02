@@ -64,7 +64,7 @@ public static class ProfileLevels{
         }
         var Startup=Levels.Where(static Item=>Item.Startup).Select(static Item=>Item.Name).ToList();
         Dictionary<string,string> Variables=[];
-        if(Chosen is null){return new("起動時のシーン",[..Startup],Variables);}
+        if(Chosen is null){return new(T("起動時のシーン","Startup scenes","Escenas de inicio","启动时的场景","시작 시의 씬"),[..Startup],Variables);}
         if(!Chosen.Startup){
             var At=Start??throw new InvalidDataException(T("起動時に読み込むシーンがないので、レベルを差し替えられません。","There is no scene loaded at startup, so the level cannot be swapped.","No hay escena que cargar al inicio, así que no se puede cambiar el nivel.","没有启动时加载的场景，无法替换关卡。","시작할 때 불러올 씬이 없어 레벨을 바꿀 수 없습니다."));
             Variables["CGE_AUTOMATION_LEVEL"]=Chosen.ClassName;

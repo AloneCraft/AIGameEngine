@@ -1,4 +1,5 @@
 using System.Globalization;
+using static AIGameEngine.Contracts.UiText;
 namespace AIGameEngine.UnrealImport;
 /// <summary>放出元（NiagaraEmitter）の図を読み、部品の値を求める。</summary>
 internal sealed class Reader{
@@ -206,7 +207,7 @@ internal sealed class Reader{
             }
             case "MakeCustomFloatFromBool" or "MakeCustomLinearColorFromBool" or "MakeCustomPositionFromBool":return In("False Float","False Linear Color","False Position");
         }
-        this.Source.Miss("粒子の計算："+Node.Script);
+        this.Source.Miss(T("粒子の計算：","Particle script: ","Script de partículas: ","粒子脚本：","파티클 스크립트: ")+Node.Script);
         return null;
     }
     /// <summary>曲線の素材。色は 4 本、向きは 3 本の線を持つ。書いていない線は、点の無い線（いつも 0、色の濃さだけは 1）。</summary>
@@ -383,7 +384,7 @@ internal sealed class Reader{
                         break;
                     }
                     if(D.StartsWith("Init_Particle_From_NDC",StringComparison.Ordinal)||D.StartsWith("Init_data_channel",StringComparison.Ordinal)||Item.Script=="CompleteIfUnused"){break;}
-                    if(!Quiet.Contains(Item.Script)){this.Source.Miss("粒子の部品："+Item.Script);}
+                    if(!Quiet.Contains(Item.Script)){this.Source.Miss(T("粒子の部品：","Particle module: ","Módulo de partículas: ","粒子模块：","파티클 모듈: ")+Item.Script);}
                     break;
             }
         }

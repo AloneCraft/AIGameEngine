@@ -1,6 +1,7 @@
 using System.Collections.Immutable;
 using AIGameEngine.Ui;
 using Microsoft.CodeAnalysis;
+using static AIGameEngine.Contracts.UiText;
 namespace AIGameEngine.CodeAnalysis;
 /// <summary>画面ファイルに書いた名前から、C# の型とその項目を探す。</summary>
 internal sealed class UiBindingTypes(Compilation Compilation){
@@ -20,13 +21,13 @@ internal sealed class UiBindingTypes(Compilation Compilation){
         Reason="";
         if(Right.Length==1){return Right[0];}
         if(Right.Length>1){
-            Reason=$"{Name} という名前の型が {Right.Length} つある（{string.Join("、",Right.Select(static Type=>Type.ToDisplayString()))}）。どれか分かるように、違う名前にする。";
+            Reason=T($"{Name} という名前の型が {Right.Length} つある（{string.Join(T("、",", ",", ","、",", "),Right.Select(static Type=>Type.ToDisplayString()))}）。どれか分かるように、違う名前にする。",$"There are {Right.Length} types named {Name} ({string.Join(T("、",", ",", ","、",", "),Right.Select(static Type=>Type.ToDisplayString()))}). Give them different names so that it is clear which one is meant.",$"Hay {Right.Length} tipos llamados {Name} ({string.Join(T("、",", ",", ","、",", "),Right.Select(static Type=>Type.ToDisplayString()))}). Póngales nombres distintos para saber cuál es cuál.",$"名为 {Name} 的类型有 {Right.Length} 个（{string.Join(T("、",", ",", ","、",", "),Right.Select(static Type=>Type.ToDisplayString()))}）。请改用不同的名称，以便区分。",$"{Name}(이)라는 이름의 형식이 {Right.Length}개 있습니다({string.Join(T("、",", ",", ","、",", "),Right.Select(static Type=>Type.ToDisplayString()))}). 어느 것인지 알 수 있게 다른 이름을 붙이세요.");
             return null;
         }
-        var What="コンポーネントの型";
-        if(IsEvent){What="イベント";}
+        var What=T("コンポーネントの型","component type","tipo de componente","组件类型","컴포넌트 형식");
+        if(IsEvent){What=T("イベント","event","evento","事件","이벤트");}
         if(Same.FirstOrDefault() is {}Wrong){
-            Reason=$"{Name} は {What}に使えない。{WhyNot(Wrong,IsEvent)}";
+            Reason=T($"{Name} は {What}に使えない。{WhyNot(Wrong,IsEvent)}",$"{Name} cannot be used as a {What}. {WhyNot(Wrong,IsEvent)}",$"{Name} no se puede usar como {What}. {WhyNot(Wrong,IsEvent)}",$"{Name} 不能用作{What}。{WhyNot(Wrong,IsEvent)}",$"{Name}은(는) {What}(으)로 사용할 수 없습니다. {WhyNot(Wrong,IsEvent)}");
             return null;
         }
         this.AllStructs??=[.. AllStructsIn(Compilation)];
@@ -34,16 +35,16 @@ internal sealed class UiBindingTypes(Compilation Compilation){
         var Known=this.AllStructs.Where(Type=>IsUsable(Type,IsEvent)&&GameSystemAnalyzer.IsEventStruct(Type)==IsEvent).ToArray();
         var Mine=Known.Where(static Type=>!IsEngine(Type)).ToArray();
         if(Mine.Length>0){Known=Mine;}
-        Reason=$"{What} {Name} が C# に無い。{UiWords.Fix(Name,Known.Select(static Type=>Type.Name))}";
+        Reason=T($"{What} {Name} が C# に無い。{UiWords.Fix(Name,Known.Select(static Type=>Type.Name))}",$"There is no {What} {Name} in C#. {UiWords.Fix(Name,Known.Select(static Type=>Type.Name))}",$"No existe en C# el {What} {Name}. {UiWords.Fix(Name,Known.Select(static Type=>Type.Name))}",$"C# 中没有{What} {Name}。{UiWords.Fix(Name,Known.Select(static Type=>Type.Name))}",$"C#에 {What} {Name}이(가) 없습니다. {UiWords.Fix(Name,Known.Select(static Type=>Type.Name))}");
         return null;
     }
     private static string WhyNot(INamedTypeSymbol Type,bool IsEvent){
-        if(Type.TypeKind!=TypeKind.Struct){return "struct にする。";}
-        if(Type.IsGenericType){return "型引数の無い struct にする。";}
-        if(!IsEvent&&!IsPublic(Type)){return "コンポーネントの型は public にする。";}
-        if(!IsVisible(Type)){return "internal か public にする。";}
-        if(IsEvent){return "「:IEvent」を付けてイベントにする。";}
-        return "Entity に付ける struct の名前を書く。イベント、System、エンジンが渡す型は使えない。";
+        if(Type.TypeKind!=TypeKind.Struct){return T("struct にする。","Make it a struct.","Conviértalo en struct.","请改为 struct。","struct로 만드세요.");}
+        if(Type.IsGenericType){return T("型引数の無い struct にする。","Make it a struct without type parameters.","Conviértalo en un struct sin parámetros de tipo.","请改为不带类型参数的 struct。","형식 매개 변수가 없는 struct로 만드세요.");}
+        if(!IsEvent&&!IsPublic(Type)){return T("コンポーネントの型は public にする。","Make the component type public.","Haga público el tipo de componente.","请将组件类型设为 public。","컴포넌트 형식은 public으로 하세요.");}
+        if(!IsVisible(Type)){return T("internal か public にする。","Make it internal or public.","Hágalo internal o public.","请设为 internal 或 public。","internal이나 public으로 하세요.");}
+        if(IsEvent){return T("「:IEvent」を付けてイベントにする。","Add \":IEvent\" to make it an event.","Añada «:IEvent» para convertirlo en evento.","请添加“:IEvent”使其成为事件。","\":IEvent\"를 붙여 이벤트로 만드세요.");}
+        return T("Entity に付ける struct の名前を書く。イベント、System、エンジンが渡す型は使えない。","Write the name of a struct attached to an Entity. Events, Systems and types passed by the engine cannot be used.","Escriba el nombre de un struct asignado a un Entity. No se pueden usar eventos, System ni tipos que entrega el motor.","请填写附加在 Entity 上的 struct 名称。事件、System 和引擎传入的类型不能使用。","Entity에 붙이는 struct의 이름을 쓰세요. 이벤트, System, 엔진이 넘겨주는 형식은 사용할 수 없습니다.");
     }
     private ImmutableArray<INamedTypeSymbol>Named(string Name){
         if(!this.Found.TryGetValue(Name,out var Types)){

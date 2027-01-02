@@ -3,6 +3,7 @@ using System.Globalization;
 using System.Text;
 using System.Text.Json;
 using System.Text.Json.Nodes;
+using static AIGameEngine.Contracts.UiText;
 namespace AIGameEngine.UnrealImport;
 /// <summary>
 /// UE で割ってある物（Geometry Collection）。書き出しは、破片をたがいに離して並べた 1 つの形なので、破片ごとのノードに分けて元の場所へ戻す。
@@ -20,7 +21,7 @@ internal sealed class Fracture(Source Source,Materials Materials,Collision Hits)
         var Package=UnrealImport.Source.Package(Path_);
         if(!this.Known.TryGetValue(Package,out var Item)){this.Known.Add(Package,Item=this.Read(Package));}
         if(Item is null){
-            Source.Miss("割ってある形の書き出しが無い："+Package);
+            Source.Miss(T("割ってある形の書き出しが無い：","Missing fractured mesh export: ","Falta la exportación de la malla fracturada: ","缺少破碎网格导出：","파괴된 메시 내보내기가 없음: ")+Package);
             return;
         }
         var Paths=string.Join('|',Item.Slots.Select(Slot=>{

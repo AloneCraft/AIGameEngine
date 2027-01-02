@@ -11,7 +11,7 @@ internal sealed partial class DccNextGenSuitePane{
     private const float NodeHigh=56f;
     /// <summary>道を引き出す丸の半径。押せる範囲は、これより広くとる。</summary>
     private const float Port=6f;
-    private DccQuestGraphRecipe QuestRecipe=DccQuestGraphRecipe.CreatePreset("main_quest","クエスト");
+    private DccQuestGraphRecipe QuestRecipe=DccQuestGraphRecipe.CreatePreset("main_quest",T("クエスト","Quest","Misión","任务","퀘스트"));
     private DccQuestAuditReport QuestAudit=null!;
     private string QuestKept="";
     private string? QuestSelected="start";
@@ -34,14 +34,14 @@ internal sealed partial class DccNextGenSuitePane{
         this.QuestKept=this.QuestRecipe.ToJson();
         this.BossKept=this.BossRecipe.ToJson();
         this.FoliageKept=this.FoliageRecipe.ToJson();
-        this.QuestBar=new(T("クエスト","Quest","Misión","任务","퀘스트"),Game,DccQuestGraphRecipe.Folder,DccQuestGraphRecipe.Suffix,"クエスト",
-            Json=>this.ShowQuest(DccQuestGraphRecipe.ReadJson(Json)),()=>this.ShowQuest(DccQuestGraphRecipe.CreateEmpty("新しいクエスト")),this.SayCamera);
-        this.BossBar=new(T("ボス","Boss","Jefe","首领","보스"),Game,DccBossPatternRecipe.Folder,DccBossPatternRecipe.Suffix,"ボス",
-            Json=>this.ShowBoss(DccBossPatternRecipe.ReadJson(Json)),()=>this.ShowBoss(DccBossPatternRecipe.CreatePreset("dragon_knight","ボス")),this.SayCamera);
-        this.FlowBar=new(T("動線","Flow","Flujo","动线","동선"),Game,DccLevelFlowRecipe.Folder,DccLevelFlowRecipe.Suffix,"動線",
-            Json=>this.ShowFlow(DccLevelFlowRecipe.ReadJson(Json)),()=>this.ShowFlow(DccLevelFlowRecipe.CreateDefault("動線")),this.SayCamera);
-        this.FoliageBar=new(T("植物","Plants","Plantas","植物","식물"),Game,DccFoliageRecipe.Folder,DccFoliageRecipe.Suffix,"植物",
-            Json=>this.ShowFoliage(DccFoliageRecipe.ReadJson(Json)),()=>this.ShowFoliage(DccFoliageRecipe.CreatePreset("oak","植物")),this.SayCamera);
+        this.QuestBar=new(T("クエスト","Quest","Misión","任务","퀘스트"),Game,DccQuestGraphRecipe.Folder,DccQuestGraphRecipe.Suffix,T("クエスト","Quest","Misión","任务","퀘스트"),
+            Json=>this.ShowQuest(DccQuestGraphRecipe.ReadJson(Json)),()=>this.ShowQuest(DccQuestGraphRecipe.CreateEmpty(T("新しいクエスト","New quest","Nueva misión","新任务","새 퀘스트"))),this.SayCamera);
+        this.BossBar=new(T("ボス","Boss","Jefe","首领","보스"),Game,DccBossPatternRecipe.Folder,DccBossPatternRecipe.Suffix,T("ボス","Boss","Jefe","首领","보스"),
+            Json=>this.ShowBoss(DccBossPatternRecipe.ReadJson(Json)),()=>this.ShowBoss(DccBossPatternRecipe.CreatePreset("dragon_knight",T("ボス","Boss","Jefe","首领","보스"))),this.SayCamera);
+        this.FlowBar=new(T("動線","Flow","Flujo","动线","동선"),Game,DccLevelFlowRecipe.Folder,DccLevelFlowRecipe.Suffix,T("動線","Flow","Flujo","动线","동선"),
+            Json=>this.ShowFlow(DccLevelFlowRecipe.ReadJson(Json)),()=>this.ShowFlow(DccLevelFlowRecipe.CreateDefault(T("動線","Flow","Flujo","动线","동선"))),this.SayCamera);
+        this.FoliageBar=new(T("植物","Plants","Plantas","植物","식물"),Game,DccFoliageRecipe.Folder,DccFoliageRecipe.Suffix,T("植物","Plants","Plantas","植物","식물"),
+            Json=>this.ShowFoliage(DccFoliageRecipe.ReadJson(Json)),()=>this.ShowFoliage(DccFoliageRecipe.CreatePreset("oak",T("植物","Plants","Plantas","植物","식물"))),this.SayCamera);
     }
 
     private void ShowQuest(DccQuestGraphRecipe Recipe){

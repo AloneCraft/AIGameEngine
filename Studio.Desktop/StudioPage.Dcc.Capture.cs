@@ -57,7 +57,7 @@ internal sealed partial class DccCapturePane:UserControl{
         this.FilesChanged=FilesChanged;
         this.PerfModeTab=Tab("video",T("実写演技・音声","Live acting & voice","Actuación y voz","真人表演和语音","실사 연기·음성"),false);
         this.DialogueModeTab=Tab("chat",T("会話・カットシーン","Dialogue & cutscenes","Diálogos y cinemáticas","对话和过场动画","대화·컷신"),true);
-        this.PerfBar=new DccRecipeBar(T("演技","Performance","Actuación","表演","연기"),GameDirectory,DccAssetBridge.PerformanceFolder,DccCapturedPerformance.Suffix,"演技",
+        this.PerfBar=new DccRecipeBar(T("演技","Performance","Actuación","表演","연기"),GameDirectory,DccAssetBridge.PerformanceFolder,DccCapturedPerformance.Suffix,T("演技","Performance","Actuación","表演","연기"),
             Json=>this.ShowCaptured(DccCapturedPerformance.ReadJson(Json),T("保存した演技を開きました。","Saved performance opened.","Actuación guardada abierta.","已打开保存的表演。","저장한 연기를 열었습니다."),false),()=>this.ShowCaptured(null,T("まだ何も取り込んでいません。","Nothing imported yet.","Aún no se ha importado nada.","尚未导入任何内容。","아직 아무것도 가져오지 않았습니다."),false),this.Say);
         this.ApplyButton=Ui.PrimaryButton("timeline",T("タイムラインへ反映","Apply to timeline","Aplicar a la línea de tiempo","应用到时间轴","타임라인에 반영"),()=>DccRecipeBar.Attempt(this.Say,this.ApplyToTimeline));
         this.GraphHost=new Border{Background=Ui.Brush("UiVoid"),BorderBrush=Ui.Brush("UiHover"),BorderThickness=new Thickness(1),Child=this.GraphImage};
@@ -351,7 +351,7 @@ internal sealed partial class DccCapturePane:UserControl{
         void Apply(){
             var Applied=DccPerformanceTimeline.Apply(this.Timeline(),Performance,Placement);
             var Text=T($"{Target} に演技を入れました · {string.Join(T("、",", ",", ","、",", "),Applied)}",$"Performance applied to {Target} · {string.Join(T("、",", ",", ","、",", "),Applied)}",$"Actuación aplicada a {Target} · {string.Join(T("、",", ",", ","、",", "),Applied)}",$"已将表演放入 {Target} · {string.Join(T("、",", ",", ","、",", "),Applied)}",$"{Target}에 연기를 넣었습니다 · {string.Join(T("、",", ",", ","、",", "),Applied)}");
-            this.TimelineChanged("演技を反映: "+Target,Text);
+            this.TimelineChanged(T("演技を反映: ","Applied performance: ","Actuación aplicada: ","已应用表演：","연기 반영: ")+Target,Text);
             this.Say(Text);
         }
         if(Existing.Count==0){

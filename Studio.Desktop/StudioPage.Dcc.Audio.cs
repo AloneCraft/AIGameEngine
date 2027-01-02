@@ -15,7 +15,7 @@ public sealed partial class StudioPage{
         this.RefreshFilesIfOpen();
         var Wav=Saved.SidecarRelativePaths[0];
         var Placed=Place&&this.PlaceInOpenScene(Map.Title,Wav,Scene=>DccMusicScene.Place(Scene,Map.Title,Wav));
-        this.RecordDccHistory("Audio",$"音楽保存: {Map.Title}","Author",new Dictionary<string,string>{["LastAsset"]=Saved.RelativePath,["Bpm"]=Map.Bpm.ToString()});
+        this.RecordDccHistory("Audio",T($"音楽保存: {Map.Title}",$"Save music: {Map.Title}",$"Guardar música: {Map.Title}",$"保存音乐：{Map.Title}",$"음악 저장: {Map.Title}"),"Author",new Dictionary<string,string>{["LastAsset"]=Saved.RelativePath,["Bpm"]=Map.Bpm.ToString()});
         return (Saved,Placed);
     }
 
@@ -23,7 +23,7 @@ public sealed partial class StudioPage{
         var Saved=DccAssetBridge.SaveAdaptiveAudioAsset(this.CurrentGameDirectory(),Recipe,Layers);
         this.RefreshFilesIfOpen();
         var Placed=Place&&this.PlaceInOpenScene(Recipe.Name,Saved.SidecarRelativePaths[0],Scene=>DccMusicScene.Place(Scene,Recipe,Saved.SidecarRelativePaths));
-        this.RecordDccHistory("Audio",$"動的音響保存: {Recipe.Name} ({Recipe.State}/{Recipe.ReverbSpace})","Author",new Dictionary<string,string>{["LastAsset"]=Saved.RelativePath});
+        this.RecordDccHistory("Audio",T($"動的音響保存: {Recipe.Name} ({Recipe.State}/{Recipe.ReverbSpace})",$"Save dynamic audio: {Recipe.Name} ({Recipe.State}/{Recipe.ReverbSpace})",$"Guardar audio dinámico: {Recipe.Name} ({Recipe.State}/{Recipe.ReverbSpace})",$"保存动态音频：{Recipe.Name} ({Recipe.State}/{Recipe.ReverbSpace})",$"동적 음향 저장: {Recipe.Name} ({Recipe.State}/{Recipe.ReverbSpace})"),"Author",new Dictionary<string,string>{["LastAsset"]=Saved.RelativePath});
         return (Saved,Placed);
     }
 

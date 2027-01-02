@@ -1,5 +1,6 @@
 using System.Text.Json;
 using System.Text.Json.Nodes;
+using static AIGameEngine.Contracts.UiText;
 namespace AIGameEngine.UnrealImport;
 /// <summary>Blueprint 1 つ。部品の木を場面 1 つに直す。親の Blueprint があれば、その場面を受け継ぎ、違う所だけを書く。</summary>
 internal sealed class Blueprint{
@@ -89,7 +90,7 @@ internal sealed class Blueprints(Source Source,Convert Convert,Code.Conversion C
             }
             if(!Part.HasPlace){
                 // 歩き・つかむ・群れの一体の働きは、部品としてではなく、図の文と群衆の側にある。
-                if(Part.Class is not ("CharacterMovementComponent" or "PhysicsHandleComponent" or "MassAgentComponent")){Source.Miss("場所の無い部品："+Part.Class);}
+                if(Part.Class is not ("CharacterMovementComponent" or "PhysicsHandleComponent" or "MassAgentComponent")){Source.Miss(T("場所の無い部品：","Component without a transform: ","Componente sin posición: ","没有位置的组件：","위치가 없는 컴포넌트: ")+Part.Class);}
                 continue;
             }
             Part.Take(UnrealText.Parse(Row.GetProperty("values").GetString()!).Children.FirstOrDefault());
@@ -158,7 +159,7 @@ internal sealed class Blueprints(Source Source,Convert Convert,Code.Conversion C
                     Result["聞いて覚える"]=Number("MaxAge",0);
                     break;
                 default:
-                    Source.Miss("気配の種類："+Kind);
+                    Source.Miss(T("気配の種類：","Sense type: ","Tipo de sentido: ","感知类型：","감지 종류: ")+Kind);
                     break;
             }
         }

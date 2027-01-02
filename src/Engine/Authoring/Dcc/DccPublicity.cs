@@ -48,7 +48,7 @@ public sealed class DccPublicityRecipe{
 
     /// <summary>今回の書き出し先。前に書き出した物は残す。</summary>
     public string NewFolder(string GameDirectory){
-        var Folder=$"{DccReleaseAudit.Folder}/{DccAssetBridge.SanitizeFileStem(this.Title,"広報")}_{DateTime.Now:yyyyMMdd_HHmmss}";
+        var Folder=$"{DccReleaseAudit.Folder}/{DccAssetBridge.SanitizeFileStem(this.Title,T("広報","publicity","publicidad","宣传","홍보"))}_{DateTime.Now:yyyyMMdd_HHmmss}";
         var Free=Folder;
         for(var Number=2;Directory.Exists(Path.Combine(GameDirectory,Free));Number++){Free=Folder+"_"+Number;}
         return Free;

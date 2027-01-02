@@ -5,6 +5,7 @@ using System.Runtime.InteropServices;
 using System.Text;
 using System.Text.Json.Nodes;
 using AIGameEngine.UnrealImport.Surfaces;
+using static AIGameEngine.Contracts.UiText;
 namespace AIGameEngine.UnrealImport;
 /// <summary>
 /// UE の地形（Landscape）の 1 区画を、形の素材 1 つに直す。高さと向きは区画の画像から、材質の層の濃さは頂点の色に入れる。
@@ -66,7 +67,7 @@ internal sealed class Landscape(Source Source,Materials Materials){
     /// <summary>区画の形を書く。高さが書き出しに無ければ null。</summary>
     internal (string Mesh,string Material)? Write(Part Part,string Key){
         if(Part.Owner is not{}Owner||this.Read(Owner,Part.Value("HeightmapTexture")) is not{}Heights){
-            Source.Miss("地形の高さが書き出しに無い区画");
+            Source.Miss(T("地形の高さが書き出しに無い区画","Landscape sections without exported heights","Secciones del terreno sin alturas exportadas","导出数据中没有高度的地形区块","내보내기에 높이가 없는 지형 구역"));
             return null;
         }
         var Blocks=Math.Max((int)Part.Number("NumSubsections",1),1);

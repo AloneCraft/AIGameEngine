@@ -7,12 +7,16 @@ namespace AIGameEngine.Effects;
 /// <summary>風の吹き方。</summary>
 public enum WindShape:byte{
     /// <summary>場面の全部を、物の前（+F）へ吹く。</summary>
+    /// <name ja="全域" en="Everywhere" es="En todas partes" zh="全场景" ko="전역"/>
     Everywhere,
     /// <summary>半径の中だけ、物の前（+F）へ吹く。扇風機や通路の風。</summary>
+    /// <name ja="範囲内" en="Within radius" es="Dentro del radio" zh="半径内" ko="반경 안"/>
     Within,
     /// <summary>半径の中を、中心から外へ吹く。爆発や着地の風。速さが負なら吸い込む。</summary>
+    /// <name ja="放射" en="Burst" es="Estallido" zh="爆发" ko="버스트"/>
     Burst,
     /// <summary>半径の中を、物の上向き（+U）の軸のまわりに回る。つむじ風。</summary>
+    /// <name ja="渦" en="Swirl" es="Remolino" zh="旋涡" ko="소용돌이"/>
     Swirl
 }
 

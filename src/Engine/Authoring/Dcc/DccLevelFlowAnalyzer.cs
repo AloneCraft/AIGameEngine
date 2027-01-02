@@ -23,17 +23,17 @@ public static class DccLevelFlowAnalyzer{
     public static DccLevelFlowReport AnalyzeSample(){
         var Wall=new Vector3(0.4f,2f,0.4f);
         (string,Vector3,Vector3)[] Boxes=[
-            ("床",new(0,-0.25f,0),new(20.4f,0.5f,16.4f)),
-            ("壁 左",new(-10,1,0),Wall with{Z=16.4f}),("壁 右",new(10,1,0),Wall with{Z=16.4f}),
-            ("壁 手前",new(0,1,-8),Wall with{X=20.4f}),("壁 奥",new(0,1,8),Wall with{X=20.4f}),
-            ("仕切り 1",new(-4,1,-2),Wall with{Z=12f}),
+            (T("床","Floor","Suelo","地板","바닥"),new(0,-0.25f,0),new(20.4f,0.5f,16.4f)),
+            (T("壁 左","Wall left","Pared izquierda","左墙","왼쪽 벽"),new(-10,1,0),Wall with{Z=16.4f}),(T("壁 右","Wall right","Pared derecha","右墙","오른쪽 벽"),new(10,1,0),Wall with{Z=16.4f}),
+            (T("壁 手前","Wall near","Pared delantera","前墙","앞 벽"),new(0,1,-8),Wall with{X=20.4f}),(T("壁 奥","Wall far","Pared del fondo","后墙","뒤 벽"),new(0,1,8),Wall with{X=20.4f}),
+            (T("仕切り 1","Divider 1","Tabique 1","隔墙 1","칸막이 1"),new(-4,1,-2),Wall with{Z=12f}),
             // 1m のすき間だけ開いている。
-            ("仕切り 2 手前",new(2,1,-4.4f),Wall with{Z=7.2f}),("仕切り 2 奥",new(2,1,4.1f),Wall with{Z=7.8f}),
+            (T("仕切り 2 手前","Divider 2 near","Tabique 2 delantero","隔墙 2 前","칸막이 2 앞"),new(2,1,-4.4f),Wall with{Z=7.2f}),(T("仕切り 2 奥","Divider 2 far","Tabique 2 del fondo","隔墙 2 后","칸막이 2 뒤"),new(2,1,4.1f),Wall with{Z=7.8f}),
             // どこからも入れない小部屋。
-            ("小部屋 左",new(6,1,5),Wall with{Z=6.4f}),("小部屋 手前",new(8,1,2),Wall with{X=4.4f})
+            (T("小部屋 左","Room left","Sala izquierda","小房间 左","작은 방 왼쪽"),new(6,1,5),Wall with{Z=6.4f}),(T("小部屋 手前","Room near","Sala delantera","小房间 前","작은 방 앞"),new(8,1,2),Wall with{X=4.4f})
         ];
-        DccScenePoint[] Points=[new("start","始まり",new(-7,0.9f,-6)),new("goal","ゴール",new(7,0.5f,-6))];
-        return Analyze(new(){Name="見本",StartId="start",GoalId="goal"},DccSceneSolids.FromBoxes(Boxes,Points),true);
+        DccScenePoint[] Points=[new("start",T("始まり","Start","Inicio","起点","시작"),new(-7,0.9f,-6)),new("goal",T("ゴール","Goal","Meta","终点","도착점"),new(7,0.5f,-6))];
+        return Analyze(new(){Name=T("見本","Sample","Muestra","示例","견본"),StartId="start",GoalId="goal"},DccSceneSolids.FromBoxes(Boxes,Points),true);
     }
 
     private static DccLevelFlowReport Analyze(DccLevelFlowRecipe Recipe,DccSceneSolids Scene,bool IsSample){

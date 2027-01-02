@@ -150,7 +150,7 @@ internal sealed class GameView:IDisposable{
                 }
                 // 替わった後もまだ合わないときも、もう一度知らせる。
                 if(Stale||Before){this.StaleChanged(Stale);}
-                Trace.WriteLine($"差し替えを受け付けた {(Clock.Elapsed-SwapAt).TotalMilliseconds:0} ms");
+                Trace.WriteLine(T($"差し替えを受け付けた {(Clock.Elapsed-SwapAt).TotalMilliseconds:0} ms",$"Swap request accepted {(Clock.Elapsed-SwapAt).TotalMilliseconds:0} ms",$"Sustitución aceptada {(Clock.Elapsed-SwapAt).TotalMilliseconds:0} ms",$"已接受替换请求 {(Clock.Elapsed-SwapAt).TotalMilliseconds:0} ms",$"교체 요청 수락 {(Clock.Elapsed-SwapAt).TotalMilliseconds:0} ms"));
                 this.Swapping=null;
                 this.Swapped(Newer,Problem);
             }
@@ -192,7 +192,7 @@ internal sealed class GameView:IDisposable{
                 // レベルの読み込みにかかった時間は、落ち着くまでの時間に数えない。
                 if(!Arrived){
                     (Arrived,ChangedAt)=(true,Clock.Elapsed);
-                    Trace.WriteLine("今の版の最初の絵が届いた");
+                    Trace.WriteLine(T("今の版の最初の絵が届いた","First frame of the new version arrived","Llegó la primera imagen de la nueva versión","新版本的首帧已到达","새 버전의 첫 화면이 도착함"));
                 }
                 this.Copy(View,Done.ImageWidth,Done.ImageHeight,Shown.Moment);
                 this.Drawn();

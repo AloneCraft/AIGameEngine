@@ -44,7 +44,7 @@ public static class DccCharacterScene{
         var Gone=new List<string>();
         var Children=new List<SceneGeneratedNode>();
         foreach(var Expression in DccSampleBody.Expressions){
-            var Name="表情 "+Expression;
+            var Name=ToolNames.Expression.With(Expression);
             if(Recipe.MorphOf(Expression,Model.MorphNames) is not {} Morph){
                 Gone.Add(Name);
                 continue;
@@ -52,20 +52,20 @@ public static class DccCharacterScene{
             Children.Add(new(Name,[SceneEditing.TransformComponent(0,0,0),SceneEditing.GeneratedComponent("AIGameEngine.Runtime.Windows.MorphWeight",new(){["Name"]=Morph}),
                 SceneEditing.GeneratedComponent("GameCharacters.ExpressionMorph",new(){["Face"]=Expression})],[]));
         }
-        Carry("頭の飾り","Head",Files.Headgear);
-        Carry("武器","RightHand",Files.Weapon);
-        Cloth("マント","Cape",Files.Cape,Outfit.PrimaryHex,Layer:1);
-        Cloth("腰の布","Skirt",Files.Skirt,Outfit.AccentHex,Layer:0);
+        Carry(ToolNames.Headgear.Text,"Head",Files.Headgear);
+        Carry(ToolNames.Weapon.Text,"RightHand",Files.Weapon);
+        Cloth(ToolNames.Cape.Text,"Cape",Files.Cape,Outfit.PrimaryHex,Layer:1);
+        Cloth(ToolNames.Skirt.Text,"Skirt",Files.Skirt,Outfit.AccentHex,Layer:0);
         if(Files.Hair!=null&&Recipe.Chain("Hair") is {} Chain){
             var Place=SceneEditing.TransformComponent(0,0,0);
             Place["members"]!["Position"]=Position(Body.HeadCenter);
             var Hair=DccHairShape.Settings(Chain,Files.Hair);
-            Children.Add(Attached("髪","Head",new("毛",[Place,SceneEditing.GeneratedComponent(HairType,new(){
+            Children.Add(Attached(ToolNames.Hair.Text,"Head",new(ToolNames.Strands.Text,[Place,SceneEditing.GeneratedComponent(HairType,new(){
                 ["Asset"]=Hair.Asset,["Strands"]=Hair.Strands,["Guides"]=Hair.Guides,["RootWidth"]=Number(Hair.RootWidth),["TipWidth"]=Number(Hair.TipWidth),
                 ["Stiffness"]=Number(Hair.Stiffness),["Damping"]=Number(Hair.Damping),["Curl"]=Number(Hair.Curl),["Gravity"]=Number(Hair.Gravity)
             }),Colored(Recipe.HairHex,0.5f)],[])));
         }else{
-            Gone.Add("髪");
+            Gone.Add(ToolNames.Hair.Text);
         }
         var Withdrawn=new List<string>();
         if(Files.ClothesMaterial!=null){
@@ -83,7 +83,7 @@ public static class DccCharacterScene{
             }
             var Place=SceneEditing.TransformComponent(0,0,0);
             Place["members"]!["Position"]=Position(Body.JointAt(Joint));
-            Children.Add(Attached(Name,Joint,new("形",[Place,SceneEditing.GeneratedComponent("AIGameEngine.Runtime.Windows.StaticMesh",new(){["AssetPath"]=Asset})],[])));
+            Children.Add(Attached(Name,Joint,new(ToolNames.Shape.Text,[Place,SceneEditing.GeneratedComponent("AIGameEngine.Runtime.Windows.StaticMesh",new(){["AssetPath"]=Asset})],[])));
         }
         void Cloth(string Name,string ChainName,string? Asset,string Hex,int Layer){
             if(Asset==null||Recipe.Chain(ChainName)==null){
@@ -112,7 +112,7 @@ public static class DccCharacterScene{
     private static (string Text,string Id) Put(Document Doc,string ModelPath,IReadOnlyList<JsonObject> Parts,IReadOnlyList<SceneGeneratedNode> Children,IReadOnlyList<string> WithdrawnTypes,IReadOnlyList<string> WithdrawnChildren){
         ArgumentException.ThrowIfNullOrWhiteSpace(ModelPath);
         var (Node,Owner)=Find(Doc,ModelPath);
-        var Name=(string?)Node?["name"]??"キャラクター "+Path.GetFileNameWithoutExtension(ModelPath);
+        var Name=(string?)Node?["name"]??ToolNames.Character.With(Path.GetFileNameWithoutExtension(ModelPath));
         return SceneEditing.MergeNode(Doc,new(Name,[SceneEditing.TransformComponent(0,0,0),SceneEditing.GeneratedComponent(MeshType,new(){["AssetPath"]=ModelPath}),..Parts],Children),
             (string?)Owner?["id"],WithdrawnTypes,WithdrawnChildren);
     }

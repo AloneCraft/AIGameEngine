@@ -250,10 +250,10 @@ public static partial class DccAiCommandService{
         var GameDir=Workspace.GameDirectory(GameName);
         var SafeName=DccRecipeFiles.FreeName(GameDir,"Assets/Worlds",".dungeon.json",DccAssetBridge.SanitizeFileStem(AssetName,"dcc_dungeon"));
         var ParsedTheme=Theme.Trim().ToLowerInvariant() switch{
-            "castle" or "castle_hall" or "castlehall" or "城"=>DccArchitectureTheme.CastleHall,
-            "village" or "village_house" or "villagehouse" or "民家" or "村"=>DccArchitectureTheme.VillageHouse,
-            "temple" or "ruined_temple" or "ruinedtemple" or "神殿"=>DccArchitectureTheme.RuinedTemple,
-            "stone_dungeon" or "stonedungeon" or "dungeon" or "stone" or "石造り"=>DccArchitectureTheme.StoneDungeon,
+            "castle" or "castle_hall" or "castlehall" or "城" or "castillo" or "城堡" or "성"=>DccArchitectureTheme.CastleHall,
+            "village" or "village_house" or "villagehouse" or "民家" or "村" or "aldea" or "村庄" or "마을"=>DccArchitectureTheme.VillageHouse,
+            "temple" or "ruined_temple" or "ruinedtemple" or "神殿" or "templo" or "神庙" or "신전"=>DccArchitectureTheme.RuinedTemple,
+            "stone_dungeon" or "stonedungeon" or "dungeon" or "stone" or "石造り" or "piedra" or "石造" or "석조"=>DccArchitectureTheme.StoneDungeon,
             _=>throw UnknownValue(T("建築の見本","Building preset","Muestra de arquitectura","建筑示例","건축 견본"),Theme,"stone_dungeon, castle, village, temple")
         };
         var Recipe=DccDungeonRecipe.CreatePreset(ParsedTheme,SafeName);

@@ -50,7 +50,7 @@ internal sealed partial class DccHistory{
             }catch(Exception Error)when(Error is IOException or UnauthorizedAccessException){Left.Add(Change);}
         }
         // 残った物も、後から履歴で戻せるようにする。
-        if(Left.Count>0){this.Add("失敗した道具が残した物","Author",static _=>{},Left);}
+        if(Left.Count>0){this.Add(T("失敗した道具が残した物","Left behind by a failed tool","Restos de una herramienta que falló","失败工具遗留的内容","실패한 도구가 남긴 것"),"Author",static _=>{},Left);}
         return [..Left.Select(static Change=>Change.Path)];
     }
 
@@ -62,7 +62,7 @@ internal sealed partial class DccHistory{
         foreach(var Edit in Edits){
             if(Edit.Current!=null&&!this.Store.Has(Edit.Current)){throw new InvalidOperationException(T($"「{Edit.Path}」は大きすぎて控えを取れないため、戻しません。別の場所へ写してから、もう一度戻してください。",$"“{Edit.Path}” is too large to back up, so it is not restored. Copy it elsewhere and restore again.",$"“{Edit.Path}” es demasiado grande para copiarlo, así que no se restaura. Cópialo a otro sitio y vuelve a restaurar.",$"“{Edit.Path}”过大无法备份，因此不还原。请复制到别处后再次还原。",$"'{Edit.Path}'은(는) 너무 커서 백업할 수 없으므로 되돌리지 않습니다. 다른 곳에 복사한 뒤 다시 되돌리세요."));}
         }
-        if(Edits.Length>0){this.Add("手で直した物の控え","Author",static _=>{},Edits.Select(static Edit=>new DccFileChange(Edit.Path,Edit.HandEdit.Before,Edit.Current)));}
+        if(Edits.Length>0){this.Add(T("手で直した物の控え","Backup of hand edits","Copia de cambios a mano","手动修改内容的备份","손으로 고친 것의 백업"),"Author",static _=>{},Edits.Select(static Edit=>new DccFileChange(Edit.Path,Edit.HandEdit.Before,Edit.Current)));}
         return Plan.MakeForced();
     }
 
@@ -193,7 +193,7 @@ internal sealed partial class DccHistory{
         var Plan=new DccRestorePlan{
             Items=[..Made.Select(static Change=>new DccRestoreItem(Change.Path,DccRestoreState.Restore,null,Change.After))],
             State=this.Tree.CurrentState,
-            Label="シーンの「元に戻す」に合わせて、素材を戻した",
+            Label=T("シーンの「元に戻す」に合わせて、素材を戻した","Restored assets to match the scene's Undo","Recursos restaurados según el «Deshacer» de la escena","已配合场景的“撤销”还原素材","씬의 ‘실행 취소’에 맞춰 소재를 되돌렸습니다"),
             MakeForced=static ()=>throw new InvalidOperationException(),
         };
         return [..this.Apply(Plan).Changed.Select(static Change=>Change.Path)];

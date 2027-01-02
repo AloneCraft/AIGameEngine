@@ -17,7 +17,7 @@ public sealed partial class StudioPage{
     private DccSavedModel SaveOptimizedModel(DccModelOptimizeRecipe Recipe,DccOptimizedModel Result){
         var Saved=DccAssetBridge.SaveOptimizedModel(this.CurrentGameDirectory(),Recipe,Result);
         this.RefreshFilesIfOpen();
-        this.RecordDccHistory("Optimize",$"モデルを軽くした: {Recipe.Name}（三角形 {Result.Before.Triangles:N0} → {Result.After.Triangles:N0}）","Author",new Dictionary<string,string>{["LastAsset"]=Saved.ModelPath,["Source"]=Recipe.Source});
+        this.RecordDccHistory("Optimize",T($"モデルを軽くした: {Recipe.Name}（三角形 {Result.Before.Triangles:N0} → {Result.After.Triangles:N0}）",$"Made the model lighter: {Recipe.Name} ({Result.Before.Triangles:N0} → {Result.After.Triangles:N0} triangles)",$"Modelo aligerado: {Recipe.Name} (triángulos {Result.Before.Triangles:N0} → {Result.After.Triangles:N0})",$"模型减面：{Recipe.Name}（三角形 {Result.Before.Triangles:N0} → {Result.After.Triangles:N0}）",$"모델 경량화: {Recipe.Name}(삼각형 {Result.Before.Triangles:N0} → {Result.After.Triangles:N0})"),"Author",new Dictionary<string,string>{["LastAsset"]=Saved.ModelPath,["Source"]=Recipe.Source});
         return Saved;
     }
 
@@ -98,7 +98,7 @@ internal sealed class DccModelOptimizeView:UserControl{
         (this.Notify,this.GameDirectory,this.Actions)=(Notify,GameDirectory,Actions);
         this.Listing=new(Notify);
         this.Working=new(Notify);
-        this.Bar=new(T("軽くする設定","Optimize settings","Ajustes de aligerado","减面设置","경량화 설정"),GameDirectory,DccModelOptimizeRecipe.Folder,DccModelOptimizeRecipe.Suffix,"軽いモデル",this.Load,()=>this.Open(Fresh()),Notify);
+        this.Bar=new(T("軽くする設定","Optimize settings","Ajustes de aligerado","减面设置","경량화 설정"),GameDirectory,DccModelOptimizeRecipe.Folder,DccModelOptimizeRecipe.Suffix,T("軽いモデル","Light model","Modelo ligero","轻量模型","경량 모델"),this.Load,()=>this.Open(Fresh()),Notify);
         this.SourceButton=Ui.Button("cube",T("モデルを選ぶ","Choose model","Elegir modelo","选择模型","모델 선택"));
         this.SourceButton.Click+=(_,_)=>DccRecipeBar.Attempt(Notify,this.PickModel);
         var Host=new Border{Background=Ui.Brush("UiVoid"),Child=this.Preview};
@@ -124,7 +124,7 @@ internal sealed class DccModelOptimizeView:UserControl{
         this.Show();
     }
 
-    private static DccModelOptimizeRecipe Fresh()=>new(){Name="軽いモデル"};
+    private static DccModelOptimizeRecipe Fresh()=>new(){Name=T("軽いモデル","Light model","Modelo ligero","轻量模型","경량 모델")};
 
     private Vector2 PlaceOf(Microsoft.UI.Xaml.Input.PointerRoutedEventArgs Args){
         var At=Args.GetCurrentPoint(this.Preview).Position;
@@ -215,7 +215,7 @@ internal sealed class DccModelOptimizeView:UserControl{
         }
         DccPicker.Show(this.SourceButton,T("軽くするモデル（重い順）","Model to optimize (heaviest first)","Modelo a aligerar (más pesados primero)","要减面的模型（按大小）","경량화할 모델(무거운 순)"),"cube",[..this.Found.Select(static Item=>(T($"{Item.Path}（{SizeText(Item.Size)}）",$"{Item.Path} ({SizeText(Item.Size)})",$"{Item.Path} ({SizeText(Item.Size)})",$"{Item.Path}（{SizeText(Item.Size)}）",$"{Item.Path}({SizeText(Item.Size)})"),Item.Path,Item.Path))],this.Notify,Chosen=>{
             this.Recipe.Source=Chosen;
-            this.Bar.StartAs(DccRecipeFiles.FreeName(this.GameDirectory(),DccModelOptimizeRecipe.Folder,DccModelOptimizeRecipe.Suffix,Path.GetFileNameWithoutExtension(Chosen)+"_軽い"));
+            this.Bar.StartAs(DccRecipeFiles.FreeName(this.GameDirectory(),DccModelOptimizeRecipe.Folder,DccModelOptimizeRecipe.Suffix,Path.GetFileNameWithoutExtension(Chosen)+T("_軽い","_light","_ligero","_轻量","_경량")));
             this.DropResult();
             this.Show();
             this.Run();

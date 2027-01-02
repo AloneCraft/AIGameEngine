@@ -4,8 +4,10 @@ namespace AIGameEngine.Runtime.Behaviour;
 /// <summary>時間割の位置、向き、大きさを、どこから数えるか。</summary>
 public enum SequenceFrom:byte{
     /// <summary>時間割に書いてある値のまま。</summary>
+    /// <name ja="キーの値" en="Keys" es="Claves" zh="关键帧值" ko="키 값"/>
     Keys,
     /// <summary>流し始めたときの、相手の姿から。0 秒の値からの変化だけを重ねるので、別の場所の別の向きの物にも使える。</summary>
+    /// <name ja="開始時の姿" en="Start pose" es="Pose inicial" zh="起始姿态" ko="시작 자세"/>
     Start,
 }
 /// <summary>

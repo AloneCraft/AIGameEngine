@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Text;
+using static AIGameEngine.Contracts.UiText;
 namespace AIGameEngine.UnrealImport.Code;
 /// <summary>目の揺れ（CameraShake の Blueprint）を、値の表に直す。</summary>
 internal static class Shakes{
@@ -7,7 +8,7 @@ internal static class Shakes{
     internal static void Write(StringBuilder Text,IEnumerable<BlueprintCode> Items,Action<string> Miss){
         Text.Append("internal static class 揺れの表{\n    internal static readonly Dictionary<string,揺れの形> 全部=new(StringComparer.Ordinal){\n");
         foreach(var Item in Items){
-            if(Shape(Item) is {} Found){Text.Append("        [").Append(Names.Quote(Item.Package)).Append("]=").Append(Found).Append(",\n");}else{Miss("目の揺れの形："+Item.Package);}
+            if(Shape(Item) is {} Found){Text.Append("        [").Append(Names.Quote(Item.Package)).Append("]=").Append(Found).Append(",\n");}else{Miss(T("目の揺れの形：","Camera shake pattern: ","Patrón de sacudida de cámara: ","镜头晃动的形式：","카메라 흔들림 형태: ")+Item.Package);}
         }
         Text.Append("    };\n}\n");
     }

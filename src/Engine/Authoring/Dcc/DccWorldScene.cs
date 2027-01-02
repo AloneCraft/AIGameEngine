@@ -4,8 +4,8 @@ namespace AIGameEngine.Authoring.Dcc;
 
 /// <summary>地形の散布物と水面を、シーンに置く物へ直す。</summary>
 public static class DccWorldScene{
-    public const string ScatterName="散布物（自動）";
-    public const string WaterName="水面（自動）";
+    public static string ScatterName=>ToolNames.Scatter.Text;
+    public static string WaterName=>ToolNames.Water.Text;
 
     public static (string Text,string Id) Place(Document Doc,DccWorldSculptRecipe Recipe,DccWorldScatterOutput Scatter,string TerrainPath){
         ArgumentNullException.ThrowIfNull(Recipe);

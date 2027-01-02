@@ -1,4 +1,5 @@
 using System.Text.Json.Nodes;
+using static AIGameEngine.Contracts.UiText;
 namespace AIGameEngine.UnrealImport;
 /// <summary>古い粒子の素材（ParticleSystem）を、Niagara と同じ「粒子の値」に直す。部品は決まった種類だけで、値は時刻ごとの表に計算済みで入っている。</summary>
 internal sealed class Cascade(Source Source,Niagara Particles){
@@ -58,7 +59,7 @@ internal sealed class Cascade(Source Source,Niagara Particles){
                     // 形の粒では、大きさが倍率になる。
                     Plan.Scale=Plan.SpriteSize;
                 }else if(!Kind.Class.EndsWith("TypeDataGpu",StringComparison.Ordinal)){
-                    Source.Miss("粒子の描き方："+Kind.Class.Split('.')[^1]);
+                    Source.Miss(T("粒子の描き方：","Particle renderer: ","Renderizador de partículas: ","粒子渲染方式：","파티클 렌더링 방식: ")+Kind.Class.Split('.')[^1]);
                     continue;
                 }
             }
@@ -132,7 +133,7 @@ internal sealed class Cascade(Source Source,Niagara Particles){
                 }
                 case "Collision" or "CollisionGPU":Plan.Collides=true;break;
                 case "Rotation" or "RotationRate" or "RotationRateMultiplyLife" or "MeshRotation" or "MeshRotationRate" or "SubUV" or "Light" or "ParameterDynamic" or "CameraOffset":break;
-                default:Source.Miss("古い粒子の部品："+Kind);break;
+                default:Source.Miss(T("古い粒子の部品：","Legacy particle module: ","Módulo de partículas antiguo: ","旧版粒子模块：","구형 파티클 모듈: ")+Kind);break;
             }
         }
         Plan.SpriteSize=(T,R)=>Size(T,R)[..2];

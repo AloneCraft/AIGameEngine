@@ -7,6 +7,7 @@ using AIGameEngine.Entities;
 using AIGameEngine.Content.Models;
 using AIGameEngine.Rendering;
 using AIGameEngine.Runtime.Animation;
+using static AIGameEngine.Contracts.UiText;
 
 namespace AIGameEngine.Runtime.Windows;
 
@@ -158,7 +159,7 @@ internal sealed class StageSceneDataBuilder{
             var Fields=Portable?null:LoadDistanceFields(FullPath,Model);
             var Placements=StageModelAssets.AppendStatic(Model,Meshes,Materials,Fields,Portable);
             if(Placements.Length==0){
-                throw new InvalidOperationException($"StaticMesh '{FullPath}' に描画可能なノードがありません。");
+                throw new InvalidOperationException(T($"StaticMesh '{FullPath}' に描画可能なノードがありません。",$"StaticMesh '{FullPath}' has no drawable node.",$"StaticMesh '{FullPath}' no tiene ningún nodo dibujable.",$"StaticMesh '{FullPath}' 中没有可绘制的节点。",$"StaticMesh '{FullPath}'에 그릴 수 있는 노드가 없습니다."));
             }
             return new AssetTemplate([.. Placements.Select(Item=>new AssetObject(Item.MeshIndex,Item.MaterialIndex,Item.LocalTransform,Item.Node,Item.Slot))]);
         }

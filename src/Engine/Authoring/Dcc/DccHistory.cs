@@ -58,7 +58,7 @@ internal sealed partial class DccHistory{
                 CanSave=false;
             }
         }
-        var History=new DccHistory(GameDirectory,Log,Tree??new(Initial(),"始まり")){MaxNodes=MaxNodes,MaxStoreBytes=MaxStoreBytes,CanSave=CanSave};
+        var History=new DccHistory(GameDirectory,Log,Tree??new(Initial(),T("始まり","Start","Inicio","起点","시작"))){MaxNodes=MaxNodes,MaxStoreBytes=MaxStoreBytes,CanSave=CanSave};
         if(Notice!=null){History.Notices.Add(Notice);}
         History.MoveOldTexts();
         History.AbsorbOutside();
@@ -75,7 +75,7 @@ internal sealed partial class DccHistory{
 
     private static string? SetAside(string FullPath){
         // 名前の最後を .json にしないので、次に読むときに、もう一度拾わない。
-        var Name=Path.GetFileName(FullPath)+".壊れた控え-"+DateTime.Now.ToString("yyyyMMdd-HHmmss-fff",CultureInfo.InvariantCulture);
+        var Name=Path.GetFileName(FullPath)+"."+T("壊れた控え","broken-backup","copia-dañada","损坏备份","손상된백업")+"-"+DateTime.Now.ToString("yyyyMMdd-HHmmss-fff",CultureInfo.InvariantCulture);
         try{
             System.IO.File.Move(FullPath,Path.Combine(Path.GetDirectoryName(FullPath)!,Name));
             return Path.GetDirectoryName(FileName)!.Replace('\\','/')+"/"+Name;
@@ -186,7 +186,7 @@ internal sealed partial class DccHistory{
                 // 先に消す。消せない物を入れると、次に開いたときに 2 つになる。
                 Item.Delete();
                 this.Store.Recount();
-                this.Add(Record.Label??"画面の外の道具","AI",static _=>{},Record.Changes,this.NextPromptId());
+                this.Add(Record.Label??T("画面の外の道具","Tool outside the screen","Herramienta fuera de la pantalla","界面外的工具","화면 밖의 도구"),"AI",static _=>{},Record.Changes,this.NextPromptId());
                 Added++;
             }catch(Exception Error)when(Error is InvalidDataException or JsonException){
                 SetAside(Item.FullName);

@@ -4,6 +4,7 @@ using System.Text;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using AIGameEngine.Rendering;
+using static AIGameEngine.Contracts.UiText;
 namespace AIGameEngine.UnrealImport;
 /// <summary>
 /// UE の体に付いた布（tools/UnrealExport の ClothExport が書いた .cloth.json）を、エンジンの布（.cgecloth）へ直す。
@@ -25,7 +26,7 @@ internal static class Garments{
         if(File.Exists(Source.File(Package,Extension))){
             using var Document=JsonDocument.Parse(File.ReadAllBytes(Source.File(Package,Extension)));
             foreach(var Garment in Document.RootElement.EnumerateArray()){
-                if(Garment.GetProperty("Convex").GetInt32()>0){Source.Miss("布が当たる、角ばった形（凸包）");}
+                if(Garment.GetProperty("Convex").GetInt32()>0){Source.Miss(T("布が当たる、角ばった形（凸包）","Angular collision shapes for cloth (convex hulls)","Formas angulosas de colisión para la tela (envolventes convexas)","与布料碰撞的棱角形状（凸包）","천이 부딪히는 각진 형태(볼록 껍질)"));}
                 foreach(var Section in Garment.GetProperty("Sections").EnumerateArray()){
                     var Asset=UnrealImport.Source.Asset(Package,".布"+Result.Count+".cgecloth");
                     UnrealImport.Source.WriteBytes(Source.AssetFile(Asset),Convert(Garment,Section).ToBytes());
@@ -80,7 +81,7 @@ internal static class Garments{
             Vertices[Index]=new(Triangle,On(Place),On(Place+ShownNormals[Index]*0.01f),On(Place+Axis(Tangents.AsSpan(Index*4,3))*0.01f),Side,new(Uvs[Index*2],Uvs[Index*2+1]));
         }
         var Result=new ClothGarment{Joints=Bare.Joints,Reference=Reference,Settings=Bare.Settings,Points=Points,Triangles=Triangles,Vertices=Vertices,Indices=Facing(Whole(Section.GetProperty("Indices")),Shown,ShownNormals),Colliders=Colliders};
-        if(Result.Problem() is {} Problem){throw new InvalidDataException("布に直せません（"+Garment.GetProperty("Name").GetString()+"）："+Problem);}
+        if(Result.Problem() is {} Problem){throw new InvalidDataException(T("布に直せません（","Cannot convert to cloth (","No se puede convertir en tela (","无法转换为布料（","천으로 변환할 수 없습니다(")+Garment.GetProperty("Name").GetString()+T("）：","): ","): ","）：","): ")+Problem);}
         return Result;
     }
     private static GarmentPoint[] Points_(JsonElement Garment,Values Values,Vector3[] Places,Vector3[] Normals,int[] Triangles){
@@ -259,7 +260,7 @@ internal static class Garments{
             Root["accessors"]![(int)Primitive["indices"]!]!["count"]=Kept;
         }
         // 見つからない三角形があると、布と体の形が二重に描かれる。
-        if(Removed<Gone.Count){throw new InvalidDataException($"体の形から抜けなかった三角形が {Gone.Count-Removed} 枚あります");}
+        if(Removed<Gone.Count){throw new InvalidDataException(T($"体の形から抜けなかった三角形が {Gone.Count-Removed} 枚あります",$"{Gone.Count-Removed} triangles could not be removed from the body mesh",$"No se pudieron quitar {Gone.Count-Removed} triángulos de la malla del cuerpo",$"有 {Gone.Count-Removed} 个三角形无法从身体网格中去除",$"몸 메시에서 제거하지 못한 삼각형이 {Gone.Count-Removed}개 있습니다"));}
         return Pack(Bytes,Root,Data);
     }
     private static byte[] Pack(byte[] Bytes,JsonObject Root,byte[] Data){

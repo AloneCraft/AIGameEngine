@@ -8,12 +8,16 @@ namespace AIGameEngine.Runtime.Windows;
 /// <summary>表面を、奥の絵とどう重ねるか。</summary>
 public enum SurfaceBlend{
     /// <summary>不透明。</summary>
+    /// <name ja="不透明" en="Opaque" es="Opaco" zh="不透明" ko="오파크"/>
     Opaque,
     /// <summary>色の画像の透明な所を抜く。影も抜ける。</summary>
+    /// <name ja="マスク" en="Masked" es="Enmascarado" zh="已遮罩" ko="마스크"/>
     Masked,
     /// <summary>奥が透ける。影は落とさず、周りも照らさない。</summary>
+    /// <name ja="半透明" en="Translucent" es="Translúcido" zh="半透明" ko="반투명"/>
     Translucent,
     /// <summary>物の形の代わりに、物を包む箱の中にある表面へ絵を貼る。箱の +U の側から下へ向けて写す。基本形状の Cube に付けて使う。</summary>
+    /// <name ja="デカール" en="Decal" es="Calcomanía" zh="贴花" ko="데칼"/>
     Decal,
 }
 /// <summary>

@@ -4,6 +4,7 @@ using AIGameEngine.Authoring;
 using AIGameEngine.Import.Gltf;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
+using static AIGameEngine.Contracts.UiText;
 
 namespace AIGameEngine.Studio;
 
@@ -80,13 +81,13 @@ public sealed partial class BrowserFilesPane{
         var Geometry=ScenePreviewGeometry.Read(SceneComposition.Expand(Draft.Text,this.PreviewScenes),Path=>this.PreviewModels.GetValueOrDefault(Path),CancellationToken.None);
         this.PreviewReady?.Invoke(Draft,Geometry,Array.IndexOf(Geometry.Nodes,Id),OpenViewport);
         this.PreviewedScenePath=Draft.Path;
-        if(OpenViewport){this.Status.Text=$"プレビュー · 未読み込みモデル {Geometry.MissingAssets}";}
+        if(OpenViewport){this.Status.Text=T($"プレビュー · 未読み込みモデル {Geometry.MissingAssets}",$"Preview · models not loaded: {Geometry.MissingAssets}",$"Vista previa · modelos sin cargar: {Geometry.MissingAssets}",$"预览 · 未加载的模型 {Geometry.MissingAssets}",$"미리보기 · 불러오지 않은 모델 {Geometry.MissingAssets}");}
     }
 
     internal void ApplyViewportTransform(Document PreviewDoc,string Id,string Member,JsonElement Value){
         // 保存でリビジョンだけが更新されても、同じシーン内容のプレビューは有効。
         if(this.Busy||this.Current?.Path!=PreviewDoc.Path||this.Editor.Text!=PreviewDoc.Text){
-            throw new IOException("作業中のシーンが変わりました。ファイル画面からプレビューを開き直してください。");
+            throw new IOException(T("作業中のシーンが変わりました。ファイル画面からプレビューを開き直してください。","The scene being edited has changed. Reopen the preview from the Files screen.","La escena en edición ha cambiado. Vuelva a abrir la vista previa desde la pantalla de archivos.","正在编辑的场景已更改。请从文件画面重新打开预览。","작업 중인 씬이 바뀌었습니다. 파일 화면에서 미리보기를 다시 여세요."));
         }
         this.Editor.Text=SceneEditing.SetTransform(this.SceneDraft(),Id,Member,Value);
         this.SelectFromViewport(Id);
@@ -99,7 +100,7 @@ public sealed partial class BrowserFilesPane{
         if(this.SceneMode.IsChecked==true){
             try{
                 this.LoadHierarchy(Id);
-                this.Status.Text="3D ビューポートで選択したノードを表示しています。";
+                this.Status.Text=T("3D ビューポートで選択したノードを表示しています。","Showing the selected node in the 3D viewport.","Mostrando el nodo seleccionado en la vista 3D.","正在 3D 视口中显示所选节点。","3D 뷰포트에 선택한 노드를 표시하고 있습니다.");
             }catch(global::System.Exception Error)when(!global::AIGameEngine.Contracts.ExceptionGuard.IsFatal(Error)){this.Status.Text=Error.Message;}
         }
     }
@@ -164,7 +165,7 @@ public sealed partial class BrowserFilesPane{
         var Previous=this.CurrentMembers![Member];
         if(Previous!=null&&(Value==null||Previous.GetValueKind()!=Value.GetValueKind()
             &&!(Previous.GetValueKind() is JsonValueKind.True or JsonValueKind.False&&Value.GetValueKind() is JsonValueKind.True or JsonValueKind.False))){
-            throw new InvalidDataException("プロパティと同じ種類の JSON 値を入力してください。");
+            throw new InvalidDataException(T("プロパティと同じ種類の JSON 値を入力してください。","Enter a JSON value of the same kind as the property.","Introduzca un valor JSON del mismo tipo que la propiedad.","请输入与属性类型相同的 JSON 值。","속성과 같은 종류의 JSON 값을 입력하세요."));
         }
         this.Editor.Text=SceneEditing.EditMembers(this.SceneDraft(),Node.Id,[new(Type,Member,Previous,Value)]);
         this.LoadHierarchy(Node.Id);
@@ -188,7 +189,7 @@ public sealed partial class BrowserFilesPane{
         if(this.Busy){return;}
         try{
             Change();
-            this.Status.Text="編集内容を反映しました。保存すると作業フォルダーに書き込みます。";
+            this.Status.Text=T("編集内容を反映しました。保存すると作業フォルダーに書き込みます。","Edit applied. Save to write it to the work folder.","Cambio aplicado. Guarde para escribirlo en la carpeta de trabajo.","已应用编辑内容。保存后写入工作文件夹。","편집 내용을 반영했습니다. 저장하면 작업 폴더에 기록됩니다.");
         }catch(global::System.Exception Error)when(!global::AIGameEngine.Contracts.ExceptionGuard.IsFatal(Error)){this.Status.Text=Error.Message;}
     }
 }

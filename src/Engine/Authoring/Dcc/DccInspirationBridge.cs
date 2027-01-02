@@ -39,7 +39,7 @@ public sealed class DccStyleRecipe{
 public static class DccInspirationExtractor{
     private const int Most=5;
     private const int Near=44;
-    private static readonly string[] Roles=["いちばん多い色","2 番目の色","3 番目の色","4 番目の色","5 番目の色"];
+    private static string[] Roles=>[T("いちばん多い色","Most used color","Color más usado","最多的颜色","가장 많은 색"),T("2 番目の色","2nd color","2.º color","第 2 种颜色","두 번째 색"),T("3 番目の色","3rd color","3.er color","第 3 种颜色","세 번째 색"),T("4 番目の色","4th color","4.º color","第 4 种颜色","네 번째 색"),T("5 番目の色","5th color","5.º color","第 5 种颜色","다섯 번째 색")];
 
     public static DccStyleRecipe Extract(string Name,string SourceImage,DccPicture Picture){
         ArgumentNullException.ThrowIfNull(Picture);
@@ -94,9 +94,9 @@ public static class DccInspirationExtractor{
         ArgumentNullException.ThrowIfNull(Style);
         if(Style.Palette.Count==0){throw new InvalidOperationException(T("色の一覧が空なので、材質を作れません。先に絵から色を取り出してください。","The color list is empty, so no material can be created. Extract colors from a picture first.","La lista de colores está vacía, así que no se puede crear el material. Extrae primero colores de una imagen.","颜色列表为空，无法创建材质。请先从图片中提取颜色。","색 목록이 비어 있어 머티리얼을 만들 수 없습니다. 먼저 그림에서 색을 뽑으세요."));}
         var Colors=Style.Palette.Select(static Entry=>DccColor.ToLinear(DccColor.Parse(Entry.Hex))).ToArray();
-        var Recipe=new DccMaterialRecipe{Name=Style.Name,Layers=[new("全体",Colors[0],0.68f,0f,default,DccMaskSource.Uniform,1f)]};
-        if(Colors.Length>1){Recipe.Layers.Add(new("上向きの面",Colors[1],0.78f,0f,default,DccMaskSource.UpNormal,0.45f));}
-        if(Colors.Length>2){Recipe.Layers.Add(new("角",Colors[2],0.5f,0f,default,DccMaskSource.Curvature,0.25f));}
+        var Recipe=new DccMaterialRecipe{Name=Style.Name,Layers=[new(T("全体","Whole","Todo","整体","전체"),Colors[0],0.68f,0f,default,DccMaskSource.Uniform,1f)]};
+        if(Colors.Length>1){Recipe.Layers.Add(new(T("上向きの面","Upward faces","Caras hacia arriba","朝上的面","위를 향한 면"),Colors[1],0.78f,0f,default,DccMaskSource.UpNormal,0.45f));}
+        if(Colors.Length>2){Recipe.Layers.Add(new(T("角","Edges","Aristas","棱角","모서리"),Colors[2],0.5f,0f,default,DccMaskSource.Curvature,0.25f));}
         return Recipe;
     }
 }

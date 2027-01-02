@@ -117,10 +117,10 @@ public sealed class DccUiHudRecipe{
 
     /// <summary>見本の名前を読む。知らない名前は断る。</summary>
     public static DccUiPreset ParsePreset(string Preset)=>(Preset??"").Trim().ToLowerInvariant() switch{
-        "title" or "titlescreen" or "title_screen" or "タイトル"=>DccUiPreset.TitleScreen,
+        "title" or "titlescreen" or "title_screen" or "タイトル" or "título" or "标题" or "타이틀"=>DccUiPreset.TitleScreen,
         "action_hud" or "actionhud" or "hud"=>DccUiPreset.ActionHud,
-        "dialogue" or "dialoguewindow" or "dialogue_window" or "会話"=>DccUiPreset.DialogueWindow,
-        "inventory" or "inventorymenu" or "inventory_menu" or "インベントリ"=>DccUiPreset.InventoryMenu,
+        "dialogue" or "dialoguewindow" or "dialogue_window" or "会話" or "diálogo" or "对话" or "대화"=>DccUiPreset.DialogueWindow,
+        "inventory" or "inventorymenu" or "inventory_menu" or "インベントリ" or "inventario" or "物品栏" or "背包" or "인벤토리"=>DccUiPreset.InventoryMenu,
         _=>throw new InvalidOperationException(T($"画面の見本「{Preset}」はありません。title、action_hud、dialogue、inventory のどれかを指定してください。",$"There is no screen sample “{Preset}”. Specify title, action_hud, dialogue or inventory.",$"No existe la muestra de pantalla «{Preset}». Indique title, action_hud, dialogue o inventory.",$"没有画面样本“{Preset}”。请指定 title、action_hud、dialogue 或 inventory。",$"화면 견본 ‘{Preset}’이(가) 없습니다. title, action_hud, dialogue, inventory 중 하나를 지정하세요."))
     };
 
@@ -130,33 +130,33 @@ public sealed class DccUiHudRecipe{
             Elements=[
                 new(){Name="HpBar",Kind="gauge",Text="HP",Place="top-left",X=80,Y=90,Width=560,Height=72,TextSize=32,Motion=DccUiMotionKind.HitShake},
                 new(){Name="MpBar",Kind="gauge",Text="MP",Place="top-left",X=80,Y=176,Width=480,Height=64,TextSize=28,Value="60",Maximum="60",Motion=DccUiMotionKind.FadePulse},
-                new(){Name="SkillSlot",Text="必殺技",Place="bottom-right",X=-80,Y=-120,Width=340,Height=96,ActionEvent="CastSpecial",Motion=DccUiMotionKind.PopScale}
+                new(){Name="SkillSlot",Text=T("必殺技","Special","Especial","必杀技","필살기"),Place="bottom-right",X=-80,Y=-120,Width=340,Height=96,ActionEvent="CastSpecial",Motion=DccUiMotionKind.PopScale}
             ]
         },
         DccUiPreset.DialogueWindow=>new DccUiHudRecipe{
             Name=CustomName??"DialogueWindow",Preset=Preset,AccentHex="#9A6CFF",
             Elements=[
-                new(){Name="SpeakerName",Kind="text",Text="賢者",Place="bottom",X=-300,Y=-370,Width=320,Height=72},
-                new(){Name="MessageBody",Kind="text",Text="古代の門が開く刻が近づいている。",Place="bottom",Y=-150,Width=920,Height=210,Centered=false,Motion=DccUiMotionKind.FadePulse},
-                new(){Name="NextButton",Text="次へ",Place="bottom",X=340,Y=-120,Width=220,Height=72,TextSize=32,ActionEvent="AdvanceDialogue",Motion=DccUiMotionKind.PopScale}
+                new(){Name="SpeakerName",Kind="text",Text=T("賢者","Sage","Sabio","贤者","현자"),Place="bottom",X=-300,Y=-370,Width=320,Height=72},
+                new(){Name="MessageBody",Kind="text",Text=T("古代の門が開く刻が近づいている。","The hour of the ancient gate draws near.","Se acerca la hora en que se abrirá la puerta antigua.","古代之门开启的时刻临近了。","고대의 문이 열릴 때가 다가오고 있다."),Place="bottom",Y=-150,Width=920,Height=210,Centered=false,Motion=DccUiMotionKind.FadePulse},
+                new(){Name="NextButton",Text=T("次へ","Next","Siguiente","下一步","다음"),Place="bottom",X=340,Y=-120,Width=220,Height=72,TextSize=32,ActionEvent="AdvanceDialogue",Motion=DccUiMotionKind.PopScale}
             ]
         },
         DccUiPreset.InventoryMenu=>new DccUiHudRecipe{
             Name=CustomName??"InventoryMenu",Preset=Preset,AccentHex="#8A5F14",BackgroundHex="#0E0C16CC",CancelCloses=true,PausesGame=true,
             Elements=[
-                new(){Name="Header",Kind="text",Text="もちもの",Y=-360,Width=560,Height=96,TextSize=44},
-                new(){Name="ItemPotion",Text="回復薬 3個",Y=-160,Width=640,ActionEvent="UsePotion",Motion=DccUiMotionKind.PopScale},
-                new(){Name="ItemSword",Text="光の剣（装備中）",Y=-40,Width=640,ActionEvent="EquipSword",Motion=DccUiMotionKind.PopScale},
-                new(){Name="CloseMenu",Text="閉じる",Y=300,Width=420,ActionEvent="CloseInventory",ClosesScreen=true}
+                new(){Name="Header",Kind="text",Text=T("もちもの","Items","Objetos","物品","소지품"),Y=-360,Width=560,Height=96,TextSize=44},
+                new(){Name="ItemPotion",Text=T("回復薬 3個","Potion x3","Poción x3","回复药 3个","회복약 3개"),Y=-160,Width=640,ActionEvent="UsePotion",Motion=DccUiMotionKind.PopScale},
+                new(){Name="ItemSword",Text=T("光の剣（装備中）","Sword of light (equipped)","Espada de luz (equipada)","光之剑（装备中）","빛의 검(장비 중)"),Y=-40,Width=640,ActionEvent="EquipSword",Motion=DccUiMotionKind.PopScale},
+                new(){Name="CloseMenu",Text=T("閉じる","Close","Cerrar","关闭","닫기"),Y=300,Width=420,ActionEvent="CloseInventory",ClosesScreen=true}
             ]
         },
         _=>new DccUiHudRecipe{
             Name=CustomName??"TitleScreen",Preset=DccUiPreset.TitleScreen,AccentHex="#8C5CFF",BackgroundHex="#0E0C16B0",
             Elements=[
-                new(){Name="GameLogo",Kind="text",Text="ゲームの題名",Y=-260,Width=920,Height=170,TextSize=88,FillHex=DccUiElementDef.NoFill,Motion=DccUiMotionKind.FadePulse},
-                new(){Name="StartGame",Text="はじめから",Y=60,ActionEvent="StartNewGame",ClosesScreen=true,Motion=DccUiMotionKind.PopScale},
-                new(){Name="ContinueGame",Text="つづきから",Y=180,ActionEvent="ContinueGame"},
-                new(){Name="Settings",Text="せってい",Y=300,ActionEvent="OpenSettings"}
+                new(){Name="GameLogo",Kind="text",Text=T("ゲームの題名","Game title","Título del juego","游戏标题","게임 제목"),Y=-260,Width=920,Height=170,TextSize=88,FillHex=DccUiElementDef.NoFill,Motion=DccUiMotionKind.FadePulse},
+                new(){Name="StartGame",Text=T("はじめから","New game","Nueva partida","新游戏","처음부터"),Y=60,ActionEvent="StartNewGame",ClosesScreen=true,Motion=DccUiMotionKind.PopScale},
+                new(){Name="ContinueGame",Text=T("つづきから","Continue","Continuar","继续","이어하기"),Y=180,ActionEvent="ContinueGame"},
+                new(){Name="Settings",Text=T("せってい","Settings","Ajustes","设置","설정"),Y=300,ActionEvent="OpenSettings"}
             ]
         }
     };

@@ -3,6 +3,7 @@ using System.Numerics;
 using System.Text;
 using System.Text.Json.Nodes;
 using AIGameEngine.Rendering;
+using static AIGameEngine.Contracts.UiText;
 namespace AIGameEngine.UnrealImport;
 /// <summary>
 /// UE の毛筋（tools/UnrealExport/GroomExport が書いた .groom）を、エンジンの毛筋（.cgehair）へ直す。
@@ -33,7 +34,7 @@ internal static class Grooms{
     }
     private static Shape? Convert(byte[] Bytes,string Target){
         var Reader=new BinaryReader(new MemoryStream(Bytes));
-        if(!Reader.ReadBytes(4).AsSpan().SequenceEqual("CGRM"u8)||Reader.ReadInt32()!=2){throw new InvalidDataException("毛筋の書き出しの形が違います: "+Target);}
+        if(!Reader.ReadBytes(4).AsSpan().SequenceEqual("CGRM"u8)||Reader.ReadInt32()!=2){throw new InvalidDataException(T("毛筋の書き出しの形が違います: ","Unexpected groom export format: ","Formato de exportación de cabello no esperado: ","毛发导出格式不正确: ","그룸 내보내기 형식이 다릅니다: ")+Target);}
         var Curves=new List<(int First,int Count)>();
         var (Moves,Material)=(false,"");
         foreach(var _ in Enumerable.Range(0,Reader.ReadInt32())){

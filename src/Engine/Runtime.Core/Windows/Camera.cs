@@ -3,7 +3,9 @@ using AIGameEngine.Entities;
 namespace AIGameEngine.Runtime.Windows;
 /// <summary>Runtime Scene Cameraの投影方式。Editor Camera(編集ビュー)とは独立した概念。</summary>
 public enum CameraProjection{
+    /// <name ja="透視投影" en="Perspective" es="Perspectiva" zh="透视" ko="원근"/>
     Perspective,
+    /// <name ja="正投影" en="Orthographic" es="Ortográfica" zh="正交" ko="직교"/>
     Orthographic,
 }
 /// <summary>

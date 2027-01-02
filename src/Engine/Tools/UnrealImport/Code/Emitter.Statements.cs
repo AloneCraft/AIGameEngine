@@ -1,4 +1,5 @@
 using System.Globalization;
+using static AIGameEngine.Contracts.UiText;
 namespace AIGameEngine.UnrealImport.Code;
 /// <summary>実行の線を、C# の文に直す。</summary>
 internal sealed partial class Emitter{
@@ -150,7 +151,7 @@ internal sealed partial class Emitter{
             }
             case "K2Node_MultiGate":this.Multi(Node,Entry);return;
             default:
-                this.Lack("節："+Node.Kind);
+                this.Lack(T("節：","Node: ","Nodo: ","节点：","노드: ")+Node.Kind);
                 this.Line("this.世.未対応("+Names.Quote(Node.Kind)+");");
                 break;
         }
@@ -171,7 +172,7 @@ internal sealed partial class Emitter{
             if(!Empty&&Used.Length>0){this.Assign(Used[0],Text);}else if(!Empty&&!Text.StartsWith("this.世.",StringComparison.Ordinal)&&!Text.StartsWith("UE.",StringComparison.Ordinal)){this.Line("_="+Text+";");}else{
                 this.Line(Text+";");
                 foreach(var Pin in Used){
-                    this.Lack("関数の値："+this.FunctionName(Node)+"."+Pin.Name);
+                    this.Lack(T("関数の値：","Function value: ","Valor de la función: ","函数的值：","함수의 값: ")+this.FunctionName(Node)+"."+Pin.Name);
                     this.Assign(Pin,"default!");
                 }
             }
@@ -227,7 +228,7 @@ internal sealed partial class Emitter{
             this.Line("UE."+Method.Class+"."+Method.Name+"(this.世,"+Target+","+Text+");");
             return;
         }
-        this.Lack("書く項目："+Class+"."+Name);
+        this.Lack(T("書く項目：","Field to write: ","Campo a escribir: ","要写入的项目：","쓸 항목: ")+Class+"."+Name);
         this.Line("this.世.未対応("+Names.Quote(Class+"."+Name)+");");
     }
     /// <summary>参照の線の先にある変数へ書く。</summary>
@@ -249,7 +250,7 @@ internal sealed partial class Emitter{
             this.Assign(From,Text,true);
             return;
         }
-        this.Lack("参照へ書く："+From.Node.Kind);
+        this.Lack(T("参照へ書く：","Write to reference: ","Escritura por referencia: ","写入引用：","참조에 쓰기: ")+From.Node.Kind);
     }
     private void Cast(GraphNode Node){
         this.Prepare(Node.DataIn);
@@ -375,7 +376,7 @@ internal sealed partial class Emitter{
                 break;
             }
             default:
-                this.Lack("マクロ："+Name);
+                this.Lack(T("マクロ：","Macro: ","Macro: ","宏：","매크로: ")+Name);
                 break;
         }
         this.Chain(Node.ExecOut.FirstOrDefault());
@@ -423,7 +424,7 @@ internal sealed partial class Emitter{
         if(Target is not null&&Names.Type(Target.Type)!=Names.Unknown){
             var Known=Names.Members(Target.Type).Select(static Item=>Names.Identifier(Item.Name)).ToHashSet(StringComparer.Ordinal);
             foreach(var Pin in Node.DataIn.Where(Item=>Item!=Target)){
-                if(Known.Contains(Names.Identifier(Pin.Name))){this.Line(Name+"."+Names.Identifier(Pin.Name)+"="+this.Value(Pin)+";");}else{this.Lack("構造体の項目："+Target.Type.ObjectName+"."+Pin.Name);}
+                if(Known.Contains(Names.Identifier(Pin.Name))){this.Line(Name+"."+Names.Identifier(Pin.Name)+"="+this.Value(Pin)+";");}else{this.Lack(T("構造体の項目：","Struct field: ","Campo de la estructura: ","结构体的项目：","구조체의 항목: ")+Target.Type.ObjectName+"."+Pin.Name);}
             }
         }
         this.SetReference(Target,Name);
@@ -496,14 +497,14 @@ internal sealed partial class Emitter{
     private void Walk(GraphNode Node){
         this.Prepare(Node.DataIn);
         if(Node.Kind=="K2Node_LatentGameplayTaskCall"&&Node.Text("ProxyFactoryFunctionName")!="AIMoveTo"){
-            this.Lack("節："+Node.Kind+" "+Node.Text("ProxyFactoryFunctionName"));
+            this.Lack(T("節：","Node: ","Nodo: ","节点：","노드: ")+Node.Kind+" "+Node.Text("ProxyFactoryFunctionName"));
             this.Line("this.世.未対応("+Names.Quote(Node.Text("ProxyFactoryFunctionName"))+");");
             this.Chain(Node.Out("then"));
             return;
         }
         var (Good,Bad)=("続き_"+Node.Number,"続き_"+Node.Number+"失敗");
         var (Arrived,Failed)=(Node.Out("OnSuccess")??Node.Out("OnMoveFinished"),Node.Out("OnFail")??Node.Out("OnRequestFailed"));
-        foreach(var Pin in Node.DataOut.Where(Emitter.Used)){this.Lack("関数の値：AIMoveTo."+Pin.Name);}
+        foreach(var Pin in Node.DataOut.Where(Emitter.Used)){this.Lack(T("関数の値：AIMoveTo.","Function value: AIMoveTo.","Valor de la función: AIMoveTo.","函数的值：AIMoveTo.","함수의 값: AIMoveTo.")+Pin.Name);}
         this.Line("this.世.歩いて待つ(this.self,"+Names.Quote(this.Code.Name+"."+Good)+","+Names.Quote(this.Code.Name+"."+Bad)+","+this.Value(Node.In("Pawn")??Node.In("Controller"))+","+this.Value(Node.In("Destination")??Node.In("GoalLocation"))
             +","+this.Value(Node.In("TargetActor")??Node.In("GoalActor"))+","+this.Value(Node.In("AcceptanceRadius"))+");");
         if(Linked(Arrived)){this.Later(Arrived!,Good);}
@@ -536,7 +537,7 @@ internal sealed partial class Emitter{
         this.Prepare(Node.DataIn);
         var Name=Names.Identifier(Node.Text("TimelineName"));
         if(!this.Code.Chain().Any(Item=>Item.TimeLines.Exists(Line=>Names.Identifier(Line.Name)==Name))){
-            this.Lack("時間軸："+Name);
+            this.Lack(T("時間軸：","Timeline: ","Línea de tiempo: ","时间轴：","타임라인: ")+Name);
             return;
         }
         this.Line("{");

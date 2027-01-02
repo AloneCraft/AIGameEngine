@@ -8,6 +8,7 @@ using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
+using static AIGameEngine.Contracts.UiText;
 
 namespace AIGameEngine.Studio;
 
@@ -121,7 +122,7 @@ internal sealed class BrowserLivePages(string Name){
     }
     internal static string WithHash(string Start,string Name,byte[] Code){
         var Found=Regex.Match(Start,$$"""("name":\s*"{{Regex.Escape(Name)}}\.dll",\s*"hash":\s*")[^"]+""");
-        if(!Found.Success){throw new InvalidDataException("発行したブラウザー版の一覧に、ゲームの dll がありません。");}
+        if(!Found.Success){throw new InvalidDataException(T("発行したブラウザー版の一覧に、ゲームの dll がありません。","The file list of the published browser version has no game dll.","La lista de la versión publicada para navegador no contiene el dll del juego.","已发布浏览器版的清单中没有游戏 dll。","발행한 브라우저 버전의 목록에 게임 dll이 없습니다."));}
         return string.Concat(Start.AsSpan(0,Found.Index),Found.Groups[1].Value,"sha256-"+Convert.ToBase64String(SHA256.HashData(Code)),Start.AsSpan(Found.Index+Found.Length));
     }
     private static async Task Send(HttpContext Context,string Type,byte[] Body){

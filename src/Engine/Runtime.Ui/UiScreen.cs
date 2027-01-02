@@ -3,6 +3,7 @@ using AIGameEngine.Authoring;
 using AIGameEngine.Core;
 using AIGameEngine.Entities;
 using AIGameEngine.Ui;
+using static AIGameEngine.Contracts.UiText;
 namespace AIGameEngine.Runtime.Windows;
 /// <summary>
 /// 画面ファイル（<c>.cgeui</c>）と見た目ファイル（<c>.cgeuitheme</c>）の 1 組を画面に出す。ゲームは <see cref="Open"/> を切り替えるだけでよい。
@@ -103,7 +104,7 @@ internal sealed class UiScreenSource(string Screen,string Look){
         }catch(Exception Error) when(Error is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException){
             // 保存の途中なら、次に調べる時には読める。
             this.Files.Clear();
-            Messages.Add($"\"{Screen}\" と \"{Look}\" を読めない。{Error.Message}");
+            Messages.Add(T($"\"{Screen}\" と \"{Look}\" を読めない。{Error.Message}",$"Cannot read \"{Screen}\" and \"{Look}\". {Error.Message}",$"No se pueden leer \"{Screen}\" y \"{Look}\". {Error.Message}",$"无法读取 \"{Screen}\" 和 \"{Look}\"。{Error.Message}",$"\"{Screen}\"와(과) \"{Look}\"을(를) 읽을 수 없습니다. {Error.Message}"));
         }
         foreach(var Message in Messages.Except(this.Messages)){Console.Error.WriteLine("CGE-UI-SCREEN "+Message);}
         this.Messages=Messages;
@@ -113,9 +114,9 @@ internal sealed class UiScreenSource(string Screen,string Look){
         UiScreenDocument?Document=null;
         UiLook?Style=null;
         if(this.Bytes(Screen) is {}ScreenBytes){Document=UiScreenDocument.Read(ScreenBytes,Screen,Problems);}
-        else{Messages.Add($"画面ファイル \"{Screen}\" が無い。UiScreen の Screen に、ゲームのフォルダーからの道を書く。");}
+        else{Messages.Add(T($"画面ファイル \"{Screen}\" が無い。UiScreen の Screen に、ゲームのフォルダーからの道を書く。",$"Screen file \"{Screen}\" does not exist. Write the path from the game folder in Screen of UiScreen.",$"No existe el archivo de pantalla \"{Screen}\". Escriba en Screen de UiScreen la ruta desde la carpeta del juego.",$"界面文件 \"{Screen}\" 不存在。请在 UiScreen 的 Screen 中填写从游戏文件夹起的路径。",$"화면 파일 \"{Screen}\"이(가) 없습니다. UiScreen의 Screen에 게임 폴더부터의 경로를 쓰세요."));}
         if(this.Bytes(Look) is {}LookBytes){Style=UiLook.Read(LookBytes,Look,this.Bytes,Problems);}
-        else{Messages.Add($"見た目ファイル \"{Look}\" が無い。UiScreen の Look に、ゲームのフォルダーからの道を書く。");}
+        else{Messages.Add(T($"見た目ファイル \"{Look}\" が無い。UiScreen の Look に、ゲームのフォルダーからの道を書く。",$"Look file \"{Look}\" does not exist. Write the path from the game folder in Look of UiScreen.",$"No existe el archivo de apariencia \"{Look}\". Escriba en Look de UiScreen la ruta desde la carpeta del juego.",$"外观文件 \"{Look}\" 不存在。请在 UiScreen 的 Look 中填写从游戏文件夹起的路径。",$"모양 파일 \"{Look}\"이(가) 없습니다. UiScreen의 Look에 게임 폴더부터의 경로를 쓰세요."));}
         var Errors=ErrorsIn(Problems);
         if(Document is not null&&Style is not null&&Errors.Length==0){
             var Together=new UiProblems();
@@ -298,9 +299,9 @@ public sealed partial class UiScreens{
     /// <summary>知らせを送れなかった。生成されたコードが呼ぶ。</summary>
     public void Refuse(UiEvent Event){
         var Items=string.Join("、",Event.Items.Where(Item=>!Event[Item].IsRead).Select(static Item=>$"\"{Item}\""));
-        var Reason="この知らせを送るコードが無いか、値の型が合わない。ゲームをビルドし直す。";
-        if(Items.Length>0){Reason=$"{Items} に渡す値を読めない。";}
-        this.Unsent.Add($"{Event.Part.Location}: 「{Event.Part.Name}」の知らせ {Event.Name} を送れない。{Reason}");
+        var Reason=T("この知らせを送るコードが無いか、値の型が合わない。ゲームをビルドし直す。","There is no code that sends this event, or the value types do not match. Rebuild the game.","No hay código que envíe este aviso, o los tipos de los valores no concuerdan. Vuelva a compilar el juego.","没有发送此通知的代码，或值的类型不匹配。请重新构建游戏。","이 알림을 보내는 코드가 없거나 값의 형식이 맞지 않습니다. 게임을 다시 빌드하세요.");
+        if(Items.Length>0){Reason=T($"{Items} に渡す値を読めない。",$"Cannot read the values passed to {Items}.",$"No se pueden leer los valores para {Items}.",$"无法读取传给 {Items} 的值。",$"{Items}에 넘길 값을 읽을 수 없습니다.");}
+        this.Unsent.Add(T($"{Event.Part.Location}: 「{Event.Part.Name}」の知らせ {Event.Name} を送れない。{Reason}",$"{Event.Part.Location}: cannot send event {Event.Name} of \"{Event.Part.Name}\". {Reason}",$"{Event.Part.Location}: no se puede enviar el aviso {Event.Name} de «{Event.Part.Name}». {Reason}",$"{Event.Part.Location}: 无法发送“{Event.Part.Name}”的通知 {Event.Name}。{Reason}",$"{Event.Part.Location}: \"{Event.Part.Name}\"의 알림 {Event.Name}을(를) 보낼 수 없습니다. {Reason}"));
     }
     private void Tell(){
         foreach(var Message in this.Unread.Concat(this.Unsent)){

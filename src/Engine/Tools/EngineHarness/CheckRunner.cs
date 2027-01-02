@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Text.Json.Nodes;
 using System.Text.RegularExpressions;
 using System.Xml.Linq;
+using static AIGameEngine.Contracts.UiText;
 
 namespace AIGameEngine.EngineHarness;
 
@@ -28,7 +29,7 @@ internal static partial class CheckRunner{
         foreach(var Group in Checks.GroupBy(Check=>Check.Stage).OrderBy(Group=>Group.Key)){
             foreach(var Check in Group){
                 if(StoppedAt>0){
-                    Results.Add(new(Check.Id,Check.Stage,CheckState.NotRun,"段 "+StoppedAt+" が合格していません。"));
+                    Results.Add(new(Check.Id,Check.Stage,CheckState.NotRun,T("段 ","Stage ","La etapa ","阶段 ","단계 ")+StoppedAt+T(" が合格していません。"," has not passed."," no se ha aprobado."," 未通过。","이(가) 통과하지 않았습니다.")));
                 }else{
                     Results.Add(await RunOne(Check,Root,Evidence,Token));
                 }
@@ -41,7 +42,7 @@ internal static partial class CheckRunner{
     internal static async Task<CheckResult> RunOne(FeatureCheck Check,string Root,string Evidence,CancellationToken Token){
         var Missing=(Check.Requires??[]).Append(Check.Run[0]).Distinct().Where(Name=>ProcessRunner.Find(Name)==null).ToArray();
         if(Missing.Length>0){
-            return new(Check.Id,Check.Stage,CheckState.Blocked,"必要なプログラムがありません: "+string.Join("、",Missing));
+            return new(Check.Id,Check.Stage,CheckState.Blocked,T("必要なプログラムがありません: ","Required programs are missing: ","Faltan programas necesarios: ","缺少所需的程序：","필요한 프로그램이 없습니다: ")+string.Join(T("、",", ",", ","、",", "),Missing));
         }
         Directory.CreateDirectory(Evidence);
         var Trx=Path.Combine(Evidence,Check.Id+".trx");
@@ -66,24 +67,24 @@ internal static partial class CheckRunner{
 
     private static CheckResult Judge(FeatureCheck Check,ProcessOutcome Outcome,string Trx,string Measure){
         CheckResult Fail(string Reason)=>new(Check.Id,Check.Stage,CheckState.Failed,Reason);
-        if(Outcome.TimedOut){return Fail(Check.TimeoutSeconds+" 秒で終わらなかったため止めました。");}
+        if(Outcome.TimedOut){return Fail(Check.TimeoutSeconds+T(" 秒で終わらなかったため止めました。"," s passed without finishing, so it was stopped."," s sin terminar; se detuvo."," 秒内未结束，已停止。","초 안에 끝나지 않아 중지했습니다."));}
         TestCounts? Tests=null;
         string[] Failures=[];
         if(Check.MinTests>0){
-            if(!File.Exists(Trx)){return Fail("試験の結果ファイルがありません（終了コード "+Outcome.ExitCode+"）。");}
+            if(!File.Exists(Trx)){return Fail(T("試験の結果ファイルがありません（終了コード ","There is no test result file (exit code ","No hay archivo de resultados de pruebas (código de salida ","没有测试结果文件（退出代码 ","시험 결과 파일이 없습니다(종료 코드 ")+Outcome.ExitCode+T("）。",").",").","）。",")."));}
             (Tests,Failures)=ReadTests(Trx);
             if(Tests.Executed<Check.MinTests){
-                return Fail("実行された試験は "+Tests.Executed+" 件で、必要な "+Check.MinTests+" 件に足りません。") with{Tests=Tests,Failures=Failures};
+                return Fail(T("実行された試験は ","Only ","Se ejecutaron ","实际执行的测试为 ","실행된 시험은 ")+Tests.Executed+T(" 件で、必要な "," tests ran, fewer than the required "," pruebas, menos de las "," 项，少于所需的 ","건으로, 필요한 ")+Check.MinTests+T(" 件に足りません。","."," necesarias."," 项。","건에 못 미칩니다.")) with{Tests=Tests,Failures=Failures};
             }
         }
         ExpectationResult[] Values=[];
         if(Check.Expect is {Length:>0} Expect){
-            if(!File.Exists(Measure)){return Fail("測定の結果ファイルがありません（終了コード "+Outcome.ExitCode+"）。") with{Tests=Tests,Failures=Failures};}
+            if(!File.Exists(Measure)){return Fail(T("測定の結果ファイルがありません（終了コード ","There is no measurement result file (exit code ","No hay archivo de resultados de medición (código de salida ","没有测量结果文件（退出代码 ","측정 결과 파일이 없습니다(종료 코드 ")+Outcome.ExitCode+T("）。",").",").","）。",").")) with{Tests=Tests,Failures=Failures};}
             JsonObject Measures;
             try{
                 Measures=JsonNode.Parse(File.ReadAllText(Measure))!["measures"]!.AsObject();
             }catch(Exception Error) when(Error is System.Text.Json.JsonException or NullReferenceException or InvalidOperationException){
-                return Fail("測定の結果を読めません。"+Error.Message);
+                return Fail(T("測定の結果を読めません。","Cannot read the measurement result. ","No se puede leer el resultado de la medición. ","无法读取测量结果。","측정 결과를 읽을 수 없습니다. ")+Error.Message);
             }
             Values=Expect.Select(Item=>Compare(Measures,Item)).ToArray();
         }
@@ -91,16 +92,16 @@ internal static partial class CheckRunner{
         // 測れなかった値は、不合格の証拠にもならない。
         if(Values.Any(Value=>Value.Actual==null)){Judged=false;}
         var Reasons=new List<string>();
-        if(Tests is {Failed:>0}){Reasons.Add("試験 "+Tests.Failed+" 件が不合格です。");}
+        if(Tests is {Failed:>0}){Reasons.Add(T("試験 ","","Fallaron ","有 ","시험 ")+Tests.Failed+T(" 件が不合格です。"," tests failed."," pruebas."," 项测试未通过。","건이 불합격입니다."));}
         foreach(var Value in Values.Where(Value=>!Value.Passed)){
             if(Value.Actual==null){
-                Reasons.Add(Value.Measure+" の測定値がありません。");
+                Reasons.Add(Value.Measure+T(" の測定値がありません。"," has no measured value."," no tiene valor medido."," 没有测量值。","의 측정값이 없습니다."));
             }else{
-                Reasons.Add(Value.Measure+" は "+Value.Actual.ToJsonString()+" で、条件（"+Value.Op+" "+Value.Expected?.ToJsonString()+"）を満たしません。");
+                Reasons.Add(Value.Measure+T(" は "," is "," es "," 为 ","은(는) ")+Value.Actual.ToJsonString()+T(" で、条件（",", which does not satisfy the condition (",", que no cumple la condición (","，不满足条件（","(으)로, 조건(")+Value.Op+" "+Value.Expected?.ToJsonString()+T("）を満たしません。",").",").","）。",")을 충족하지 않습니다."));
             }
         }
         if(Reasons.Count==0&&Outcome.ExitCode!=0){
-            Reasons.Add("終了コードが "+Outcome.ExitCode+" です。");
+            Reasons.Add(T("終了コードが ","The exit code is ","El código de salida es ","退出代码为 ","종료 코드가 ")+Outcome.ExitCode+T(" です。",".",".","。","입니다."));
             Judged=false;
         }
         var State=CheckState.Passed;

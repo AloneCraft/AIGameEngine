@@ -1,6 +1,17 @@
 namespace AIGameEngine.Audio;
 /// <summary>元になる波の形。</summary>
-public enum SynthWave:byte{Sine,Triangle,Square,Saw,Noise}
+public enum SynthWave:byte{
+    /// <name ja="サイン波" en="Sine" es="Senoidal" zh="正弦波" ko="사인파"/>
+    Sine,
+    /// <name ja="三角波" en="Triangle" es="Triangular" zh="三角波" ko="삼각파"/>
+    Triangle,
+    /// <name ja="矩形波" en="Square" es="Cuadrada" zh="方波" ko="사각파"/>
+    Square,
+    /// <name ja="のこぎり波" en="Sawtooth" es="Diente de sierra" zh="锯齿波" ko="톱니파"/>
+    Saw,
+    /// <name ja="ノイズ" en="Noise" es="Ruido" zh="噪声" ko="노이즈"/>
+    Noise,
+}
 /// <summary>音の作り方。同じ値からは、同じ音ができる。</summary>
 public readonly record struct SynthSettings(SynthWave Wave,string Notes,float NoteSeconds,float Modulation,float ModulationRatio,float Attack,float Decay,float Sustain,float Release,float Cutoff,float Detune,bool Loop);
 /// <summary>数値と音符の並びから、音の列を作る。</summary>

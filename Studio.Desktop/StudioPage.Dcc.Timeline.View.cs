@@ -132,14 +132,14 @@ public sealed partial class StudioPage{
             this.TimelineSequence.Notifies.RemoveAt(Item.Index);
             this.TimelineSelection=new(TimelineItemKind.Notify,DccTimelineEdits.AddNotify(this.TimelineSequence,Moved));
         }
-        this.TimelineEdited("時刻を移動");
+        this.TimelineEdited(T("時刻を移動","Move time","Mover tiempo","移动时间","시각 이동"));
     }
 
     /// <summary>軸のある項目は、3 つの軸のキーを一緒に動かす。</summary>
     private void MoveKeys(TimelineItem Item,long Tick){
         var (Track,Key)=DccTimelineRoles.Move(this.Timeline,DccTimelineRoles.Together(this.Timeline,Item.Index,Item.Key),Tick);
         this.TimelineSelection=new(TimelineItemKind.Key,Track,Key);
-        this.TimelineEdited("キーの時刻を移動");
+        this.TimelineEdited(T("キーの時刻を移動","Move key time","Mover tiempo de clave","移动关键帧时间","키 시각 이동"));
         this.SetTimelineTick(Tick);
     }
 

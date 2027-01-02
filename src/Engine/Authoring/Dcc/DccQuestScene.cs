@@ -1,4 +1,5 @@
 using System.Text.Json.Nodes;
+using static AIGameEngine.Contracts.UiText;
 
 namespace AIGameEngine.Authoring.Dcc;
 
@@ -13,7 +14,7 @@ public static class DccQuestScene{
         var Font=DccUiHudFiles.PrepareFont(GameDirectory,EngineRoot,LettersOf(Recipe),out Note);
         return SceneEditing.PlaceOrMerge(Doc,
             Node=>(string?)SceneEditing.MembersOf(Node,ComponentType)?["Story"]==Recipe.Name,
-            new SceneGeneratedNode("クエスト "+Recipe.Name,[
+            new SceneGeneratedNode(T("クエスト ","Quest ","Misión ","任务 ","퀘스트 ")+Recipe.Name,[
                 SceneEditing.TransformComponent(0,0,0),
                 SceneEditing.GeneratedComponent(ComponentType,new(){["Story"]=Recipe.Name,["ReadSeconds"]=4,["ShowOnScreen"]=true,["Font"]=Font})
             ],[]),

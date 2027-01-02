@@ -47,7 +47,7 @@ public sealed class DccLevelFlowRecipe{
             (this.StartId,this.StartName)=(Player.Id,Player.Name);
         }
         if(this.GoalId.Length>0||this.GoalName.Length>0){return;}
-        string[] Words=["goal","ゴール","終点","出口","exit"];
+        string[] Words=["goal","ゴール","終点","出口","exit","salida","终点","도착점","출구"];
         if(Scene.Points.FirstOrDefault(Point=>Words.Any(Word=>Point.Name.Contains(Word,StringComparison.OrdinalIgnoreCase))) is {} Goal){(this.GoalId,this.GoalName)=(Goal.Id,Goal.Name);}
     }
 

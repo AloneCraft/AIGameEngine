@@ -1,3 +1,4 @@
+using static AIGameEngine.Contracts.UiText;
 namespace AIGameEngine.UnrealImport.Code;
 /// <summary>値の線を、C# の式に直す。</summary>
 internal sealed partial class Emitter{
@@ -36,7 +37,7 @@ internal sealed partial class Emitter{
     private string Joined(GraphPin Pin){
         var Type=Names.Type(Pin.Type);
         if(Type==Names.Unknown){
-            this.Lack("構造体："+Pin.Type.ObjectName);
+            this.Lack(T("構造体：","Struct: ","Estructura: ","结构体：","구조체: ")+Pin.Type.ObjectName);
             return "default("+Type+")";
         }
         var Known=Names.Members(Pin.Type).Select(static Item=>Names.Identifier(Item.Name)).ToHashSet(StringComparer.Ordinal);
@@ -47,7 +48,7 @@ internal sealed partial class Emitter{
         var Name=Names.Identifier(Raw);
         if(Names.Type(Type)==Names.Unknown){return "(default("+Names.Type(Pin.Type)+")!)";}
         if(Names.Members(Type).Exists(Item=>Names.Identifier(Item.Name)==Name)){return Text+"."+Name;}
-        this.Lack("構造体の項目："+Type.ObjectName+"."+Raw);
+        this.Lack(T("構造体の項目：","Struct field: ","Campo de la estructura: ","结构体的项目：","구조체의 항목: ")+Type.ObjectName+"."+Raw);
         return "(default("+Names.Type(Pin.Type)+")!)";
     }
     private GraphType SourceType(GraphPin Pin){
@@ -200,7 +201,7 @@ internal sealed partial class Emitter{
                 if(Graph.MacroOf(Node).EndsWith(":Switch Has Authority",StringComparison.Ordinal)){return "true";}
                 break;
         }
-        this.Lack("節："+Node.Kind);
+        this.Lack(T("節：","Node: ","Nodo: ","节点：","노드: ")+Node.Kind);
         return "(default("+Names.Type(Pin.Type)+")!)";
     }
     /// <summary>値がいくつもある節の、1 つを選ぶ。</summary>
@@ -228,7 +229,7 @@ internal sealed partial class Emitter{
         }
         var Name=Names.Identifier(Pin.Name);
         if(Parts.Contains(Name)){return Text+"."+Name;}
-        this.Lack("関数の値："+this.FunctionName(Node)+"."+Pin.Name);
+        this.Lack(T("関数の値：","Function value: ","Valor de la función: ","函数的值：","함수의 값: ")+this.FunctionName(Node)+"."+Pin.Name);
         return "(default("+Names.Type(Pin.Type)+")!)";
     }
     private IReadOnlyList<string> PartsOf(GraphNode Node){
@@ -303,8 +304,8 @@ internal sealed partial class Emitter{
         if(Name=="BreakVector"){return this.Value(Node.In("InVec"));}
         Method=Library.Find(Class,Name);
         if(Method is null){
-            this.Lack("関数："+this.FunctionName(Node));
-            this.Shapes.TryAdd(this.FunctionName(Node),"("+string.Join(",",Node.DataIn.Select(Item=>Names.Type(Item.Type)+" "+Item.Name+(Item.Default.Length>0?"="+Item.Default:"")))+") -> ("+string.Join(",",Node.DataOut.Select(Item=>Names.Type(Item.Type)+" "+Item.Name))+")"+(Node.Pure?"":" 実行"));
+            this.Lack(T("関数：","Function: ","Función: ","函数：","함수: ")+this.FunctionName(Node));
+            this.Shapes.TryAdd(this.FunctionName(Node),"("+string.Join(",",Node.DataIn.Select(Item=>Names.Type(Item.Type)+" "+Item.Name+(Item.Default.Length>0?"="+Item.Default:"")))+") -> ("+string.Join(",",Node.DataOut.Select(Item=>Names.Type(Item.Type)+" "+Item.Name))+")"+(Node.Pure?"":T(" 実行"," exec"," ejecución"," 执行"," 실행")));
             var Pin=Node.DataOut.FirstOrDefault(Used)??Node.DataOut.FirstOrDefault();
             if(Pin is null){return "this.世.未対応("+Names.Quote(this.FunctionName(Node))+")";}
             return "this.世.未対応<"+Names.Type(Pin.Type)+">("+Names.Quote(this.FunctionName(Node))+")";
@@ -375,13 +376,13 @@ internal sealed partial class Emitter{
     private string NativeVariable(string Parent,string Name,string Target,GraphType? Type){
         var Class=Parent[(Parent.LastIndexOf('.')+1)..];
         if(Library.Find(Class,"Get_"+Name.TrimStart('@')) is {} Method){return "UE."+Method.Class+"."+Method.Name+"(this.世,"+Target+")";}
-        this.Lack("項目："+Class+"."+Name);
+        this.Lack(T("項目：","Field: ","Campo: ","项目：","항목: ")+Class+"."+Name);
         return "this.世.未対応<"+Names.Type(Type??new("wildcard"))+">("+Names.Quote(Class+"."+Name)+")";
     }
     private string MakeStruct(GraphNode Node,GraphPin Pin){
         var Type=Names.Type(Pin.Type);
         if(Type==Names.Unknown){
-            this.Lack("構造体："+Pin.Type.ObjectName);
+            this.Lack(T("構造体：","Struct: ","Estructura: ","结构体：","구조체: ")+Pin.Type.ObjectName);
             return "default("+Type+")";
         }
         var Known=Names.Members(Pin.Type).Select(static Item=>Names.Identifier(Item.Name)).ToHashSet(StringComparer.Ordinal);
@@ -406,7 +407,7 @@ internal sealed partial class Emitter{
         if(Pin.Name=="Direction"){return "this."+Name+".向き";}
         var Line=this.Code.TimeLines.Find(Item=>Item.Name==Raw);
         if(Line is null||!Line.Tracks.Exists(Item=>Item.Name==Pin.Name)){
-            this.Lack("時間軸の曲線："+this.Code.Name+"."+Raw);
+            this.Lack(T("時間軸の曲線：","Timeline curve: ","Curva de la línea de tiempo: ","时间轴曲线：","타임라인 커브: ")+this.Code.Name+"."+Raw);
             return "(default("+Names.Type(Pin.Type)+")!)";
         }
         return "曲線_"+Name+"_"+Names.Identifier(Pin.Name)+".値_"+Names.Type(Pin.Type)+"(this."+Name+".位置)";

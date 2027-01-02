@@ -4,7 +4,7 @@ namespace AIGameEngine.Authoring;
 
 public static partial class SceneEditing{
     private const string PostProcessType="AIGameEngine.Runtime.Lighting.PostProcessVolume";
-    private const string FocusName="ピント（自動）";
+    private static string FocusName=>ToolNames.FocusAuto.Text;
 
     /// <summary>
     /// カメラの中だけで効く、ピントとぼけの設定を付ける。明るさや色は、シーン全体の設定を写して変えない。
@@ -14,7 +14,7 @@ public static partial class SceneEditing{
         var Scene=Parse(Doc);
         var Root=Scene["root"]!.AsObject();
         var Camera=FindSequenceTarget(Root,CameraName);
-        var Source=Walk(Root).Select(static Entry=>Entry.Node).Where(static Node=>(string?)Node["name"]!=FocusName).Select(static Node=>MembersOf(Node,PostProcessType)).FirstOrDefault(static Members=>Members!=null);
+        var Source=Walk(Root).Select(static Entry=>Entry.Node).Where(static Node=>!ToolNames.Same((string?)Node["name"],FocusName)).Select(static Node=>MembersOf(Node,PostProcessType)).FirstOrDefault(static Members=>Members!=null);
         if(Camera==null||Source==null){return (Doc.Text,false);}
         var Members=Source.DeepClone().AsObject();
         Members["FocusDistanceMeters"]=FocusDistanceMeters;

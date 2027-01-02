@@ -1,4 +1,5 @@
 using System.Numerics;
+using static AIGameEngine.Contracts.UiText;
 namespace AIGameEngine.Runtime.Animation;
 /// <summary>元の姿勢に、別の動きを部位ごとに上書きする、または足し込む計算。</summary>
 public static class PoseLayers{
@@ -12,7 +13,7 @@ public static class PoseLayers{
         }
         foreach(var Name in Joints.Split(';',StringSplitOptions.RemoveEmptyEntries|StringSplitOptions.TrimEntries)){
             var Joint=Skeleton.IndexOf(Name);
-            if(Joint<0){throw new InvalidDataException($"関節 '{Name}' は骨格に無い。");}
+            if(Joint<0){throw new InvalidDataException(T($"関節 '{Name}' は骨格に無い。",$"Joint '{Name}' is not in the skeleton.",$"La articulación '{Name}' no está en el esqueleto.",$"骨架中没有关节 '{Name}'。",$"관절 '{Name}'이(가) 골격에 없습니다."));}
             Result[Joint]=true;
         }
         foreach(var Joint in Skeleton.ParentsFirstOrder){

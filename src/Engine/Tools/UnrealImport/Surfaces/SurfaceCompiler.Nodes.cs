@@ -60,7 +60,7 @@ internal sealed partial class SurfaceCompiler{
                 foreach(var Item in Chain){Overrides.Take(Item.Main);}
             }
             if(File is null){
-                this.Missing.Add("材質の関数："+Reference);
+                this.Missing.Add(Contracts.UiText.T("材質の関数：","Material function: ","Función de material: ","材质函数：","머티리얼 함수: ")+Reference);
             }else{
                 Inner=new(File,Key,Scope,Overrides);
                 foreach(var (Index,Text) in Node.Rows("FunctionInputs")){
@@ -90,7 +90,7 @@ internal sealed partial class SurfaceCompiler{
             if(Passed is null){
                 if(Type=="FunctionInput_StaticBool"){return new(ValueKind.Switch,Numbers.Vector(Node.Get("PreviewValue"),"X")[0]!=0?"true":"false",0);}
                 if(Type.StartsWith("FunctionInput_Texture",StringComparison.Ordinal)){return this.Texture(null,"",null);}
-                if(Size==0){return this.Lack("関数の入口に値が無い："+Type);}
+                if(Size==0){return this.Lack(Contracts.UiText.T("関数の入口に値が無い：","Function input has no value: ","La entrada de la función no tiene valor: ","函数输入没有值：","함수 입력에 값이 없음: ")+Type);}
                 return this.Vector(Numbers.Vector(Node.Get("PreviewValue"),"XYZW"[..Size]));
             }
             if(Size>0){return Passed.Cast(Size);}
@@ -135,7 +135,7 @@ internal sealed partial class SurfaceCompiler{
             case "ParticleRandom":return Value.Number($"UePieceRandom(p, {this.Parameter("Particle Random",[0.5]).Pick("r").Code})",1);
             // 粒の年齢（0～1）は、1 個ごとの値の 4 組目で受け取る（渡す側は Particles/Looks.cs）。
             case "ParticleRelativeTime":
-                if(Scope.File.All("MaterialExpressionDynamicParameter").Any(static Item=>Item.Get("ParameterIndex")=="3")){this.Missing.Add("粒の年齢と、4 組目の値を両方読む材質："+this.Material.Package);}
+                if(Scope.File.All("MaterialExpressionDynamicParameter").Any(static Item=>Item.Get("ParameterIndex")=="3")){this.Missing.Add(Contracts.UiText.T("粒の年齢と、4 組目の値を両方読む材質：","Material that reads both particle age and the 4th dynamic parameter set: ","Material que lee la edad de la partícula y el cuarto grupo de parámetros dinámicos: ","同时读取粒子年龄和第 4 组动态参数的材质：","파티클 나이와 4번째 값 묶음을 모두 읽는 머티리얼: ")+this.Material.Package);}
                 this.PieceValues=4;
                 return Value.Number($"UePieceValues3(p, {this.Parameter("Particle Relative Time",[0,0,0,0]).Code}).x",1);
             case "ParticleSpeed":return this.Parameter("Particle Speed",[0]).Pick("r");
@@ -344,7 +344,7 @@ internal sealed partial class SurfaceCompiler{
                     if(Linked("Coordinates") is{}Where){return this.Keep($"((float4)UeSceneDepthAt(p, {Where.Cast(2).Code}))",4);}
                     return Value.Number("((float4)UeSceneDepth(p))",4);
                 }
-                if(Kind is not("PPI_SceneColor" or "PPI_PostProcessInput0")){return this.Lack("画面の途中の絵："+Kind,4);}
+                if(Kind is not("PPI_SceneColor" or "PPI_PostProcessInput0")){return this.Lack(Contracts.UiText.T("画面の途中の絵：","Intermediate screen texture: ","Textura intermedia de pantalla: ","画面中间纹理：","화면 중간 텍스처: ")+Kind,4);}
                 this.ReadsScene=true;
                 return this.Keep($"float4(UeSceneColor(p, {(Linked("Coordinates")??Value.Number("p.Input.ScreenUv",2)).Cast(2).Code}), 1.0)",4);
             }
@@ -385,7 +385,7 @@ internal sealed partial class SurfaceCompiler{
             case "TextureSample" or "TextureSampleParameter2D" or "TextureSampleParameterSubUV" or "ParticleSubUV" or "AntialiasedTextureMask" or "TextureSampleParameterCube" or "TextureSampleParameterVolume":
                 return this.Sample(Scope,Node,Class,Output);
             case "TextureProperty":{
-                if(Linked("TextureObject") is not{Kind:ValueKind.Texture}Image){return this.Lack("画像の大きさ",2);}
+                if(Linked("TextureObject") is not{Kind:ValueKind.Texture}Image){return this.Lack(Contracts.UiText.T("画像の大きさ","Texture size","Tamaño de la textura","贴图大小","텍스처 크기"),2);}
                 var Id="w"+this.Count++;
                 this.Body.Append($"    uint {Id}x, {Id}y;\n    {Image.Code}.GetDimensions({Id}x, {Id}y);\n");
                 return this.Keep((Node.Get("Property")??"").Contains("Texel",StringComparison.Ordinal)?$"1.0 / float2({Id}x, {Id}y)":$"float2({Id}x, {Id}y)",2);
@@ -395,7 +395,7 @@ internal sealed partial class SurfaceCompiler{
             case "LandscapeLayerBlend":return this.LandscapeBlend(Scope,Node);
             case "LandscapeLayerSample" or "LandscapeLayerWeight":return this.LayerWeight(Node.Get("ParameterName"));
             case "LandscapeVisibilityMask":return Value.Constant(1);
-            case "FontSampleParameter" or "FontSample":return this.Lack("文字の画像",4);
+            case "FontSampleParameter" or "FontSample":return this.Lack(Contracts.UiText.T("文字の画像","Font texture","Textura de fuente","字体贴图","폰트 텍스처"),4);
             case "FontSignedDistance":return Value.Constant(1);
             case "HairAttributes":return Output switch{0=>Value.Number("p.Input.Uv0.y",1),1=>Value.Number("p.Input.Uv0.x",1),4=>Value.Constant(0.5),5=>Value.Number("p.Tangent",3),6=>Value.Number("p.Input.Uv0",2),7=>Value.Number("float3(1.0, 1.0, 1.0)",3),_=>Value.Constant(1)};
             case "ShadingModel":{
@@ -411,7 +411,7 @@ internal sealed partial class SurfaceCompiler{
             case "Custom":return this.Custom(Scope,Node,Output);
         }
         if(Class.StartsWith("Substrate",StringComparison.Ordinal)){return this.Substrate(Scope,Node,Class,Output);}
-        return this.Lack("材質の式："+Class);
+        return this.Lack(Contracts.UiText.T("材質の式：","Material expression: ","Expresión de material: ","材质表达式：","머티리얼 표현식: ")+Class);
     }
     private string? Changed(Scope Scope,string Name)=>Scope.Overrides==this.Root.Overrides?null:Scope.Overrides.Numbers.GetValueOrDefault(Name);
     private Value Member(Scope Scope,UnrealObject Node,string Property){
@@ -433,7 +433,7 @@ internal sealed partial class SurfaceCompiler{
         return (A.Cast(Size),B.Cast(Size));
     }
     private Value Join(Value A,Value B,Func<string,string,string> Write){
-        if(A.Kind!=ValueKind.Number||B.Kind!=ValueKind.Number){return this.Lack("数でない値の計算");}
+        if(A.Kind!=ValueKind.Number||B.Kind!=ValueKind.Number){return this.Lack(Contracts.UiText.T("数でない値の計算","Arithmetic on non-numeric values","Cálculo con valores no numéricos","对非数值进行运算","숫자가 아닌 값의 계산"));}
         (A,B)=this.Same(A,B);
         return this.Keep(Write(A.Code,B.Code),A.Size);
     }
@@ -502,7 +502,7 @@ internal sealed partial class SurfaceCompiler{
     private Value Collection(UnrealObject Node){
         var Name=UnrealText.Unquote(Node.Get("ParameterName")??"");
         var Id=Node.Get("ParameterId");
-        if(Files.Load(UnrealText.Reference(Node.Get("Collection"))) is not{}Found){return this.Lack("共通の値の集まり");}
+        if(Files.Load(UnrealText.Reference(Node.Get("Collection"))) is not{}Found){return this.Lack(Contracts.UiText.T("共通の値の集まり","Material parameter collection","Colección de parámetros de material","材质参数集合","머티리얼 파라미터 컬렉션"));}
         foreach(var (Key,Text) in Found.Main.Properties){
             var Scalar=Key.StartsWith("ScalarParameters(",StringComparison.Ordinal);
             if(!Scalar&&!Key.StartsWith("VectorParameters(",StringComparison.Ordinal)){continue;}
@@ -512,12 +512,12 @@ internal sealed partial class SurfaceCompiler{
             if(Scalar){return this.Parameter(Label,[UnrealText.Number(Row.GetValueOrDefault("DefaultValue"),0)]).Pick("r");}
             return this.Parameter(Label,Numbers.Vector(Row.GetValueOrDefault("DefaultValue")));
         }
-        return this.Lack("共通の値の集まりに無い名前");
+        return this.Lack(Contracts.UiText.T("共通の値の集まりに無い名前","Name not in the material parameter collection","Nombre que no está en la colección de parámetros de material","材质参数集合中不存在的名称","머티리얼 파라미터 컬렉션에 없는 이름"));
     }
     /// <summary>地形の層の濃さ。取り込みの道具が、頂点の色に入れてある。</summary>
     private Value LayerWeight(string? Name){
         var Index=this.Material.Layers().IndexOf(UnrealText.Unquote(Name??""));
-        if(Index is <0 or >3){return this.Lack("地形の 5 つ目より後の層");}
+        if(Index is <0 or >3){return this.Lack(Contracts.UiText.T("地形の 5 つ目より後の層","Landscape layers beyond the fourth","Capas del terreno a partir de la quinta","第 5 层及之后的地形层","지형의 5번째 이후 레이어"));}
         return Value.Number("p.VertexColor."+"rgba"[Index],1);
     }
     private Value LandscapeBlend(Scope Scope,UnrealObject Node)=>this.LandscapeBlend(Scope,Node,[.. Node.Rows("Layers").Select(Item=>{
@@ -574,7 +574,7 @@ internal sealed partial class SurfaceCompiler{
     }
     /// <summary>色の曲線。等間隔に 33 点を取って、間を直線でつなぐ。</summary>
     private Value Curve(string? Path,Value Time){
-        if(Files.Load(UnrealText.Reference(Path)) is not{}File){return this.Lack("色の曲線",4);}
+        if(Files.Load(UnrealText.Reference(Path)) is not{}File){return this.Lack(Contracts.UiText.T("色の曲線","Color curve","Curva de color","颜色曲线","색상 커브"),4);}
         const int Points=33;
         var Channels=Enumerable.Range(0,4).Select(Index=>Surfaces.Curve.Read(File.Main.Get($"FloatCurves({Index})"),Index==3?1:0)).ToArray();
         var Rows=Enumerable.Range(0,Points).Select(Index=>$"float4({string.Join(", ",Channels.Select(Channel=>Numbers.Text(Channel.At(Index/(Points-1.0)))))})");
@@ -756,7 +756,7 @@ internal sealed partial class SurfaceCompiler{
                 return this.Keep($"saturate({F0} * (0.25 + 1.75 * {Film.Code}))",3);
             }
         }
-        return this.Lack("材質の式："+Class);
+        return this.Lack(Contracts.UiText.T("材質の式：","Material expression: ","Expresión de material: ","材质表达式：","머티리얼 표현식: ")+Class);
     }
 }
 /// <summary>時間と値の点をつないだ曲線の 1 成分。</summary>
