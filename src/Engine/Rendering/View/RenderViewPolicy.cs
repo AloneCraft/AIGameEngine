@@ -16,6 +16,4 @@ public static class RenderViewPolicy{
         RenderView.Create(ViewProjection,ViewProjection,CameraPosition,0f,RenderViewDepth.ForOrthographic(ViewProjection));
     public static RenderViewSource FromPerspectiveSource(in Matrix4x4 ViewProjection,Vector3 CameraPosition,in RadialViewParameters Parameters)=>
         RenderViewSource.PerspectiveMatrix(ViewProjection,CameraPosition,Parameters);
-    public static RenderView FromPerspective(in Matrix4x4 ViewProjection,Vector3 CameraPosition,in RadialViewParameters Parameters,float AspectRatio)=>
-        FromPerspectiveSource(ViewProjection,CameraPosition,Parameters).Resolve(AspectRatio);
 }

@@ -68,21 +68,6 @@ internal static class ShaderArtifactRuntime{
             return false;
         }
     }
-
-    public static bool TryLoadWithRetry(string ShaderArtifactPath,ShaderArtifactTargetKind ExpectedTarget,int MaxAttempts,int DelayMilliseconds,out ShaderArtifactPackage? Package,out string Error){
-        Package=null;
-        Error=string.Empty;
-        var Attempts=Math.Max(1,MaxAttempts);
-        for(var Attempt=0;Attempt<Attempts;Attempt++){
-            if(TryLoad(ShaderArtifactPath,ExpectedTarget,out Package,out Error)){
-                return true;
-            }
-            if(Attempt+1<Attempts&&DelayMilliseconds>0){
-                Thread.Sleep(DelayMilliseconds);
-            }
-        }
-        return false;
-    }
 }
 internal sealed class ShaderArtifactMonitor:IDisposable{
 #if DEBUG
@@ -122,19 +107,6 @@ internal sealed class ShaderArtifactMonitor:IDisposable{
         return Interlocked.Exchange(ref this.ReloadPending,0)!=0;
 #else
         return false;
-#endif
-    }
-    public IReadOnlyList<string>ConsumeChangedPaths(){
-#if DEBUG
-        _=Interlocked.Exchange(ref this.ReloadPending,0);
-        lock(this.ChangedGate) {
-            if(this.ChangedPaths.Count==0) { return []; }
-            var Snapshot=this.ChangedPaths.ToArray();
-            this.ChangedPaths.Clear();
-            return Snapshot;
-        }
-#else
-        return [];
 #endif
     }
 #if DEBUG

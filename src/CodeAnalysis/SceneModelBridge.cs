@@ -26,8 +26,7 @@ internal static class SceneModelBridge{
             return null;
         }
         var Scene=SceneJsonSceneAnalyzer.Analyze(Text.ToString(),Compilation,Library);
-        var AddSampleSpatialBounds=string.Equals(Scene.Namespace,"UserEcsProject.Scenes",StringComparison.Ordinal);
-        SceneEmitNode?Root=Scene.Root is {}JsonRoot?ToEmitNode(JsonRoot,AddSampleSpatialBounds):null;
+        SceneEmitNode?Root=Scene.Root is {}JsonRoot?ToEmitNode(JsonRoot):null;
         return new SceneEmitModel(
             Scene.Namespace,
             Scene.ClassName,
@@ -47,40 +46,14 @@ internal static class SceneModelBridge{
         return Count;
     }
 
-    private static SceneEmitNode ToEmitNode(SceneJsonNode Node,bool AddSampleSpatialBounds){
-        var Components=WithGeneratedComponents(Node.Components.Select(static Component=>new SceneEmitComponent(Component.TypeFullyQualifiedName,Component.EmitExpressionText)),AddSampleSpatialBounds);
+    private static SceneEmitNode ToEmitNode(SceneJsonNode Node){
+        var Components=Node.Components.Select(static Component=>new SceneEmitComponent(Component.TypeFullyQualifiedName,Component.EmitExpressionText)).ToImmutableArray();
         var Children=ImmutableArray.CreateBuilder<SceneEmitNode>(Node.Children.Length);
         foreach(var Child in Node.Children){
-            Children.Add(ToEmitNode(Child,AddSampleSpatialBounds));
+            Children.Add(ToEmitNode(Child));
         }
         var Path=new NodePath(Node.Path);
         return new SceneEmitNode(BuildLocalName(Path),Path.ToDisplayString(),Node.Name,Components,Children.ToImmutable());
-    }
-
-    /// <summary>宣言済みコンポーネントと、生成処理が追加するコンポーネント。</summary>
-    private static ImmutableArray<SceneEmitComponent>WithGeneratedComponents(IEnumerable<SceneEmitComponent>Declared,bool AddSampleSpatialBounds){
-        var Components=ImmutableArray.CreateBuilder<SceneEmitComponent>();
-
-        bool HasTransform=false;
-        bool HasRenderableMesh=false;
-        bool HasSpatialBounds=false;
-        foreach(var Component in Declared){
-            Components.Add(Component);
-            HasTransform|=string.Equals(Component.TypeFullyQualifiedName,"global::AIGameEngine.Entities.Transform",StringComparison.Ordinal);
-            HasRenderableMesh|=string.Equals(Component.TypeFullyQualifiedName,"global::AIGameEngine.Runtime.Windows.StaticMesh",StringComparison.Ordinal)
-                ||string.Equals(Component.TypeFullyQualifiedName,"global::AIGameEngine.Runtime.Windows.PrimitiveMesh",StringComparison.Ordinal);
-            HasSpatialBounds|=string.Equals(Component.TypeFullyQualifiedName,"global::AIGameEngine.Entities.SpatialBounds",StringComparison.Ordinal);
-        }
-
-        // サンプル実行ファイルは、生成時にレンダリング可能なSceneノードをグローバルインデックスへ登録する。
-        // 生成するコンポーネントは明示的かつ決定的である。実行時のメッシュ境界を推測して追加することはない。
-        if(AddSampleSpatialBounds&&HasTransform&&HasRenderableMesh&&!HasSpatialBounds){
-            Components.Add(new SceneEmitComponent(
-                "global::AIGameEngine.Entities.SpatialBounds",
-                "global::AIGameEngine.Entities.SpatialBounds.UnitCube"));
-        }
-
-        return Components.ToImmutable();
     }
 
     /// <summary>

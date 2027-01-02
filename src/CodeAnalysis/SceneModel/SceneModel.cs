@@ -82,25 +82,6 @@ internal sealed class SceneModel(
         return Current;
     }
 
-    /// <summary>Rootから深さ優先・宣言順で全ノードを列挙する(生成コードのEntity生成順と一致する)。</summary>
-    internal IEnumerable<SceneNode>EnumerateNodes(){
-        if(this.Root is not {} Root){
-            yield break;
-        }
-
-        Stack<SceneNode>Pending=new();
-        Pending.Push(Root);
-
-        while(Pending.Count>0){
-            var Current=Pending.Pop();
-            yield return Current;
-
-            for(var Index=Current.Children.Length-1;Index>=0;Index--){
-                Pending.Push(Current.Children[Index]);
-            }
-        }
-    }
-
     internal static SceneModel Failed(
         string?Namespace,
         string ClassName,

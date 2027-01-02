@@ -27,8 +27,6 @@ internal static class SceneJsonAngles{
     }
     /// <summary>回転数で書き込まれた数値に対するメンバー値。</summary>
     internal static float FromTurns(string Text,SceneAngleUnit Unit)=>Multiply(Text,Unit==SceneAngleUnit.Radians?Factor.TurnsToRadians:Factor.TurnsToDegrees);
-    /// <summary>度数で書き込まれた数値に対するメンバー値（エディターで使用する単位）。</summary>
-    internal static float FromDegrees(string Text,SceneAngleUnit Unit)=>Multiply(Text,Unit==SceneAngleUnit.Radians?Factor.DegreesToRadians:Factor.One);
     internal static string FormatTurns(float Value,SceneAngleUnit Unit)=>Shortest(Value,Unit==SceneAngleUnit.Radians?Factor.TurnsToRadians:Factor.TurnsToDegrees);
 #if CGE_NUMERIC_ADAPTER
     [AIGameEngine.Contracts.ExternalNumericAdapter]
@@ -46,7 +44,6 @@ internal static class SceneJsonAngles{
 #if CGE_NUMERIC_ADAPTER
     [AIGameEngine.Contracts.ExternalNumericAdapter]
 #endif
-    internal static double FromDegreesDouble(double Value,SceneAngleUnit Unit)=>Value*(Unit==SceneAngleUnit.Radians?Math.PI/180d:1d);
     /// <summary>
     /// <paramref name="Name"/> という名前の角度メンバーまたはコンストラクターパラメーターに対する JSON キー。ドキュメントでは回転数を保持するため、末尾の単位名を除いた名前にする
     /// （<c>FovYRadians</c> は <c>FovY</c> になる。2026-10-01のユーザー判断で C# 側の名前は維持）。単位名を除くと空になる名前や、型内の別メンバー／パラメーターと

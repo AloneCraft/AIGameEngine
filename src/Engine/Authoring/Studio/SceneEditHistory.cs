@@ -23,12 +23,6 @@ internal sealed class SceneEditHistory{
     internal bool CanRedo=>this.Cursor>=0&&this.Cursor<this.Items.Count-1;
     internal SceneEditEntry? Current=>this.Cursor>=0&&this.Cursor<this.Items.Count?this.Items[this.Cursor]:null;
 
-    internal void EnsureBase(string InitialText,string? SelectedNodeId=null){
-        if(this.Items.Count>0){return;}
-        this.Items.Add(new("file","初期状態","シーンを開いた時点",InitialText,SelectedNodeId,DateTimeOffset.Now));
-        this.Cursor=0;
-    }
-
     internal void Reset(string InitialText,string? SelectedNodeId=null){
         this.Items.Clear();
         this.Items.Add(new("file","初期状態","シーンを開いた時点",InitialText,SelectedNodeId,DateTimeOffset.Now));

@@ -12,7 +12,6 @@
     <Optimize>true</Optimize>
   </PropertyGroup>
   <ItemGroup>
-    <Compile Remove="Entities\Generated\**\*.cs" />
     <!-- MCP の起動部分は ASP.NET の部品で動く。ブラウザー版では使わない。 -->
     <Compile Remove="Tools\Mcp\Program.cs" Condition="'$(StudioBrowser)' == 'true'" />
     <Using Include="AIGameEngine.Numerics" />

@@ -375,9 +375,8 @@ public sealed unsafe partial class StageRenderer{
     /// 見える物体を描く。今の PSO は <paramref name="Desc"/> のものであること。塊を選んだ物体は、<paramref name="Desc"/> に仮想ジオメトリの版があれば、
     /// 普通の物体の後でその版の間接描画で描く（M0130）。
     /// </summary>
-    /// <param name="CountForTesting">主パスでは、間接描画で描いた物体の数を試験用に残す。</param>
     /// <param name="Proxy">主ビューと関係の無い視点（光のプローブの撮影）では、仮想ジオメトリのメッシュを代理メッシュ（根の段の塊）で描く。</param>
-    private void DrawObjects(int ExcludedObjectIndex,in StagePipelineDesc Desc,bool CountForTesting=false,bool Proxy=false,VirtualGeometryList List=VirtualGeometryList.Selected,float FartherThan=0f){
+    private void DrawObjects(int ExcludedObjectIndex,in StagePipelineDesc Desc,bool Proxy=false,VirtualGeometryList List=VirtualGeometryList.Selected,float FartherThan=0f){
         var VariantAvailable=this.VirtualGeometryPipelineFor(Desc)!=null;
         var SurfacePipeline=this.SurfacePipelineFor(Desc);
         for(int ObjectIndex=0;ObjectIndex<this.ObjectCount;ObjectIndex++){
@@ -405,8 +404,7 @@ public sealed unsafe partial class StageRenderer{
         }
         this.DrawSpecialSurfaces(SurfacePipeline,Desc);
         if(Proxy){return;}
-        var Drawn=this.DrawSelectedVirtualGeometry(Desc,VirtualGeometryVerticesRootParameter,ExcludedObjectIndex<0?null:Index=>Index!=ExcludedObjectIndex,List:List);
-        if(CountForTesting){this.VirtualGeometryObjectsDrawnLastFrameForTesting=Drawn;}
+        _=this.DrawSelectedVirtualGeometry(Desc,VirtualGeometryVerticesRootParameter,ExcludedObjectIndex<0?null:Index=>Index!=ExcludedObjectIndex,List:List);
     }
 
     private void RenderCameraPreviews(

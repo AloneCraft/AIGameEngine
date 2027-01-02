@@ -11,11 +11,7 @@ public readonly record struct RuntimeAssetDiagnostics(
     int RetainCount,RuntimeAssetState State,
     ImmutableArray<AssetKey>DependencyChain,
     RuntimeAssetCancellationSource LastCancellationSource,
-    bool LastKnownGoodFallback,string Error);
-
-public readonly record struct RuntimeAssetManifestUpdateResult(
-    bool Succeeded,bool Cancelled,bool UsedLastKnownGood,
-    Hash256 ActiveManifestFingerprint,string Error);
+    string Error);
 
 public interface IRuntimeAssetCodec{
     Type AssetType{get;}
@@ -89,10 +85,8 @@ public sealed class RuntimeAssetStore:IAsyncDisposable{
     private readonly Dictionary<RawKey,RawEntry>RawEntries=[];
     private readonly CancellationTokenSource Lifetime=new();
     private readonly SemaphoreSlim LoadConcurrency;
-    private readonly SemaphoreSlim ManifestUpdates=new(1,1);
     private ShippingContentManifest ActiveManifest;
     private bool Disposed;
-    private bool LastManifestUpdateUsedLastKnownGoodValue;
     private Task?DisposalTask;
 
     public RuntimeAssetStore(
@@ -116,7 +110,6 @@ public sealed class RuntimeAssetStore:IAsyncDisposable{
     public int ResidentAssetCount{get{lock(this.Gate){return this.TypedEntries.Count;}}}
     public int ResidentArtifactCount{get{lock(this.Gate){return this.RawEntries.Count;}}}
     public Hash256 ActiveManifestFingerprint{get{lock(this.Gate){return this.ActiveManifest.Fingerprint;}}}
-    public bool LastManifestUpdateUsedLastKnownGood{get{lock(this.Gate){return this.LastManifestUpdateUsedLastKnownGoodValue;}}}
 
     public async ValueTask<AssetHandle<T>>RetainAsync<T>(
         AssetKey Key,CancellationToken CancellationToken=default) where T:notnull{
@@ -168,67 +161,6 @@ public sealed class RuntimeAssetStore:IAsyncDisposable{
                 .Select(this.CreateDiagnostics)
                 .ToImmutableArray();
         }
-    }
-
-    public async ValueTask<RuntimeAssetManifestUpdateResult>TryUpdateManifestAsync(
-        ShippingContentManifest Candidate,CancellationToken CancellationToken=default){
-        ArgumentNullException.ThrowIfNull(Candidate);
-        using var LinkedCancellation=CancellationTokenSource.CreateLinkedTokenSource(CancellationToken,this.Lifetime.Token);
-        try{
-            await this.ManifestUpdates.WaitAsync(LinkedCancellation.Token).ConfigureAwait(false);
-        }catch(OperationCanceledException) when(CancellationToken.IsCancellationRequested){
-            lock(this.Gate){
-                this.ThrowIfDisposed();
-                this.LastManifestUpdateUsedLastKnownGoodValue=true;
-                return new(false,true,true,this.ActiveManifest.Fingerprint,"Manifest update was cancelled; the last-known-good manifest remains active.");
-            }
-        }catch(OperationCanceledException) when(this.Lifetime.IsCancellationRequested){
-            throw new ObjectDisposedException(nameof(RuntimeAssetStore));
-        }
-        try{
-            lock(this.Gate){
-                this.ThrowIfDisposed();
-                if(Candidate.Fingerprint==this.ActiveManifest.Fingerprint){
-                    this.LastManifestUpdateUsedLastKnownGoodValue=false;
-                    return new(true,false,false,this.ActiveManifest.Fingerprint,string.Empty);
-                }
-            }
-            try{
-                foreach(var Entry in Candidate.Entries){
-                    LinkedCancellation.Token.ThrowIfCancellationRequested();
-                    ReadOnlyMemory<byte>Bytes=await this.Reader.ReadAsync(Entry.Address,LinkedCancellation.Token).ConfigureAwait(false);
-                    if(!ManifestArtifactValidator.TryValidate(Bytes,Entry,out _,out string Error)){
-                        throw new InvalidDataException($"Candidate manifest artifact {Entry.Reference.Key} is invalid: {Error}");
-                    }
-                }
-            }catch(OperationCanceledException) when(CancellationToken.IsCancellationRequested){
-                lock(this.Gate){
-                    this.ThrowIfDisposed();
-                    this.LastManifestUpdateUsedLastKnownGoodValue=true;
-                    return new(false,true,true,this.ActiveManifest.Fingerprint,"Manifest update was cancelled; the last-known-good manifest remains active.");
-                }
-            }catch(OperationCanceledException) when(this.Lifetime.IsCancellationRequested){
-                throw new ObjectDisposedException(nameof(RuntimeAssetStore));
-            }catch(Exception Exception) when(Exception is IOException or InvalidDataException or UnauthorizedAccessException){
-                lock(this.Gate){
-                    this.ThrowIfDisposed();
-                    this.LastManifestUpdateUsedLastKnownGoodValue=true;
-                    return new(false,false,true,this.ActiveManifest.Fingerprint,Exception.Message);
-                }
-            }
-            lock(this.Gate){
-                this.ThrowIfDisposed();
-                // コミット境界は、呼び出し元のキャンセル状態を確認する最後の地点である（監査AUD-002）。最後のアーティファクトの読み込み中に
-                // キャンセルが届いた場合、それ以前のキャンセルと同様に既存のマニフェストを維持する。
-                if(CancellationToken.IsCancellationRequested){
-                    this.LastManifestUpdateUsedLastKnownGoodValue=true;
-                    return new(false,true,true,this.ActiveManifest.Fingerprint,"Manifest update was cancelled; the last-known-good manifest remains active.");
-                }
-                this.ActiveManifest=Candidate;
-                this.LastManifestUpdateUsedLastKnownGoodValue=false;
-                return new(true,false,false,this.ActiveManifest.Fingerprint,string.Empty);
-            }
-        }finally{this.ManifestUpdates.Release();}
     }
 
     public ValueTask DisposeAsync(){
@@ -373,7 +305,7 @@ public sealed class RuntimeAssetStore:IAsyncDisposable{
         Entry.Key.Reference.Key,Entry.Key.Reference,Entry.Key.AssetType,
         Entry.RetainCount,Entry.State,
         Entry.Artifacts.Select(static Artifact=>Artifact.Key.Reference.Key).ToImmutableArray(),
-        Entry.LastCancellationSource,this.LastManifestUpdateUsedLastKnownGoodValue,Entry.Error);
+        Entry.LastCancellationSource,Entry.Error);
 
     private void ThrowIfDisposed(){
         if(this.Disposed){throw new ObjectDisposedException(nameof(RuntimeAssetStore));}

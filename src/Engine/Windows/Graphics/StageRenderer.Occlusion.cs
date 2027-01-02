@@ -31,15 +31,13 @@ public sealed unsafe partial class StageRenderer{
     private byte*MappedVirtualGeometryOcclusionConstants;
     /// <summary>このフレームの選択で、1 パス目の一覧を作った（主パスを 2 パスで描く）。</summary>
     private bool VirtualGeometryOcclusionThisFrame;
-    /// <summary>試験用: 主パスの最後に Hi-Z を作る（仮想ジオメトリの遮蔽を使わないフレームでも）。</summary>
-    internal bool BuildHiZAfterMainPassForTesting{get;set;}
     /// <summary>主パスで物体を描く。遮蔽を使うフレームは 2 パスで描く。</summary>
     private void DrawMainPassObjects(ref FrameRecording Recording){
         if(!this.VirtualGeometryOcclusionThisFrame){
-            this.DrawObjects(ExcludedObjectIndex:-1,Recording.MainPipelineDesc,CountForTesting:true);
+            this.DrawObjects(ExcludedObjectIndex:-1,Recording.MainPipelineDesc);
             return;
         }
-        this.DrawObjects(ExcludedObjectIndex:-1,Recording.MainPipelineDesc,CountForTesting:true,List:VirtualGeometryList.FirstPass);
+        this.DrawObjects(ExcludedObjectIndex:-1,Recording.MainPipelineDesc,List:VirtualGeometryList.FirstPass);
         this.RecordVirtualGeometryOcclusionTest();
         this.RebindMainPass(Recording.MainPipeline);
         _=this.DrawSelectedVirtualGeometry(Recording.MainPipelineDesc,VirtualGeometryVerticesRootParameter,null,List:VirtualGeometryList.SecondPass);
@@ -86,36 +84,5 @@ public sealed unsafe partial class StageRenderer{
             this.CommandList->RSSetScissorRects(1,PScissorRect);
         }
         this.CommandList->IASetPrimitiveTopology(D3D_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
-    }
-    /// <summary>主パスの最後で、試験の印があれば Hi-Z を作る。計算の束縛に置き換わるので、後のパスのために印を立てる。</summary>
-    private void RecordHiZAfterMainPass(ref FrameRecording Recording){
-        if(!this.BuildHiZAfterMainPassForTesting){return;}
-        this.HiZ!.Record(this.CommandList,this.SceneDistanceBuffer,this.Width,this.Height);
-        Recording.RanComputeAfterMainPass=true;
-    }
-    /// <summary>試験用: Hi-Z の段 <paramref name="Level"/>（行優先）と、その大きさ。GPU の完了を待って読む。</summary>
-    internal (float[]Values,int Width,int Height)ReadHiZLevelForTesting(int Level){
-        this.ThrowIfDisposed();
-        this.WaitForGpuIdle();
-        var Values=this.HiZ!.ReadLevelForTesting(Level);
-        var Sizes=AIGameEngine.Rendering.Streaming.HiZPyramid.LevelSizes(this.HiZ.ScreenWidth,this.HiZ.ScreenHeight);
-        return (Values,Sizes[Level].Width,Sizes[Level].Height);
-    }
-    /// <summary>試験用: 最後に作った Hi-Z の段の数（作っていなければ 0）。</summary>
-    internal int HiZLevelCountForTesting=>this.HiZ?.Result==null?0:this.HiZ.LevelCount;
-    /// <summary>試験用: 物体ごとに、最後のフレームの主パスの 1 パス目と 2 パス目で描いた塊の数（遮蔽を使わなかった物体は (-1, -1)）。GPU の完了を待って読む。</summary>
-    internal (int First,int Second)[]ReadVirtualGeometryPassCountsForTesting(){
-        this.ThrowIfDisposed();
-        this.WaitForGpuIdle();
-        var Result=new(int First,int Second)[this.ObjectCount];
-        for(var ObjectIndex=0;ObjectIndex<this.ObjectCount;ObjectIndex++){
-            if(!this.VirtualGeometryOcclusionThisFrame||!this.DrawsWithVirtualGeometry(ObjectIndex)){
-                Result[ObjectIndex]=(-1,-1);
-                continue;
-            }
-            var Bytes=GpuBufferReadback.Read(this.Device!,this.VirtualGeometryObjects[ObjectIndex].PassArguments,(ulong)sizeof(D3D12_DRAW_ARGUMENTS)*2,D3D12_RESOURCE_STATE_INDIRECT_ARGUMENT);
-            Result[ObjectIndex]=(BitConverter.ToInt32(Bytes,4),BitConverter.ToInt32(Bytes,sizeof(D3D12_DRAW_ARGUMENTS)+4));
-        }
-        return Result;
     }
 }

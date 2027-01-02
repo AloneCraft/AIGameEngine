@@ -16,27 +16,6 @@ public enum FixedTransformStatus{
 }
 
 /// <summary>
-/// 行ベクトル規約のTRSヘルパー。子のワールド行列は常に<c>local * parentWorld</c>であり、
-/// System.Numericsとエディターの契約に一致する。
-/// </summary>
-public static class TransformMath{
-    /// <summary>
-    /// TRSをfloatに変換する前に、固定小数点のカメラワールド原点を差し引く。
-    /// オブジェクト、ライト、ピッキング、ギズモの描画座標にはこの変換だけを使う。
-    /// </summary>
-    public static FixedTransformStatus TryToCameraRelativeMatrix(
-        in Transform Transform,in Transform Camera,out Matrix4x4 Matrix){
-        FixedTransformStatus Status=FixedAffineTransform.TryFromTransform(
-            Transform,out FixedAffineTransform Affine);
-        if(Status!=FixedTransformStatus.Success){
-            Matrix=default;
-            return Status;
-        }
-        return Affine.TryToCameraRelativeMatrix(Camera,out Matrix);
-    }
-}
-
-/// <summary>
 /// 階層評価に使う固定小数点のアフィン行列。カメラ原点を差し引くまでアフィン変換の全項を保持し、
 /// 大きな絶対位置がfloat境界を越えるのを防ぐ。
 /// </summary>

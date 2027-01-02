@@ -15,7 +15,7 @@
 | 実装 | 役割 |
 | --- | --- |
 | [`SoundSynthesis.cs`](../../../src/Engine/Core/Audio/SoundSynthesis.cs) | 48 kHz の決定論的シンセ波形合成（Sine／Triangle／Square／Saw／Noise、FM 変調、ADSR、ローパス、音名パース、つなぎ目の切れないループ対応） |
-| [`ProceduralAudioClip.cs`](../../../src/Engine/Core/Audio/ProceduralAudioClip.cs) / [`WavClip.cs`](../../../src/Engine/Core/Audio/WavClip.cs) | 手続き型クリップと WAV 読み込み |
+| [`WavClip.cs`](../../../src/Engine/Core/Audio/WavClip.cs) | WAV 読み込み |
 | [`AudioMixer.cs`](../../../src/Engine/Core/Audio/AudioMixer.cs) / [`AudioSpatializer.cs`](../../../src/Engine/Core/Audio/AudioSpatializer.cs) / [`SoundMuffle.cs`](../../../src/Engine/Core/Audio/SoundMuffle.cs) | 音の束ごとのミキシング、3D 空間音響、壁によるこもり表現 |
 
 ### 4 つの構成要素を 1 つの正本にまとめる

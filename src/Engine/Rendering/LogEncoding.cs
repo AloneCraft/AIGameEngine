@@ -11,8 +11,6 @@ public static partial class LogEncoding{
     public static Vector4 EncodeSceneColor(Vector4 Linear)=>new(EncodeSceneColor(new Vector3(Linear.X,Linear.Y,Linear.Z)),Linear.W);
     public static Vector3 DecodeSceneColor(Vector3 Encoded)=>new(
         DecodeSceneChannel(Encoded.X),DecodeSceneChannel(Encoded.Y),DecodeSceneChannel(Encoded.Z));
-    public static Vector3 DecodeNormalizedSceneColor(Vector3 Encoded)=>new(
-        DecodeNormalizedSceneChannel(Encoded.X),DecodeNormalizedSceneChannel(Encoded.Y),DecodeNormalizedSceneChannel(Encoded.Z));
     public static float EncodeShadowDepth(float Depth)=>EncodeLogShadow(Depth);
     public static float DecodeShadowDepth(float Depth)=>DecodeLogShadow(Depth);
 }

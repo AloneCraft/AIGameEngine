@@ -378,7 +378,6 @@ public sealed class GameSystemGenerator:IIncrementalGenerator{
             GameSystemTypesEmitter.Emit(Spc,Registry);
             GameSystemWorldEmitter.Emit(Spc,Registry);
             GameSystemSnapshotEmitter.Emit(Spc,Registry,Source.Schemas);
-            SpatialWorldEmitter.Emit(Spc,Registry);
             GameSystemLoopEmitter.Emit(Spc,Registry,Source.Gate.HasBrowserHost);
             GameSystemScheduleEmitter.Emit(Spc,Schedule);
             GeneratedEditorPreviewBridgeEmitter.Emit(Spc,ValidSceneDeclarations,Registry);

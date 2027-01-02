@@ -21,11 +21,6 @@ internal readonly struct SceneSourceLocation(string FilePath,TextSpan Span,LineP
         return new SceneSourceLocation(Mapped.Path,Node.Span,Mapped.Span);
     }
 
-    internal static SceneSourceLocation FromToken(SyntaxToken Token){
-        var Mapped=Token.GetLocation().GetLineSpan();
-        return new SceneSourceLocation(Mapped.Path,Token.Span,Mapped.Span);
-    }
-
     public bool Equals(SceneSourceLocation Other){
         return string.Equals(this.FilePath,Other.FilePath,StringComparison.Ordinal)
             &&this.Span==Other.Span;

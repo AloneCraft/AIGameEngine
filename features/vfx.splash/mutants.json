@@ -42,7 +42,7 @@
   {
     "id": "android-no-mirror",
     "breaks": "Android で、水面の反射をなくす",
-    "file": "tests/Engine.Tests/AndroidEffectsProbe/AndroidEffects.cs",
+    "file": "src/Runtime.Android/Effects/AndroidEffects.cs",
     "find": "float fresnel=.02+.98*pow(",
     "replace": "float fresnel=0.*pow(",
     "caughtBy": [

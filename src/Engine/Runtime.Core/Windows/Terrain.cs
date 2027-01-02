@@ -93,10 +93,6 @@ public sealed class TerrainStreaming:IDisposable{
     /// <summary>無くなった地形のメッシュ。描画サーバーのメッシュは減らせないので、どの地形からも使い回す。</summary>
     private readonly Stack<int>SpareMeshes=new();
     private RenderServer?SpareRenderer;
-    /// <summary>試験用: 地形の Entity の、いま描いているマス。</summary>
-    internal IReadOnlyCollection<TerrainCell>ResidentCellsForTesting(Entity Entity)=>this.States.TryGetValue(Entity,out var Found)?Found.Resident.Keys:[];
-    /// <summary>試験用: 地形の Entity が使っている枠の数（メッシュと物の組）。</summary>
-    internal int SlotCountForTesting(Entity Entity)=>this.States.TryGetValue(Entity,out var Found)?Found.Slots.Count:0;
     internal void Update(Entity Entity,in Terrain Settings,ref TerrainRuntime Runtime,Logical.Vector3 Centre,Logical.Vector3 Camera,ScreenSizeMetric Metric,RenderServer Renderer,GroundBrush[]?Brushes=null){
         if(!this.States.TryGetValue(Entity,out var State)){
             State=this.TakeSpare(in Settings);

@@ -165,11 +165,6 @@ internal sealed class RenderFrameState{
         this.HasShadowAnchor=true;
     }
 
-    internal bool TryGetVirtualShadowAnchor(out VirtualShadowAnchor Anchor){
-        Anchor=this.ShadowAnchor;
-        return this.HasShadowAnchor;
-    }
-
     public void RecordWorldGridAnchor(int MaterialIndex,Vector3 Anchor){
         this.WorldGridAnchors[MaterialIndex]=Anchor;
     }
@@ -335,24 +330,6 @@ internal sealed class RenderFrameState{
         }
         if(!this.HasPresentationMode&&Previous.HasPresentationMode){this.RecordPresentationMode(Previous.PresentationMode);}
     }
-
-    internal bool TryGetAmbientLight(out Vector3 Color){
-        Color=this.AmbientLight;
-        return this.HasAmbientLight;
-    }
-
-    internal bool TryGetFog(out FogParams Fog){
-        Fog=this.Fog;
-        return this.HasFog;
-    }
-
-    internal bool TryGetRenderOriginAltitude(out float Meters){
-        Meters=this.RenderOriginAltitude;
-        return this.HasRenderOriginAltitude;
-    }
-
-    internal bool TryGetWorldGridAnchor(int MaterialIndex,out Vector3 Anchor)=>
-        this.WorldGridAnchors.TryGetValue(MaterialIndex,out Anchor);
 
     internal bool TryResolveView(int Width,int Height,out RenderView View){
         View=default;

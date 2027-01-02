@@ -129,13 +129,6 @@ internal sealed partial class DccNextGenSuitePane:UserControl{
         this.RenderActive();
     }
 
-    private void AddInfoCard(string Icon,string Title,string Detail){
-        var Card=new StackPanel{Background=Ui.Brush("UiCell"),Padding=new Thickness(1),Spacing=UiScale.Gap};
-        Card.Children.Add(Ui.Line(Icon,Title));
-        Card.Children.Add(new TextBlock{Text=Detail,Foreground=Ui.Brush("UiSub"),FontSize=UiScale.Small,TextWrapping=TextWrapping.Wrap});
-        this.SidePanel.Children.Add(Card);
-    }
-
     private static Grid Make2ColButtons((string Label,Action OnClick) A,(string Label,Action OnClick) B){
         var G=new Grid{ColumnSpacing=UiScale.Gap};
         G.ColumnDefinitions.Add(new(){Width=new GridLength(1,GridUnitType.Star)});

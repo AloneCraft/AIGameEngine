@@ -158,34 +158,4 @@ public sealed unsafe partial class StageRenderer{
     }
     /// <summary>テスト専用：デバイスが削除された理由（動作中はS_OK）。</summary>
     internal int DeviceRemovedReasonForTesting=>this.Device!.Device->GetDeviceRemovedReason().Value;
-    /// <summary>テスト専用：GPUアイドル後に読み取る、Lumenの拡散照度（rgb）と、各ピクセルが対応する距離（a）。</summary>
-    internal (Vector4[]Texels,int Width,int Height)ReadLumenDiffuseForTesting(){
-        this.ThrowIfDisposed();
-        this.WaitForGpuIdle();
-        return this.Lumen!.ReadDiffuseForTesting();
-    }
-    /// <summary>テスト専用：LumenのGather／反射パスが使う面までの物理距離。</summary>
-    internal (float[]Distances,int Width,int Height)ReadLumenSurfaceDistancesForTesting(){
-        this.ThrowIfDisposed();
-        this.WaitForGpuIdle();
-        return this.Lumen!.ReadSurfaceDistancesForTesting();
-    }
-    /// <summary>テスト専用：GPUアイドル後に読み取る、ピクセルごとのLumen反射放射輝度。</summary>
-    internal (Vector4[]Texels,int Width,int Height)ReadLumenReflectionForTesting(){
-        this.ThrowIfDisposed();
-        this.WaitForGpuIdle();
-        return this.Lumen!.ReadReflectionForTesting();
-    }
-    /// <summary>テスト専用：GPUアイドル後に読み取る、スクリーンプローブのトレース放射輝度と配置（軸あたりのプローブ数、プローブあたりのピクセル数）。</summary>
-    internal ((Vector4[]Texels,int Width,int Height)Radiance,(int X,int Y,int Texels)Layout)ReadLumenProbesForTesting(){
-        this.ThrowIfDisposed();
-        this.WaitForGpuIdle();
-        return (this.Lumen!.ReadProbeRadianceForTesting(),this.Lumen.ProbeLayoutForTesting);
-    }
-    /// <summary>テスト専用：GPUアイドル後に読み取る、オブジェクト1つのカードにおけるサーフェスキャッシュの平均放射輝度と対象テクセル数。</summary>
-    internal (Vector3 Average,int Covered)ReadLumenCardForTesting(int ObjectIndex,int Face){
-        this.ThrowIfDisposed();
-        this.WaitForGpuIdle();
-        return this.Lumen!.ReadCardForTesting(ObjectIndex,Face);
-    }
 }

@@ -54,8 +54,6 @@ public sealed partial class EngineHost{
         this.EditorCamera=Camera;
     }
 
-    public void ClearEditorCamera()=>this.EditorCamera=null;
-
     /// <summary>編集画面で見せる効果を選ぶ。シーンの Component は変えない。</summary>
     public void SetEditorEffects(AIGameEngine.Contracts.RenderPreviewEffects Effects){
         ObjectDisposedException.ThrowIf(this.Disposed,this);

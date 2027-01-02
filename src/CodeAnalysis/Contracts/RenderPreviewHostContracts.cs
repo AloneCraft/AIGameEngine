@@ -496,11 +496,6 @@ public sealed class RenderPreviewHostResponse{
     /// 次のビルドまでは、ビルド時の構造に文書の値を適用して表示する。
     /// </summary>
     public bool BuildRequired{get;set;}
-    /// <summary>
-    /// M0096（ADR-0047）：ランタイムビューのエディターワールドが、ホストプロセスのSpatialデバッグパイプ上で持つID。
-    /// 存在しない場合は空。Spatial要求にワールドIDがなければ、このワールドが既に選択される。
-    /// </summary>
-    public Guid EditorSpatialWorldId{get;set;}
     /// <summary>Open／ReplaceScene でスケルタルアセットを読んだときの要約（ADR-0090）。それ以外は null。</summary>
     public RenderPreviewAssetSummary?AssetSummary{get;set;}
     /// <summary>静的 glTF の描画ノード全体の境界。対象がない場合は null。</summary>

@@ -174,9 +174,6 @@ public sealed class RenderMaterialResource{
     public RenderTextureResource MetallicRoughnessTexture{get;}
     public RenderTextureResource EmissiveTexture{get;}
     public StageWorldGrid?WorldGrid{get;}
-
-    public Vector4 ShadeBaseColor(float U,float V)=>
-        this.BaseColorTexture.Sample(U,V)*this.BaseColorFactor;
 }
 
 public static class RenderArtifactCodec{
@@ -192,13 +189,6 @@ public static class RenderArtifactCodec{
         TextureSlotCount*CanonicalAssetKeyCodec.EncodedLength;
     private const int MaximumTextureDimension=16384;
 
-    public static byte[]CreateTextureEnvelope(
-        ArtifactProvenance Provenance,int Width,int Height,ReadOnlySpan<byte>Rgba8Pixels){
-        byte[]Payload=CreateTexturePayload(Width,Height,Rgba8Pixels);
-        return ContentArtifactCodec.Write(new ContentArtifact(
-            ContentArtifactKind.Texture,Provenance,[],Payload));
-    }
-
     public static RenderTextureResource CreateProceduralTexture(
         int Width,int Height,ReadOnlySpan<byte>Rgba8Pixels){
         // 大きな画像では、頭とつないだ写しを作るだけで数百 MB になる。頭と画素を順に数えて、同じ値を求める。
@@ -212,14 +202,6 @@ public static class RenderArtifactCodec{
             Hash256.FromBytes(Hash.GetHashAndReset()),Width,Height,Rgba8Pixels.ToArray());
     }
 
-    private static byte[]CreateTexturePayload(
-        int Width,int Height,ReadOnlySpan<byte>Rgba8Pixels){
-        ValidateTexture(Width,Height,Rgba8Pixels);
-        byte[]Payload=new byte[checked(TextureHeaderSize+Rgba8Pixels.Length)];
-        WriteTextureHeader(Payload,Width,Height);
-        Rgba8Pixels.CopyTo(Payload.AsSpan(TextureHeaderSize));
-        return Payload;
-    }
     private static void WriteTextureHeader(Span<byte>Target,int Width,int Height){
         BinaryPrimitives.WriteUInt32LittleEndian(Target[..4],TextureMagic);
         BinaryPrimitives.WriteUInt16LittleEndian(Target[4..],SchemaVersion);

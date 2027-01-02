@@ -206,13 +206,6 @@ internal sealed class SceneGizmo{
         this.Size=Size;
         this.FlatHeight=FlatHeight;
     }
-    internal void PointerDown(Point At){
-        if(this.TryBeginAxis(At)){return;}
-        var Cursor=new Vector2(At.X,At.Y);
-        this.Selected=this.Handles.Select(H=>(Handle:H,Screen:this.Project(H.World.Translation)))
-            .Where(Item=>Item.Screen!=null&&Vector2.Distance(Item.Screen.Value,Cursor)<20)
-            .OrderBy(Item=>Vector2.DistanceSquared(Item.Screen!.Value,Cursor)).Select(Item=>Item.Handle).FirstOrDefault();
-    }
 
     // ---- つかむ ----
 

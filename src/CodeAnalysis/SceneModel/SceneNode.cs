@@ -49,14 +49,4 @@ internal sealed class SceneNode(
 
     /// <summary>UI表示用。<c>Name</c>が無いノードもHierarchyでは何か表示する必要がある。</summary>
     internal string DisplayName=>this.Name is {Length:>0} Value?Value:this.Path.ToDisplayString();
-
-    internal SceneComponent?FindComponent(string TypeFullyQualifiedName){
-        foreach(var Component in this.Components){
-            if(string.Equals(Component.TypeFullyQualifiedName,TypeFullyQualifiedName,StringComparison.Ordinal)){
-                return Component;
-            }
-        }
-
-        return null;
-    }
 }

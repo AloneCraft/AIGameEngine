@@ -93,7 +93,6 @@ public sealed class ShippingContentManifest:IContentArtifactLocator{
         return false;
     }
     public bool TryResolve(AssetKey Key,out ShippingContentManifestEntry?Entry)=>this.ByKey.TryGetValue(Key,out Entry);
-    public bool TryGetEntry(AssetArtifactReference Reference,out ShippingContentManifestEntry?Entry)=>this.ByReference.TryGetValue(Reference,out Entry);
 
     public ImmutableArray<ShippingContentManifestEntry>GetDependencyClosure(AssetArtifactReference Root){
         if(!this.ByReference.ContainsKey(Root)){throw new ArgumentException("The requested root is absent from the manifest.",nameof(Root));}

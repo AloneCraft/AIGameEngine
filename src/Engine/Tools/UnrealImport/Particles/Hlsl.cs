@@ -76,12 +76,6 @@ internal sealed class HlslReader{
         while(Reader.Now.Kind!='$'){Reader.Top();}
         return Reader.File;
     }
-    internal static Expression ReadExpression(string Text){
-        var Reader=new HlslReader(new Dictionary<string,string>());
-        Reader.Prepare(Text);
-        Reader.Tokens.Add(new('$',"",0));
-        return Reader.Whole();
-    }
     // ---- 行の片付け
     private static string WithoutComments(string Text){
         var Result=new StringBuilder(Text.Length);

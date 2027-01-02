@@ -33,24 +33,6 @@ internal readonly struct NodePath(ImmutableArray<int> Values):IEquatable<NodePat
         }
     }
 
-    /// <summary><paramref name="Other"/>がこのパスの祖先(自分自身を含まない)かどうか。</summary>
-    internal bool IsDescendantOf(NodePath Other){
-        var Self=this.Indices;
-        var Ancestor=Other.Indices;
-
-        if(Ancestor.Length>=Self.Length){
-            return false;
-        }
-
-        for(var Index=0;Index<Ancestor.Length;Index++){
-            if(Self[Index]!=Ancestor[Index]){
-                return false;
-            }
-        }
-
-        return true;
-    }
-
     public bool Equals(NodePath Other){
         var Self=this.Indices;
         var Target=Other.Indices;

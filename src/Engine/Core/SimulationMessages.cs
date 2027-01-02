@@ -38,23 +38,6 @@ public sealed class SimulationCommandBuffer<T>{
     }
 }
 
-public readonly record struct SimulationEvent<T>(
-    ulong Tick,SimulationDomainId DomainId,ulong PairId,ushort Type,T Payload);
-
-public static class SimulationEventOrder{
-    public static void Sort<T>(List<SimulationEvent<T>> Events){
-        ArgumentNullException.ThrowIfNull(Events);
-        Events.Sort(static(Left,Right)=>{
-            int Result=Left.Tick.CompareTo(Right.Tick);
-            if(Result!=0){return Result;}
-            Result=Left.DomainId.CompareTo(Right.DomainId);
-            if(Result!=0){return Result;}
-            Result=Left.PairId.CompareTo(Right.PairId);
-            return Result!=0?Result:Left.Type.CompareTo(Right.Type);
-        });
-    }
-}
-
 public readonly record struct DomainBridgeMessage<T>(
     ulong SourceTick,SimulationDomainId SourceDomain,SimulationDomainId TargetDomain,T Payload){
     public ulong TargetTick=>checked(this.SourceTick+1);

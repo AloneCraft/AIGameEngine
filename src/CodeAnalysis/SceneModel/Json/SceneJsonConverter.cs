@@ -13,14 +13,6 @@ namespace AIGameEngine.SceneAnalysis.Json;
 /// は3。<c>[Angle]</c> メンバー内の各数値は回転数で書き込み、キーから C# の単位名を省く（ADR-0074）。
 /// </summary>
 internal static class SceneJsonConverter{
-    internal static Result ConvertDataAsset(ITypeSymbol Type,IReadOnlyList<SceneComponentMember>Members){
-        var Problems=new List<string>();
-        var Name=Type.ToDisplayString();
-        var Values=ObjectValue(Type,Array.Empty<SceneValue>(),Members,null,Name,Problems,null);
-        var Document=SceneJsonOut.Object(Multiline:true).Add("schemaVersion",SceneJsonOut.Number("3"))
-            .Add("type",SceneJsonOut.String(Name)).Add("members",Values);
-        return new Result(Problems.Count==0?SceneJsonWriter.Write(Document):null,Problems);
-    }
     internal sealed class Result{
         internal Result(string?Text,IReadOnlyList<string>Problems){
             this.Text=Text;
@@ -186,13 +178,6 @@ internal static class SceneJsonConverter{
         }
         return Type.IsValueType?SceneJsonOut.Object():SceneJsonOut.Null();
     }
-    /// <summary><see cref="Constant"/> が C# 定数を JSON として出力できるか（char と有限でない数値は表現形式がない）。</summary>
-    internal static bool HasJsonForm(object?Value)=>Value switch{
-        null or bool or string or sbyte or byte or short or ushort or int or uint or long or ulong=>true,
-        float Single=>!float.IsNaN(Single)&&!float.IsInfinity(Single),
-        IFormattable Other=>SceneJsonReader.IsNumber(SceneJsonNumbers.FormatOther(Other)),
-        _=>false,
-    };
     /// <summary>
     /// 数値リテラルを C# の接尾辞なしで記述したテキスト（JSON 数値として有効な場合）。例：3.14159265358979f は 3.14159265358979 となる。コンパイラーはこのテキスト
     /// から正確に値を得るため、ドキュメントをコンパイルしても同じ値になる。マージ時にはテキストが変わっていない数値をそのまま保つ（M0095）。値から再出力すると、型の精度を超える桁まで記述した数値（

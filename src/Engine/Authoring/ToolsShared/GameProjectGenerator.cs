@@ -21,11 +21,6 @@ internal static class GameProjectGenerator{
     internal static readonly string[]TemplateNames=["ThirdPerson","FirstPerson","TopDown","Vehicle"];
     /// <summary>テンプレートソースで宣言され、<see cref="CopySources"/> が置換する名前空間：<c>Cge&lt;name&gt;</c>。</summary>
     internal static string NamespaceOf(string TemplateName)=>"Cge"+TemplateName;
-    /// <summary><paramref name="TemplateName"/> からプロジェクトを作成した後、ウィザードが開くレベル。</summary>
-    internal static string StartupSceneOf(string TemplateName)=>TemplateName switch{
-        "Vehicle"=>"Scenes/Lvl_VehicleBasic.json",
-        _=>"Scenes/Lvl_"+TemplateName+".json",
-    };
     // .cge には、各ビルドがそのプロジェクト用に書き出すシーンスキーマが格納される (ADR-0070)。
     private static readonly string[]SkippedDirectories=["bin","obj",".vs",".cge"];
 

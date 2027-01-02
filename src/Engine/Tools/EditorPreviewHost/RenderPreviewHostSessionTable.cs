@@ -15,8 +15,6 @@ public interface IRenderPreviewSession:IDisposable{
     (int Width,int Height)ImageSize=>default;
     /// <summary>その画像が、何回前の Render の内容か。</summary>
     int ImageAge=>0;
-    /// <summary>Spatial デバッグパイプ上のエディターワールドの ID (M0096)。該当するワールドのないセッションでは空。</summary>
-    Guid EditorSpatialWorldId=>Guid.Empty;
     /// <summary>ホストが読み込んだスケルタルアセットの要約（ADR-0090）。ない場合は null。</summary>
     RenderPreviewAssetSummary?AssetSummary=>null;
     RenderPreviewAssetBounds?StaticBounds=>null;
@@ -174,7 +172,6 @@ public sealed class RenderPreviewHostSessionTable:IDisposable{
             ImageHeight=Session.ImageSize.Height,
             ImageAge=Session.ImageAge,
             UnreleasedGames=GameAssemblies.Unreleased,
-            EditorSpatialWorldId=Session.EditorSpatialWorldId,
             AssetSummary=Session.AssetSummary,
             StaticBounds=Session.StaticBounds,
         };

@@ -238,8 +238,6 @@ public sealed class RenderPreviewRenderSession:IRenderPreviewSession{
         }
     }
 
-    public void RenderForVerification()=>this.Render(CaptureForVerification:true);
-
     public void Dispose(){
         RenderServer?Owned=Interlocked.Exchange(ref this.Server,null);
         Owned?.Dispose();
@@ -376,9 +374,6 @@ public sealed class RenderPreviewRenderSession:IRenderPreviewSession{
         }
         return new RenderCameraPreview(Source.X,Source.Y,Source.Width,Source.Height,ViewProjection,Position,RenderViewDepth.ForPerspective(Projection,ConservativeRasterDepth:false),ExcludedObjectIndex);
     }
-
-    /// <summary>アクティブな Render Server（例：深度バッファー）へのテスト専用アクセス。</summary>
-    internal RenderServer ActiveServerForTesting=>this.Active;
 
     private static StageMeshCreateInfo CreateEmptySentinelMesh()=>new(){
         Positions=[Vector3.Zero,Vector3.Zero,Vector3.Zero],

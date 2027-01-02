@@ -15,12 +15,3 @@ public enum HumanoidBone:byte{
     RightRingProximal,RightRingIntermediate,RightRingDistal,
     RightLittleProximal,RightLittleIntermediate,RightLittleDistal
 }
-public static class HumanoidBones{
-    public static IReadOnlyList<HumanoidBone>Required{get;}=Array.AsReadOnly(new[]{
-        HumanoidBone.Hips,HumanoidBone.Spine,HumanoidBone.Head,
-        HumanoidBone.LeftUpperLeg,HumanoidBone.LeftLowerLeg,HumanoidBone.LeftFoot,
-        HumanoidBone.RightUpperLeg,HumanoidBone.RightLowerLeg,HumanoidBone.RightFoot,
-        HumanoidBone.LeftUpperArm,HumanoidBone.LeftLowerArm,HumanoidBone.LeftHand,
-        HumanoidBone.RightUpperArm,HumanoidBone.RightLowerArm,HumanoidBone.RightHand
-    });
-}

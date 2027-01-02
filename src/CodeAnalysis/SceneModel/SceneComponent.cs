@@ -40,14 +40,4 @@ internal sealed class SceneComponent(
 
     /// <summary>正規化に使うカテゴリ、明示順、完全修飾型名の比較キー。</summary>
     internal SceneComponentOrderKey OrderKey{get;}=OrderKey??SceneComponentOrdering.GetSortKey(TypeSymbol,TypeFullyQualifiedName);
-
-    internal SceneComponentMember?FindMember(string MemberName){
-        foreach(var Member in this.Members){
-            if(string.Equals(Member.MemberName,MemberName,StringComparison.Ordinal)){
-                return Member;
-            }
-        }
-
-        return null;
-    }
 }

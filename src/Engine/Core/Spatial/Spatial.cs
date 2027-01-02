@@ -16,12 +16,4 @@ public static class Spatial<TConvention>
         XyzVector CrossXyz=XyzVector.Cross(TConvention.ToXyz(Left),TConvention.ToXyz(Right));
         return TConvention.FromXyz(CrossXyz);
     }
-
-    /// <summary>
-    /// Up と Forward を受け取り、この規約の実際の左右系に一致する Right 方向を返す。<see cref="Cross"/> と異なり、左手系と右手系のどちらでも結果が必ず「右」を意味するよう符号を補正する。外積をどこでもそのまま公開することを避ける、範囲を限定した代替手段である (Docs/Specifications/Spatial-RUF.md の「Cross Product仕様」を参照)。
-    /// </summary>
-    public static RufVector RightFromUpForward(in RufVector Up,in RufVector Forward){
-        RufVector RawCross=Cross(Up,Forward);
-        return TConvention.Handedness==CoordinateHandedness.LeftHanded?RawCross:-RawCross;
-    }
 }

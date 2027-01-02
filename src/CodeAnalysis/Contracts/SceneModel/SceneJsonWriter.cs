@@ -43,12 +43,6 @@ internal static class SceneJsonWriter{
         Builder.Append('\n');
         return Builder.ToString();
     }
-    /// <summary>プロパティ名の後に続く、値のインラインテキスト。</summary>
-    internal static string WriteInline(SceneJsonOut Value){
-        var Builder=new StringBuilder();
-        WriteValue(Builder,Value,0,ForceInline:true);
-        return Builder.ToString();
-    }
     private static void WriteValue(StringBuilder Builder,SceneJsonOut Value,int Indent,bool ForceInline=false){
         switch(Value.Kind){
             case SceneJsonKind.Object:{

@@ -43,17 +43,6 @@ public sealed class RenderPreviewRuntimeSession:IRenderPreviewSession{
     /// <summary>エディターワールドが実行した 15 Hz の tick 数。</summary>
     public long EditorWorldTicks=>Interlocked.Read(ref this.EditorTicks);
 
-    public Guid EditorSpatialWorldId{
-        get{
-            lock(this.Gate){
-                if(!this.Disposed&&this.EditorWorldStarted){
-                    return this.Bridge.EditorSpatialWorldId();
-                }
-                return Guid.Empty;
-            }
-        }
-    }
-
     private RenderPreviewRuntimeSession(
         GameAssemblies Context,
         IRuntimePreviewBridge Bridge,

@@ -227,20 +227,6 @@ public readonly struct LogicalScalar(Int128 Raw):IComparable<LogicalScalar>,IEqu
         }
         return TryRoundSquareRoot(Radicand,Root,out Result);
     }
-    internal static bool TrySquareRootBinarySearch(LogicalScalar Value,out LogicalScalar Result){
-        Result=default;
-        if(Value.Raw<0){return false;}
-        if(Value.Raw==0){return true;}
-        var Magnitude=(UInt128)Value.Raw;
-        var Radicand=new UInt256(0,(ulong)Magnitude,(ulong)(Magnitude>>64),0);
-        UInt128 Low=0;
-        UInt128 High=(UInt128)1<<96;
-        while(Low+1<High){
-            var Middle=Low+((High-Low)>>1);
-            if(MultiplyUnsignedLimbwise(Middle,Middle).CompareTo(Radicand)<=0){Low=Middle;}else{High=Middle;}
-        }
-        return TryRoundSquareRoot(Radicand,Low,out Result);
-    }
     private static bool TryRoundSquareRoot(UInt256 Radicand,UInt128 Low,out LogicalScalar Result){
         Result=default;
         var Remainder256=UInt256.Subtract(Radicand,MultiplyUnsigned(Low,Low));
@@ -421,15 +407,6 @@ public readonly struct LogicalScalar(Int128 Raw):IComparable<LogicalScalar>,IEqu
         var SourceBit=Bit-64;
         return SourceBit is >=0 and <128?(Magnitude>>SourceBit)&1:0;
     }
-    /// <summary>64×64ビットの部分積4つから得る256ビット全体の積。<see cref="MultiplyUnsignedLimbwise"/> はこの実装を基準にする。</summary>
-    internal static (ulong L0,ulong L1,ulong L2,ulong L3) MultiplyUnsignedLimbs(UInt128 Left,UInt128 Right){
-        var Product=MultiplyUnsigned(Left,Right);
-        return (Product.L0,Product.L1,Product.L2,Product.L3);
-    }
-    internal static (ulong L0,ulong L1,ulong L2,ulong L3) MultiplyUnsignedLimbwiseLimbs(UInt128 Left,UInt128 Right){
-        var Product=MultiplyUnsignedLimbwise(Left,Right);
-        return (Product.L0,Product.L1,Product.L2,Product.L3);
-    }
     private static UInt256 MultiplyUnsigned(UInt128 Left,UInt128 Right){
         var LeftLow=(ulong)Left;
         var LeftHigh=(ulong)(Left>>64);
@@ -443,31 +420,6 @@ public readonly struct LogicalScalar(Int128 Raw):IComparable<LogicalScalar>,IEqu
         // 上位半分は積を2^128で割った値で、必ず128ビットに収まる。
         var High=(Middle>>64)+(LowHigh>>64)+(HighLow>>64)+(UInt128)LeftHigh*RightHigh;
         return new UInt256((ulong)LowLow,(ulong)Middle,(ulong)High,(ulong)(High>>64));
-    }
-    private static UInt256 MultiplyUnsignedLimbwise(UInt128 Left,UInt128 Right){
-        Span<ulong>Limbs=stackalloc ulong[4];
-        var LeftLow=(ulong)Left;
-        var LeftHigh=(ulong)(Left>>64);
-        var RightLow=(ulong)Right;
-        var RightHigh=(ulong)(Right>>64);
-        AddProduct(Limbs,0,LeftLow,RightLow);
-        AddProduct(Limbs,1,LeftLow,RightHigh);
-        AddProduct(Limbs,1,LeftHigh,RightLow);
-        AddProduct(Limbs,2,LeftHigh,RightHigh);
-        return new UInt256(Limbs[0],Limbs[1],Limbs[2],Limbs[3]);
-    }
-    private static void AddProduct(Span<ulong>Limbs,int Index,ulong Left,ulong Right){
-        var Product=(UInt128)Left*Right;
-        var Sum=(UInt128)Limbs[Index]+(ulong)Product;
-        Limbs[Index]=(ulong)Sum;
-        var Carry=(Sum>>64)+(Product>>64);
-        Index++;
-        while(Carry!=0&&Index<Limbs.Length){
-            Sum=(UInt128)Limbs[Index]+(ulong)Carry;
-            Limbs[Index]=(ulong)Sum;
-            Carry=(Carry>>64)+(Sum>>64);
-            Index++;
-        }
     }
     private readonly record struct UInt256(ulong L0,ulong L1,ulong L2,ulong L3):IComparable<UInt256>{
         public int CompareTo(UInt256 Other){

@@ -266,10 +266,6 @@ public sealed unsafe partial class StageRenderer:IDisposable{
     /// <summary>最後の<see cref="SetCamera"/>で設定したカメラ基底と視野角。観測者マーカーに使う。</summary>
     private bool HasCameraBasis;
     /// <summary>メインパスの描画前後で取得するテスト専用GPUタイムスタンプ（性能の証拠）。有効化されていなければnull。</summary>
-    private ID3D12QueryHeap*MainPassTimestampHeap;
-    private StageFeedbackReadback?MainPassTimestampReadback;
-    private ulong MainPassTimestampFrequency;
-    private uint LastTimedFrameIndex=uint.MaxValue;
     private Vector3 CurrentCameraForward;
     private Vector3 CurrentCameraUp;
     private Vector3 CurrentCameraRight;
@@ -484,40 +480,6 @@ public sealed unsafe partial class StageRenderer:IDisposable{
     internal ShaderArtifactPackage LastKnownGoodShaderArtifact=>
         this.LastKnownGoodShaderPackage
         ??throw new InvalidOperationException("The renderer has no validated shader artifact.");
-
-    internal AtmosphereReadback ReadAtmosphereForTesting(){
-        this.ThrowIfDisposed();
-        this.WaitForGpuIdle();
-        return this.Atmosphere!.ReadbackForTesting();
-    }
-
-    /// <summary>雲のパノラマのテスト専用読み戻し（M0110）。GPUの完了を待つ。</summary>
-    internal (Vector4[]Texels,int Width,int Height) ReadCloudPanoramaForTesting(){
-        this.ThrowIfDisposed();
-        this.WaitForGpuIdle();
-        return this.Atmosphere!.ReadCloudPanoramaForTesting();
-    }
-    /// <summary>GPU自動露出状態（EV100、スケール、収束済み、有効）のテスト専用読み戻し。GPU完了を待つ。</summary>
-    internal Vector4 ReadAutoExposureStateForTesting(){
-        this.ThrowIfDisposed();
-        this.WaitForGpuIdle();
-        return this.AutoExposureStage!.ReadStateForTesting();
-    }
-
-    /// <summary>決定的テスト用の固定適応ステップ。nullならフレーム間の壁時計時間を計測する。</summary>
-    internal float?AutoExposureDeltaSecondsForTesting{get;set;}
-
-    internal (float[]Values,int Width,int Height) ReadAmbientOcclusionForTesting(){
-        this.ThrowIfDisposed();
-        this.WaitForGpuIdle();
-        return (this.AmbientOcclusion!.ReadbackForTesting(),this.AmbientOcclusion.Width,this.AmbientOcclusion.Height);
-    }
-
-    internal GlobalIlluminationReadback ReadGlobalIlluminationForTesting(){
-        this.ThrowIfDisposed();
-        this.WaitForGpuIdle();
-        return this.GlobalIllumination!.ReadbackForTesting();
-    }
 
     internal void RemoveDeviceForTesting(){
         this.ThrowIfDisposed();

@@ -1323,12 +1323,6 @@ public sealed partial class DeterministicPhysicsWorld:IReadOnlyPhysicsWorld{
     private PhysicsAabb CalculateBounds(Body Body,Logical.Vector3 Position,LogicalQuaternion Rotation)=>
         this.NarrowPhase.CalculateBounds(this.CreateShape(Body,Position,Rotation));
 
-    private static Logical.Vector3 ShapeHalfExtents(in Collider Collider)=>Collider.Shape switch{
-        ColliderShape.Sphere=>new Logical.Vector3(Collider.Radius,Collider.Radius,Collider.Radius),
-        ColliderShape.Capsule=>new Logical.Vector3(Collider.Radius,Collider.Radius+Collider.HalfHeight,Collider.Radius),
-        _=>Collider.HalfExtents,
-    };
-
     /// <summary>
     /// 削除または変更されたボディの接触を破棄する。ADR-0078/M0113：スリープ中のボディは積分処理されないため、破棄した接触の相手側に次のステップで起きるよう通知する。これをしないと、寿命が尽きた
     /// 破片や崩壊した破壊可能オブジェクトに寄りかかっていた破片が空中に浮いたままになる。

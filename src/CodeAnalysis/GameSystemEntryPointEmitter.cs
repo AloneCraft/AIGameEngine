@@ -158,10 +158,6 @@ internal static class GameSystemEntryPointEmitter{
             Lines[RunIndex]="        GeneratedGameLoop.Run(ref State, EngineHost);";
         }
 
-        if(SpatialWorldEmitter.ShouldEmit(Registry)){
-            Lines.Insert(Lines.Count-3,UsesHostedEngine?"        Engine.World.RefreshGlobalSpatialIndex();":"        State.World.RefreshGlobalSpatialIndex();");
-        }
-
         if(RegisterWithAndroid){
             // ADR-0101: Android loads the game as a library, so nothing calls Main. Hand it to the Android host when the assembly loads;
             // the activity runs it on the game thread. A delegate, not reflection, so trimming keeps Main.

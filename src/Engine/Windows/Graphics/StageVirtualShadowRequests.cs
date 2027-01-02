@@ -94,12 +94,6 @@ internal sealed unsafe class StageVirtualShadowRequests:IDisposable{
     internal void InvalidateSceneDescriptors()=>this.DescribedSceneDistance=null;
     /// <summary>枠 <paramref name="FrameIndex"/> へ前に写した印を読む（その枠のフェンスが済んでいること）。まだ無ければ false。</summary>
     internal bool TryRead(uint FrameIndex,Span<uint>Destination)=>this.Readback is not null&&this.Readback.TryRead(FrameIndex,Destination);
-    /// <summary>試験用: 最後に付けた印（読み戻しの輪の、そのフレームの枠から読む）。GPU が止まっていることは呼び出し側が保証する。</summary>
-    internal uint[]ReadLatestForTesting(){
-        var Result=new uint[WordCount];
-        if(!this.TryRead(this.LastFrameIndex,Result)){throw new InvalidOperationException("No virtual shadow request has been recorded.");}
-        return Result;
-    }
     private void EnsureResources(){
         if(this.PipelineState!=null){return;}
         if(!ShaderArtifactRuntime.TryLoad(this.ArtifactPath,ShaderArtifactTargetKind.Compute,out var Package,out var Error)||Package is null){

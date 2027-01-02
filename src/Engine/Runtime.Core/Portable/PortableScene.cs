@@ -51,14 +51,6 @@ public sealed class PortableScene{
     private bool ReportedCamera;
     public PortableFrame? Latest{get;private set;}
 
-    public void ReportUnsupportedOnce(string Feature){
-        if(this.ReportedUnsupported.Add(Feature)){
-            var Message=$"Portable renderer ({RuntimePlatformRegistry.Current.PlatformName}) does not support {Feature} yet.";
-            this.DiagnosticList.Add(Message);
-            Console.Error.WriteLine("CGE-PORTABLE-UNSUPPORTED "+Message);
-        }
-    }
-
     public static void OpenContent(string Root){
         var Models=Path.Combine(Root,"Content","Models");
         Directory.CreateDirectory(Models);

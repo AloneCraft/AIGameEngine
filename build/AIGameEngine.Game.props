@@ -3,7 +3,7 @@
     C# Game Engineのゲームプロジェクト取り込み規約(ADR-0065)。
     ゲームプロジェクトはこのファイルを1つImportするだけで、生成World/ループ/Mainに必要な共有ソース、
     Runtime Library、Analyzer、既定Stageシェーダーを得る。
-    SourceMode: CgeEngineRootがエンジンのソースツリーを指す(このリポジトリ内のUserEcsProject/テンプレート原本)。
+    SourceMode: CgeEngineRootがエンジンのソースツリーを指す(このリポジトリ内のゲームとテンプレート原本)。
     PackageMode: AIGameEngine.Sdkパッケージが同じ規約をパッケージ内パスで提供する(ADR-0065 Phase 5)。
   -->
   <PropertyGroup>

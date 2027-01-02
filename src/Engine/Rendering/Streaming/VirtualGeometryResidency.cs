@@ -99,13 +99,10 @@ public sealed class VirtualGeometryResidency{
     public int FreeSlotCount=>this.FreeSlots.Count;
     /// <summary>空いている（使い直してよい）頂点の区画の数。</summary>
     public int FreeBlockCount=>this.FreeBlocks.Count;
-    public bool IsResident(int Page)=>this.Resident[Page];
     public bool IsPinned(int Page)=>this.Pinned[Page];
     public int ResidentPageCount=>this.Resident.Count(static Value=>Value);
     /// <summary>ページ <paramref name="Page"/> の塊の番号。</summary>
     public ReadOnlySpan<int>PageClusterIndices(int Page)=>this.PageClusters[Page];
-    /// <summary>まとまり <paramref name="Group"/> の入力の塊を持つページ（細かくするのに要るページ）。</summary>
-    public ReadOnlySpan<int>InputPages(int Group)=>this.PageInputs[Group];
     /// <summary>置いている塊 <paramref name="Cluster"/> の索引の枠と頂点の区画。置いていなければ false。</summary>
     public bool TryGetPlacement(int Cluster,out int Slot,out ReadOnlySpan<int>Blocks){
         Slot=this.ClusterSlot[Cluster];

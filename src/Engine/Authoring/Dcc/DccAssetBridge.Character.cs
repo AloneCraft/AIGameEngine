@@ -72,9 +72,6 @@ public static partial class DccAssetBridge{
         return new(Rel,Full,[..Sidecars,DccCharacterSource.SourcePath,ModelPath]);
     }
 
-    /// <summary>見た目の設定と、衣装・布のファイル、表情の C# を保存する。</summary>
-    public static DccSavedAssetResult SaveCharacterLookAsset(string GameDirectory,DccCharacterLookRecipe Recipe)=>SaveCharacterLook(GameDirectory,Recipe).Saved;
-
     public static (DccSavedAssetResult Saved,DccLookFiles Files) SaveCharacterLook(string GameDirectory,DccCharacterLookRecipe Recipe){
         ArgumentException.ThrowIfNullOrWhiteSpace(GameDirectory);
         ArgumentNullException.ThrowIfNull(Recipe);

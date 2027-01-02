@@ -116,7 +116,6 @@ internal static class GameSystemLoopEmitter{
         Lines.Add("        ClearEvents(ref Systems);");
         Lines.Add("        State.World.Measurement?.BeginFrame();");
         Lines.Add($"        RunSimulationTick(ref State, ref Systems{BuildContextArgumentSuffix(Contexts)}, false, false);");
-        if(SpatialWorldEmitter.ShouldEmit(Registry)){Lines.Add("        if (State.Enabled) State.World.RefreshGlobalSpatialIndex();");}
         Lines.Add("        State.World.Measurement?.EndFrame();");
         Lines.Add("    }");
         Lines.Add($"    internal static void RunFrame({BuildSystemSetFrameParameterList(Contexts)}) {{");
@@ -160,7 +159,6 @@ internal static class GameSystemLoopEmitter{
         Lines.Add("#if CGE_PLATFORM_ANDROID");
         Lines.Add("        if (AndroidReport) global::AIGameEngine.Runtime.Android.AndroidFrameReport.RecordSimulation(AndroidFixedStart, Steps, PendingAndroidTicks);");
         Lines.Add("#endif");
-        if(SpatialWorldEmitter.ShouldEmit(Registry)){Lines.Add("        State.World.RefreshGlobalSpatialIndex();");}
         Lines.Add("        if (!State.Enabled) return;");
         Lines.Add($"        RunPhase(global::AIGameEngine.Entities.SystemPhase.Presentation, ref State, ref Systems{BuildContextArgumentSuffix(Contexts)}, false, false);");
         Lines.Add("        State.World.PlaybackStructuralChanges(ref State);");
@@ -249,7 +247,6 @@ internal static class GameSystemLoopEmitter{
         Lines.Add("        State.MeasureFrameDelta();");
         Lines.Add("        ClearEvents(ref Systems);");
         Lines.Add("        State.World.PlaybackStructuralChanges(ref State);");
-        if(SpatialWorldEmitter.ShouldEmit(Registry)){Lines.Add("        State.World.RefreshGlobalSpatialIndex();");}
         Lines.Add($"        RunPhase(global::AIGameEngine.Entities.SystemPhase.Presentation, ref State, ref Systems{BuildContextArgumentSuffix(Contexts)}, false, false);");
         Lines.Add("        State.World.PlaybackStructuralChanges(ref State);");
         Lines.Add("    }");
@@ -261,14 +258,12 @@ internal static class GameSystemLoopEmitter{
             Lines.Add("        State.MeasureFrameDelta();");
         Lines.Add("        ClearEvents(ref Systems);");
             Lines.Add($"        RunSimulationTick(ref State, ref Systems{BuildContextArgumentSuffix(Contexts)}, true, false);");
-            if(SpatialWorldEmitter.ShouldEmit(Registry)){Lines.Add("        State.World.RefreshGlobalSpatialIndex();");}
             Lines.Add("    }");
             if(HasRealtimeEditorSystems){
                 Lines.Add($"    internal static void RunEditorRealtimeFrame(ref global::AIGameEngine.Entities.State State, ref GeneratedSystemSet Systems{BuildContextParameterSuffix(Contexts)}) {{");
                 Lines.Add("        State.MeasureFrameDelta();");
         Lines.Add("        ClearEvents(ref Systems);");
                 Lines.Add($"        RunSimulationTick(ref State, ref Systems{BuildContextArgumentSuffix(Contexts)}, true, true);");
-                if(SpatialWorldEmitter.ShouldEmit(Registry)){Lines.Add("        State.World.RefreshGlobalSpatialIndex();");}
                 Lines.Add("    }");
             }
             Lines.Add($"    internal static void ShutdownEditor(ref global::AIGameEngine.Entities.State State, ref GeneratedSystemSet Systems{BuildContextParameterSuffix(Contexts)}) {{");

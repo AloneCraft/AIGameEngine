@@ -53,7 +53,7 @@
   {
     "id": "android-ignore-depth",
     "breaks": "Android で、景色の深度を見ずに壁の手前へ描く",
-    "file": "tests/Engine.Tests/AndroidEffectsProbe/AndroidEffects.cs",
+    "file": "src/Runtime.Android/Effects/AndroidEffects.cs",
     "find": "if(encoded<1.)soft=",
     "replace": "if(encoded<0.)soft=",
     "caughtBy": [

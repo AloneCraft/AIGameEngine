@@ -400,20 +400,6 @@ public sealed unsafe partial class StageRenderer{
         this.GlobalDistanceField!.Update(this.CommandList,this.FrameIndex,Settings,this.ObjectInScene,this.ObjectMeshIndices,this.ObjectTransforms,this.ObjectCount,this.WaitForGpuIdle);
         this.ShareDistanceField(this.GlobalDistanceField);
     }
-    /// <summary>グローバル距離場のレベル1つ分のテスト専用コピー（M0110）。GPUの完了を待つ。</summary>
-    internal (float[]Values,int Resolution,LongVector3 ClipMinimum) ReadGlobalDistanceFieldForTesting(int Level){
-        this.ThrowIfDisposed();
-        this.WaitForGpuIdle();
-        return this.GlobalDistanceField!.ReadLevelForTesting(Level);
-    }
-    /// <summary>M0111と同じ方法でグローバル距離場をトレースするテスト専用処理（M0110）。GPUの完了を待つ。</summary>
-    internal Vector4[] TraceGlobalDistanceFieldForTesting(ReadOnlySpan<(Vector3 Origin,Vector3 Direction,float Length)>Rays){
-        this.ThrowIfDisposed();
-        this.WaitForGpuIdle();
-        return this.GlobalDistanceField!.TraceForTesting(Rays);
-    }
-    /// <summary>テストと診断で使うグローバル距離場の状態（M0110）。</summary>
-    internal StageGlobalDistanceField GlobalDistanceFieldForTesting=>this.GlobalDistanceField!;
     /// <summary>
     /// CPU側の露出スケール。ヒストグラムモードではStageプログラムと空の合成がGPU測光済みスケールを読む（ExposureParams.z）。
     /// この名目最小EV100値は、GPU状態を参照できない利用側のために残す。
@@ -423,9 +409,9 @@ public sealed unsafe partial class StageRenderer{
     /// <summary>露出適応用の、前フレームからの経過秒数。スタールがあっても大きく飛ばないよう制限する。</summary>
     private float NextAutoExposureDeltaSeconds(){
         var Now=this.AutoExposureClock.Elapsed;
-        var DeltaSeconds=this.AutoExposureDeltaSecondsForTesting??Math.Clamp((Now-this.LastAutoExposureTime).Ticks/(float)TimeSpan.TicksPerSecond,0f,0.25f);
+        var DeltaSeconds=Math.Clamp((Now-this.LastAutoExposureTime).Ticks/(float)TimeSpan.TicksPerSecond,0f,0.25f);
         // 編集画面に渡す絵は、変化がないと描くのを休む。慣れる途中の明るさで止まらないように、慣れた後の値をすぐに使う。
-        if(this.FrameReader is not null&&this.AutoExposureDeltaSecondsForTesting is null){DeltaSeconds=60f;}
+        if(this.FrameReader is not null){DeltaSeconds=60f;}
         this.LastAutoExposureTime=Now;
         return DeltaSeconds;
     }

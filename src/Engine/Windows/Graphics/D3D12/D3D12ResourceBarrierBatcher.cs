@@ -27,18 +27,6 @@ internal unsafe ref struct D3D12ResourceBarrierBatcher{
         this.Barriers[this.Count++]=D3D12_RESOURCE_BARRIER.InitTransition(Resource,Before,After);
     }
 
-    public void AddUav(ID3D12GraphicsCommandList*CommandList,ID3D12Resource*Resource){
-        if(this.Count==Capacity){
-            this.Flush(CommandList);
-        }
-        D3D12_RESOURCE_BARRIER Barrier=new(){
-            Type=D3D12_RESOURCE_BARRIER_TYPE_UAV,
-            Flags=D3D12_RESOURCE_BARRIER_FLAG_NONE,
-        };
-        Barrier.UAV=new D3D12_RESOURCE_UAV_BARRIER{pResource=Resource};
-        this.Barriers[this.Count++]=Barrier;
-    }
-
     public void Flush(ID3D12GraphicsCommandList*CommandList){
         if(this.Count==0){
             return;

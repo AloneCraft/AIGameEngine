@@ -143,49 +143,6 @@ internal sealed unsafe class StageAutoExposure:IDisposable{
     }
     /// <summary><c>LuminanceHistogram.hlsl</c> の <c>HistogramCB</c> の、32 ビットの数。</summary>
     private const int ConstantCount=20;
-    /// <summary>状態（EV100、スケール、収束済み、有効）をテスト専用にコピーする。キューがアイドルであることは呼び出し側が保証する。</summary>
-    internal Vector4 ReadStateForTesting(){
-        ID3D12CommandAllocator*Allocator=null;
-        ID3D12GraphicsCommandList*List=null;
-        ID3D12Resource*Readback=null;
-        ID3D12Fence*Fence=null;
-        HANDLE Event=HANDLE.NULL;
-        try{
-            D3D12Diagnostics.EnsureSuccess(this.Device.Device->CreateCommandAllocator(D3D12_COMMAND_LIST_TYPE.D3D12_COMMAND_LIST_TYPE_DIRECT,__uuidof<ID3D12CommandAllocator>(),(void**)&Allocator),"CreateCommandAllocator","exposure readback");
-            D3D12Diagnostics.EnsureSuccess(this.Device.Device->CreateCommandList(0,D3D12_COMMAND_LIST_TYPE.D3D12_COMMAND_LIST_TYPE_DIRECT,Allocator,null,__uuidof<ID3D12GraphicsCommandList>(),(void**)&List),"CreateCommandList","exposure readback");
-            D3D12_HEAP_PROPERTIES Heap=new(D3D12_HEAP_TYPE_READBACK);
-            var Desc=D3D12_RESOURCE_DESC.Buffer(StateBytes);
-            D3D12Diagnostics.EnsureSuccess(this.Device.Device->CreateCommittedResource(&Heap,D3D12_HEAP_FLAG_NONE,&Desc,D3D12_RESOURCE_STATE_COPY_DEST,null,__uuidof<ID3D12Resource>(),(void**)&Readback),"CreateCommittedResource","exposure readback");
-            D3D12_RESOURCE_BARRIER ToCopy=D3D12_RESOURCE_BARRIER.InitTransition(this.State,ShaderResourceState,D3D12_RESOURCE_STATE_COPY_SOURCE);
-            List->ResourceBarrier(1,&ToCopy);
-            List->CopyBufferRegion(Readback,0,this.State,0,StateBytes);
-            D3D12_RESOURCE_BARRIER Back=D3D12_RESOURCE_BARRIER.InitTransition(this.State,D3D12_RESOURCE_STATE_COPY_SOURCE,ShaderResourceState);
-            List->ResourceBarrier(1,&Back);
-            D3D12Diagnostics.EnsureSuccess(List->Close(),"Close","exposure readback");
-            ID3D12CommandList*Base=(ID3D12CommandList*)List;
-            this.Device.CommandQueue->ExecuteCommandLists(1,&Base);
-            D3D12Diagnostics.EnsureSuccess(this.Device.Device->CreateFence(0,D3D12_FENCE_FLAGS.D3D12_FENCE_FLAG_NONE,__uuidof<ID3D12Fence>(),(void**)&Fence),"CreateFence","exposure readback");
-            Event=CreateEventW(null,FALSE,FALSE,null);
-            D3D12Diagnostics.EnsureSuccess(this.Device.CommandQueue->Signal(Fence,1),"Signal","exposure readback");
-            if(Fence->GetCompletedValue()<1){
-                D3D12Diagnostics.EnsureSuccess(Fence->SetEventOnCompletion(1,Event),"SetEventOnCompletion","exposure readback");
-                _=WaitForSingleObjectEx(Event,INFINITE,FALSE);
-            }
-            Vector4*Mapped;
-            D3D12_RANGE Range=new(){Begin=0,End=StateBytes};
-            D3D12Diagnostics.EnsureSuccess(Readback->Map(0,&Range,(void**)&Mapped),"Map","exposure readback");
-            var Result=*Mapped;
-            D3D12_RANGE NoWrite=new();
-            Readback->Unmap(0,&NoWrite);
-            return Result;
-        }finally{
-            if(Event!=HANDLE.NULL){_=CloseHandle(Event);}
-            if(Fence!=null){_=Fence->Release();}
-            if(Readback!=null){_=Readback->Release();}
-            if(List!=null){_=List->Release();}
-            if(Allocator!=null){_=Allocator->Release();}
-        }
-    }
     private void EnsurePipeline(){
         if(this.PipelineState!=null){
             return;
