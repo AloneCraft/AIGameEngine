@@ -72,7 +72,7 @@
           {
             "type": "AIGameEngine.Runtime.Animation.SkeletalMesh",
             "members": {
-              "AssetPath": "Assets/Characters/Mannequins/SKM_Quinn_Simple.glb"
+              "AssetPath": "Assets/Characters/Hinagata/Hinagata.glb"
             }
           },
           {

@@ -11,6 +11,8 @@
     <CgeToolDll Condition="'$(CgeToolDll)' == ''">$(MSBuildThisFileDirectory)..\Studio.Desktop\bin\$(Configuration)\Studio.Desktop.dll</CgeToolDll>
     <CgeToolCommand Condition="'$(CgeToolCommand)' == '' and '$(CgeEngineMode)' == 'Package'">dotnet &quot;$(CgeToolDll)&quot;</CgeToolCommand>
     <CgeToolCommand Condition="'$(CgeToolCommand)' == ''">dotnet &quot;$(CgeToolDll)&quot; --cge</CgeToolCommand>
+    <!-- 焼き込みの中身を決めるアセンブリ。道具の入口の dll が変わらなくても、これが変われば焼き直す。 -->
+    <CgeToolCodeDlls>$([System.IO.Path]::GetDirectoryName('$(CgeToolDll)'))\Engine.dll;$([System.IO.Path]::GetDirectoryName('$(CgeToolDll)'))\CodeAnalysis.dll</CgeToolCodeDlls>
   </PropertyGroup>
   <Target Name="_CgeEnsureCgeTool" Condition="'$(CgeEngineMode)' != 'Package' and '$(DesignTimeBuild)' != 'true'">
     <!-- 既に Studio.Desktop.dll があるときは再ビルドしない（実行中の Studio が自身の出力をロックするのを避ける）。 -->

@@ -106,7 +106,7 @@
           {
             "type": "AIGameEngine.Runtime.Animation.SkeletalMesh",
             "members": {
-              "AssetPath": "Assets/Characters/Mannequins/SKM_Manny_Simple.glb"
+              "AssetPath": "Assets/Characters/Hinagata/Hinagata.glb"
             }
           },
           {
@@ -159,7 +159,7 @@
               {
                 "type": "AIGameEngine.Runtime.Animation.SkeletalMesh",
                 "members": {
-                  "AssetPath": "Assets/Characters/Mannequins/SKM_Manny_Simple.glb"
+                  "AssetPath": "Assets/Characters/Hinagata/Hinagata.glb"
                 }
               },
               {
