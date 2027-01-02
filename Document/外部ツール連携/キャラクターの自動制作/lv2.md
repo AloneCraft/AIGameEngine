@@ -75,3 +75,16 @@ Blender 4.5 と 5.3 の Python 版で、Linux の上で全件合格した。Wind
 ## 配布の前に
 
 この道具は Blender の Python を使う。扱いは[配布の条件](../lv1.md)の項に従い、エンジンとは別のプログラムとして保つ。
+
+## テンプレートの人形「ヒナガタ」
+
+TopDown・ThirdPerson・FirstPerson の主人公は、このエンジン独自の人形である。形は [`tools/TemplateCharacter`](../../../tools/TemplateCharacter/Hinagata.cs) が式から作る。Blender は使わない。色は `Paints`、形は部品ごとのメソッドで変える。
+
+```powershell
+dotnet run --project tools/TemplateCharacter -c Release -- <骨を読む GLB> <書き出す GLB> 確認.png
+```
+
+- 骨を読む GLB には、今の `Hinagata.glb` を渡せる。使うのは骨の名前・親子・位置だけで、形は読まない。書き出し先は別のファイルにする。
+- 骨の名前と位置は、動きの素材に合わせてある。変えると、歩きや走りの姿がずれる。
+- 一人称のカメラは頭の中に入る。頭に部品を足すときは、頭の内側に隠れる面を除く（`InsideHead`）。
+- 直したら `確認.png` だけでなく、ゲームで走る姿と、一人称で下を向いた絵も見る。
